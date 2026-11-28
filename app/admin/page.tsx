@@ -5,24 +5,51 @@ import { getAdminContext } from "@/lib/auth/authorization";
 
 export const dynamic = "force-dynamic";
 
+type MetricValue = number | null;
+type AuditEntry = { id: string; action: string; createdAt: Date };
+
+async function safeRead<T>(read: () => Promise<T>, fallback: T): Promise<T> {
+  try { return await read(); }
+  catch (error) {
+    console.error("[neftis-admin] Dashboard data unavailable", error);
+    return fallback;
+  }
+}
+
 export default async function AdminDashboardPage() {
   const admin = await getAdminContext();
   if (!admin) redirect("/admin/login");
-  const [{ db }, schema] = await Promise.all([import("@/lib/database"), import("@/lib/database/schema")]);
-  const [users, usage, announcements, notifications, recent] = await Promise.all([
-    db.select({ value: count() }).from(schema.authUser),
-    db.select({ value: count() }).from(schema.usageEvents),
-    db.select({ value: count() }).from(schema.announcements),
-    db.select({ value: count() }).from(schema.notifications),
-    db.select({ id: schema.adminAuditLogs.id, action: schema.adminAuditLogs.action, createdAt: schema.adminAuditLogs.createdAt })
-      .from(schema.adminAuditLogs).orderBy(desc(schema.adminAuditLogs.createdAt)).limit(8),
-  ]);
-  const metrics = [
-    ["Akun terdaftar", users[0]?.value ?? 0],
-    ["Permintaan AI tercatat", usage[0]?.value ?? 0],
-    ["Pengumuman", announcements[0]?.value ?? 0],
-    ["Notifikasi", notifications[0]?.value ?? 0],
-  ] as const;
+
+  const dbPromise = import("@/lib/database").then(({ db }) => db).catch((error) => {
+    console.error("[neftis-admin] Database connection unavailable", error);
+    return null;
+  });
+  const schemaPromise = import("@/lib/database/schema").catch((error) => {
+    console.error("[neftis-admin] Database schema unavailable", error);
+    return null;
+  });
+  const [db, schema] = await Promise.all([dbPromise, schemaPromise]);
+
+  const unavailable: MetricValue = null;
+  const [usage, announcements, notifications, recent] = db && schema
+    ? await Promise.all([
+        safeRead(async () => (await db.select({ value: count() }).from(schema.usageEvents))[0]?.value ?? 0, unavailable),
+        safeRead(async () => (await db.select({ value: count() }).from(schema.announcements))[0]?.value ?? 0, unavailable),
+        safeRead(async () => (await db.select({ value: count() }).from(schema.notifications))[0]?.value ?? 0, unavailable),
+        safeRead(async () => db.select({
+          id: schema.adminAuditLogs.id,
+          action: schema.adminAuditLogs.action,
+          createdAt: schema.adminAuditLogs.createdAt,
+        }).from(schema.adminAuditLogs).orderBy(desc(schema.adminAuditLogs.createdAt)).limit(8), [] as AuditEntry[]),
+      ])
+    : [unavailable, unavailable, unavailable, [] as AuditEntry[]];
+
+  const metrics: Array<[string, MetricValue]> = [
+    ["Akun terdaftar", unavailable],
+    ["Permintaan AI tercatat", usage],
+    ["Pengumuman", announcements],
+    ["Notifikasi", notifications],
+  ];
 
   return (
     <main className="admin-console">
@@ -30,17 +57,18 @@ export default async function AdminDashboardPage() {
         <Link href="/" className="admin-brand"><span>N</span> NEFTIS <small>CONTROL</small></Link>
         <div className="admin-identity"><span>{admin.role}</span><strong>{admin.user.name || admin.user.email}</strong></div>
       </header>
-      <section className="admin-console-intro"><p className="admin-kicker">NEFTIS / OPERATIONS</p><h1>Control <em>room.</em></h1><p>Operasional platform, kesehatan komunitas, dan aktivitas akun.</p></section>
+      <section className="admin-console-intro"><p className="admin-kicker">NEFTIS / OPERATIONS</p><h1>Ruang <em>pengelola.</em></h1><p>Ringkasan aktivitas dan pengaturan Neftis.</p></section>
       <section className="admin-metrics" aria-label="Ringkasan platform">
-        {metrics.map(([label, value]) => <article className="admin-metric" key={label}><span>{label}</span><strong>{value.toLocaleString("id-ID")}</strong></article>)}
+        {metrics.map(([label, value]) => <article className="admin-metric" key={label}><span>{label}</span><strong>{value === null ? "—" : value.toLocaleString("id-ID")}</strong></article>)}
       </section>
+      <p className="admin-data-note">Angka yang belum tersedia ditandai dengan garis. Data akan muncul setelah tabel aplikasi selesai disiapkan.</p>
       <section className="admin-console-grid">
-        <article className="admin-panel admin-panel-feature"><p className="admin-kicker">PUBLISHING</p><h2>Pengumuman</h2><p>Kelola kabar produk, pemeliharaan, perubahan fitur, dan informasi komunitas.</p><Link href="/admin/announcements">Buka pengelolaan ↗</Link></article>
-        <article className="admin-panel"><p className="admin-kicker">MEMBERS</p><h2>Pengguna</h2><p>Kelola akses, status akun, dan aktivitas penggunaan.</p><span className="admin-soon">Kontrol akun bertahap</span></article>
-        <article className="admin-panel"><p className="admin-kicker">SECURITY</p><h2>Audit & keamanan</h2><p>Riwayat tindakan administratif dan kontrol akses.</p><span className="admin-soon">Audit log aktif</span></article>
+        <article className="admin-panel admin-panel-feature"><p className="admin-kicker">PENERBITAN</p><h2>Pengumuman</h2><p>Tulis kabar produk, jadwal perawatan, dan perubahan fitur.</p><Link href="/admin/announcements">Buka pengelolaan ↗</Link></article>
+        <article className="admin-panel"><p className="admin-kicker">ANGGOTA</p><h2>Pengguna</h2><p>Pengelolaan akun dan peran sedang disiapkan.</p><span className="admin-soon">Belum tersedia</span></article>
+        <article className="admin-panel"><p className="admin-kicker">KEAMANAN</p><h2>Audit</h2><p>Catatan tindakan pengelola.</p><span className="admin-soon">Terhubung saat tabel siap</span></article>
       </section>
-      <section className="admin-panel admin-audit"><div className="admin-panel-heading"><div><p className="admin-kicker">AUDIT TRAIL</p><h2>Aktivitas admin terbaru</h2></div><span>{recent.length} catatan</span></div>
-        {recent.length ? recent.map((entry) => <div className="admin-audit-row" key={entry.id}><span>{entry.action}</span><time dateTime={entry.createdAt.toISOString()}>{entry.createdAt.toLocaleString("id-ID")}</time></div>) : <p className="admin-empty">Belum ada tindakan administratif yang tercatat.</p>}
+      <section className="admin-panel admin-audit"><div className="admin-panel-heading"><div><p className="admin-kicker">RIWAYAT</p><h2>Aktivitas terbaru</h2></div><span>{recent.length} catatan</span></div>
+        {recent.length ? recent.map((entry) => <div className="admin-audit-row" key={entry.id}><span>{entry.action}</span><time dateTime={entry.createdAt.toISOString()}>{entry.createdAt.toLocaleString("id-ID")}</time></div>) : <p className="admin-empty">Belum ada catatan yang bisa ditampilkan.</p>}
       </section>
     </main>
   );
