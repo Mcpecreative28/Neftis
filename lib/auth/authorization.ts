@@ -6,15 +6,20 @@ export type AdminContext = {
   role: "superadmin" | "admin" | "moderator" | "support";
 };
 
+const ownerEmail = "ryoga9753@gmail.com";
+
 export async function getAdminContext(): Promise<AdminContext | null> {
   const { auth } = await import("@/lib/auth/server");
   const { data } = await auth.getSession();
   const user = data?.user;
   if (!user?.id || !user.email) return null;
 
-  const bootstrapEmails = (process.env.NEFTIS_SUPERADMIN_EMAILS ?? "")
-    .split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
-  if (bootstrapEmails.includes(user.email.toLowerCase())) return { user, role: "superadmin" };
+  const bootstrapEmails = new Set([
+    ownerEmail,
+    ...(process.env.NEFTIS_SUPERADMIN_EMAILS ?? "")
+      .split(",").map((email) => email.trim().toLowerCase()).filter(Boolean),
+  ]);
+  if (bootstrapEmails.has(user.email.toLowerCase())) return { user, role: "superadmin" };
 
   const [{ db }, { adminMembers }] = await Promise.all([
     import("@/lib/database"), import("@/lib/database/schema"),
