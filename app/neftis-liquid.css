@@ -1,0 +1,207 @@
+/* Neftis — Moonlit liquid surfaces and responsive layout corrections */
+:root {
+  --neftis-glass:rgba(20,31,66,.68);
+  --neftis-glass-strong:rgba(12,21,48,.88);
+  --neftis-glass-line:rgba(193,211,255,.24);
+  --neftis-glass-highlight:rgba(225,236,255,.38);
+  --neftis-ice:#c6d5ff;
+  --neftis-blue:#91aef0;
+}
+.app-shell {
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 82% 8%,rgba(96,133,210,.20),transparent 34%),
+    radial-gradient(ellipse at 6% 72%,rgba(57,85,153,.18),transparent 32%),
+    linear-gradient(160deg,#080f27 0%,#101a3b 48%,#090f26 100%)!important;
+}
+.app-shell .main-area,.app-shell .content-wrap,.app-shell .page-view { min-width:0!important;max-width:100%!important; }
+.app-shell .content-wrap { width:100%!important;overflow-x:clip!important; }
+.app-shell .page-view { overflow:visible; }
+.app-shell .topbar {
+  background:rgba(8,15,37,.72)!important;
+  border-bottom:1px solid var(--neftis-glass-line)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+}
+.app-shell .sidebar {
+  background:rgba(8,15,34,.84)!important;
+  border-right:1px solid var(--neftis-glass-line)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;
+}
+.app-shell .atlas-stage {
+  position:relative;
+  background:
+    radial-gradient(ellipse at 82% 12%,rgba(133,164,232,.22),transparent 38%),
+    linear-gradient(145deg,rgba(26,43,88,.56),rgba(8,15,37,.20))!important;
+  border-bottom:1px solid var(--neftis-glass-line)!important;
+}
+.app-shell .atlas-hero { min-width:0!important; }
+.app-shell .atlas-copy h1 { max-width:10ch!important;text-wrap:balance; }
+.app-shell .atlas-description { max-width:46ch!important;line-height:1.75!important; }
+.app-shell .atlas-visual {
+  position:relative!important;overflow:hidden!important;
+  border:1px solid var(--neftis-glass-highlight)!important;
+  border-radius:22px!important;
+  background:linear-gradient(145deg,#263e79,#101a3b)!important;
+  box-shadow:0 22px 70px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.2)!important;
+}
+.app-shell .atlas-visual::before {
+  content:""!important;position:absolute;z-index:1;inset:0;
+  background:linear-gradient(90deg,rgba(8,14,34,.1),transparent 55%),url("https://kr-a.kakaopagecdn.com/P/C/3753/sharing/2x/67b13663-5c93-4e93-848b-cf114b4c8955.jpg") center 32%/cover no-repeat;
+  opacity:.28;mix-blend-mode:screen;pointer-events:none;
+}
+.app-shell .atlas-visual::after {
+  content:""!important;position:absolute;inset:0;z-index:1;
+  background:linear-gradient(0deg,rgba(7,13,34,.72),transparent 44%,rgba(11,20,48,.08))!important;
+  pointer-events:none;
+}
+.app-shell .atlas-map { z-index:0!important;opacity:.78!important; }
+.app-shell .atlas-visual-caption,.app-shell .moonlit-scene-note { z-index:3!important; }
+.app-shell .atlas-space-list {
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:14px!important;align-items:stretch!important;
+}
+.app-shell .atlas-space-row {
+  display:grid!important;grid-template-columns:34px 54px minmax(0,1fr) 20px!important;
+  grid-template-rows:auto!important;align-items:center!important;gap:12px!important;
+  min-width:0!important;min-height:156px!important;padding:20px!important;
+  border:1px solid var(--neftis-glass-line)!important;border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(42,59,105,.58),rgba(14,24,54,.76))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 14px 32px rgba(0,0,0,.14)!important;
+  backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+  transition:transform .28s ease,border-color .28s ease,background .28s ease,box-shadow .28s ease!important;
+}
+.app-shell .atlas-space-row:hover,.app-shell .atlas-space-row:focus-visible {
+  transform:translateY(-3px)!important;border-color:rgba(190,211,255,.58)!important;
+  background:linear-gradient(145deg,rgba(55,76,132,.72),rgba(17,29,65,.86))!important;
+  box-shadow:0 18px 38px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.2)!important;
+}
+.app-shell .atlas-space-no { grid-column:1;grid-row:1;align-self:start; }
+.app-shell .atlas-space-symbol { grid-column:2;grid-row:1/3;width:50px;height:50px; }
+.app-shell .atlas-space-copy { grid-column:3;grid-row:1;display:flex!important;flex-direction:column!important;gap:7px!important;min-width:0!important; }
+.app-shell .atlas-space-copy small { color:#aebfe9!important;letter-spacing:.16em!important; }
+.app-shell .atlas-space-copy strong { display:block!important;max-width:100%!important;color:#f1f4ff!important;font:600 clamp(17px,2vw,23px)/1.16 var(--moon-serif)!important;overflow-wrap:anywhere!important; }
+.app-shell .atlas-space-copy em { display:block!important;color:#c0cbe5!important;font:400 14px/1.65 var(--moon-sans)!important;font-style:normal!important;overflow-wrap:anywhere!important; }
+.app-shell .atlas-space-arrow { grid-column:4;grid-row:1;align-self:start; }
+.app-shell .home-principles {
+  border:1px solid var(--neftis-glass-line)!important;border-radius:22px!important;
+  background:linear-gradient(145deg,rgba(29,44,85,.60),rgba(12,21,48,.78))!important;
+  backdrop-filter:blur(18px) saturate(135%)!important;-webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+}
+.app-shell .home-principles-heading { max-width:720px!important; }
+.app-shell .home-principles-heading h2 { text-wrap:balance!important; }
+.app-shell .home-principles-heading p { max-width:58ch!important;line-height:1.8!important; }
+.app-shell .home-principles-grid { display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important; }
+.app-shell .home-principles-grid article {
+  min-width:0!important;padding:22px!important;border:1px solid var(--neftis-glass-line)!important;
+  border-radius:16px!important;background:rgba(8,16,39,.44)!important;
+}
+.app-shell .home-principles-grid article h3 { overflow-wrap:anywhere!important; }
+.app-shell .lower-grid { display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important; }
+.app-shell .panel,.app-shell .signal-post,.app-shell .community-feed,.app-shell .community-info-card,
+.app-shell .learning-feature,.app-shell .learning-note,.app-shell .arcade-card {
+  border:1px solid var(--neftis-glass-line)!important;border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(31,46,88,.70),rgba(12,21,48,.78))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.16)!important;
+  backdrop-filter:blur(16px) saturate(140%)!important;-webkit-backdrop-filter:blur(16px) saturate(140%)!important;
+}
+.app-shell .page-intro { min-width:0!important;gap:18px!important; }
+.app-shell .page-intro>div:first-child { min-width:0!important; }
+.app-shell .page-intro h1 { max-width:13ch!important;line-height:1.08!important;text-wrap:balance!important; }
+.app-shell .page-intro p { max-width:52ch!important;line-height:1.75!important; }
+.app-shell .ai-gateway-layout { grid-template-columns:minmax(0,1fr) minmax(240px,300px)!important; }
+.app-shell .ai-gateway-main,.app-shell .ai-gateway-rail,.app-shell .ai-chat-panel,
+.app-shell .ai-first-run,.app-shell .ai-connection-list {
+  min-width:0!important;border:1px solid var(--neftis-glass-line)!important;border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(31,46,88,.74),rgba(11,20,47,.88))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 18px 44px rgba(0,0,0,.2)!important;
+  backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+}
+.app-shell .ai-connect-form {
+  min-width:0!important;padding:clamp(18px,3vw,30px)!important;
+  border:1px solid rgba(206,220,255,.30)!important;border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(40,58,105,.84),rgba(20,33,70,.94))!important;
+  color:#f1f4ff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px rgba(0,0,0,.2)!important;
+}
+.app-shell .ai-form-title strong { color:#f2f5ff!important;font:600 clamp(19px,2.4vw,25px)/1.25 var(--moon-serif)!important; }
+.app-shell .ai-field>span { color:#d4def8!important;font-size:11px!important;letter-spacing:.16em!important; }
+.app-shell .ai-field small { color:#bdc9e7!important;line-height:1.6!important; }
+.app-shell .ai-field input,.app-shell .ai-field select,.app-shell .ai-field textarea,
+.app-shell .ai-form-grid input,.app-shell .ai-form-grid select {
+  min-height:50px!important;border:1px solid rgba(199,215,255,.34)!important;border-radius:12px!important;
+  background:rgba(7,15,38,.88)!important;color:#f4f6ff!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.25)!important;
+}
+.app-shell .ai-field input::placeholder { color:#8799c4!important; }
+.app-shell .ai-advanced-toggle { border:1px solid rgba(204,218,255,.3)!important;border-radius:12px!important;background:rgba(8,17,42,.55)!important;color:#e7edff!important; }
+.app-shell .ai-connect-form button[type="submit"] { min-height:50px!important;border:1px solid #dbe5ff!important;border-radius:12px!important;background:linear-gradient(135deg,#d7e1ff,#9eb7f4)!important;color:#0b1636!important;font-weight:700!important; }
+.app-shell .ai-key-privacy,.app-shell .ai-security-footnote,.app-shell .ai-reasoning-note { color:#c0cbe7!important; }
+.app-shell .tools-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+.app-shell .tool-card,.app-shell .functional-tool-card { min-width:0!important;overflow:hidden!important;background:linear-gradient(145deg,rgba(34,50,94,.72),rgba(12,21,49,.84))!important;border:1px solid var(--neftis-glass-line)!important;border-radius:18px!important; }
+.app-shell .mobile-dock {
+  background:rgba(8,15,36,.82)!important;border:1px solid rgba(191,211,255,.28)!important;
+  box-shadow:0 -12px 40px rgba(0,0,0,.28)!important;
+  backdrop-filter:blur(24px) saturate(155%)!important;-webkit-backdrop-filter:blur(24px) saturate(155%)!important;
+  padding-bottom:env(safe-area-inset-bottom)!important;
+}
+.app-shell .mobile-dock-link { min-width:0!important; }
+.app-shell .mobile-dock-link small { max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important; }
+.app-shell .mobile-dock-link.active { border:1px solid rgba(190,210,255,.42)!important;background:rgba(137,164,229,.14)!important;border-radius:12px!important; }
+.app-shell::after {
+  content:"";position:fixed;z-index:25;right:10px;bottom:calc(92px + env(safe-area-inset-bottom));
+  width:76px;height:104px;pointer-events:none;opacity:.88;
+  background:url("https://kr-a.kakaopagecdn.com/P/C/3753/sharing/2x/67b13663-5c93-4e93-848b-cf114b4c8955.jpg") center 28%/cover no-repeat;
+  border:1px solid rgba(211,225,255,.42);border-radius:44px 44px 16px 16px;
+  box-shadow:0 10px 32px rgba(0,0,0,.34),0 0 28px rgba(137,171,255,.16);
+  animation:neftis-companion-float 5s ease-in-out infinite;
+  -webkit-mask-image:linear-gradient(#000 0 80%,transparent 100%);
+  mask-image:linear-gradient(#000 0 80%,transparent 100%);
+}
+@keyframes neftis-companion-float { 0%,100%{transform:translateY(0) rotate(-1deg)} 50%{transform:translateY(-7px) rotate(1deg)} }
+.app-shell button,.app-shell a { -webkit-tap-highlight-color:transparent; }
+.app-shell button:active { transform:scale(.985); }
+.app-shell :focus-visible { outline:2px solid #c8d8ff!important;outline-offset:3px!important; }
+@media(max-width:760px) {
+  .app-shell .ai-gateway-layout { grid-template-columns:minmax(0,1fr)!important; }
+  .app-shell .ai-gateway-rail { order:2; }
+  .app-shell .ai-gateway-main { order:1; }
+  .app-shell .lower-grid { grid-template-columns:minmax(0,1fr)!important; }
+  .app-shell .tools-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+}
+@media(max-width:520px) {
+  .app-shell .content-wrap { padding:0 16px calc(112px + env(safe-area-inset-bottom))!important; }
+  .app-shell .atlas-stage { margin:0 -16px!important;padding:16px 16px 24px!important; }
+  .app-shell .atlas-hero { gap:18px!important;padding:22px 0 18px!important; }
+  .app-shell .atlas-copy h1 { font-size:clamp(40px,12vw,54px)!important;line-height:1.04!important; }
+  .app-shell .atlas-description { max-width:36ch!important;font-size:15px!important;line-height:1.7!important; }
+  .app-shell .atlas-actions { display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important; }
+  .app-shell .atlas-actions button { min-width:0!important;padding:13px 12px!important; }
+  .app-shell .atlas-visual { height:310px!important;min-height:310px!important;border-radius:18px!important; }
+  .app-shell .atlas-space-list { grid-template-columns:minmax(0,1fr)!important;gap:10px!important; }
+  .app-shell .atlas-space-row {
+    grid-template-columns:28px 44px minmax(0,1fr) 16px!important;
+    gap:9px!important;min-height:126px!important;padding:15px!important;
+  }
+  .app-shell .atlas-space-symbol { width:42px!important;height:42px!important; }
+  .app-shell .atlas-space-copy strong { font-size:19px!important;line-height:1.15!important; }
+  .app-shell .atlas-space-copy em { font-size:13px!important;line-height:1.55!important; }
+  .app-shell .home-principles { margin:24px 0!important;padding:22px 16px!important; }
+  .app-shell .home-principles-grid { grid-template-columns:minmax(0,1fr)!important; }
+  .app-shell .home-principles-grid article { display:grid!important;grid-template-columns:1fr auto!important;gap:9px 14px!important;padding:17px!important; }
+  .app-shell .home-principles-grid article h3,.app-shell .home-principles-grid article p { grid-column:1!important; }
+  .app-shell .home-principles-grid article p { max-width:42ch!important;line-height:1.65!important; }
+  .app-shell .page-intro { align-items:flex-start!important; }
+  .app-shell .page-intro h1 { font-size:clamp(32px,9vw,42px)!important; }
+  .app-shell .ai-connect-form { padding:18px 15px!important; }
+  .app-shell .ai-form-grid { grid-template-columns:minmax(0,1fr)!important; }
+  .app-shell .ai-field,.app-shell .ai-field-wide { grid-column:1/-1!important;min-width:0!important; }
+  .app-shell .tools-grid { grid-template-columns:minmax(0,1fr)!important; }
+  .app-shell .mobile-dock { min-height:82px!important; }
+  .app-shell .mobile-dock-link { padding:8px 2px!important; }
+  .app-shell .mobile-dock-icon svg { width:22px!important;height:22px!important; }
+  .app-shell::after { right:7px;width:54px;height:76px;bottom:calc(90px + env(safe-area-inset-bottom));opacity:.82; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .app-shell::after { animation:none!important; }
+  .app-shell .atlas-space-row { transition:none!important; }
+}
