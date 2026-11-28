@@ -372,11 +372,11 @@ export default function NeftisShell() {
               <div className="section-heading" data-reveal><div><span className="section-kicker">{copy.section}</span><h2>{copy.begin}</h2></div><span className="section-count">01 / 04</span></div>
               <div className="atlas-space-list" data-reveal>{spaces.map((space) => <button key={space.id} className={`atlas-space-row ${space.tone}`} onClick={() => navigate(space.id)}><span className="atlas-space-no">{space.no}</span><span className="atlas-space-symbol"><NeftisIcon name={space.id} /></span><span className="atlas-space-copy"><small>{space.tag}</small><strong>{space.title}</strong><em>{space.desc}</em></span><span className="atlas-space-arrow">↗</span></button>)}</div>
               <section className="home-principles" data-reveal>
-                <div className="home-principles-heading"><span className="section-kicker">A SIMPLE WAY TO BEGIN</span><h2>Explore first.<br/><em>Make something useful.</em></h2><p>Neftis menghubungkan alat, pengetahuan, dan ruang berbagi dalam satu tempat yang bisa kamu jelajahi sesuai kebutuhan.</p></div>
+                <div className="home-principles-heading"><span className="section-kicker">MULAI DARI HAL KECIL</span><h2>Jelajahi dulu.<br/><em>Temukan yang berguna.</em></h2><p>Neftis menghubungkan alat, pengetahuan, dan ruang berbagi dalam satu tempat yang bisa kamu jelajahi sesuai kebutuhan.</p></div>
                 <div className="home-principles-grid">
-                  <article><span>01 / THINK</span><div className="principle-symbol">✳</div><h3>Think with AI</h3><p>Hubungkan layanan AI yang kamu pilih dan gunakan model sesuai kebutuhan.</p></article>
-                  <article><span>02 / MAKE</span><div className="principle-symbol">⌘</div><h3>Make with tools</h3><p>Temukan utilitas praktis untuk pekerjaan, eksperimen, dan ide kecil.</p></article>
-                  <article><span>03 / SHARE</span><div className="principle-symbol">◎</div><h3>Belajar bersama</h3><p>Bangun pemahaman dan bagikan temuan yang bisa membantu orang lain.</p></article>
+                  <article><span>01 / PIKIR</span><div className="principle-symbol">✳</div><h3>Berpikir bersama AI</h3><p>Pilih layanan AI, lalu gunakan model yang paling sesuai dengan pekerjaanmu.</p></article>
+                  <article><span>02 / BUAT</span><div className="principle-symbol">⌘</div><h3>Buat dengan alat</h3><p>Gunakan alat sederhana untuk merapikan pekerjaan dan mencoba ide.</p></article>
+                  <article><span>03 / BERBAGI</span><div className="principle-symbol">◎</div><h3>Belajar bersama</h3><p>Catat hal yang kamu pelajari dan bagikan jika mungkin berguna bagi orang lain.</p></article>
                 </div>
               </section>
               <div className="lower-grid" data-reveal>
