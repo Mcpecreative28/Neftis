@@ -18,7 +18,8 @@
 .app-shell .content-wrap { width:100%!important;overflow-x:clip!important; }
 .app-shell .page-view { overflow:visible; }
 .app-shell .topbar {
-  background:rgba(8,15,37,.72)!important;
+  position:sticky!important;top:0!important;z-index:50!important;
+  background:rgba(8,15,37,.96)!important;
   border-bottom:1px solid var(--neftis-glass-line)!important;
   backdrop-filter:blur(22px) saturate(145%)!important;
   -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
@@ -71,6 +72,8 @@
   backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;
   transition:transform .28s ease,border-color .28s ease,background .28s ease,box-shadow .28s ease!important;
 }
+.app-shell .atlas-space-row:hover .atlas-space-symbol,.app-shell .atlas-space-row:focus-visible .atlas-space-symbol { transform:rotate(-9deg) scale(1.06)!important; }
+.app-shell .atlas-space-symbol { transition:transform .35s cubic-bezier(.2,.8,.2,1)!important; }
 .app-shell .atlas-space-row:hover,.app-shell .atlas-space-row:focus-visible {
   transform:translateY(-3px)!important;border-color:rgba(190,211,255,.58)!important;
   background:linear-gradient(145deg,rgba(55,76,132,.72),rgba(17,29,65,.86))!important;
@@ -160,6 +163,11 @@
 @keyframes neftis-companion-float { 0%,100%{transform:translateY(0) rotate(-1deg)} 50%{transform:translateY(-7px) rotate(1deg)} }
 .app-shell button,.app-shell a { -webkit-tap-highlight-color:transparent; }
 .app-shell button:active { transform:scale(.985); }
+.app-shell:has(button:active)::after { animation:neftis-companion-greet .55s ease-out!important; }
+@keyframes neftis-companion-greet { 0%{transform:translateY(0) rotate(0)} 35%{transform:translateY(-13px) rotate(7deg)} 70%{transform:translateY(2px) rotate(-5deg)} 100%{transform:translateY(0) rotate(0)} }
+.app-shell .ai-connect-form:focus-within { border-color:rgba(203,220,255,.58)!important;box-shadow:0 0 0 3px rgba(153,180,246,.1),0 18px 42px rgba(0,0,0,.22)!important; }
+.app-shell .mobile-dock-link:active .mobile-dock-icon { animation:neftis-icon-tap .4s ease-out; }
+@keyframes neftis-icon-tap { 0%{transform:translateY(0) scale(1)} 45%{transform:translateY(-5px) scale(1.12)} 100%{transform:translateY(0) scale(1)} }
 .app-shell :focus-visible { outline:2px solid #c8d8ff!important;outline-offset:3px!important; }
 @media(max-width:760px) {
   .app-shell .ai-gateway-layout { grid-template-columns:minmax(0,1fr)!important; }
