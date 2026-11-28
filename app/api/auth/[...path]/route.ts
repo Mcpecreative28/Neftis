@@ -7,11 +7,19 @@ import {
 } from "@/lib/auth/login-attempts";
 
 export const dynamic = "force-dynamic";
-const passwordPolicy = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s]).{12,128}$/;
+const passwordPolicy = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{12,128}$/;
 
 async function getAuthHandlers() {
   const { auth } = await import("@/lib/auth/server");
   return auth.handler();
+}
+
+function authUnavailable(error: unknown) {
+  console.error("[neftis-auth] Neon Auth handler failed", error);
+  return NextResponse.json(
+    { error: "Layanan akun sedang tidak tersedia. Coba lagi beberapa saat." },
+    { status: 503 },
+    );
 }
 
 async function verifyTurnstile(request: Request) {
@@ -46,16 +54,20 @@ async function verifyTurnstile(request: Request) {
 }
 
 export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {
-  return (await getAuthHandlers()).GET(request, context);
+  try { return (await getAuthHandlers()).GET(request, context); }
+  catch (error) { return authUnavailable(error); }
 }
 export async function PUT(request: Request, context: { params: Promise<{ path: string[] }> }) {
-  return (await getAuthHandlers()).PUT(request, context);
+  try { return (await getAuthHandlers()).PUT(request, context); }
+  catch (error) { return authUnavailable(error); }
 }
 export async function PATCH(request: Request, context: { params: Promise<{ path: string[] }> }) {
-  return (await getAuthHandlers()).PATCH(request, context);
+  try { return (await getAuthHandlers()).PATCH(request, context); }
+  catch (error) { return authUnavailable(error); }
 }
 export async function DELETE(request: Request, context: { params: Promise<{ path: string[] }> }) {
-  return (await getAuthHandlers()).DELETE(request, context);
+  try { return (await getAuthHandlers()).DELETE(request, context); }
+  catch (error) { return authUnavailable(error); }
 }
 
 export async function POST(request: Request) {
@@ -103,7 +115,13 @@ export async function POST(request: Request) {
 
   const authPath = new URL(request.url).pathname.replace("/api/auth/", "");
   const context = { params: Promise.resolve({ path: authPath.split("/").filter(Boolean) }) };
-  const response = await (await getAuthHandlers()).POST(request, context);
+  let response: Response;
+  try {
+    response = await (await getAuthHandlers()).POST(request, context);
+  } catch (error) {
+    return authUnavailable(error);
+  }
+
   if (isEmailLogin && fingerprint) {
     try {
       if (response.status === 401) await recordLoginFailure(fingerprint);
@@ -114,5 +132,3 @@ export async function POST(request: Request) {
   }
   return response;
 }
-
-// Preview configuration refresh: Neon Auth initialization remains request-scoped.
