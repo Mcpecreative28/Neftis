@@ -6,6 +6,7 @@ import "./product-console.css";
 import "./neftis-editorial.css";
 import "./neftis-moonlit.css";
 import "./neftis-liquid.css";
+import "./neftis-interface-repair.css";
 import NeftisMotion from "@/components/motion/neftis-motion";
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0b1028",
+  themeColor: "#080f27",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
