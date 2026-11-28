@@ -5,6 +5,7 @@ import "./neftis-atlas.css";
 import "./product-console.css";
 import "./neftis-editorial.css";
 import "./neftis-moonlit.css";
+import "./neftis-liquid.css";
 import NeftisMotion from "@/components/motion/neftis-motion";
 
 export const metadata: Metadata = {
