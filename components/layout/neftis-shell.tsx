@@ -7,6 +7,7 @@ import AIWorkspace from "@/components/ai/ai-workspace";
 import { authClient } from "@/lib/auth/client";
 import { motion } from "motion/react";
 import { NeftisMascot, type NeftisPose } from "@/components/neftis-mascot";
+import NeftisSoundscape from "@/components/motion/neftis-soundscape";
 
 type PageKey = "home" | "ai" | "tools" | "community" | "learn" | "games" | "achievements" | "services";
 
@@ -326,6 +327,7 @@ export default function NeftisShell() {
               </div>}
             </div>
             <button className="sign-in-button" onClick={() => router.push(sessionUser ? "/dashboard" : "/login")}>{sessionUser ? "Dashboard" : t.signIn}</button>
+            <NeftisSoundscape />
           </div>
         </header>
 
