@@ -64,11 +64,11 @@ export default function NeftisSoundscape() {
     const filter = context.createBiquadFilter();
     const delay = context.createDelay(0.8);
     const feedback = context.createGain();
-    master.gain.value = 0.62;
+    master.gain.value = 0.38;
     filter.type = "lowpass";
-    filter.frequency.value = 2400;
-    delay.delayTime.value = 0.28;
-    feedback.gain.value = 0.13;
+    filter.frequency.value = 1850;
+    delay.delayTime.value = 0.24;
+    feedback.gain.value = 0.1;
     master.connect(filter);
     filter.connect(context.destination);
     filter.connect(delay);
@@ -86,7 +86,7 @@ export default function NeftisSoundscape() {
     contextRef.current = context;
     setEnabled(true);
 
-    const beatSeconds = 60 / 76 / 2;
+    const beatSeconds = 60 / 68 / 2;
     let step = 0;
     let nextStepAt = context.currentTime + 0.08;
 
@@ -97,14 +97,14 @@ export default function NeftisSoundscape() {
         if (step % 8 === 0) {
           const chord = chords[bar];
           chord.forEach((frequency, index) => {
-            playTone(context, master, frequency, nextStepAt, 3.05, index === 0 ? 0.012 : 0.008, "triangle");
+            playTone(context, master, frequency, nextStepAt, 3.05, index === 0 ? 0.007 : 0.0045, "triangle");
           });
           playTone(context, master, chord[0] / 2, nextStepAt, 0.8, 0.025, "sine");
         }
         const note = melody[step];
         if (note > 0) {
-          playTone(context, master, note, nextStepAt, 0.46, 0.038, "sine");
-          playTone(context, master, note * 2, nextStepAt + 0.012, 0.24, 0.009, "triangle");
+          playTone(context, master, note, nextStepAt, 0.58, 0.022, "sine");
+          playTone(context, master, note * 2, nextStepAt + 0.012, 0.3, 0.005, "triangle");
         }
         nextStepAt += beatSeconds;
         step = (step + 1) % melody.length;
