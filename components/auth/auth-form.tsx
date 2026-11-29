@@ -58,6 +58,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [verificationStep, setVerificationStep] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [resendPending, setResendPending] = useState(false);
   const captchaContainer = useRef<HTMLDivElement>(null);
   const captchaWidget = useRef<string | null>(null);
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -129,7 +132,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
       }
 
       if (isRegister) {
-        setSuccessMessage("Akun berhasil dibuat. Periksa email untuk menyelesaikan verifikasi sebelum masuk.");
+        const createdUser = result.data?.user;
+        if (createdUser && !createdUser.emailVerified) {
+          setVerificationStep(true);
+          setSuccessMessage("Akun sudah dibuat. Masukkan kode yang dikirim ke emailmu. Periksa juga folder Spam dan Promosi.");
+        } else {
+          setSuccessMessage("Akun berhasil dibuat. Kamu bisa masuk sekarang.");
+        }
         setPassword("");
         setConfirmPassword("");
         setCaptchaToken("");
@@ -143,6 +152,59 @@ export default function AuthForm({ mode }: AuthFormProps) {
       setError("Tidak dapat terhubung sekarang. Silakan coba lagi.");
     } finally {
       setPending(false);
+    }
+  }
+
+  async function verifyEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccessMessage("");
+    if (!/^\\d{6}$/.test(verificationCode.trim())) {
+      setError("Masukkan kode verifikasi 6 angka.");
+      return;
+    }
+    setPending(true);
+    try {
+      const result = await authClient.emailOtp.verifyEmail({
+        email: email.trim(),
+        otp: verificationCode.trim(),
+      });
+      if (result.error) {
+        setError(result.error.message || "Kode tidak cocok atau sudah kedaluwarsa. Minta kode baru lalu coba lagi.");
+        return;
+      }
+      setVerificationStep(false);
+      setVerificationCode("");
+      setSuccessMessage("Email berhasil diverifikasi. Sekarang kamu bisa masuk.");
+      if (result.data?.session) {
+        router.replace("/dashboard");
+        router.refresh();
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Verifikasi belum berhasil. Coba lagi.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function resendVerification() {
+    setError("");
+    setSuccessMessage("");
+    setResendPending(true);
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email: email.trim(),
+        callbackURL: window.location.origin + "/login",
+      });
+      if (result.error) {
+        setError(result.error.message || "Kode baru belum bisa dikirim. Tunggu sebentar lalu coba lagi.");
+      } else {
+        setSuccessMessage("Permintaan kode baru berhasil dikirim. Periksa Inbox, Spam, dan Promosi.");
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Kode belum bisa dikirim. Coba lagi nanti.");
+    } finally {
+      setResendPending(false);
     }
   }
 
@@ -236,6 +298,32 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
           <div className="auth-divider"><span>ATAU LANJUTKAN DENGAN EMAIL</span></div>
 
+          {verificationStep ? (
+            <form className="auth-fields auth-fields-v2 auth-verification-form" onSubmit={verifyEmail}>
+              <label>
+                <span>Kode verifikasi</span>
+                <input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  placeholder="Masukkan 6 angka"
+                  value={verificationCode}
+                  onChange={(event) => setVerificationCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                  required
+                />
+              </label>
+              <p className="auth-verification-note">Kode dikirim ke <strong>{email}</strong>. Jika belum terlihat, periksa Spam atau Promosi.</p>
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              {successMessage && <p className="auth-success" role="status">{successMessage}</p>}
+              <button className="auth-submit auth-submit-v2" type="submit" disabled={pending}>
+                <span>{pending ? "Memeriksa kode…" : "Verifikasi email"}</span><span aria-hidden="true">↗</span>
+              </button>
+              <button className="auth-resend-button" type="button" onClick={resendVerification} disabled={resendPending || pending}>
+                {resendPending ? "Mengirim kode…" : "Kirim ulang kode"}
+              </button>
+            </form>
+          ) : (
           <form className="auth-fields auth-fields-v2" onSubmit={submit}>
             {isRegister && (
               <label>
@@ -318,6 +406,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               <span aria-hidden="true">↗</span>
             </button>
           </form>
+          )}
 
           <p className="auth-switch">
             {isRegister ? "Sudah punya akun?" : "Belum punya akun Neftis?"}{" "}
