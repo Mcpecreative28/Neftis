@@ -1,29 +1,31 @@
 import Link from "next/link";
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { signOutAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-type UsageRow = { inputTokens: number; outputTokens: number; createdAt: Date };
+type UsageDay = { day: string; inputTokens: number; outputTokens: number; requests: number };
 
-async function readUsage(userId: string): Promise<UsageRow[]> {
+async function readUsage(userId: string): Promise<UsageDay[]> {
   try {
     const [{ db }, { usageEvents }] = await Promise.all([
       import("@/lib/database"),
       import("@/lib/database/schema"),
     ]);
     const since = new Date();
-    since.setDate(since.getDate() - 13);
-    since.setHours(0, 0, 0, 0);
+    since.setUTCDate(since.getUTCDate() - 13);
+    since.setUTCHours(0, 0, 0, 0);
+    const dayBucket = sql`date_trunc('day', ${usageEvents.createdAt} at time zone 'UTC')`;
     return await db.select({
-      inputTokens: usageEvents.inputTokens,
-      outputTokens: usageEvents.outputTokens,
-      createdAt: usageEvents.createdAt,
+      day: sql<string>`to_char(${dayBucket}, 'YYYY-MM-DD')`,
+      inputTokens: sql<number>`coalesce(sum(${usageEvents.inputTokens}), 0)::int`,
+      outputTokens: sql<number>`coalesce(sum(${usageEvents.outputTokens}), 0)::int`,
+      requests: sql<number>`count(*)::int`,
     }).from(usageEvents)
       .where(and(eq(usageEvents.userId, userId), gte(usageEvents.createdAt, since)))
-      .orderBy(desc(usageEvents.createdAt))
-      .limit(1000);
+      .groupBy(dayBucket)
+      .orderBy(dayBucket);
   } catch (error) {
     console.error("[neftis-dashboard] Usage history unavailable", error);
     return [];
@@ -37,20 +39,23 @@ export default async function DashboardPage() {
 
   const firstName = session.user.name?.trim().split(/\\s+/)[0] || "Pengguna";
   const usageRows = await readUsage(session.user.id);
+  const usageByDay = new Map(usageRows.map((row) => [row.day, row]));
   const daily = Array.from({ length: 14 }, (_, index) => {
     const day = new Date();
-    day.setDate(day.getDate() - (13 - index));
-    day.setHours(0, 0, 0, 0);
+    day.setUTCDate(day.getUTCDate() - (13 - index));
+    day.setUTCHours(0, 0, 0, 0);
     const key = day.toISOString().slice(0, 10);
-    const tokens = usageRows.reduce((sum, row) => (
-      row.createdAt.toISOString().slice(0, 10) === key
-        ? sum + row.inputTokens + row.outputTokens
-        : sum
-    ), 0);
-    return { key, label: day.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }), tokens };
+    const row = usageByDay.get(key);
+    const tokens = (row?.inputTokens ?? 0) + (row?.outputTokens ?? 0);
+    return {
+      key,
+      label: new Date(`${key}T00:00:00Z`).toLocaleDateString("id-ID", { day: "2-digit", month: "short", timeZone: "UTC" }),
+      tokens,
+    };
   });
   const inputTotal = usageRows.reduce((sum, row) => sum + row.inputTokens, 0);
   const outputTotal = usageRows.reduce((sum, row) => sum + row.outputTokens, 0);
+  const requestTotal = usageRows.reduce((sum, row) => sum + row.requests, 0);
   const totalTokens = inputTotal + outputTotal;
   const maxTokens = Math.max(1, ...daily.map((item) => item.tokens));
   const chartPoints = daily.map((item, index) => (
@@ -105,7 +110,7 @@ export default async function DashboardPage() {
         <div className="account-usage-breakdown">
           <div><span>Token masuk</span><strong>{inputTotal.toLocaleString("id-ID")}</strong></div>
           <div><span>Token keluar</span><strong>{outputTotal.toLocaleString("id-ID")}</strong></div>
-          <div><span>Permintaan tercatat</span><strong>{usageRows.length.toLocaleString("id-ID")}</strong></div>
+          <div><span>Permintaan tercatat</span><strong>{requestTotal.toLocaleString("id-ID")}</strong></div>
         </div>
         {!usageRows.length && <p className="account-usage-empty">Belum ada pemakaian yang dilaporkan provider. Statistik akan terisi setelah percakapan AI berikutnya.</p>}
       </section>
