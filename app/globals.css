@@ -689,3 +689,13 @@ button:active,.atlas-space-row:active,.moonlit-chapter:active,.account-dash-card
   .admin-console-grid{grid-template-columns:1fr}
   .admin-audit-row{align-items:flex-start;flex-direction:column}
 }
+
+.neftis-mascot.ai-chat-mascot,.neftis-mascot.ai-thinking-mascot{position:relative!important;inset:auto!important;right:auto!important;bottom:auto!important;z-index:1;width:54px;height:54px;flex:none;border:0;background:transparent;box-shadow:none;pointer-events:auto}
+.neftis-mascot.ai-thinking-mascot{width:42px;height:42px}
+.ai-chat-title-row{display:flex;align-items:center;gap:10px}
+.ai-chat-title-row h3{margin:2px 0}
+.ai-thinking-mascot .neftis-mascot-spark{display:none}
+.ai-detection-hint{color:#d7caff!important}
+button:not(.neftis-mascot):active{transform:scale(.975)}
+.neftis-sound-toggle{font-size:18px}
+@media(max-width:640px){.neftis-mascot.ai-chat-mascot{width:44px;height:44px}.neftis-mascot.ai-thinking-mascot{width:36px;height:36px}}
