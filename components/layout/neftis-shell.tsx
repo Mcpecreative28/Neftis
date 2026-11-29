@@ -272,7 +272,7 @@ export default function NeftisShell() {
     window.setTimeout(() => setToast(""), 2200);
   }
   return (
-    <div className="app-shell" lang={language} dir="ltr" data-page={page}>
+    <div className="app-shell" lang={language} dir="ltr" data-page={page} data-theme={theme}>
       <aside id="neftis-sidebar" className={`sidebar ${menuOpen ? "open" : ""}`}>
         <a className="brand" href="#home" onClick={(e) => { e.preventDefault(); navigate("home"); }} aria-label="Neftis home">
           <span className="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 31V9l22 22V9" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="31" cy="9" r="3" fill="var(--accent)"/></svg></span>
@@ -318,7 +318,7 @@ export default function NeftisShell() {
               <button className="icon-button preference-trigger" onClick={() => {setThemeOpen(!themeOpen);setLanguageOpen(false);}} aria-expanded={themeOpen} aria-label="Choose theme">◐⌄</button>
               {themeOpen && <div className="preference-menu theme-menu" aria-label="Themes">
                 <div className="preference-menu-head"><div><span className="section-kicker">SUASANA NEFTIS</span><strong>Wallpaper & tema</strong></div><button className="menu-close" onClick={() => setThemeOpen(false)} aria-label="Close themes">×</button></div>
-                <div className="theme-options">{themes.map(([id,name,bg,accent]) => <button key={id} className={theme === id ? "selected theme-choice" : "theme-choice"} onClick={() => {setTheme(id);setCustomAccent(accent);setCustomBackground("");setCustomPanel("");setCustomText("");}} title={name} aria-label={`${name} theme`} aria-pressed={theme === id}><span className="theme-swatch" style={{background:`linear-gradient(135deg, ${bg} 0 52%, ${accent} 52% 100%)`,borderColor:accent}}>{theme === id && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}</span><span>{name}</span></button>)}</div>
+                <div className="theme-options">{themes.map(([id,name,bg,accent]) => <button key={id} className={theme === id ? "selected theme-choice" : "theme-choice"} onClick={() => {setTheme(id);setCustomAccent(accent);setCustomBackground("");setCustomPanel("");setCustomText("");}} title={name} aria-label={`${name} theme`} aria-pressed={theme === id}><span className="theme-swatch" data-wallpaper={id} style={{background:`linear-gradient(135deg, ${bg} 0 52%, ${accent} 52% 100%)`,borderColor:accent}}>{theme === id && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}</span><span>{name}</span></button>)}</div>
                 <div className="customizer-head"><span>Atur warna sendiri</span><small>PERSONAL</small></div>
                 <div className="custom-colors">{(["accent","background","panel","text"] as const).map((target) => <button key={target} className="color-setting" onClick={() => openColorEditor(target)}><span>{colorLabels[target]}</span><i style={{background:colorValues[target]}}/><code>{colorValues[target].toUpperCase()}</code></button>)}</div>
                 {colorTarget && <div className="color-editor"><div className="color-editor-head"><strong>{colorLabels[colorTarget]} color</strong><button className="menu-close" onClick={() => setColorTarget(null)} aria-label="Close color editor">×</button></div><div className="color-swatches">{colorPalette.map((color) => <button key={color} aria-label={color} title={color} className={draftColor.toLowerCase() === color ? "active" : ""} style={{background:color}} onClick={() => setDraftColor(color)} />)}</div><label className="hex-field"><span>HEX</span><input value={draftColor} maxLength={7} spellCheck={false} onChange={(e) => setDraftColor(e.target.value)} aria-label="Hex color value"/><span className="hex-preview" style={{background:/^#[0-9a-f]{6}$/i.test(draftColor) ? draftColor : "transparent"}} /></label><div className="color-editor-actions"><button onClick={() => setColorTarget(null)}>Cancel</button><button className="apply-color" disabled={!/^#[0-9a-f]{6}$/i.test(draftColor)} onClick={applyCustomColor}>Apply color</button></div></div>}
@@ -345,53 +345,23 @@ export default function NeftisShell() {
                     </div>
                     <div className="atlas-footnote"><span>01—08</span><i /> TEMPAT UNTUK BERTANYA DAN BERBAGI</div>
                   </div>
-                  <div className="atlas-visual moonlit-visual" aria-label="Ilustrasi taman malam dan percakapan Neftis">
+                  <div className="atlas-visual moonlit-visual" aria-label="Neftis di perpustakaan malam">
+                    <div className="hero-window" aria-hidden="true"><span/><span/><span/></div>
+                    <div className="hero-moon" aria-hidden="true">☾</div>
+                    <div className="hero-stars" aria-hidden="true">✦　·　✧　　✦</div>
+                    <div className="hero-book-stack" aria-hidden="true"><i/><i/><i/></div>
+                    <NeftisMascot pose="calm" className="hero-neftis-mascot" />
+                    <div className="hero-speech"><strong>Neftis</strong><span>Ada yang bisa aku bantu?</span></div>
                     <div className="atlas-visual-caption"><span>FIG. 01</span><span>MALAM DI NEFTIS</span></div>
-                    <svg className="atlas-map moonlit-scene" viewBox="0 0 680 700" role="img" aria-label="Pemandangan malam dengan jendela, bulan, tanaman, dan serpihan kristal">
-  <defs>
-    <linearGradient id="night-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#263b78"/><stop offset=".55" stopColor="#172a5a"/><stop offset="1" stopColor="#0b1537"/></linearGradient>
-    <linearGradient id="window-glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9eb8f0" stopOpacity=".34"/><stop offset="1" stopColor="#7b9cdb" stopOpacity=".02"/></linearGradient>
-    <linearGradient id="hair-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f2f5ff"/><stop offset=".55" stopColor="#a9bee9"/><stop offset="1" stopColor="#627db8"/></linearGradient>
-    <linearGradient id="crystal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4f7ff"/><stop offset=".5" stopColor="#9bbaff"/><stop offset="1" stopColor="#5475c2"/></linearGradient>
-    <filter id="moon-blur"><feGaussianBlur stdDeviation="20"/></filter>
-  </defs>
-  <rect width="680" height="700" fill="url(#night-sky)"/>
-  <circle cx="505" cy="150" r="92" fill="#a8c2ff" opacity=".14" filter="url(#moon-blur)"/>
-  <circle cx="505" cy="150" r="54" fill="#dbe6ff" opacity=".78"/>
-  <circle cx="526" cy="132" r="53" fill="#283d78" opacity=".48"/>
-  <path d="M0 0h132v700H0z" fill="#171c39" opacity=".9"/>
-  <path d="M126 0v700M142 0v700" stroke="#9caedb" strokeOpacity=".23" strokeWidth="3"/>
-  <rect x="146" y="22" width="500" height="590" rx="5" fill="url(#window-glow)" stroke="#9fb4e4" strokeOpacity=".5" strokeWidth="5"/>
-  <path d="M395 22v590M146 310h500" stroke="#9fb4e4" strokeOpacity=".35" strokeWidth="4"/>
-  <path d="M0 612h680v88H0z" fill="#111832"/>
-  <path d="M0 620h680" stroke="#a6b8e7" strokeOpacity=".42" strokeWidth="3"/>
-  <g fill="#c6d5fa" opacity=".86">
-    <path d="M642 0c-50 35-62 72-52 114 26-13 50-44 52-114ZM596 22c-44 7-74 35-82 78 35-2 67-30 82-78ZM664 95c-48-4-78 18-92 57 36 8 74-16 92-57ZM553 0c-27 35-28 65-10 91 22-16 31-50 10-91Z"/>
-    <path d="M650 170c-47-10-78 7-99 45 39 14 79-2 99-45ZM590 145c-42 4-67 29-71 68 37-4 66-29 71-68Z"/>
-  </g>
-  <g fill="none" stroke="#e0e9ff" strokeOpacity=".55" strokeWidth="2">
-    <path d="M650 0c-20 67-45 107-90 152M596 22c-8 41-18 75-36 103M664 95c-39 17-66 39-91 75"/>
-  </g>
-  <g fill="url(#crystal)" stroke="#e8efff" strokeOpacity=".7" strokeWidth="2">
-    <path d="m208 130 14-39 17 37-15 31z"/><path d="m558 320 13-34 17 36-17 26z"/>
-    <path d="m86 360 11-29 17 28-13 25z"/><path d="m430 70 10-26 13 25-12 22z"/>
-  </g>
-  <g fill="#dce6ff" opacity=".7"><circle cx="300" cy="112" r="2"/><circle cx="370" cy="225" r="2"/><circle cx="478" cy="260" r="1.8"/><circle cx="250" cy="400" r="2"/><circle cx="610" cy="430" r="1.5"/><circle cx="330" cy="520" r="1.5"/></g>
-  <ellipse cx="360" cy="620" rx="126" ry="20" fill="#060d25" opacity=".65"/>
-  <path d="M312 606c-7-52 2-101 27-129 17-20 47-29 69-12 24 18 32 65 26 141z" fill="#121b3e"/>
-  <path d="M328 481c-25-52-13-118 27-143 36-23 77-3 83 36 6 42-19 79-47 105-23 20-44 23-63 2z" fill="url(#hair-silver)"/>
-  <path d="M355 361c-44-22-69 4-80 43-11 40-6 76-35 111 41-10 64-37 82-67 19-31 43-45 33-87z" fill="#829bd0"/>
-  <path d="M393 347c37 14 52 45 43 87-7 31-26 54-44 69 47-9 78-54 72-102-5-40-32-67-71-54z" fill="#b8c9ee"/>
-  <path d="M343 474c-35 19-48 65-42 132h128c-2-54-13-102-42-128-15-13-29-15-44-4z" fill="#dbe5fb"/>
-  <path d="M345 490c-21 25-23 61-16 115M385 487c24 30 29 72 27 119" fill="none" stroke="#8da6d6" strokeWidth="3" opacity=".7"/>
-  <path d="M290 606h148" stroke="#8d9fc9" strokeOpacity=".35" strokeWidth="4"/>
-</svg>
-                    <div className="atlas-coordinate atlas-coordinate-a">06°12′ S<br/>106°49′ E</div>
-                    <div className="atlas-coordinate atlas-coordinate-b">THINK / MAKE / SHARE</div>
-                    <div className="atlas-visual-index">N</div>
-                    <div className="moonlit-scene-note"><span>NEFTIS / ARCHIVE 01</span><span>Di bawah cahaya bulan</span></div>
+                    <div className="atlas-coordinate atlas-coordinate-a">RUANG TANYA<br/>DAN CERITA</div>
+                    <div className="atlas-coordinate atlas-coordinate-b">MOONLIT ARCHIVE</div>
                   </div>
                 </motion.section>
+                <div className="moonlit-chapters" data-reveal>
+                  <button className="moonlit-chapter" onClick={() => navigate("ai")}><span className="chapter-mascot"><NeftisMascot pose="think" /></span><span className="chapter-copy"><small>BAB 01</small><strong>Tanya</strong><em>Mulai dari hal yang ingin kamu tahu.</em></span><b>↗</b></button>
+                  <button className="moonlit-chapter" onClick={() => navigate("tools")}><span className="chapter-mascot"><NeftisMascot pose="crystal" /></span><span className="chapter-copy"><small>BAB 02</small><strong>Panggil</strong><em>Pilih alat dan bantuan yang kamu perlukan.</em></span><b>↗</b></button>
+                  <button className="moonlit-chapter" onClick={() => navigate("community")}><span className="chapter-mascot"><NeftisMascot pose="cheer" /></span><span className="chapter-copy"><small>BAB 03</small><strong>Kumpul</strong><em>Berbagi cerita dengan orang lain.</em></span><b>↗</b></button>
+                </div>
                 <div className="atlas-bottomline"><span>01 <b>THINK</b></span><span>02 <b>MAKE</b></span><span>03 <b>TEMUKAN</b></span><span className="atlas-bottom-note">TEMPAT UNTUK MENEMUKAN IDE</span></div>
               </div>
               <div className="section-heading" data-reveal><div><span className="section-kicker">{copy.section}</span><h2>{copy.begin}</h2></div><span className="section-count">01 / 04</span></div>
