@@ -27,7 +27,6 @@
 }
 .ai-app-nav {
   position:relative;
-  flex:none;
   top:auto;
   z-index:20;
   min-height:68px;
