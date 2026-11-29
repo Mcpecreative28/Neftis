@@ -23,7 +23,7 @@ function attachmentBase64(value: string) {
   return comma >= 0 ? value.slice(comma + 1) : value;
 }
 function messageText(message: ChatMessage) {
-  const documents = (message.attachments ?? []).filter((item) => item.text).map((item) => "\\n\\n[File: " + item.name + "]\\n" + item.text).join("");
+  const documents = (message.attachments ?? []).filter((item) => item.text).map((item) => "\n\n[File: " + item.name + "]\n" + item.text).join("");
   return message.content + documents;
 }
 
@@ -121,9 +121,9 @@ export async function POST(request: Request) {
       typeof connection.apiKey !== "string" ||
       connection.apiKey.length < 8 || connection.apiKey.length > 512 ||
       typeof connection.model !== "string" || !connection.model || connection.model.length > 180 ||
-      (connection.userAgent !== undefined && (typeof connection.userAgent !== "string" || connection.userAgent.length > 180 || /[\\r\\n]/.test(connection.userAgent))) ||
+      (connection.userAgent !== undefined && (typeof connection.userAgent !== "string" || connection.userAgent.length > 180 || /[\\r\n]/.test(connection.userAgent))) ||
       (connection.customHeaderName !== undefined && (typeof connection.customHeaderName !== "string" || !/^[A-Za-z0-9-]{1,64}$/.test(connection.customHeaderName) || ["host","content-length","connection","cookie","origin","referer","authorization","x-api-key","x-goog-api-key","x-forwarded-for"].includes(connection.customHeaderName.toLowerCase()) || connection.customHeaderName.toLowerCase().startsWith("sec-"))) ||
-      (connection.customHeaderValue !== undefined && (typeof connection.customHeaderValue !== "string" || connection.customHeaderValue.length > 512 || /[\\r\\n]/.test(connection.customHeaderValue)))) {
+      (connection.customHeaderValue !== undefined && (typeof connection.customHeaderValue !== "string" || connection.customHeaderValue.length > 512 || /[\\r\n]/.test(connection.customHeaderValue)))) {
       failures.push("Satu koneksi memiliki konfigurasi yang tidak valid.");
       continue;
     }
