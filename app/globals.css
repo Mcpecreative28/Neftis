@@ -631,3 +631,61 @@ textarea{resize:none!important;overflow-y:auto}
 @media(prefers-reduced-motion:reduce){
   .neftis-mascot,.neftis-mascot-art,.neftis-mascot-spark,.ai-chat-empty:before,.chapter-mascot .neftis-mascot-art,.hero-neftis-mascot .neftis-mascot-art{animation:none!important}
 }
+
+
+/* Desktop account and administration workspaces */
+.neftis-sound-toggle[aria-pressed="true"]{color:#d9e2ff;background:#687cc544;border-color:#d2dcff;box-shadow:0 0 0 3px #aebeff14}
+button,a,.nav-link,.global-nav-link,.atlas-space-row,.moonlit-chapter,.account-dash-card,.admin-panel{touch-action:manipulation}
+button:active,.atlas-space-row:active,.moonlit-chapter:active,.account-dash-card:active{filter:brightness(1.12)}
+.account-dashboard,.account-detail-page,.admin-console,.admin-login-page{background-attachment:fixed}
+.account-dashboard-hero,.account-detail-hero,.admin-console-intro{position:relative}
+.account-dashboard-hero:after{content:"";position:absolute;right:2%;bottom:-14px;width:210px;height:190px;background:url("/neftis-chibi-sprite.webp") 50% 0/300% 300% no-repeat;filter:drop-shadow(0 12px 22px #03071d);animation:neftis-vtuber-float 5s ease-in-out infinite;pointer-events:none}
+.account-dashboard-grid .account-dash-featured{background:linear-gradient(130deg,#27376c,#151f49 65%,#0d1635)}
+.account-dash-card{display:flex;flex-direction:column;justify-content:flex-start;min-height:170px}
+.account-dash-card p{margin-top:6px}
+.admin-console{position:relative}
+.admin-console:before{content:"";position:fixed;right:3vw;top:18vh;width:180px;height:180px;background:url("/neftis-chibi-sprite.webp") 100% 50%/300% 300% no-repeat;opacity:.48;filter:drop-shadow(0 10px 24px #03071d);pointer-events:none;animation:neftis-vtuber-float 5.6s ease-in-out infinite}
+.admin-metric{position:relative;overflow:hidden}
+.admin-metric:after{content:"";position:absolute;right:-15px;bottom:-25px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,#a9bcff25,transparent 70%)}
+@media(min-width:1280px){
+  .account-dashboard,.account-detail-page,.admin-console{padding-inline:clamp(40px,6vw,110px)}
+  .account-dashboard-top,.account-detail-page>header,.admin-console-header,.account-dashboard-hero,.account-detail-hero,.admin-console-intro,.account-identity,.account-profile-sheet,.account-dashboard-grid,.account-dashboard-footer,.admin-metrics,.admin-data-note,.admin-console-grid,.admin-audit{max-width:1480px}
+  .account-dashboard-hero{min-height:280px;display:flex;align-items:center;padding:42px 48px}
+  .account-dashboard-hero>div:first-child{max-width:720px}
+  .account-dashboard-hero p{max-width:560px;font-size:14px}
+  .account-dashboard-hero:after{right:8%;width:260px;height:240px}
+  .account-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px}
+  .account-dash-card{min-height:210px;padding:25px}
+  .account-dash-card strong{font-size:27px}
+  .account-identity,.account-profile-sheet{padding:22px 26px}
+  .account-profile-fields{gap:40px}
+  .admin-console-intro{padding:22px 0}
+  .admin-metrics{gap:16px}
+  .admin-metric,.admin-panel{padding:24px;border-radius:22px}
+  .admin-console-grid{gap:16px}
+  .admin-panel-feature{grid-column:span 1}
+  .admin-audit{padding:25px}
+  .admin-audit-row{padding:15px 4px;font-size:12px}
+}
+@media(min-width:1680px){
+  .account-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .account-dashboard-hero{min-height:320px}
+  .account-dashboard-hero:after{width:300px;height:280px}
+}
+@media(max-width:760px){
+  .account-dashboard,.account-detail-page,.admin-console,.admin-login-page{padding:16px 13px 30px}
+  .account-dashboard-top,.account-detail-page>header,.admin-console-header{align-items:flex-start;flex-wrap:wrap}
+  .account-dashboard-top nav{gap:9px}
+  .account-dashboard-hero{padding:20px 17px}
+  .account-dashboard-hero:after{right:-18px;bottom:-22px;width:130px;height:120px;opacity:.42}
+  .account-dashboard-hero p{max-width:75%}
+  .account-dashboard-grid{grid-template-columns:1fr;gap:9px}
+  .account-dash-card{min-height:125px;padding:16px}
+  .account-profile-fields{grid-template-columns:1fr;gap:14px}
+  .account-profile-sheet{align-items:flex-start;flex-wrap:wrap}
+  .account-status{margin-left:0}
+  .admin-console:before{right:-35px;top:20vh;width:125px;height:125px;opacity:.2}
+  .admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-console-grid{grid-template-columns:1fr}
+  .admin-audit-row{align-items:flex-start;flex-direction:column}
+}
