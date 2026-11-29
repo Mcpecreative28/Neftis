@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { providerHeaders, providers, resolveProvider, type ProviderId } from "@/lib/ai/providers";
 
 export const dynamic = "force-dynamic";
-type ChatMessage = { role: "user" | "assistant"; content: string };
+type ChatAttachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
+type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: ChatAttachment[] };
 type Connection = {
   id: string;
   provider: ProviderId;
@@ -17,6 +18,15 @@ type Connection = {
   customHeaderValue?: string;
 };
 
+function attachmentBase64(value: string) {
+  const comma = value.indexOf(",");
+  return comma >= 0 ? value.slice(comma + 1) : value;
+}
+function messageText(message: ChatMessage) {
+  const documents = (message.attachments ?? []).filter((item) => item.text).map((item) => "\\n\\n[File: " + item.name + "]\\n" + item.text).join("");
+  return message.content + documents;
+}
+
 async function requestProvider(connection: Connection, messages: ChatMessage[]) {
   const provider = resolveProvider(connection.provider, connection.baseUrl, connection.protocol, connection.authMode);
   const headers = new Headers({ ...providerHeaders(provider, connection.apiKey), "Content-Type": "application/json" });
@@ -26,11 +36,11 @@ async function requestProvider(connection: Connection, messages: ChatMessage[]) 
   if (provider.kind === "anthropic") {
     response = await fetch(`${provider.baseUrl}/messages`, {
       method: "POST", headers,
-      body: JSON.stringify({ model: connection.model, max_tokens: 2048, messages }),
+      body: JSON.stringify({ model: connection.model, max_tokens: 2048, messages: messages.map((message) => ({ role: message.role, content: [ { type: "text", text: messageText(message) }, ...(message.attachments ?? []).flatMap((item) => item.data && item.mimeType.startsWith("image/") ? [{ type: "image" as const, source: { type: "base64" as const, media_type: item.mimeType, data: attachmentBase64(item.data) } }] : item.data && item.mimeType === "application/pdf" ? [{ type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data: attachmentBase64(item.data) } }] : [])] })),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
     });
   } else if (provider.kind === "google") {
-    const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
+    const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: messageText(message) }, ...(message.attachments ?? []).flatMap((item) => item.data ? [{ inlineData: { mimeType: item.mimeType, data: attachmentBase64(item.data) } }] : [])] }));
     response = await fetch(`${provider.baseUrl}/models/${encodeURIComponent(connection.model)}:generateContent`, {
       method: "POST", headers,
       body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: 2048 } }),
@@ -39,7 +49,7 @@ async function requestProvider(connection: Connection, messages: ChatMessage[]) 
   } else {
     response = await fetch(`${provider.baseUrl}/chat/completions`, {
       method: "POST", headers,
-      body: JSON.stringify({ model: connection.model, messages, ...(connection.reasoning ? { reasoning_effort: connection.reasoning } : {}) }),
+      body: JSON.stringify({ model: connection.model, messages: messages.map((message) => ({ role: message.role, content: (message.attachments ?? []).some((item) => item.data && item.mimeType.startsWith("image/")) ? [{ type: "text", text: messageText(message) }, ...(message.attachments ?? []).flatMap((item) => item.data && item.mimeType.startsWith("image/") ? [{ type: "image_url", image_url: { url: item.data } }] : [])] : messageText(message) })), ...(connection.reasoning ? { reasoning_effort: connection.reasoning } : {}) }),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
     });
   }
@@ -90,7 +100,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Tambahkan minimal satu dan maksimal delapan koneksi AI." }, { status: 400 });
   }
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > 40 ||
-    messages.some((message) => !message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string" || message.content.length > 24000)) {
+    messages.some((message) => !message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string" || message.content.length > 24000 || (message.attachments !== undefined && (!Array.isArray(message.attachments) || message.attachments.length > 8 || message.attachments.some((item) => !item || typeof item.name !== "string" || item.name.length > 180 || typeof item.mimeType !== "string" || !["image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain"].includes(item.mimeType) || (item.data !== undefined && (typeof item.data !== "string" || item.data.length > 9_000_000)) || (item.text !== undefined && (typeof item.text !== "string" || item.text.length > 160000)))))) {
     return NextResponse.json({ error: "Message content is invalid or too large." }, { status: 400 });
   }
 
