@@ -338,3 +338,69 @@ html[data-theme="midnight"] .app-shell {
 @media (max-width:600px) {
   .theme-menu { right:0!important;left:auto!important;max-width:calc(100vw - 20px)!important; }
 }
+
+
+/* Functional theme tokens: all app surfaces inherit the selected palette. */
+.app-shell {
+  --bg:var(--nf-bg)!important;
+  --surface:var(--nf-surface)!important;
+  --surface-2:var(--nf-surface-2)!important;
+  --text:var(--nf-text)!important;
+  --muted:var(--nf-muted)!important;
+  --accent:var(--nf-accent)!important;
+  --line:var(--nf-line)!important;
+  background-color:var(--nf-bg)!important;
+  background-image:var(--nf-wallpaper)!important;
+  color:var(--nf-text)!important;
+}
+.app-shell .sidebar {
+  background:color-mix(in srgb,var(--nf-surface) 90%,transparent)!important;
+  border-color:var(--nf-line)!important;
+}
+.app-shell .topbar {
+  background:color-mix(in srgb,var(--nf-bg) 86%,transparent)!important;
+  border-color:var(--nf-line)!important;
+}
+.app-shell .panel,.app-shell .signal-post,.app-shell .community-feed,.app-shell .community-info-card,
+.app-shell .community-topic-card,.app-shell .learning-note,.app-shell .arcade-card,
+.app-shell .ai-gateway-rail,.app-shell .ai-gateway-main,.app-shell .ai-chat-panel,
+.app-shell .ai-first-run,.app-shell .ai-connection-list,.app-shell .tool-workspace,
+.app-shell .tool-editor-panel,.app-shell .tool-output-panel,.app-shell .atlas-space-row,
+.app-shell .home-principles,.app-shell .home-principles-grid article {
+  border-color:var(--nf-line)!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--nf-surface-2) 86%,transparent),color-mix(in srgb,var(--nf-surface) 94%,transparent))!important;
+}
+.app-shell .nav-link.active,.app-shell .global-nav-link.active {
+  color:var(--nf-text)!important;
+  border-color:color-mix(in srgb,var(--nf-accent) 52%,transparent)!important;
+  background:color-mix(in srgb,var(--nf-accent) 17%,var(--nf-surface))!important;
+}
+.app-shell .nav-link .nav-icon,.app-shell .global-nav-link>span,
+.app-shell .section-kicker,.app-shell .page-intro .section-kicker {
+  color:var(--nf-accent)!important;
+}
+.app-shell .sign-in-button,.app-shell .atlas-primary,.app-shell .ai-connect-button,
+.app-shell .ai-use-connection,.app-shell .ai-chat-input button {
+  background:var(--nf-accent)!important;
+  border-color:var(--nf-accent)!important;
+  color:var(--accent-ink)!important;
+}
+.app-shell .neftis-mascot {
+  display:grid!important;visibility:visible!important;opacity:1!important;
+  position:fixed!important;right:18px!important;bottom:22px!important;
+  z-index:9999!important;pointer-events:auto!important;
+  width:88px!important;height:88px!important;overflow:visible!important;
+}
+.app-shell .neftis-mascot-art,.auth-page .neftis-mascot-art {
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;height:100%!important;
+  background-image:url("/neftis-chibi-sprite.webp")!important;
+  background-size:300% 300%!important;background-repeat:no-repeat!important;
+}
+.neftis-mascot-spark { z-index:2!important;pointer-events:none!important; }
+@media(max-width:900px) {
+  .app-shell .neftis-mascot { right:10px!important;bottom:82px!important;width:72px!important;height:72px!important; }
+}
+@media(max-width:600px) {
+  .app-shell .neftis-mascot { right:8px!important;bottom:82px!important;width:64px!important;height:64px!important; }
+}

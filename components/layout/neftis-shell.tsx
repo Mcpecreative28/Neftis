@@ -72,6 +72,13 @@ const themes = [
  ["dusk","Twilight Library","#211934","#d2a9c5"],
 ] as const;
 
+const wallpaperScenes: Record<string, string> = {
+  midnight: "radial-gradient(ellipse at 78% 10%, rgba(143,169,255,.25), transparent 34%), radial-gradient(ellipse at 12% 72%, rgba(91,111,190,.2), transparent 35%), linear-gradient(145deg,#0b1028 0%,#111b3c 52%,#080e25 100%)",
+  moonlight: "linear-gradient(90deg,transparent 49.7%,rgba(198,215,255,.08) 50%,transparent 50.3%), linear-gradient(0deg,transparent 49.7%,rgba(198,215,255,.07) 50%,transparent 50.3%), radial-gradient(ellipse at 78% 18%,rgba(178,198,255,.28),transparent 34%), linear-gradient(145deg,#14234b 0%,#0b1431 56%,#080f27 100%)",
+  wisteria: "radial-gradient(ellipse at 14% 18%,rgba(165,130,220,.22),transparent 30%), radial-gradient(ellipse at 84% 62%,rgba(108,91,179,.22),transparent 34%), linear-gradient(145deg,#27204d 0%,#171536 58%,#090f27 100%)",
+  deepsea: "repeating-linear-gradient(165deg,rgba(135,191,224,.055) 0 1px,transparent 1px 18px), radial-gradient(ellipse at 80% 12%,rgba(91,168,202,.24),transparent 32%), radial-gradient(ellipse at 10% 76%,rgba(55,112,157,.2),transparent 35%), linear-gradient(155deg,#0a2038 0%,#0b1831 54%,#071222 100%)",
+  dusk: "repeating-linear-gradient(90deg,rgba(210,183,146,.05) 0 1px,transparent 1px 34px), radial-gradient(ellipse at 78% 8%,rgba(190,145,194,.22),transparent 31%), radial-gradient(ellipse at 10% 70%,rgba(129,96,160,.18),transparent 34%), linear-gradient(150deg,#342541 0%,#211934 55%,#0b1028 100%)",
+};
 
 type HomeCopy = { eyebrow:string; headlineTop:string; headlineAccent:string; description:string; section:string; begin:string; activity:string; recent:string; activityEmpty:string; community:string; fromCommunity:string; question:string; questionDesc:string; footer:string; footerNote:string };
 const homeCopy: Partial<Record<LocaleCode,HomeCopy>> = {
@@ -170,16 +177,29 @@ export default function NeftisShell() {
     const hex = background.replace("#", "");
     const brightness = hex.length === 6 ? (parseInt(hex.slice(0,2),16)*299 + parseInt(hex.slice(2,4),16)*587 + parseInt(hex.slice(4,6),16)*114)/1000 : 24;
     const isLight = brightness > 155;
-    root.style.setProperty("--bg", background);
-    root.style.setProperty("--surface", customPanel || `color-mix(in srgb, ${background} 90%, #fff)`);
-    root.style.setProperty("--surface-2", `color-mix(in srgb, var(--surface) 91%, ${isLight ? "#000" : "#fff"})`);
-    root.style.setProperty("--line", `color-mix(in srgb, ${isLight ? "#20252d" : "#fff"} 14%, ${background})`);
-    root.style.setProperty("--text", customText || (isLight ? "#20252d" : "#f0f0ec"));
-    root.style.setProperty("--muted", isLight ? "#626873" : "#a1a5ae");
-    root.style.setProperty("--dim", isLight ? "#8a8e95" : "#737986");
+    const panel = customPanel || `color-mix(in srgb, ${background} 88%, #fff)`;
+    const textColor = customText || (isLight ? "#20252d" : "#f0f0ec");
+    const mutedColor = isLight ? "#626873" : "#aab8d7";
+    const lineColor = `color-mix(in srgb, ${isLight ? "#20252d" : "#dce6ff"} 19%, ${background})`;
     const accentHex = customAccent.replace("#", "");
     const accentBrightness = (parseInt(accentHex.slice(0,2),16)*299 + parseInt(accentHex.slice(2,4),16)*587 + parseInt(accentHex.slice(4,6),16)*114)/1000;
+    root.style.setProperty("--bg", background);
+    root.style.setProperty("--surface", panel);
+    root.style.setProperty("--surface-2", `color-mix(in srgb, ${panel} 84%, ${isLight ? "#000" : "#fff"})`);
+    root.style.setProperty("--line", lineColor);
+    root.style.setProperty("--text", textColor);
+    root.style.setProperty("--muted", mutedColor);
+    root.style.setProperty("--dim", isLight ? "#8a8e95" : "#8796b7");
     root.style.setProperty("--accent", customAccent);
+    root.style.setProperty("--nf-bg", background);
+    root.style.setProperty("--nf-surface", panel);
+    root.style.setProperty("--nf-surface-2", `color-mix(in srgb, ${panel} 84%, ${isLight ? "#000" : "#fff"})`);
+    root.style.setProperty("--nf-text", textColor);
+    root.style.setProperty("--nf-muted", mutedColor);
+    root.style.setProperty("--nf-line", lineColor);
+    root.style.setProperty("--nf-line-strong", `color-mix(in srgb, ${isLight ? "#20252d" : "#dce6ff"} 34%, ${background})`);
+    root.style.setProperty("--nf-accent", customAccent);
+    root.style.setProperty("--nf-wallpaper", wallpaperScenes[theme] ?? wallpaperScenes.midnight);
     root.style.setProperty("--accent-ink", accentBrightness > 155 ? "#171a10" : "#ffffff");
     root.style.setProperty("--shadow", isLight ? "0 18px 50px #25301a18" : "0 18px 50px #0005");
     root.dataset.theme = theme;
