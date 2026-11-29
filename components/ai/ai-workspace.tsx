@@ -373,7 +373,7 @@ export default function AIWorkspace() {
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
             {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
           </div>
-          <p className="ai-key-privacy ai-security-footnote">Token yang diingat disimpan terenkripsi di browser perangkat ini. Neftis memeriksa akses dan daftar model, tetapi saldo atau sisa kuota hanya bisa ditampilkan jika layanan API menyediakan endpoint penggunaan. Base URL khusus wajib HTTPS publik.</p>
+          <p className="ai-key-privacy ai-security-footnote">Token yang diingat disimpan terenkripsi di browser perangkat ini. Neftis memeriksa akses dan daftar model, tetapi saldo atau sisa kuota hanya bisa ditampilkan jika layanan API menyediakan endpoint penggunaan. Koneksi harus punya endpoint HTTPS publik; layanan yang hanya bekerja lewat CLI lokal tidak bisa dilewati begitu saja dari browser.</p>
         </div>
       </div>
     </section>
