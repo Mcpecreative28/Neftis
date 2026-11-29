@@ -406,7 +406,7 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 .neftis-touch-layer{position:fixed;inset:0;z-index:250;width:100vw;height:100vh;pointer-events:none;overflow:visible}
 .neftis-touch-burst{transform-box:fill-box;transform-origin:center;animation:neftis-touch-pop .72s cubic-bezier(.16,.75,.3,1) forwards;filter:drop-shadow(0 0 7px #aebfff88)}
 @keyframes neftis-touch-pop{0%{opacity:0;transform:scale(.28)}18%{opacity:.9}100%{opacity:0;transform:scale(1.45)}}
-@media(max-width:760px){.account-usage-panel{margin:14px 0;padding:16px 14px}.account-usage-heading h2{font-size:21px}.account-usage-heading>strong{font-size:22px}.account-usage-breakdown{gap:7px}.account-usage-breakdown strong{font-size:14px}.account-usage-labels{font-size:8px}.account-sensitive-actions form{right:0}}
+@media(max-width:760px){.neftis-sound-toggle{position:fixed!important;right:16px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;z-index:80!important}.account-usage-panel{margin:14px 0;padding:16px 14px}.account-usage-heading h2{font-size:21px}.account-usage-heading>strong{font-size:22px}.account-usage-breakdown{gap:7px}.account-usage-breakdown strong{font-size:14px}.account-usage-labels{font-size:8px}.account-sensitive-actions form{right:0}}
 .account-dashboard-grid{max-width:1180px;margin:15px auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .account-dash-card{position:relative;min-height:150px;padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#192653,#0d1635);transition:.2s}
 .account-dash-card:hover{transform:translateY(-3px);border-color:#bdcbff}
