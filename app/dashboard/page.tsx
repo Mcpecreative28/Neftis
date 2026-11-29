@@ -6,8 +6,10 @@ import { signOutAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 type UsageDay = { day: string; inputTokens: number; outputTokens: number; requests: number };
+type UsageTotals = { inputTokens: number; outputTokens: number; requests: number };
+type UsageSummary = { days: UsageDay[]; lifetime: UsageTotals };
 
-async function readUsage(userId: string): Promise<UsageDay[]> {
+async function readUsage(userId: string): Promise<UsageSummary> {
   try {
     const [{ db }, { usageEvents }] = await Promise.all([
       import("@/lib/database"),
@@ -17,18 +19,30 @@ async function readUsage(userId: string): Promise<UsageDay[]> {
     since.setUTCDate(since.getUTCDate() - 13);
     since.setUTCHours(0, 0, 0, 0);
     const dayBucket = sql`date_trunc('day', ${usageEvents.createdAt} at time zone 'UTC')`;
-    return await db.select({
-      day: sql<string>`to_char(${dayBucket}, 'YYYY-MM-DD')`,
-      inputTokens: sql<number>`coalesce(sum(${usageEvents.inputTokens}), 0)::int`,
-      outputTokens: sql<number>`coalesce(sum(${usageEvents.outputTokens}), 0)::int`,
-      requests: sql<number>`count(*)::int`,
-    }).from(usageEvents)
-      .where(and(eq(usageEvents.userId, userId), gte(usageEvents.createdAt, since)))
-      .groupBy(dayBucket)
-      .orderBy(dayBucket);
+    const [days, lifetimeRows] = await Promise.all([
+      db.select({
+        day: sql<string>`to_char(${dayBucket}, 'YYYY-MM-DD')`,
+        inputTokens: sql<number>`coalesce(sum(${usageEvents.inputTokens}), 0)::int`,
+        outputTokens: sql<number>`coalesce(sum(${usageEvents.outputTokens}), 0)::int`,
+        requests: sql<number>`count(*)::int`,
+      }).from(usageEvents)
+        .where(and(eq(usageEvents.userId, userId), gte(usageEvents.createdAt, since)))
+        .groupBy(dayBucket)
+        .orderBy(dayBucket),
+      db.select({
+        inputTokens: sql<number>`coalesce(sum(${usageEvents.inputTokens}), 0)::int`,
+        outputTokens: sql<number>`coalesce(sum(${usageEvents.outputTokens}), 0)::int`,
+        requests: sql<number>`count(*)::int`,
+      }).from(usageEvents)
+        .where(eq(usageEvents.userId, userId)),
+    ]);
+    return {
+      days,
+      lifetime: lifetimeRows[0] ?? { inputTokens: 0, outputTokens: 0, requests: 0 },
+    };
   } catch (error) {
     console.error("[neftis-dashboard] Usage history unavailable", error);
-    return [];
+    return { days: [], lifetime: { inputTokens: 0, outputTokens: 0, requests: 0 } };
   }
 }
 
@@ -38,8 +52,8 @@ export default async function DashboardPage() {
   if (!session?.user) redirect("/login?next=/dashboard");
 
   const firstName = session.user.name?.trim().split(/\\s+/)[0] || "Pengguna";
-  const usageRows = await readUsage(session.user.id);
-  const usageByDay = new Map(usageRows.map((row) => [row.day, row]));
+  const usage = await readUsage(session.user.id);
+  const usageByDay = new Map(usage.days.map((row) => [row.day, row]));
   const daily = Array.from({ length: 14 }, (_, index) => {
     const day = new Date();
     day.setUTCDate(day.getUTCDate() - (13 - index));
@@ -53,9 +67,9 @@ export default async function DashboardPage() {
       tokens,
     };
   });
-  const inputTotal = usageRows.reduce((sum, row) => sum + row.inputTokens, 0);
-  const outputTotal = usageRows.reduce((sum, row) => sum + row.outputTokens, 0);
-  const requestTotal = usageRows.reduce((sum, row) => sum + row.requests, 0);
+  const inputTotal = usage.lifetime.inputTokens;
+  const outputTotal = usage.lifetime.outputTokens;
+  const requestTotal = usage.lifetime.requests;
   const totalTokens = inputTotal + outputTotal;
   const maxTokens = Math.max(1, ...daily.map((item) => item.tokens));
   const chartPoints = daily.map((item, index) => (
@@ -89,7 +103,7 @@ export default async function DashboardPage() {
 
       <section className="account-usage-panel" aria-labelledby="account-usage-title">
         <div className="account-usage-heading">
-          <div><span className="account-eyebrow">AI ACTIVITY / 14 DAYS</span><h2 id="account-usage-title">Pemakaian token</h2></div>
+          <div><span className="account-eyebrow">AI ACTIVITY / LIFETIME</span><h2 id="account-usage-title">Pemakaian token</h2><p>Akumulasi sepanjang penggunaan akun · Grafik 14 hari terakhir</p></div>
           <strong>{totalTokens.toLocaleString("id-ID")} <small>token</small></strong>
         </div>
         <div className="account-usage-chart">
@@ -112,7 +126,7 @@ export default async function DashboardPage() {
           <div><span>Token keluar</span><strong>{outputTotal.toLocaleString("id-ID")}</strong></div>
           <div><span>Permintaan tercatat</span><strong>{requestTotal.toLocaleString("id-ID")}</strong></div>
         </div>
-        {!usageRows.length && <p className="account-usage-empty">Belum ada pemakaian yang dilaporkan provider. Statistik akan terisi setelah percakapan AI berikutnya.</p>}
+        {requestTotal === 0 && <p className="account-usage-empty">Belum ada pemakaian yang dilaporkan provider. Statistik akan terisi setelah percakapan AI berikutnya.</p>}
       </section>
 
       <section className="account-dashboard-grid" aria-label="Workspace shortcuts">
