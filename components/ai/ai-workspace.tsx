@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { clearAIConnections, loadAIConnections, saveAIConnections } from "@/lib/ai/vault";
 
 type Provider = { id: string; name: string; kind?: "openai" | "anthropic" | "google"; keyHeader?: string };
 type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReasoning: string | null };
@@ -56,6 +57,20 @@ export default function AIWorkspace() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState("");
   const [sessionReady, setSessionReady] = useState(false);
+  const [rememberConnections, setRememberConnections] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadAIConnections<Connection[]>().then((saved) => {
+      if (!cancelled && Array.isArray(saved)) { setConnections(saved); setActiveConnectionId(saved[0]?.id ?? ""); setRememberConnections(true); }
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!sessionReady || !rememberConnections) return;
+    void saveAIConnections(connections).catch(() => setError("Token belum bisa disimpan terenkripsi di perangkat ini."));
+  }, [connections, rememberConnections, sessionReady]);
 
   useEffect(() => {
     try {
@@ -208,7 +223,7 @@ export default function AIWorkspace() {
   }
 
   function disconnectAll() {
-    setConnections([]); setActiveConnectionId(""); setMessages([]); setLastUsage(null);
+    setConnections([]); setActiveConnectionId(""); setMessages([]); setLastUsage(null); setRememberConnections(false); void clearAIConnections();
     setError(""); setNotice("Semua token koneksi telah dilepas dari memori halaman.");
   }
 
@@ -260,7 +275,7 @@ export default function AIWorkspace() {
 </div>
             {error && <p className="ai-inline-error" role="alert">{error}</p>}
             {notice && <p className="ai-inline-notice" role="status">{notice}</p>}
-            <div className="ai-connect-actions"><button className="ai-connect-button" type="submit" disabled={connecting || apiKey.trim().length < 8 || connections.length >= 8 || false}>{connecting ? "Menghubungkan…" : "Hubungkan API"} <span>↗</span></button><span>Token hanya dipakai untuk menghubungkan layanan. Jangan masukkan token milik orang lain.</span></div>
+            <div className="ai-connect-actions"><button className="ai-connect-button" type="submit" disabled={connecting || apiKey.trim().length < 8 || connections.length >= 8}>{connecting ? "Memeriksa token…" : "Periksa & hubungkan"} <span>↗</span></button><span>Neftis mencoba mengenali layanan dan daftar modelnya.</span></div><label className="ai-remember-token"><input type="checkbox" checked={rememberConnections} onChange={(event) => { setRememberConnections(event.target.checked); if (!event.target.checked) void clearAIConnections(); }} /><span><strong>Ingat token di perangkat ini</strong><small>Disimpan terenkripsi di browser ini. Jangan aktifkan di perangkat bersama.</small></span></label>
           </form>
 
           {activeConnection ? (
