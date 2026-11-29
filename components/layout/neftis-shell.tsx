@@ -6,9 +6,14 @@ import ToolsLibrary from "@/components/tools/tools-library";
 import AIWorkspace from "@/components/ai/ai-workspace";
 import { authClient } from "@/lib/auth/client";
 import { motion } from "motion/react";
+import { NeftisMascot, type NeftisPose } from "@/components/neftis-mascot";
 
 type PageKey = "home" | "ai" | "tools" | "community" | "learn" | "games" | "achievements" | "services";
 
+const mascotPoseByPage: Record<PageKey, NeftisPose> = {
+  home: "wave", ai: "work", tools: "crystal", community: "wave",
+  learn: "book", games: "cheer", achievements: "think", services: "shy",
+};
 const navPrimary: { id: PageKey; label: string; icon: string; isNew?: boolean }[] = [
   { id: "home", label: "Beranda", icon: "◫" },
   { id: "ai", label: "Neftis AI", icon: "✳", isNew: true },
@@ -455,6 +460,7 @@ export default function NeftisShell() {
         </div>
       </main>
 
+            <NeftisMascot pose={mascotPoseByPage[page]} />
       <nav className="mobile-dock" aria-label="Main navigation">
         {navPrimary.map((item) => <button key={item.id} className={page === item.id ? "mobile-dock-link active" : "mobile-dock-link"} onClick={() => navigate(item.id)} aria-current={page === item.id ? "page" : undefined}>
           <span className="mobile-dock-icon"><NeftisIcon name={item.id} /></span><small>{localizedTitles[item.id]}</small>
