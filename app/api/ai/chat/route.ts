@@ -27,6 +27,41 @@ function messageText(message: ChatMessage) {
   return message.content + documents;
 }
 
+function toAnthropicMessages(messages: ChatMessage[]) {
+  return messages.map((message) => {
+    const content: Array<Record<string, unknown>> = [{ type: "text", text: messageText(message) }];
+    for (const item of message.attachments ?? []) {
+      if (!item.data) continue;
+      if (item.mimeType.startsWith("image/")) {
+        content.push({ type: "image", source: { type: "base64", media_type: item.mimeType, data: attachmentBase64(item.data) } });
+      } else if (item.mimeType === "application/pdf") {
+        content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: attachmentBase64(item.data) } });
+      }
+    }
+    return { role: message.role, content };
+  });
+}
+
+function toGoogleContents(messages: ChatMessage[]) {
+  return messages.map((message) => {
+    const parts: Array<Record<string, unknown>> = [{ text: messageText(message) }];
+    for (const item of message.attachments ?? []) {
+      if (item.data) parts.push({ inlineData: { mimeType: item.mimeType, data: attachmentBase64(item.data) } });
+    }
+    return { role: message.role === "assistant" ? "model" : "user", parts };
+  });
+}
+
+function toOpenAIMessages(messages: ChatMessage[]) {
+  return messages.map((message) => {
+    const images = (message.attachments ?? []).filter((item) => item.data && item.mimeType.startsWith("image/"));
+    const content = images.length
+      ? [{ type: "text", text: messageText(message) }, ...images.map((item) => ({ type: "image_url", image_url: { url: item.data } }))]
+      : messageText(message);
+    return { role: message.role, content };
+  });
+}
+
 async function requestProvider(connection: Connection, messages: ChatMessage[]) {
   const provider = resolveProvider(connection.provider, connection.baseUrl, connection.protocol, connection.authMode);
   if (provider.kind === "openai" && messages.some((message) => message.attachments?.some((item) => item.mimeType === "application/pdf"))) {
@@ -41,20 +76,19 @@ async function requestProvider(connection: Connection, messages: ChatMessage[]) 
   if (provider.kind === "anthropic") {
     response = await fetch(`${provider.baseUrl}/messages`, {
       method: "POST", headers,
-      body: JSON.stringify({ model: connection.model, max_tokens: 2048, messages: messages.map((message) => ({ role: message.role, content: [ { type: "text", text: messageText(message) }, ...(message.attachments ?? []).flatMap((item) => item.data && item.mimeType.startsWith("image/") ? [{ type: "image" as const, source: { type: "base64" as const, media_type: item.mimeType, data: attachmentBase64(item.data) } }] : item.data && item.mimeType === "application/pdf" ? [{ type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data: attachmentBase64(item.data) } }] : [])] })),
+      body: JSON.stringify({ model: connection.model, max_tokens: 2048, messages: toAnthropicMessages(messages) }),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
     });
   } else if (provider.kind === "google") {
-    const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: messageText(message) }, ...(message.attachments ?? []).flatMap((item) => item.data ? [{ inlineData: { mimeType: item.mimeType, data: attachmentBase64(item.data) } }] : [])] }));
     response = await fetch(`${provider.baseUrl}/models/${encodeURIComponent(connection.model)}:generateContent`, {
       method: "POST", headers,
-      body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: 2048 } }),
+      body: JSON.stringify({ contents: toGoogleContents(messages), generationConfig: { maxOutputTokens: 2048 } }),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
     });
   } else {
     response = await fetch(`${provider.baseUrl}/chat/completions`, {
       method: "POST", headers,
-      body: JSON.stringify({ model: connection.model, messages: messages.map((message) => ({ role: message.role, content: (message.attachments ?? []).some((item) => item.data && item.mimeType.startsWith("image/")) ? [{ type: "text", text: messageText(message) }, ...(message.attachments ?? []).flatMap((item) => item.data && item.mimeType.startsWith("image/") ? [{ type: "image_url", image_url: { url: item.data } }] : [])] : messageText(message) })), ...(connection.reasoning ? { reasoning_effort: connection.reasoning } : {}) }),
+      body: JSON.stringify({ model: connection.model, messages: toOpenAIMessages(messages), ...(connection.reasoning ? { reasoning_effort: connection.reasoning } : {}) }),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
     });
   }
