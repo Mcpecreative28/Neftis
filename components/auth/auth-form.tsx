@@ -50,6 +50,14 @@ function GithubMark() {
   );
 }
 
+type EmailOtpResult = { data?: { session?: unknown }; error?: { message?: string; code?: string } | null };
+const neonEmailOtp = (authClient as unknown as {
+  emailOtp: {
+    sendVerificationOtp(input: { email: string; type: "email-verification" }): Promise<EmailOtpResult>;
+    verifyEmail(input: { email: string; otp: string }): Promise<EmailOtpResult>;
+  };
+}).emailOtp;
+
 export default function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -125,21 +133,26 @@ export default function AuthForm({ mode }: AuthFormProps) {
         : await authClient.signIn.email({ email: email.trim(), password, fetchOptions });
 
       if (result.error) {
-        setError(result.error.message || "Autentikasi gagal. Periksa email dan kata sandi, lalu coba lagi.");
+        const authError = result.error;
+        if (!isRegister && (authError.code === "EMAIL_NOT_VERIFIED" || /email.*not verified/i.test(authError.message || ""))) {
+          const otpResult = await neonEmailOtp.sendVerificationOtp({ email: email.trim(), type: "email-verification" });
+          if (otpResult.error) {
+            setError(otpResult.error.message || "Kode verifikasi belum bisa dikirim. Coba lagi sebentar.");
+          } else {
+            setVerificationStep(true);
+            setSuccessMessage("Email ini belum diverifikasi. Kode baru sudah diminta; periksa Inbox dan Spam.");
+          }
+          return;
+        }
+        setError(authError.message || "Autentikasi gagal. Periksa email dan kata sandi, lalu coba lagi.");
         setCaptchaToken("");
         if (captchaWidget.current) window.turnstile?.reset(captchaWidget.current);
         return;
       }
 
       if (isRegister) {
-        const createdUser = result.data?.user;
-        if (createdUser && !createdUser.emailVerified) {
-          setVerificationStep(true);
-          setSuccessMessage("Akun sudah dibuat. Masukkan kode yang dikirim ke emailmu. Periksa juga folder Spam dan Promosi.");
-        } else {
-          setSuccessMessage("Akun berhasil dibuat. Kamu bisa masuk sekarang.");
-        }
-        setPassword("");
+        setVerificationStep(true);
+        setSuccessMessage("Kode verifikasi sedang dikirim ke emailmu. Periksa Inbox, Spam, dan Promosi.");
         setConfirmPassword("");
         setCaptchaToken("");
         if (captchaWidget.current) window.turnstile?.reset(captchaWidget.current);
@@ -165,7 +178,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
     setPending(true);
     try {
-      const result = await authClient.emailOtp.verifyEmail({
+      const result = await neonEmailOtp.verifyEmail({
         email: email.trim(),
         otp: verificationCode.trim(),
       });
@@ -173,13 +186,23 @@ export default function AuthForm({ mode }: AuthFormProps) {
         setError(result.error.message || "Kode tidak cocok atau sudah kedaluwarsa. Minta kode baru lalu coba lagi.");
         return;
       }
+      const currentSession = await authClient.getSession();
+      if (!currentSession.data?.session && password) {
+        const signInResult = await authClient.signIn.email({ email: email.trim(), password });
+        if (signInResult.error) {
+          setError("Email sudah terverifikasi. Silakan masuk dengan kata sandimu.");
+          setVerificationStep(false);
+          setVerificationCode("");
+          setPassword("");
+          return;
+        }
+      }
       setVerificationStep(false);
       setVerificationCode("");
-      setSuccessMessage("Email berhasil diverifikasi. Sekarang kamu bisa masuk.");
-      if (result.data?.session) {
-        router.replace("/dashboard");
-        router.refresh();
-      }
+      setPassword("");
+      setSuccessMessage("Email terverifikasi. Selamat datang di Neftis.");
+      router.replace("/dashboard");
+      router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Verifikasi belum berhasil. Coba lagi.");
     } finally {
@@ -192,9 +215,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
     setSuccessMessage("");
     setResendPending(true);
     try {
-      const result = await authClient.sendVerificationEmail({
+      const result = await neonEmailOtp.sendVerificationOtp({
         email: email.trim(),
-        callbackURL: window.location.origin + "/login",
+        type: "email-verification",
       });
       if (result.error) {
         setError(result.error.message || "Kode baru belum bisa dikirim. Tunggu sebentar lalu coba lagi.");
