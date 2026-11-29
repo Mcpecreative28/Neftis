@@ -31,15 +31,17 @@ export const providers: Record<ProviderId, ProviderConfig> = {
 };
 
 export function detectProvider(apiKey: string): ProviderId | null {
-  if (apiKey.startsWith("thk_")) return "tokenharbor";
-  if (apiKey.startsWith("gsk_")) return "groq";
-  if (apiKey.startsWith("csk-")) return "cerebras";
-  if (apiKey.startsWith("sk-or-v1-")) return "openrouter";
-  if (apiKey.startsWith("sk-ant-")) return "anthropic";
-  if (apiKey.startsWith("AIza")) return "google";
-  if (apiKey.startsWith("sk_")) return "mecutinai";
-  if (apiKey.startsWith("9r_")) return "9router";
-  if (apiKey.startsWith("sk-proj-") || apiKey.startsWith("sk-svcacct-")) return "openai";
+  const key = apiKey.trim();
+  if (key.startsWith("thk_")) return "tokenharbor";
+  if (key.startsWith("gsk_")) return "groq";
+  if (key.startsWith("csk-")) return "cerebras";
+  if (key.startsWith("sk-or-v1-")) return "openrouter";
+  if (key.startsWith("sk-ant-")) return "anthropic";
+  // Google AI Studio API keys commonly start with AIza; tolerate pasted whitespace.
+  if (/^AIza/i.test(key)) return "google";
+  if (key.startsWith("sk_")) return "mecutinai";
+  if (key.startsWith("9r_")) return "9router";
+  if (key.startsWith("sk-proj-") || key.startsWith("sk-svcacct-")) return "openai";
   return null;
 }
 
