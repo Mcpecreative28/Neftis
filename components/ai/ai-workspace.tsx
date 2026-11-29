@@ -53,6 +53,7 @@ export default function AIWorkspace() {
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0, name: "" });
   const [connecting, setConnecting] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -198,10 +199,11 @@ export default function AIWorkspace() {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!files.length) return;
-    setUploading(true); setError("");
+    setUploading(true); setError(""); setUploadProgress({ done: 0, total: files.length, name: files[0]?.name ?? "" });
     const added: Attachment[] = [];
     try {
-      for (const file of files) {
+      for (const [fileIndex, file] of files.entries()) {
+        setUploadProgress({ done: fileIndex, total: files.length, name: file.name });
         if (file.size > 12 * 1024 * 1024) throw new Error(file.name + " terlalu besar. Batas tiap file 12 MB.");
         const ext = file.name.split(".").pop()?.toLowerCase() || "";
         if (file.type.startsWith("image/")) {
@@ -250,7 +252,7 @@ export default function AIWorkspace() {
       setAttachments(combined);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "File gagal diproses.");
-    } finally { setUploading(false); }
+    } finally { setUploading(false); setUploadProgress({ done: 0, total: 0, name: "" }); }
   }
 
   async function send(event: FormEvent<HTMLFormElement>) {
@@ -378,9 +380,38 @@ export default function AIWorkspace() {
               {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking"><NeftisMascot pose="think" className="ai-thinking-mascot" /><span className="thinking-dots"><i /><i /><i /></span> Neftis sedang menyusun jawaban…</p></div>}
             </div>
             <form className="ai-chat-input" onSubmit={send}>
-              <div className="ai-composer-tools"><label className="ai-attach-button" title="Lampirkan foto, dokumen, video, atau kode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={!connections.length || uploading} /></label><label className="ai-camera-button" title="Ambil foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={!connections.length || uploading} /></label></div>
-              <div className="ai-composer-field">{attachments.length > 0 && <div className="ai-pending-attachments">{attachments.map((file, index) => <span key={index}>{file.name}<button type="button" onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></span>)}</div>}<textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} /><small>{uploading ? "Sedang membaca file…" : "Enter untuk baris baru · Lampiran maks. 8 file · video dianalisis lewat cuplikan"}</small></div>
-              <button type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+              {attachments.length > 0 && <div className="ai-composer-attachments" aria-label="Lampiran siap dikirim">
+                {attachments.map((file, index) => {
+                  const extension = file.name.split(".").pop()?.split(" · ")[0]?.toUpperCase() || (file.kind === "image" ? "IMG" : file.kind === "video-frame" ? "VIDEO" : "FILE");
+                  return <article className={`ai-pending-file ai-pending-${file.kind}`} key={index}>
+                    {file.kind === "image" && file.data ? <img src={file.data} alt={file.name} /> :
+                      file.kind === "video-frame" && file.data ? <div className="ai-pending-video"><img src={file.data} alt="" /><span>VIDEO</span></div> :
+                      <div className="ai-pending-document"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.75h8l4.5 4.5v14H6z"/><path d="M14 2.75v5h4.5M9 13h6M9 16h6"/></svg><b>{extension}</b></div>}
+                    <div className="ai-pending-file-meta"><strong>{file.name.replace(/ · \d+s$/, "")}</strong><small>{file.kind === "video-frame" ? "Cuplikan video" : file.kind === "image" ? "Gambar" : extension + " · Dokumen"}</small></div>
+                    <button type="button" aria-label={`Hapus ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button>
+                  </article>;
+                })}
+              </div>}
+              {uploading && <div className="ai-upload-progress" role="status"><span className="ai-upload-spinner" /><span>Menyiapkan {uploadProgress.name || "lampiran"} · {uploadProgress.done + 1}/{uploadProgress.total}</span><span className="ai-upload-track"><i style={{ width: `${uploadProgress.total ? (uploadProgress.done / uploadProgress.total) * 100 : 0}%` }} /></span></div>}
+              <div className="ai-composer-row">
+                <div className="ai-composer-tools">
+                  <label className="ai-attach-button" title="Lampirkan foto, video, dokumen, atau kode" aria-label="Lampirkan file">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={uploading} />
+                  </label>
+                  <label className="ai-camera-button" title="Ambil foto dengan kamera" aria-label="Buka kamera">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                    <input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={uploading} />
+                  </label>
+                </div>
+                <div className="ai-composer-field">
+                  <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
+                  <small>{uploading ? "Sedang memproses dan menyiapkan pratinjau…" : "Enter untuk baris baru · Shift + Enter untuk baris baru"}</small>
+                </div>
+                <button className="ai-send-button" type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-6 16-3-7-7-1Z"/><path d="m11 13 4-4"/></svg>
+                </button>
+              </div>
             </form>
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
             {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
