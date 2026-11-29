@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { NeftisMascot } from "@/components/neftis-mascot";
 
 type AuthFormProps = {
   mode: "login" | "register";
@@ -50,6 +51,14 @@ function GithubMark() {
   );
 }
 
+type EmailOtpResult = { data?: { session?: unknown }; error?: { message?: string; code?: string } | null };
+const neonEmailOtp = (authClient as unknown as {
+  emailOtp: {
+    sendVerificationOtp(input: { email: string; type: "email-verification" }): Promise<EmailOtpResult>;
+    verifyEmail(input: { email: string; otp: string }): Promise<EmailOtpResult>;
+  };
+}).emailOtp;
+
 export default function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -58,6 +67,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [verificationStep, setVerificationStep] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [resendPending, setResendPending] = useState(false);
   const captchaContainer = useRef<HTMLDivElement>(null);
   const captchaWidget = useRef<string | null>(null);
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -122,15 +134,26 @@ export default function AuthForm({ mode }: AuthFormProps) {
         : await authClient.signIn.email({ email: email.trim(), password, fetchOptions });
 
       if (result.error) {
-        setError(result.error.message || "Autentikasi gagal. Periksa email dan kata sandi, lalu coba lagi.");
+        const authError = result.error;
+        if (!isRegister && (authError.code === "EMAIL_NOT_VERIFIED" || /email.*not verified/i.test(authError.message || ""))) {
+          const otpResult = await neonEmailOtp.sendVerificationOtp({ email: email.trim(), type: "email-verification" });
+          if (otpResult.error) {
+            setError(otpResult.error.message || "Kode verifikasi belum bisa dikirim. Coba lagi sebentar.");
+          } else {
+            setVerificationStep(true);
+            setSuccessMessage("Email ini belum diverifikasi. Kode baru sudah diminta; periksa Inbox dan Spam.");
+          }
+          return;
+        }
+        setError(authError.message || "Autentikasi gagal. Periksa email dan kata sandi, lalu coba lagi.");
         setCaptchaToken("");
         if (captchaWidget.current) window.turnstile?.reset(captchaWidget.current);
         return;
       }
 
       if (isRegister) {
-        setSuccessMessage("Akun berhasil dibuat. Periksa email untuk menyelesaikan verifikasi sebelum masuk.");
-        setPassword("");
+        setVerificationStep(true);
+        setSuccessMessage("Kode verifikasi sedang dikirim ke emailmu. Periksa Inbox, Spam, dan Promosi.");
         setConfirmPassword("");
         setCaptchaToken("");
         if (captchaWidget.current) window.turnstile?.reset(captchaWidget.current);
@@ -143,6 +166,69 @@ export default function AuthForm({ mode }: AuthFormProps) {
       setError("Tidak dapat terhubung sekarang. Silakan coba lagi.");
     } finally {
       setPending(false);
+    }
+  }
+
+  async function verifyEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccessMessage("");
+    if (!/^[0-9]{6}$/.test(verificationCode.trim())) {
+      setError("Masukkan kode verifikasi 6 angka.");
+      return;
+    }
+    setPending(true);
+    try {
+      const result = await neonEmailOtp.verifyEmail({
+        email: email.trim(),
+        otp: verificationCode.trim(),
+      });
+      if (result.error) {
+        setError(result.error.message || "Kode tidak cocok atau sudah kedaluwarsa. Minta kode baru lalu coba lagi.");
+        return;
+      }
+      const currentSession = await authClient.getSession();
+      if (!currentSession.data?.session && password) {
+        const signInResult = await authClient.signIn.email({ email: email.trim(), password });
+        if (signInResult.error) {
+          setError("Email sudah terverifikasi. Silakan masuk dengan kata sandimu.");
+          setVerificationStep(false);
+          setVerificationCode("");
+          setPassword("");
+          return;
+        }
+      }
+      setVerificationStep(false);
+      setVerificationCode("");
+      setPassword("");
+      setSuccessMessage("Email terverifikasi. Selamat datang di Neftis.");
+      router.replace("/dashboard");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Verifikasi belum berhasil. Coba lagi.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function resendVerification() {
+    setError("");
+    setSuccessMessage("");
+    setResendPending(true);
+    try {
+      const result = await neonEmailOtp.sendVerificationOtp({
+        email: email.trim(),
+        type: "email-verification",
+      });
+      if (result.error) {
+        setError(result.error.message || "Kode baru belum bisa dikirim. Tunggu sebentar lalu coba lagi.");
+      } else {
+        setSuccessMessage("Permintaan kode baru berhasil dikirim. Periksa Inbox, Spam, dan Promosi.");
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Kode belum bisa dikirim. Coba lagi nanti.");
+    } finally {
+      setResendPending(false);
     }
   }
 
@@ -236,6 +322,32 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
           <div className="auth-divider"><span>ATAU LANJUTKAN DENGAN EMAIL</span></div>
 
+          {verificationStep ? (
+            <form className="auth-fields auth-fields-v2 auth-verification-form" onSubmit={verifyEmail}>
+              <label>
+                <span>Kode verifikasi</span>
+                <input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  placeholder="Masukkan 6 angka"
+                  value={verificationCode}
+                  onChange={(event) => setVerificationCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
+                  required
+                />
+              </label>
+              <p className="auth-verification-note">Kode dikirim ke <strong>{email}</strong>. Jika belum terlihat, periksa Spam atau Promosi.</p>
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              {successMessage && <p className="auth-success" role="status">{successMessage}</p>}
+              <button className="auth-submit auth-submit-v2" type="submit" disabled={pending}>
+                <span>{pending ? "Memeriksa kode…" : "Verifikasi email"}</span><span aria-hidden="true">↗</span>
+              </button>
+              <button className="auth-resend-button" type="button" onClick={resendVerification} disabled={resendPending || pending}>
+                {resendPending ? "Mengirim kode…" : "Kirim ulang kode"}
+              </button>
+            </form>
+          ) : (
           <form className="auth-fields auth-fields-v2" onSubmit={submit}>
             {isRegister && (
               <label>
@@ -318,6 +430,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               <span aria-hidden="true">↗</span>
             </button>
           </form>
+          )}
 
           <p className="auth-switch">
             {isRegister ? "Sudah punya akun?" : "Belum punya akun Neftis?"}{" "}
@@ -328,6 +441,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         </div>
       </section>
 
+      <NeftisMascot pose={isRegister ? "shy" : "wave"} className="auth-neftis-mascot" />
       <footer className="auth-footer auth-footer-v2">
         <span>AKUN NEFTIS</span>
         <span>NEFTIS / RUANG BERSAMA</span>
