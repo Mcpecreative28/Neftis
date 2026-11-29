@@ -39,7 +39,7 @@ export function detectProvider(apiKey: string): ProviderId | null {
   if (apiKey.startsWith("AIza")) return "google";
   if (apiKey.startsWith("sk_")) return "mecutinai";
   if (apiKey.startsWith("9r_")) return "9router";
-  if (apiKey.startsWith("sk-proj-") || apiKey.startsWith("sk-svcacct-") || apiKey.startsWith("sk-")) return "openai";
+  if (apiKey.startsWith("sk-proj-") || apiKey.startsWith("sk-svcacct-")) return "openai";
   return null;
 }
 
