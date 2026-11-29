@@ -40,7 +40,7 @@ export function NeftisMascot({ pose = "calm", className = "", interactive = true
   }
 
   const art = <>
-    <span className="neftis-mascot-art" role="img" aria-label="Neftis chibi" style={{ backgroundImage: "url(/neftis-chibi-sprite.webp)", backgroundSize: "300% 300%", backgroundRepeat: "no-repeat", backgroundPosition: poses[activePose] }} />
+    <span className="neftis-mascot-art" role="img" aria-label="Neftis chibi" style={{ backgroundImage: "url(/neftis-chibi-sprite.svg)", backgroundSize: "300% 300%", backgroundRepeat: "no-repeat", backgroundPosition: poses[activePose] }} />
     <span className="neftis-mascot-spark" aria-hidden="true">✦</span>
     <span className="neftis-mascot-ripple" aria-hidden="true" />
   </>;

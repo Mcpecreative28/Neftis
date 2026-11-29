@@ -312,7 +312,7 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 .neftis-mascot{position:fixed!important;z-index:40;right:22px;bottom:20px;width:84px;height:84px;padding:0;border:1px solid #bdcbff55;border-radius:50%;background:#18234acc;box-shadow:0 10px 35px #03071d99;overflow:visible;transition:transform .2s}
 .neftis-mascot:hover{transform:translateY(-5px) rotate(-4deg)}
 .neftis-mascot:active{transform:scale(.88)}
-.neftis-mascot-art{display:block;width:100%;height:100%;border-radius:inherit;background-image:url("/neftis-chibi-sprite.webp");background-size:300% 300%;background-repeat:no-repeat}
+.neftis-mascot-art{display:block;width:100%;height:100%;border-radius:inherit;background-image:url("/neftis-chibi-sprite.svg");background-size:300% 300%;background-repeat:no-repeat}
 .neftis-mascot-spark{position:absolute;top:-5px;right:-2px;color:#e2e9ff;text-shadow:0 0 12px #a9bcff}
 .mobile-dock{display:none}
 .modal-backdrop{position:fixed;z-index:90;inset:0;display:grid;place-items:start center;padding:14vh 16px 20px;background:#030719b8;backdrop-filter:blur(12px)}
@@ -336,7 +336,7 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 .auth-art{position:relative;min-height:280px;flex:1;margin:20px 0;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:radial-gradient(circle at 52% 44%,#a8baff4d,transparent 36%),linear-gradient(140deg,#27396e,#111b43 65%,#0a1230)}
 .auth-art-grid{position:absolute;inset:0;opacity:.35;background:linear-gradient(90deg,transparent 49.7%,#b9c8ff55 50%,transparent 50.3%),linear-gradient(0deg,transparent 49.7%,#b9c8ff44 50%,transparent 50.3%);background-size:70px 70px}
 .auth-art-orbit{display:none}
-.auth-art-core{position:absolute;left:50%;top:50%;width:210px;height:210px;transform:translate(-50%,-50%);border:0;border-radius:0;background:url("/neftis-chibi-sprite.webp") 50% 0/300% 300% no-repeat;filter:drop-shadow(0 15px 25px #05091d99)}
+.auth-art-core{position:absolute;left:50%;top:50%;width:210px;height:210px;transform:translate(-50%,-50%);border:0;border-radius:0;background:url("/neftis-chibi-sprite.svg") 50% 0/300% 300% no-repeat;filter:drop-shadow(0 15px 25px #05091d99)}
 .auth-art-core span{display:none}
 .auth-art-caption{position:absolute;color:#c9d4ff;font-size:8px;letter-spacing:1.4px}
 .auth-art-caption-a{left:16px;bottom:16px}.auth-art-caption-b{right:16px;top:16px}
@@ -380,7 +380,7 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 .account-dashboard-hero h1 em,.account-detail-hero h1 em,.admin-console-intro h1 em{color:#b7c7ff}
 .account-dashboard-hero p,.account-detail-hero p,.admin-console-intro>p:last-child{color:#b3c0e4;font-size:12px}
 .account-dashboard-hero{position:relative;padding:22px 26px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(120deg,#1c2a5bcc,#0d1738e8);overflow:hidden}
-.account-dashboard-orbit{position:absolute;right:7%;top:8%;width:190px;height:190px;background:url("/neftis-chibi-sprite.webp") 50% 0/300% 300% no-repeat;filter:drop-shadow(0 12px 24px #03071d)}
+.account-dashboard-orbit{position:absolute;right:7%;top:8%;width:190px;height:190px;background:url("/neftis-chibi-sprite.svg") 50% 0/300% 300% no-repeat;filter:drop-shadow(0 12px 24px #03071d)}
 .account-dashboard-orbit span{display:none}
 .account-identity,.account-profile-sheet{max-width:1180px;margin:0 auto 15px;padding:15px;display:flex;align-items:center;gap:13px;border:1px solid var(--line);border-radius:18px;background:#121d43}
 .account-identity>div:nth-child(2){display:grid}
@@ -536,14 +536,14 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 
 /* Character cameos: the chibi sprite is part of each room, not only a floating shortcut */
 .ai-chat-empty{position:relative}
-.ai-chat-empty:before{content:"";display:block;width:96px;height:96px;margin:0 auto 4px;background:url("/neftis-chibi-sprite.webp") 0% 100%/300% 300% no-repeat;filter:drop-shadow(0 8px 16px #05091d99);animation:neftis-float 4.6s ease-in-out infinite}
+.ai-chat-empty:before{content:"";display:block;width:96px;height:96px;margin:0 auto 4px;background:url("/neftis-chibi-sprite.svg") 0% 100%/300% 300% no-repeat;filter:drop-shadow(0 8px 16px #05091d99);animation:neftis-float 4.6s ease-in-out infinite}
 .community-empty-state{position:relative;overflow:hidden}
-.community-empty-state:before{content:"";display:block;width:104px;height:104px;margin:0 auto 8px;background:url("/neftis-chibi-sprite.webp") 100% 50%/300% 300% no-repeat;filter:drop-shadow(0 8px 16px #05091d99)}
+.community-empty-state:before{content:"";display:block;width:104px;height:104px;margin:0 auto 8px;background:url("/neftis-chibi-sprite.svg") 100% 50%/300% 300% no-repeat;filter:drop-shadow(0 8px 16px #05091d99)}
 .community-empty-mark{display:none}
 .admin-login-card{position:relative;overflow:hidden}
-.admin-login-card:after{content:"";position:absolute;right:8px;top:8px;width:88px;height:88px;background:url("/neftis-chibi-sprite.webp") 50% 0%/300% 300% no-repeat;opacity:.9;pointer-events:none}
+.admin-login-card:after{content:"";position:absolute;right:8px;top:8px;width:88px;height:88px;background:url("/neftis-chibi-sprite.svg") 50% 0%/300% 300% no-repeat;opacity:.9;pointer-events:none}
 .account-dashboard-hero{isolation:isolate}
-.account-dashboard-hero:after{content:"";position:absolute;right:9%;bottom:-22px;width:160px;height:160px;z-index:-1;background:url("/neftis-chibi-sprite.webp") 100% 100%/300% 300% no-repeat;opacity:.78;filter:drop-shadow(0 8px 20px #05091d)}
+.account-dashboard-hero:after{content:"";position:absolute;right:9%;bottom:-22px;width:160px;height:160px;z-index:-1;background:url("/neftis-chibi-sprite.svg") 100% 100%/300% 300% no-repeat;opacity:.78;filter:drop-shadow(0 8px 20px #05091d)}
 .app-shell[data-theme="midnight"]:before{background:radial-gradient(ellipse at 78% 9%,#6576c64a,transparent 30%),radial-gradient(ellipse at 8% 82%,#544eaa36,transparent 33%),linear-gradient(145deg,#090e2a 0%,#101943 48%,#080d25 100%)}
 .app-shell[data-theme="moonlight"]:after{opacity:.26;background-image:radial-gradient(#e5edff 1px,transparent 1px),linear-gradient(115deg,transparent 48%,#b6c8ff12 49%,transparent 51%);background-size:46px 46px,100% 100%}
 .app-shell[data-theme="wisteria"]:after{opacity:.2;background-image:radial-gradient(#e4d8ff 1px,transparent 1px),radial-gradient(ellipse at 0 0,#c5a9e822,transparent 55%);background-size:42px 42px,100% 100%}
@@ -570,7 +570,7 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 @keyframes neftis-spark-dance{0%,100%{transform:translateY(0) rotate(0) scale(.9)}50%{transform:translateY(-6px) rotate(24deg) scale(1.15)}}
 .hero-neftis-mascot .neftis-mascot-art{animation:neftis-vtuber-float 5s ease-in-out infinite,neftis-vtuber-glow 5.5s ease-in-out infinite}
 .chapter-mascot .neftis-mascot-art{animation:neftis-vtuber-float 4.4s ease-in-out infinite}
-.ai-chat-empty:before,.community-empty-state:before,.auth-art:after,.account-dashboard-orbit:after{background-image:url("/neftis-chibi-sprite.webp");background-size:300% 300%;background-repeat:no-repeat}
+.ai-chat-empty:before,.community-empty-state:before,.auth-art:after,.account-dashboard-orbit:after{background-image:url("/neftis-chibi-sprite.svg");background-size:300% 300%;background-repeat:no-repeat}
 .ai-chat-empty:before{animation:neftis-vtuber-float 4s ease-in-out infinite,neftis-vtuber-glow 5s ease-in-out infinite}
 .ai-chat-empty{min-height:340px}
 .ai-chat-history{scrollbar-width:thin;scrollbar-color:#7f91d9 #0a1230}
@@ -654,12 +654,12 @@ button,a,.nav-link,.global-nav-link,.atlas-space-row,.moonlit-chapter,.account-d
 button:active,.atlas-space-row:active,.moonlit-chapter:active,.account-dash-card:active{filter:brightness(1.12)}
 .account-dashboard,.account-detail-page,.admin-console,.admin-login-page{background-attachment:fixed}
 .account-dashboard-hero,.account-detail-hero,.admin-console-intro{position:relative}
-.account-dashboard-hero:after{content:"";position:absolute;right:2%;bottom:-14px;width:210px;height:190px;background:url("/neftis-chibi-sprite.webp") 50% 0/300% 300% no-repeat;filter:drop-shadow(0 12px 22px #03071d);animation:neftis-vtuber-float 5s ease-in-out infinite;pointer-events:none}
+.account-dashboard-hero:after{content:"";position:absolute;right:2%;bottom:-14px;width:210px;height:190px;background:url("/neftis-chibi-sprite.svg") 50% 0/300% 300% no-repeat;filter:drop-shadow(0 12px 22px #03071d);animation:neftis-vtuber-float 5s ease-in-out infinite;pointer-events:none}
 .account-dashboard-grid .account-dash-featured{background:linear-gradient(130deg,#27376c,#151f49 65%,#0d1635)}
 .account-dash-card{display:flex;flex-direction:column;justify-content:flex-start;min-height:170px}
 .account-dash-card p{margin-top:6px}
 .admin-console{position:relative}
-.admin-console:before{content:"";position:fixed;right:3vw;top:18vh;width:180px;height:180px;background:url("/neftis-chibi-sprite.webp") 100% 50%/300% 300% no-repeat;opacity:.48;filter:drop-shadow(0 10px 24px #03071d);pointer-events:none;animation:neftis-vtuber-float 5.6s ease-in-out infinite}
+.admin-console:before{content:"";position:fixed;right:3vw;top:18vh;width:180px;height:180px;background:url("/neftis-chibi-sprite.svg") 100% 50%/300% 300% no-repeat;opacity:.48;filter:drop-shadow(0 10px 24px #03071d);pointer-events:none;animation:neftis-vtuber-float 5.6s ease-in-out infinite}
 .admin-metric{position:relative;overflow:hidden}
 .admin-metric:after{content:"";position:absolute;right:-15px;bottom:-25px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,#a9bcff25,transparent 70%)}
 @media(min-width:1280px){
@@ -714,3 +714,9 @@ button:active,.atlas-space-row:active,.moonlit-chapter:active,.account-dash-card
 button:not(.neftis-mascot):active{transform:scale(.975)}
 .neftis-sound-toggle{font-size:18px}
 @media(max-width:640px){.neftis-mascot.ai-chat-mascot{width:44px;height:44px}.neftis-mascot.ai-thinking-mascot{width:36px;height:36px}}
+
+
+/* Keep the sound control visible on compact and wide headers. */
+.neftis-sound-toggle{display:grid!important;place-items:center;flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:40px!important;margin-left:2px;border:1px solid var(--line-strong)!important;border-radius:12px!important;background:#a9bcff12!important;color:#e4eaff!important;font-size:19px!important;line-height:1!important;}
+.neftis-sound-toggle[aria-pressed="true"]{background:#a9bcff2b!important;border-color:#d4ddff!important;box-shadow:0 0 0 3px #a9bcff18,0 0 22px #91a8ff30!important;}
+@media(max-width:640px){.neftis-sound-toggle{flex-basis:34px!important;width:34px!important;min-width:34px!important;height:34px!important;border-radius:10px!important;}}
