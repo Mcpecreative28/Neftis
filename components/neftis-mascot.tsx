@@ -11,7 +11,7 @@ const poses: Record<NeftisPose, string> = {
 };
 const idlePoses: NeftisPose[] = ["calm", "sleep", "think", "wave", "book", "shy"];
 
-export function NeftisMascot({ pose = "calm", className = "" }: { pose?: NeftisPose; className?: string }) {
+export function NeftisMascot({ pose = "calm", className = "", interactive = true }: { pose?: NeftisPose; className?: string; interactive?: boolean }) {
   const [activePose, setActivePose] = useState<NeftisPose>(pose);
   const [reaction, setReaction] = useState<"idle" | "hello" | "excited">("idle");
 
@@ -39,6 +39,12 @@ export function NeftisMascot({ pose = "calm", className = "" }: { pose?: NeftisP
     }, 1500);
   }
 
+  const art = <>
+    <span className="neftis-mascot-art" role="img" aria-label="Neftis chibi" style={{ backgroundImage: "url(/neftis-chibi-sprite.webp)", backgroundSize: "300% 300%", backgroundRepeat: "no-repeat", backgroundPosition: poses[activePose] }} />
+    <span className="neftis-mascot-spark" aria-hidden="true">✦</span>
+    <span className="neftis-mascot-ripple" aria-hidden="true" />
+  </>;
+  if (!interactive) return <span className={`neftis-mascot ${className}`} data-reaction={reaction} role="img" aria-label="Neftis chibi">{art}</span>;
   return (
     <button
       type="button"
@@ -50,9 +56,7 @@ export function NeftisMascot({ pose = "calm", className = "" }: { pose?: NeftisP
       onPointerLeave={() => { if (reaction === "hello") { setReaction("idle"); setActivePose(pose); } }}
       title="Sapa Neftis"
     >
-      <span className="neftis-mascot-art" role="img" aria-label="Neftis chibi" style={{ backgroundImage: "url(/neftis-chibi-sprite.webp)", backgroundSize: "300% 300%", backgroundRepeat: "no-repeat", backgroundPosition: poses[activePose] }} />
-      <span className="neftis-mascot-spark" aria-hidden="true">✦</span>
-      <span className="neftis-mascot-ripple" aria-hidden="true" />
+      {art}
     </button>
   );
 }
