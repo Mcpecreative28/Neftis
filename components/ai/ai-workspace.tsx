@@ -412,7 +412,7 @@ export default function AIWorkspace() {
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-6 16-3-7-7-1Z"/><path d="m11 13 4-4"/></svg>
                 </button>
               </div>
-            </form>     </form>
+            </form>
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
             {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
           </div>
