@@ -104,7 +104,8 @@ export function providerHeaders(provider: ProviderConfig, apiKey: string): Recor
 
 export function normalizeModels(providerId: ProviderId, payload: unknown, protocol?: ProviderConfig["kind"]) {
   const body = payload as { data?: unknown[]; models?: unknown[] };
-  const isGoogle = providerId === "google" || (providerId === "custom-openai" && protocol === "google");\n  const rows = isGoogle ? body.models : (body.data ?? body.models);
+  const isGoogle = providerId === "google" || (providerId === "custom-openai" && protocol === "google");
+  const rows = isGoogle ? body.models : (body.data ?? body.models);
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];
