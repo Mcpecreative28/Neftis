@@ -183,3 +183,13 @@
 @media(prefers-reduced-motion:reduce) {
   .ai-app-nav-links button,.neftis-select-trigger svg { transition:none; }
 }
+
+.ai-route-shell .topbar { display:flex!important;position:fixed!important;inset:0 0 auto auto!important;z-index:140!important;width:0!important;height:0!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;backdrop-filter:none!important; }
+.ai-route-shell .topbar>* { display:none!important; }
+.ai-route-shell .topbar .topbar-actions { position:absolute!important;top:10px!important;right:12px!important;display:flex!important;margin:0!important; }
+.ai-route-shell .topbar .topbar-actions>*:not(.neftis-sound-toggle) { display:none!important; }
+.ai-route-shell .neftis-sound-toggle { position:static!important;width:36px!important;min-width:36px!important;height:36px!important; }
+@media(max-width:560px) {
+  .ai-route-shell .topbar .topbar-actions { top:7px!important;right:8px!important; }
+  .ai-route-shell .neftis-sound-toggle { width:32px!important;min-width:32px!important;height:32px!important; }
+}
