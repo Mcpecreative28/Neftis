@@ -18,6 +18,23 @@ type Connection = {
   customHeaderValue?: string;
 };
 
+function isValidMessage(value: unknown): value is ChatMessage {
+  if (!value || typeof value !== "object") return false;
+  const message = value as ChatMessage;
+  if (!["user", "assistant"].includes(message.role) || typeof message.content !== "string" || message.content.length > 24000) return false;
+  if (message.attachments === undefined) return true;
+  if (!Array.isArray(message.attachments) || message.attachments.length > 8) return false;
+  return message.attachments.every((entry) => {
+    if (!entry || typeof entry !== "object") return false;
+    const item = entry as ChatAttachment;
+    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf", "text/plain"];
+    return typeof item.name === "string" && item.name.length <= 180 &&
+      typeof item.mimeType === "string" && allowed.includes(item.mimeType) &&
+      (item.data === undefined || (typeof item.data === "string" && item.data.length <= 9_000_000)) &&
+      (item.text === undefined || (typeof item.text === "string" && item.text.length <= 160000));
+  });
+}
+
 function attachmentBase64(value: string) {
   const comma = value.indexOf(",");
   return comma >= 0 ? value.slice(comma + 1) : value;
@@ -138,8 +155,7 @@ export async function POST(request: Request) {
   if (!Array.isArray(connections) || connections.length < 1 || connections.length > 8) {
     return NextResponse.json({ error: "Tambahkan minimal satu dan maksimal delapan koneksi AI." }, { status: 400 });
   }
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 40 ||
-    messages.some((message) => !message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string" || message.content.length > 24000 || (message.attachments !== undefined && (!Array.isArray(message.attachments) || message.attachments.length > 8 || message.attachments.some((item) => !item || typeof item.name !== "string" || item.name.length > 180 || typeof item.mimeType !== "string" || !["image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain"].includes(item.mimeType) || (item.data !== undefined && (typeof item.data !== "string" || item.data.length > 9_000_000)) || (item.text !== undefined && (typeof item.text !== "string" || item.text.length > 160000)))))) {
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 40 || messages.some((message) => !isValidMessage(message))) {
     return NextResponse.json({ error: "Message content is invalid or too large." }, { status: 400 });
   }
 
