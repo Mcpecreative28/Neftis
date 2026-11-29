@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { clearAIConnections, loadAIConnections, saveAIConnections } from "@/lib/ai/vault";
 import { NeftisMascot } from "@/components/neftis-mascot";
+import NeftisSelect from "@/components/ui/neftis-select";
 
 type Provider = { id: string; name: string; kind?: "openai" | "anthropic" | "google"; keyHeader?: string };
 type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReasoning: string | null };
@@ -62,6 +63,7 @@ export default function AIWorkspace() {
   const [activeSessionId, setActiveSessionId] = useState("");
   const [sessionReady, setSessionReady] = useState(false);
   const [rememberConnections, setRememberConnections] = useState(false);
+  const [activeView, setActiveView] = useState<"chat" | "history" | "connections" | "usage">("chat");
 
   useEffect(() => {
     let cancelled = false;
@@ -293,7 +295,17 @@ export default function AIWorkspace() {
 
 
   return (
-    <section className="ai-product-workspace ai-gateway-v2">
+    <section className="ai-product-workspace ai-gateway-v2" data-ai-view={activeView}>
+      <nav className="ai-app-nav" aria-label="Navigasi Neftis AI">
+        <a className="ai-app-brand" href="/" aria-label="Kembali ke beranda Neftis"><span className="ai-brand-symbol">N</span><span>neftis<small>AI STUDIO</small></span></a>
+        <div className="ai-app-nav-links">
+          <button type="button" className={activeView === "chat" ? "active" : ""} onClick={() => setActiveView("chat")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"/></svg>Chat</button>
+          <button type="button" className={activeView === "history" ? "active" : ""} onClick={() => setActiveView("history")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5M12 7v5l3 2"/></svg>Riwayat</button>
+          <button type="button" className={activeView === "connections" ? "active" : ""} onClick={() => setActiveView("connections")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8m-8 10h8M7 4H5a2 2 0 0 0-2 2v2m14-4h2a2 2 0 0 1 2 2v2M7 20H5a2 2 0 0 1-2-2v-2m14 4h2a2 2 0 0 0 2-2v-2M9 12h6"/></svg>Model & koneksi</button>
+          <button type="button" className={activeView === "usage" ? "active" : ""} onClick={() => setActiveView("usage")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 15l3-4 3 2 5-7"/></svg>Penggunaan</button>
+        </div>
+        <div className="ai-app-nav-meta"><span className={activeConnection ? "is-connected" : ""}></span>{activeConnection ? activeConnection.provider.name : "Belum ada koneksi"}</div>
+      </nav>
       <div className="ai-gateway-layout">
         <aside className="ai-gateway-rail">
           <div className="ai-rail-heading"><span className="ai-eyebrow">KONEKSI</span><strong>Layanan tersambung</strong><p>Atur koneksi utama dan cadanganmu di sini.</p></div>
@@ -330,8 +342,8 @@ export default function AIWorkspace() {
   <label className="ai-field ai-field-wide"><span>BASE URL</span><input type="url" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" /><small>Opsional jika token dikenali otomatis. Jika belum, isi alamat API dari penyedia token atau gateway.</small>{needsBaseUrl && <small className="ai-detection-hint">Token belum dikenali. Base URL dibutuhkan untuk pemeriksaan lebih dalam.</small>}</label>
   <button type="button" className="ai-advanced-toggle" aria-expanded={showAdvanced} onClick={() => setShowAdvanced((value) => !value)}>{showAdvanced ? "Sembunyikan pengaturan tambahan" : "Pengaturan tambahan"} <span>{showAdvanced ? "−" : "+"}</span></button>
   {showAdvanced && <>
-    <label className="ai-field"><span>FORMAT API</span><select value={customProtocol} onChange={(event) => setCustomProtocol(event.target.value as "openai" | "anthropic" | "google")}><option value="openai">OpenAI-compatible (default)</option><option value="anthropic">Anthropic Messages</option><option value="google">Gemini generateContent</option></select></label>
-    <label className="ai-field"><span>HEADER API KEY</span><select value={customAuthMode} onChange={(event) => setCustomAuthMode(event.target.value as "bearer" | "x-api-key" | "google-key" | "none")}><option value="bearer">Authorization: Bearer</option><option value="x-api-key">x-api-key</option><option value="google-key">x-goog-api-key</option><option value="none">Tanpa header</option></select></label>
+    <label className="ai-field"><span>FORMAT API</span><NeftisSelect ariaLabel="Format API" value={customProtocol} onChange={(value) => setCustomProtocol(value as "openai" | "anthropic" | "google")} options={[{value:"openai",label:"OpenAI-compatible"},{value:"anthropic",label:"Anthropic Messages"},{value:"google",label:"Gemini generateContent"}]} /></label>
+    <label className="ai-field"><span>HEADER API KEY</span><NeftisSelect ariaLabel="Header API key" value={customAuthMode} onChange={(value) => setCustomAuthMode(value as "bearer" | "x-api-key" | "google-key" | "none")} options={[{value:"bearer",label:"Authorization: Bearer"},{value:"x-api-key",label:"x-api-key"},{value:"google-key",label:"x-goog-api-key"},{value:"none",label:"Tanpa header"}]} /></label>
     <label className="ai-field ai-field-wide"><span>USER AGENT (OPSIONAL)</span><input value={userAgent} onChange={(event) => setUserAgent(event.target.value)} placeholder="Contoh: Neftis-Mobile/1.0" /></label>
     <label className="ai-field"><span>HEADER TAMBAHAN</span><input value={customHeaderName} onChange={(event) => setCustomHeaderName(event.target.value)} placeholder="x-client-name" /></label>
     <label className="ai-field"><span>NILAI HEADER</span><input value={customHeaderValue} onChange={(event) => setCustomHeaderValue(event.target.value)} placeholder="Neftis" /></label>
@@ -350,8 +362,8 @@ export default function AIWorkspace() {
                   const selected = item.models.find((model) => model.id === item.modelId);
                   return <article className={`ai-provider-model-card ${activeConnection.id === item.id ? "is-selected" : ""}`} key={item.id}>
                     <div className="ai-provider-model-top"><span>PRIORITAS {String(index + 1).padStart(2, "0")}</span><strong>{item.provider.name}</strong></div>
-                    <label className="ai-field"><span>MODEL</span><select value={item.modelId} onChange={(event) => updateConnection(item.id, { modelId: event.target.value, reasoning: "" })}>{item.models.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}</select></label>
-                    {selected?.reasoningEfforts.length ? <label className="ai-field"><span>TINGKAT PENALARAN</span><select value={item.reasoning || selected.defaultReasoning || selected.reasoningEfforts[0]} onChange={(event) => updateConnection(item.id, { reasoning: event.target.value })}>{selected.reasoningEfforts.map((effort) => <option key={effort} value={effort}>{effort}</option>)}</select></label> : <p className="ai-reasoning-note">Tingkat penalaran mengikuti kemampuan model/provider.</p>}
+                    <label className="ai-field"><span>MODEL</span><NeftisSelect ariaLabel={"Model " + item.provider.name} value={item.modelId} onChange={(value) => updateConnection(item.id, { modelId: value, reasoning: "" })} options={item.models.map((model) => ({value:model.id,label:model.name}))} /></label>
+                    {selected?.reasoningEfforts.length ? <label className="ai-field"><span>TINGKAT PENALARAN</span><NeftisSelect ariaLabel="Tingkat penalaran" value={item.reasoning || selected.defaultReasoning || selected.reasoningEfforts[0]} onChange={(value) => updateConnection(item.id, { reasoning: value })} options={selected.reasoningEfforts.map((effort) => ({value:effort,label:effort}))} /></label> : <p className="ai-reasoning-note">Tingkat penalaran mengikuti kemampuan model/provider.</p>}
                     <button type="button" className="ai-use-connection" onClick={() => setActiveConnectionId(item.id)}>{activeConnection.id === item.id ? "Koneksi aktif" : "Pilih koneksi"} <span>↗</span></button>
                   </article>;
                 })}
@@ -360,20 +372,30 @@ export default function AIWorkspace() {
           ) : <div className="ai-first-run"><span className="ai-first-run-icon">✳</span><div><strong>Mulai dengan satu token.</strong><p>Setelah koneksi pertama berhasil, kamu bisa menambahkan provider lain sebagai cadangan.</p></div></div>}
 
           <div className="ai-chat-panel ai-chat-panel-v2">
-            <div className="ai-chat-heading"><div className="ai-chat-title-row"><NeftisMascot pose="work" className="ai-chat-mascot" /><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div></div><div className="ai-session-tools"><select aria-label="Pilih percakapan" value={activeSessionId} onChange={(event) => switchSession(event.target.value)}>{sessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}</select><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div></div>
+            <div className="ai-chat-heading"><div className="ai-chat-title-row"><NeftisMascot pose="work" className="ai-chat-mascot" /><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div></div><div className="ai-session-tools"><NeftisSelect ariaLabel="Pilih percakapan" value={activeSessionId} onChange={switchSession} options={sessions.map((session) => ({value:session.id,label:session.title}))} /><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div></div>
             <div className="ai-chat-history" aria-live="polite">
               {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>Mulai dari sebuah ide.</strong><p>Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan.</p></div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} />{message.attachments?.length ? <div className="ai-message-attachments">{message.attachments.map((file, fileIndex) => file.data && file.mimeType.startsWith("image/") ? <img key={fileIndex} src={file.data} alt={file.name} /> : <span key={fileIndex}>▤ {file.name}</span>)}</div> : null}</article>)}
               {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking"><NeftisMascot pose="think" className="ai-thinking-mascot" /><span className="thinking-dots"><i /><i /><i /></span> Neftis sedang menyusun jawaban…</p></div>}
             </div>
             <form className="ai-chat-input" onSubmit={send}>
-              <div className="ai-composer-tools"><label className="ai-attach-button" title="Lampirkan foto, PDF, video, atau kode">＋<input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={!connections.length || uploading} /></label><label className="ai-camera-button" title="Ambil foto">◉<input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={!connections.length || uploading} /></label></div>
-              <div className="ai-composer-field">{attachments.length > 0 && <div className="ai-pending-attachments">{attachments.map((file, index) => <span key={index}>{file.name}<button type="button" onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></span>)}</div>}<textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} /><small>{uploading ? "Sedang membaca file…" : "Enter untuk baris baru · Lampiran maks. 8 file · video dianalisis lewat cuplikan"}</small></div>
-              <button type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">↑</button>
+              <div className="ai-composer-tools"><label className="ai-attach-button" title="Lampirkan foto, dokumen, video, atau kode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={!connections.length || uploading} /></label><label className="ai-camera-button" title="Ambil foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={!connections.length || uploading} /></label></div>
+              <div className="ai-composer-field">{attachments.length > 0 && <div className="ai-pending-attachments">{attachments.map((file, index) => <span key={index}>{file.name}<button type="button" onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></span>)}</div>}<textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} /><small>{uploading ? "Sedang membaca file…" : "Enter untuk baris baru · Lampiran maks. 8 file · video dianalisis lewat cuplikan"}</small></div>
+              <button type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
             </form>
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
             {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
           </div>
           <p className="ai-key-privacy ai-security-footnote">Token yang diingat disimpan terenkripsi di browser perangkat ini. Neftis memeriksa akses dan daftar model, tetapi saldo atau sisa kuota hanya bisa ditampilkan jika layanan API menyediakan endpoint penggunaan. Koneksi harus punya endpoint HTTPS publik; layanan yang hanya bekerja lewat CLI lokal tidak bisa dilewati begitu saja dari browser.</p>
+          <section className="ai-history-view">
+            <div className="ai-view-heading"><span className="ai-eyebrow">ARSIP PRIBADI</span><h2>Riwayat percakapan</h2><p>{sessions.length} percakapan tersimpan di perangkat ini.</p></div>
+            <div className="ai-history-list">{sessions.slice().sort((a,b) => b.updatedAt-a.updatedAt).map((session) => <button type="button" className={session.id === activeSessionId ? "active" : ""} key={session.id} onClick={() => { switchSession(session.id); setActiveView("chat"); }}><span className="ai-history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"/></svg></span><span><strong>{session.title}</strong><small>{session.messages.length} pesan · {new Date(session.updatedAt).toLocaleString("id-ID")}</small></span><b>↗</b></button>)}</div>
+            <button type="button" className="ai-new-session" onClick={() => { startNewSession(); setActiveView("chat"); }}>＋ Percakapan baru</button>
+          </section>
+          <section className="ai-usage-view">
+            <div className="ai-view-heading"><span className="ai-eyebrow">STATISTIK AI</span><h2>Penggunaan sesi ini</h2><p>Token yang dilaporkan oleh layanan AI, bukan perkiraan.</p></div>
+            <div className="ai-usage-cards"><article><span>INPUT TERAKHIR</span><strong>{lastUsage ? lastUsage.input.toLocaleString("id-ID") : "—"}</strong><small>Token masuk</small></article><article><span>OUTPUT TERAKHIR</span><strong>{lastUsage ? lastUsage.output.toLocaleString("id-ID") : "—"}</strong><small>Token keluar</small></article><article><span>PESAN DALAM SESI</span><strong>{messages.length.toLocaleString("id-ID")}</strong><small>Pesan tersimpan</small></article></div>
+            <a className="ai-usage-dashboard-link" href="/dashboard">Buka analitik lengkap di dashboard <span>↗</span></a>
+          </section>
         </div>
       </div>
     </section>
