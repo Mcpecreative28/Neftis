@@ -39,7 +39,8 @@ export async function POST(request: Request) {
   if (apiKey.length < 8 || apiKey.length > 512 || /[\r\n]/.test(apiKey)) return NextResponse.json({ error: "Format API key tidak valid." }, { status: 400 });
 
   const hasBaseUrl = typeof body.baseUrl === "string" && body.baseUrl.trim().length > 0;
-  const detected = detectProvider(apiKey) ?? (hasBaseUrl ? detectProviderFromBaseUrl(body.baseUrl!) : null);
+  const baseDetected = hasBaseUrl ? detectProviderFromBaseUrl(body.baseUrl!) : null;
+  const detected = baseDetected ?? detectProvider(apiKey);
   const providerId = hasBaseUrl ? "custom-openai" : body.provider ?? detected;
   if (!providerId || !Object.hasOwn(providers, providerId)) {
     return NextResponse.json({ needsBaseUrl: true, detected: null, message: "Token belum bisa dikenali dari polanya. Tambahkan Base URL dari layanan API agar Neftis bisa memeriksa endpoint dan modelnya." }, { status: 200 });
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
   try {
     const protocol = body.protocol ?? (hasBaseUrl ? inferProtocol(body.baseUrl!) : providerId === "google" ? "google" : providerId === "anthropic" ? "anthropic" : "openai");
     provider = resolveProvider(providerId, body.baseUrl, protocol, body.authMode ?? "bearer");
-    if (providerId === "custom-openai") provider.name = body.displayName?.trim().slice(0, 48) || new URL(provider.baseUrl).hostname;
+    if (providerId === "custom-openai") provider.name = baseDetected ? providers[baseDetected].name : body.displayName?.trim().slice(0, 48) || new URL(provider.baseUrl).hostname;
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Base URL tidak valid." }, { status: 400 });
   }
