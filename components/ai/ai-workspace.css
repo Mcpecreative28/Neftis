@@ -12,7 +12,8 @@
 .ai-route-shell .ai-workspace { padding:0!important; }
 .ai-route-shell .page-intro { display:none!important; }
 
-.ai-product-workspace.ai-gateway-v2 {\n--ai-line:rgba(190,204,255,.16);
+.ai-product-workspace.ai-gateway-v2 {
+--ai-line:rgba(190,204,255,.16);
   --ai-panel:#111a3b;
   --ai-panel-soft:#17234a;
   width:100%;
@@ -21,8 +22,10 @@
   display:flex;
   flex-direction:column;
   overflow:hidden;
-  color:var(--text);\n}
-.ai-app-nav {\nposition:sticky;
+  color:var(--text);
+}
+.ai-app-nav {
+position:sticky;
   top:0;
   z-index:120;
   min-height:68px;
@@ -33,7 +36,8 @@
   padding:0 clamp(16px,3vw,42px);
   border-bottom:1px solid var(--ai-line);
   background:rgba(8,13,37,.96);
-  backdrop-filter:blur(18px);\n}
+  backdrop-filter:blur(18px);
+}
 .ai-app-brand { display:flex;align-items:center;gap:10px;min-width:150px;font:600 20px var(--font-display); }
 .ai-app-brand>span:last-child { display:grid;line-height:1; }
 .ai-app-brand small { margin-top:5px;color:#8e9dc9;font:700 8px var(--font-ui);letter-spacing:1.8px; }
@@ -45,21 +49,26 @@
 .ai-app-nav-meta { margin-left:auto;display:flex;align-items:center;gap:8px;color:#9eadd3;font-size:10px;white-space:nowrap; }
 .ai-app-nav-meta>span { width:7px;height:7px;border-radius:50%;background:#6e789b; }
 .ai-app-nav-meta>span.is-connected { background:#8fe2bb;box-shadow:0 0 0 4px #8fe2bb1c; }
-.ai-gateway-layout {\nflex:1;
+.ai-gateway-layout {
+flex:1;
   min-height:0;
   display:block;
   overflow:hidden;
-  padding:0;\n}
+  padding:0;
+}
 .ai-gateway-rail { display:none; }
-.ai-gateway-main {\nwidth:100%;
+.ai-gateway-main {
+width:100%;
   height:100%;
   min-height:0;
   margin:0 auto;
   display:grid;
   grid-template-columns:minmax(0,1fr);
-  gap:0;\n}
+  gap:0;
+}
 .ai-gateway-heading { display:none; }
-.ai-chat-panel {\nwidth:100%;
+.ai-chat-panel {
+width:100%;
   height:100%;
   min-height:0;
   max-height:none;
@@ -69,8 +78,10 @@
   border:0;
   border-radius:0;
   background:rgba(13,21,49,.92);
-  box-shadow:none;\n}
-.ai-chat-heading {\nposition:relative;
+  box-shadow:none;
+}
+.ai-chat-heading {
+position:relative;
   z-index:5;
   min-height:66px;
   flex:none;
@@ -80,7 +91,8 @@
   gap:14px;
   padding:10px clamp(14px,2.5vw,30px);
   background:#111a3b;
-  border-bottom:1px solid var(--ai-line);\n}
+  border-bottom:1px solid var(--ai-line);
+}
 .ai-chat-title-row { display:flex;align-items:center;gap:11px; }
 .ai-chat-title-row .ai-chat-mascot { width:42px;height:42px;position:relative!important;inset:auto!important;border:0!important;background:transparent!important;box-shadow:none!important; }
 .ai-chat-title-row .ai-chat-mascot .neftis-mascot-art { background-size:300% 300%!important; }
@@ -89,20 +101,23 @@
 .ai-session-tools { display:flex;align-items:center;gap:9px; }
 .ai-session-tools>span { color:#9eadd3;font-size:10px; }
 .ai-session-tools>button { min-height:36px;padding:0 12px;border:1px solid var(--ai-line);border-radius:10px;background:#ffffff08;color:#dce5ff;font-size:10px; }
-.ai-chat-history {\nflex:1 1 auto;
+.ai-chat-history {
+flex:1 1 auto;
   min-height:0;
   max-height:none;
   padding:clamp(18px,4vw,42px);
   overflow:auto;
   overscroll-behavior:contain;
-  scrollbar-gutter:stable;\n}
+  scrollbar-gutter:stable;
+}
 .ai-chat-empty { min-height:100%;align-content:center; }
 .ai-chat-empty:before { width:142px;height:142px;margin-bottom:10px; }
 .ai-chat-empty strong { font-size:clamp(24px,3vw,34px); }
 .ai-chat-empty p { font-size:12px; }
 .ai-message { max-width:min(82%,760px);padding:14px 17px;border-radius:17px; }
 .ai-message p,.ai-message-content>p { font-size:13px;line-height:1.75; }
-.ai-chat-input {\nposition:relative;
+.ai-chat-input {
+position:relative;
   z-index:6;
   flex:none;
   display:flex;
@@ -112,12 +127,16 @@
   width:100%;
   padding:12px clamp(12px,2vw,24px) max(12px,env(safe-area-inset-bottom));
   background:#0b1434;
-  border-top:1px solid var(--ai-line);\n}
-.ai-composer-tools {\ndisplay:flex;
+  border-top:1px solid var(--ai-line);
+}
+.ai-composer-tools {
+display:flex;
   flex:none;
   align-items:center;
-  gap:8px;\n}
-.ai-attach-button,.ai-camera-button {\nposition:relative;
+  gap:8px;
+}
+.ai-attach-button,.ai-camera-button {
+position:relative;
   width:44px;
   height:44px;
   flex:none;
@@ -128,10 +147,12 @@
   border-radius:14px;
   background:#17234a;
   color:#dce5ff;
-  cursor:pointer;\n}
+  cursor:pointer;
+}
 .ai-attach-button svg,.ai-camera-button svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round; }
 .ai-composer-field { min-width:0; }
-.ai-chat-input textarea {\ndisplay:block;
+.ai-chat-input textarea {
+display:block;
   width:100%;
   height:56px;
   min-height:56px;
@@ -139,13 +160,16 @@
   overflow-y:auto;
   resize:none!important;
   border-radius:15px;
-  background:#121d43;\n}
-.ai-chat-input>button {\nwidth:48px;
+  background:#121d43;
+}
+.ai-chat-input>button {
+width:48px;
   height:48px;
   flex:none;
   display:grid;
   place-items:center;
-  border-radius:15px;\n}
+  border-radius:15px;
+}
 .ai-chat-input>button svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
 .ai-chat-input>button:disabled { opacity:.4; }
 .ai-key-privacy { display:none; }
@@ -220,8 +244,8 @@
   .ai-app-nav-links button { min-height:36px;padding:0 9px;font-size:10px; }
   .ai-app-nav-links button svg { width:14px;height:14px; }
   .ai-app-nav-meta { display:none; }
-  .ai-gateway-layout { padding:12px 12px 18px; }
-  .ai-chat-panel { height:calc(100dvh - 94px);min-height:390px;border-radius:16px; }
+  .ai-gateway-layout { padding:0; }
+  .ai-chat-panel { height:100%;min-height:0;border-radius:0; }
   .ai-chat-heading { align-items:flex-start;gap:8px;flex-wrap:wrap;padding:10px 12px; }
   .ai-session-tools { width:100%;justify-content:flex-start; }
   .ai-session-tools>span { display:none; }
@@ -242,8 +266,8 @@
   .ai-app-nav-links button { flex:1;justify-content:center;padding:0 4px;font-size:9px; }
   .ai-app-nav-links button svg { display:none; }
   .ai-app-brand { min-height:31px; }
-  .ai-gateway-layout { padding:8px 8px 12px; }
-  .ai-chat-panel { height:calc(100dvh - 112px);min-height:360px;border-radius:13px; }
+  .ai-gateway-layout { padding:0; }
+  .ai-chat-panel { height:100%;min-height:0;border-radius:0; }
   .ai-chat-heading { padding:8px 10px; }
   .ai-chat-title-row .ai-chat-mascot { width:34px;height:34px; }
   .ai-chat-heading h3 { font-size:16px; }
