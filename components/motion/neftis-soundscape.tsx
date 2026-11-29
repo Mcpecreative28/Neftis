@@ -43,13 +43,10 @@ export default function NeftisSoundscape() {
   const [enabled, setEnabled] = useState(false);
   const contextRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<number | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
 
   function stopMusic() {
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
     timerRef.current = null;
-    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = null;
     const context = contextRef.current;
     contextRef.current = null;
     if (context) {
@@ -128,7 +125,6 @@ export default function NeftisSoundscape() {
 
   useEffect(() => () => {
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
-    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
     if (contextRef.current) void contextRef.current.close();
   }, []);
 
