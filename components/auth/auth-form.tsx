@@ -173,7 +173,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     event.preventDefault();
     setError("");
     setSuccessMessage("");
-    if (!/^[0-9]{6}.test(verificationCode.trim())) {
+    if (!/^[0-9]{6}$/.test(verificationCode.trim())) {
       setError("Masukkan kode verifikasi 6 angka.");
       return;
     }
