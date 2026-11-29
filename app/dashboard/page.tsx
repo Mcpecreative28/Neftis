@@ -1,8 +1,34 @@
 import Link from "next/link";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { signOutAction } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+type UsageRow = { inputTokens: number; outputTokens: number; createdAt: Date };
+
+async function readUsage(userId: string): Promise<UsageRow[]> {
+  try {
+    const [{ db }, { usageEvents }] = await Promise.all([
+      import("@/lib/database"),
+      import("@/lib/database/schema"),
+    ]);
+    const since = new Date();
+    since.setDate(since.getDate() - 13);
+    since.setHours(0, 0, 0, 0);
+    return await db.select({
+      inputTokens: usageEvents.inputTokens,
+      outputTokens: usageEvents.outputTokens,
+      createdAt: usageEvents.createdAt,
+    }).from(usageEvents)
+      .where(and(eq(usageEvents.userId, userId), gte(usageEvents.createdAt, since)))
+      .orderBy(desc(usageEvents.createdAt))
+      .limit(1000);
+  } catch (error) {
+    console.error("[neftis-dashboard] Usage history unavailable", error);
+    return [];
+  }
+}
 
 export default async function DashboardPage() {
   const { auth } = await import("@/lib/auth/server");
@@ -10,6 +36,26 @@ export default async function DashboardPage() {
   if (!session?.user) redirect("/login?next=/dashboard");
 
   const firstName = session.user.name?.trim().split(/\\s+/)[0] || "Pengguna";
+  const usageRows = await readUsage(session.user.id);
+  const daily = Array.from({ length: 14 }, (_, index) => {
+    const day = new Date();
+    day.setDate(day.getDate() - (13 - index));
+    day.setHours(0, 0, 0, 0);
+    const key = day.toISOString().slice(0, 10);
+    const tokens = usageRows.reduce((sum, row) => (
+      row.createdAt.toISOString().slice(0, 10) === key
+        ? sum + row.inputTokens + row.outputTokens
+        : sum
+    ), 0);
+    return { key, label: day.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }), tokens };
+  });
+  const inputTotal = usageRows.reduce((sum, row) => sum + row.inputTokens, 0);
+  const outputTotal = usageRows.reduce((sum, row) => sum + row.outputTokens, 0);
+  const totalTokens = inputTotal + outputTotal;
+  const maxTokens = Math.max(1, ...daily.map((item) => item.tokens));
+  const chartPoints = daily.map((item, index) => (
+    `${24 + index * 52},${164 - (item.tokens / maxTokens) * 132}`
+  )).join(" ");
 
   return (
     <main className="account-dashboard">
@@ -17,7 +63,7 @@ export default async function DashboardPage() {
         <Link href="/" className="account-dashboard-brand"><span>N</span> NEFTIS</Link>
         <nav aria-label="Account navigation">
           <Link href="/">Jelajahi Neftis</Link>
-          <form action={signOutAction}><button type="submit">Keluar</button></form>
+          <Link href="/profile">Profil</Link>
         </nav>
       </header>
 
@@ -36,27 +82,59 @@ export default async function DashboardPage() {
         <span className="account-status">SIGNED IN</span>
       </section>
 
+      <section className="account-usage-panel" aria-labelledby="account-usage-title">
+        <div className="account-usage-heading">
+          <div><span className="account-eyebrow">AI ACTIVITY / 14 DAYS</span><h2 id="account-usage-title">Pemakaian token</h2></div>
+          <strong>{totalTokens.toLocaleString("id-ID")} <small>token</small></strong>
+        </div>
+        <div className="account-usage-chart">
+          <svg viewBox="0 0 744 190" role="img" aria-label="Grafik penggunaan token selama 14 hari terakhir">
+            <defs>
+              <linearGradient id="usage-area" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="#b9c8ff" stopOpacity=".32" />
+                <stop offset="100%" stopColor="#b9c8ff" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {[32, 76, 120, 164].map((y) => <line key={y} x1="24" x2="720" y1={y} y2={y} stroke="currentColor" opacity=".12" strokeDasharray="3 7" />)}
+            <polygon points={`24,164 ${chartPoints} 700,164`} fill="url(#usage-area)" />
+            <polyline points={chartPoints} fill="none" stroke="#c4d0ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            {daily.map((item, index) => <circle key={item.key} cx={24 + index * 52} cy={164 - (item.tokens / maxTokens) * 132} r="3.5" fill="#e8edff" stroke="#8fa4ff" strokeWidth="2"><title>{item.label}: {item.tokens.toLocaleString("id-ID")} token</title></circle>)}
+          </svg>
+          <div className="account-usage-labels">{daily.filter((_, index) => index % 2 === 0 || index === 13).map((item) => <span key={item.key}>{item.label}</span>)}</div>
+        </div>
+        <div className="account-usage-breakdown">
+          <div><span>Token masuk</span><strong>{inputTotal.toLocaleString("id-ID")}</strong></div>
+          <div><span>Token keluar</span><strong>{outputTotal.toLocaleString("id-ID")}</strong></div>
+          <div><span>Permintaan tercatat</span><strong>{usageRows.length.toLocaleString("id-ID")}</strong></div>
+        </div>
+        {!usageRows.length && <p className="account-usage-empty">Belum ada pemakaian yang dilaporkan provider. Statistik akan terisi setelah percakapan AI berikutnya.</p>}
+      </section>
+
       <section className="account-dashboard-grid" aria-label="Workspace shortcuts">
         <Link href="/ai" className="account-dash-card account-dash-featured">
           <span>01 / INTELLIGENCE</span><strong>Neftis AI</strong>
-          <p>Hubungkan token, endpoint, dan model AI pilihanmu.</p><i>↗</i>
+          <p>Kelola koneksi, model, dan percakapan AI.</p><i>↗</i>
         </Link>
         <Link href="/tools" className="account-dash-card">
-          <span>02 / UTILITIES</span><strong>Tools library</strong>
+          <span>02 / UTILITIES</span><strong>Pustaka alat</strong>
           <p>Gunakan alat digital untuk pekerjaan sehari-hari.</p><i>↗</i>
         </Link>
-        <Link href="/" className="account-dash-card">
-          <span>03 / PREFERENCES</span><strong>Tampilan Neftis</strong>
-          <p>Atur tema dan bahasa dari ruang utama.</p><i>↗</i>
-        </Link>
         <Link href="/profile" className="account-dash-card">
-          <span>04 / IDENTITY</span><strong>Profil</strong>
-          <p>Periksa informasi dan identitas akunmu.</p><i>↗</i>
+          <span>03 / IDENTITY</span><strong>Profil</strong>
+          <p>Periksa identitas dan informasi akunmu.</p><i>↗</i>
+        </Link>
+        <Link href="/" className="account-dash-card">
+          <span>04 / PREFERENCES</span><strong>Tampilan Neftis</strong>
+          <p>Atur tema, wallpaper, dan bahasa dari ruang utama.</p><i>↗</i>
         </Link>
       </section>
 
       <footer className="account-dashboard-footer">
         <span>NEFTIS / PERSONAL SPACE</span><span>{session.user.email}</span>
+        <details className="account-sensitive-actions">
+          <summary>Pengaturan sensitif</summary>
+          <form action={signOutAction}><button type="submit">Keluar dari akun</button></form>
+        </details>
       </footer>
     </main>
   );
