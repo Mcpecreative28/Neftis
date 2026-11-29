@@ -17,7 +17,7 @@ type Connection = {
 };
 
 function RichMessage({ content }: { content: string }) {
-  const blocks = content.split(/(```[\s\\S]*?```)/g).filter(Boolean);
+  const blocks = content.split(/(```[\s\S]*?```)/g).filter(Boolean);
   return <div className="ai-message-content">{blocks.map((block, index) => {
     if (block.startsWith("```") && block.endsWith("```")) {
       const body = block.slice(3, -3).replace(/^([a-zA-Z0-9_+#.-]+)\n/, (match) => "");
