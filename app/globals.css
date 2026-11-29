@@ -528,3 +528,19 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 .auth-neftis-mascot{right:clamp(16px,3vw,40px)!important;bottom:22px!important}
 @media(max-width:900px){.tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tool-editor-grid{grid-template-columns:1fr}}
 @media(max-width:640px){.ai-provider-model-grid{grid-template-columns:1fr}.ai-form-grid{grid-template-columns:1fr}.ai-field-wide,.ai-advanced-toggle{grid-column:auto}.ai-chat-history{min-height:220px;padding:12px}.ai-chat-input{padding:9px}.ai-chat-input button{width:40px;height:40px}.ai-gateway-heading h2{font-size:22px}.ai-gateway-count strong{font-size:22px}.tools-library-toolbar{align-items:flex-start;flex-direction:column}.tools-grid{grid-template-columns:1fr}.tool-editor-grid{grid-template-columns:1fr}.tool-workspace{padding:12px}.auth-password-checks{grid-template-columns:1fr 1fr}.auth-neftis-mascot{display:none!important}}
+
+/* Character cameos: the chibi sprite is part of each room, not only a floating shortcut */
+.ai-chat-empty{position:relative}
+.ai-chat-empty:before{content:"";display:block;width:96px;height:96px;margin:0 auto 4px;background:url("/neftis-chibi-sprite.webp") 0% 100%/300% 300% no-repeat;filter:drop-shadow(0 8px 16px #05091d99);animation:neftis-float 4.6s ease-in-out infinite}
+.community-empty-state{position:relative;overflow:hidden}
+.community-empty-state:before{content:"";display:block;width:104px;height:104px;margin:0 auto 8px;background:url("/neftis-chibi-sprite.webp") 100% 50%/300% 300% no-repeat;filter:drop-shadow(0 8px 16px #05091d99)}
+.community-empty-mark{display:none}
+.admin-login-card{position:relative;overflow:hidden}
+.admin-login-card:after{content:"";position:absolute;right:8px;top:8px;width:88px;height:88px;background:url("/neftis-chibi-sprite.webp") 50% 0%/300% 300% no-repeat;opacity:.9;pointer-events:none}
+.account-dashboard-hero{isolation:isolate}
+.account-dashboard-hero:after{content:"";position:absolute;right:9%;bottom:-22px;width:160px;height:160px;z-index:-1;background:url("/neftis-chibi-sprite.webp") 100% 100%/300% 300% no-repeat;opacity:.78;filter:drop-shadow(0 8px 20px #05091d)}
+.app-shell[data-theme="midnight"]:before{background:radial-gradient(ellipse at 78% 9%,#6576c64a,transparent 30%),radial-gradient(ellipse at 8% 82%,#544eaa36,transparent 33%),linear-gradient(145deg,#090e2a 0%,#101943 48%,#080d25 100%)}
+.app-shell[data-theme="moonlight"]:after{opacity:.26;background-image:radial-gradient(#e5edff 1px,transparent 1px),linear-gradient(115deg,transparent 48%,#b6c8ff12 49%,transparent 51%);background-size:46px 46px,100% 100%}
+.app-shell[data-theme="wisteria"]:after{opacity:.2;background-image:radial-gradient(#e4d8ff 1px,transparent 1px),radial-gradient(ellipse at 0 0,#c5a9e822,transparent 55%);background-size:42px 42px,100% 100%}
+.app-shell[data-theme="deepsea"]:after{opacity:.22;background-image:repeating-linear-gradient(165deg,#a8e4ff0c 0 1px,transparent 1px 22px)}
+.app-shell[data-theme="dusk"]:after{opacity:.2;background-image:radial-gradient(#f0d6ee 1px,transparent 1px),linear-gradient(90deg,transparent 49.8%,#e0c1e522 50%,transparent 50.2%);background-size:52px 52px,90px 100%}
