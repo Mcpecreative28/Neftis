@@ -153,10 +153,19 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
       if (isRegister) {
         setVerificationStep(true);
-        setSuccessMessage("Kode verifikasi sedang dikirim ke emailmu. Periksa Inbox, Spam, dan Promosi.");
         setConfirmPassword("");
         setCaptchaToken("");
         if (captchaWidget.current) window.turnstile?.reset(captchaWidget.current);
+
+        const otpResult = await neonEmailOtp.sendVerificationOtp({
+          email: email.trim(),
+          type: "email-verification",
+        });
+        if (otpResult.error) {
+          setError(otpResult.error.message || "Akun dibuat, tetapi kode belum terkirim. Gunakan kirim ulang.");
+        } else {
+          setSuccessMessage("Kode verifikasi sudah dikirim. Periksa Inbox, Spam, dan Promosi.");
+        }
         return;
       }
 
