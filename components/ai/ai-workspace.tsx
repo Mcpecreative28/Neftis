@@ -14,28 +14,15 @@ type Connection = {
   userAgent?: string; customHeaderName?: string; customHeaderValue?: string;
 };
 
-const providerNames: Provider[] = [
-  { id: "tokenharbor", name: "Token Harbor" }, { id: "9router", name: "9Router" },
-  { id: "openrouter", name: "OpenRouter" }, { id: "mecutinai", name: "MecutinAI" },
-  { id: "anthropic", name: "Anthropic / Claude" }, { id: "openai", name: "OpenAI" },
-  { id: "google", name: "Google AI Studio / Gemini" }, { id: "groq", name: "Groq" },
-  { id: "together", name: "Together AI" }, { id: "deepseek", name: "DeepSeek" },
-  { id: "mistral", name: "Mistral AI" }, { id: "cerebras", name: "Cerebras" },
-  { id: "fireworks", name: "Fireworks AI" }, { id: "siliconflow", name: "SiliconFlow" },
-  { id: "novita", name: "Novita AI" }, { id: "perplexity", name: "Perplexity" },
-  { id: "xai", name: "xAI" }, { id: "nvidia", name: "NVIDIA NIM" },
-  { id: "custom-openai", name: "Custom API / Telegram Gateway" },
-];
-
 function RichMessage({ content }: { content: string }) {
-  const blocks = content.split(/(```[\\s\\S]*?```)/g).filter(Boolean);
+  const blocks = content.split(/(```[\s\\S]*?```)/g).filter(Boolean);
   return <div className="ai-message-content">{blocks.map((block, index) => {
     if (block.startsWith("```") && block.endsWith("```")) {
-      const body = block.slice(3, -3).replace(/^([a-zA-Z0-9_+#.-]+)\\n/, (match) => "");
-      const language = block.slice(3, -3).match(/^([a-zA-Z0-9_+#.-]+)\\n/)?.[1] || "code";
+      const body = block.slice(3, -3).replace(/^([a-zA-Z0-9_+#.-]+)\n/, (match) => "");
+      const language = block.slice(3, -3).match(/^([a-zA-Z0-9_+#.-]+)\n/)?.[1] || "code";
       return <div className="ai-code-card" key={index}><div className="ai-code-toolbar"><span>{language}</span><button type="button" onClick={() => void navigator.clipboard?.writeText(body)}>Salin kode</button></div><pre><code>{body}</code></pre></div>;
     }
-    const parts = block.split(/(\\*\\*[^*]+\\*\\*|\\*[^*\\n]+\\*|_[^_\\n]+_|~~[^~]+~~|`[^`]+`)/g).filter(Boolean);
+    const parts = block.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|_[^_\n]+_|~~[^~]+~~|`[^`]+`)/g).filter(Boolean);
     return <p key={index}>{parts.map((part, partIndex) => {
       if (part.startsWith("**") && part.endsWith("**")) return <strong key={partIndex}>{part.slice(2, -2)}</strong>;
       if (part.startsWith("*") && part.endsWith("*")) return <strong key={partIndex}>{part.slice(1, -1)}</strong>;
@@ -75,7 +62,7 @@ export default function AIWorkspace() {
       const saved = JSON.parse(localStorage.getItem("neftis-ai-sessions-v1") || "[]") as ChatSession[];
       if (Array.isArray(saved) && saved.length) {
         const valid = saved.filter((item) => item && typeof item.id === "string" && Array.isArray(item.messages));
-        const active = valid[0];
+        const active = [...valid].sort((a, b) => b.updatedAt - a.updatedAt)[0];
         if (active) { setSessions(valid); setActiveSessionId(active.id); setMessages(active.messages); }
       } else {
         const first: ChatSession = { id: crypto.randomUUID(), title: "Percakapan baru", updatedAt: Date.now(), messages: [] };
