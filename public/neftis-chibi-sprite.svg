@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="900" viewBox="0 0 900 900">
+<defs>
+ <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4efff"/><stop offset=".38" stop-color="#bfc6ff"/><stop offset=".72" stop-color="#8996d9"/><stop offset="1" stop-color="#5967a8"/></linearGradient>
+ <linearGradient id="hairLight" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#d9dcff"/><stop offset="1" stop-color="#9aa8ed"/></linearGradient>
+ <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0f0"/><stop offset="1" stop-color="#e8c9df"/></linearGradient>
+ <linearGradient id="dress" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f2ff"/><stop offset=".55" stop-color="#c8d1ff"/><stop offset="1" stop-color="#7889c9"/></linearGradient>
+ <linearGradient id="eye" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a8d7ff"/><stop offset=".45" stop-color="#6579db"/><stop offset="1" stop-color="#27336e"/></linearGradient>
+ <radialGradient id="cheek"><stop stop-color="#f5a9c5" stop-opacity=".65"/><stop offset="1" stop-color="#f5a9c5" stop-opacity="0"/></radialGradient>
+ <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
+ <symbol id="neftis" viewBox="0 0 300 300">
+  <ellipse cx="151" cy="275" rx="76" ry="12" fill="#050d2b" opacity=".25" filter="url(#shadow)"/>
+  <!-- long hair behind -->
+  <path d="M71 118Q52 34 133 25Q218 15 236 92Q260 145 225 252L204 270L195 177L91 183L83 266Q46 231 61 163Z" fill="url(#hair)" stroke="#7885c5" stroke-width="3"/>
+  <path d="M76 119Q55 168 75 235M222 110Q245 169 215 245" fill="none" stroke="#f5f3ff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>
+  <!-- body -->
+  <path d="M105 190Q118 174 149 174Q184 174 198 193L218 260Q181 281 91 262Z" fill="url(#dress)" stroke="#8794ce" stroke-width="3"/>
+  <path d="M130 185L150 212L171 185L185 260L116 260Z" fill="#f8f5ff" opacity=".9"/>
+  <path d="M140 190L151 207L163 190L151 222Z" fill="#6c78bd"/>
+  <path d="M118 224Q92 221 91 244Q95 260 123 251M184 223Q210 221 211 244Q206 260 180 251" fill="none" stroke="#f4dff1" stroke-width="14" stroke-linecap="round"/>
+  <!-- head -->
+  <ellipse cx="151" cy="119" rx="68" ry="77" fill="url(#skin)" stroke="#9da5d7" stroke-width="2"/>
+  <!-- ears -->
+  <path d="M85 119Q67 105 69 132Q74 151 91 145M216 119Q235 105 233 132Q228 151 211 145" fill="url(#skin)" stroke="#9da5d7" stroke-width="2"/>
+  <!-- face shadows -->
+  <ellipse cx="113" cy="150" rx="18" ry="10" fill="url(#cheek)"/><ellipse cx="190" cy="150" rx="18" ry="10" fill="url(#cheek)"/>
+  <!-- eyes -->
+  <ellipse cx="125" cy="132" rx="13" ry="19" fill="url(#eye)"/><ellipse cx="178" cy="132" rx="13" ry="19" fill="url(#eye)"/>
+  <ellipse cx="126" cy="126" rx="5" ry="8" fill="#fff"/><ellipse cx="179" cy="126" rx="5" ry="8" fill="#fff"/>
+  <circle cx="132" cy="141" r="3" fill="#d6eaff"/><circle cx="185" cy="141" r="3" fill="#d6eaff"/>
+  <path d="M110 111Q124 101 139 111M163 111Q179 100 193 111" fill="none" stroke="#6672b6" stroke-width="4" stroke-linecap="round"/>
+  <path d="M145 164Q152 170 159 164" fill="none" stroke="#b66f98" stroke-width="3" stroke-linecap="round"/>
+  <!-- fringe -->
+  <path d="M83 117Q75 48 139 44Q204 36 222 100Q202 84 184 82Q170 110 151 113Q145 91 137 83Q123 110 104 117Q95 108 83 117Z" fill="url(#hairLight)" stroke="#8792d0" stroke-width="3"/>
+  <path d="M111 62Q94 85 103 111M144 49Q130 75 139 105M176 51Q193 73 184 103" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/>
+  <!-- side locks -->
+  <path d="M83 104Q64 154 84 207Q98 191 99 153M218 101Q239 154 215 211Q201 187 205 151" fill="url(#hair)" stroke="#8994cf" stroke-width="3"/>
+  <!-- ribbons -->
+  <path d="M205 75Q234 47 249 70Q239 92 216 95Q241 103 239 124Q214 119 204 96Z" fill="#28366f" stroke="#aebcff" stroke-width="3"/>
+  <path d="M93 76Q68 49 54 73Q64 94 86 97Q62 105 66 125Q88 119 96 98Z" fill="#34427e" stroke="#aebcff" stroke-width="3"/>
+  <circle cx="204" cy="91" r="8" fill="#d9e3ff"/><circle cx="95" cy="92" r="7" fill="#d9e3ff"/>
+  <!-- collar jewel -->
+  <path d="M151 210L163 224L151 240L139 224Z" fill="#a9caff" stroke="#fff" stroke-width="2"/>
+  <path d="M151 216L157 224L151 232L145 224Z" fill="#6e7fe0"/>
+  <path d="M118 254Q151 266 184 254" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/>
+ </symbol>
+</defs>
+<!-- calm -->
+<use xlink:href="#neftis" x="0" y="0" width="300" height="300"/>
+<path d="M34 55l5 12 12 5-12 5-5 12-5-12-12-5 12-5zM262 43l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#e5eaff" opacity=".9"/>
+<!-- wave -->
+<use xlink:href="#neftis" x="300" y="0" width="300" height="300"/>
+<path d="M516 197Q546 184 552 156Q555 145 566 151Q573 158 564 177Q555 203 531 213" fill="none" stroke="#f4dfe9" stroke-width="17" stroke-linecap="round"/>
+<path d="M556 153q-6-18 4-21q10 1 7 15q11-16 18-7q3 9-12 19" fill="#f4dfe9" stroke="#9aa7e0" stroke-width="3"/>
+<path d="M535 38l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" fill="#dce6ff"/>
+<!-- crystal -->
+<use xlink:href="#neftis" x="600" y="0" width="300" height="300"/>
+<path d="M836 69l20 31-20 35-20-35z" fill="#8de1ff" stroke="#f4fbff" stroke-width="3"/><path d="M836 69v66" stroke="#fff" stroke-width="2" opacity=".8"/>
+<!-- think -->
+<use xlink:href="#neftis" x="0" y="300" width="300" height="300"/>
+<path d="M86 497Q65 477 54 493Q48 510 72 519L94 522" fill="none" stroke="#f1dce8" stroke-width="15" stroke-linecap="round"/>
+<circle cx="45" cy="464" r="5" fill="#e3eaff"/><text x="240" y="365" fill="#e4eaff" font-size="28">?</text>
+<!-- work -->
+<use xlink:href="#neftis" x="300" y="300" width="300" height="300"/>
+<rect x="384" y="530" width="132" height="36" rx="8" fill="#344477" stroke="#cbd8ff" stroke-width="3"/><path d="M398 538h104" stroke="#9fb3ef" stroke-width="3"/>
+<path d="M434 512l12-12 12 12" fill="none" stroke="#f2f5ff" stroke-width="3"/>
+<!-- cheer -->
+<use xlink:href="#neftis" x="600" y="300" width="300" height="300"/>
+<path d="M691 515Q672 487 664 465M808 515Q829 487 836 465" fill="none" stroke="#f1dce8" stroke-width="16" stroke-linecap="round"/>
+<path d="M650 405l6 14 14 6-14 6-6 14-6-14-14-6 14-6zM851 390l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#e4eaff"/>
+<!-- book -->
+<use xlink:href="#neftis" x="0" y="600" width="300" height="300"/>
+<path d="M80 531Q115 514 150 535Q185 514 220 531V573Q184 557 150 578Q115 557 80 573Z" fill="#f5edff" stroke="#9ba8e1" stroke-width="3"/><path d="M150 535v43" stroke="#8896d4" stroke-width="3"/>
+<!-- shy -->
+<use xlink:href="#neftis" x="300" y="600" width="300" height="300"/>
+<ellipse cx="412" cy="750" rx="20" ry="12" fill="#f18fb4" opacity=".55"/><ellipse cx="488" cy="750" rx="20" ry="12" fill="#f18fb4" opacity=".55"/>
+<path d="M441 764q9 6 18 0" fill="none" stroke="#b66f98" stroke-width="3" stroke-linecap="round"/>
+<!-- sleep -->
+<use xlink:href="#neftis" x="600" y="600" width="300" height="300"/>
+<path d="M711 733q12 13 25 0M764 733q12 13 25 0" fill="none" stroke="#5969b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M843 649l13-19 13 19h-13z" fill="#e5eaff"/><text x="842" y="619" fill="#dbe4ff" font-size="18">Zz</text>
+</svg>
