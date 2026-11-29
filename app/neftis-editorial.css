@@ -420,6 +420,11 @@ button,input,textarea,select { font-family:var(--workshop-sans); }
 .announcement-entry>div span { color:var(--accent)!important; }
 .announcement-entry.is-unread { border-left:3px solid var(--accent)!important; }
 
+.auth-verification-form { margin-top: 18px!important; }
+.auth-verification-note { color:var(--muted)!important;font-size:12px!important;line-height:1.7!important;overflow-wrap:anywhere; }
+.auth-verification-note strong { color:var(--text)!important; }
+.auth-resend-button { min-height:42px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:transparent!important;color:var(--accent)!important;font:inherit!important;cursor:pointer; }
+.auth-resend-button:disabled { opacity:.55;cursor:wait; }
 /* Native controls become consistent, quiet controls */
 select,option,input,textarea { accent-color:var(--accent); }
 select,.app-shell select,.admin-console select {
