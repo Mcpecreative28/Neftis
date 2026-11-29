@@ -12,11 +12,16 @@ type Connection = {
   authMode?: "bearer" | "x-api-key" | "google-key" | "none";
   model: string;
   reasoning?: string;
+  userAgent?: string;
+  customHeaderName?: string;
+  customHeaderValue?: string;
 };
 
 async function requestProvider(connection: Connection, messages: ChatMessage[]) {
   const provider = resolveProvider(connection.provider, connection.baseUrl, connection.protocol, connection.authMode);
-  const headers = { ...providerHeaders(provider, connection.apiKey), "Content-Type": "application/json" };
+  const headers = new Headers({ ...providerHeaders(provider, connection.apiKey), "Content-Type": "application/json" });
+  if (connection.userAgent) headers.set("User-Agent", connection.userAgent);
+  if (connection.customHeaderName && connection.customHeaderValue) headers.set(connection.customHeaderName, connection.customHeaderValue);
   let response: Response;
   if (provider.kind === "anthropic") {
     response = await fetch(`${provider.baseUrl}/messages`, {
@@ -97,7 +102,10 @@ export async function POST(request: Request) {
       (connection.authMode !== undefined && !["bearer", "x-api-key", "google-key", "none"].includes(connection.authMode)) ||
       typeof connection.apiKey !== "string" ||
       connection.apiKey.length < 8 || connection.apiKey.length > 512 ||
-      typeof connection.model !== "string" || !connection.model || connection.model.length > 180) {
+      typeof connection.model !== "string" || !connection.model || connection.model.length > 180 ||
+      (connection.userAgent !== undefined && (typeof connection.userAgent !== "string" || connection.userAgent.length > 180 || /[\\r\\n]/.test(connection.userAgent))) ||
+      (connection.customHeaderName !== undefined && (typeof connection.customHeaderName !== "string" || !/^[A-Za-z0-9-]{1,64}$/.test(connection.customHeaderName) || ["host","content-length","connection","cookie","origin","referer","authorization","x-api-key","x-goog-api-key","x-forwarded-for"].includes(connection.customHeaderName.toLowerCase()) || connection.customHeaderName.toLowerCase().startsWith("sec-"))) ||
+      (connection.customHeaderValue !== undefined && (typeof connection.customHeaderValue !== "string" || connection.customHeaderValue.length > 512 || /[\\r\\n]/.test(connection.customHeaderValue)))) {
       failures.push("Satu koneksi memiliki konfigurasi yang tidak valid.");
       continue;
     }
