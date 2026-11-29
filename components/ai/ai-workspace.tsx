@@ -214,9 +214,10 @@ export default function AIWorkspace() {
           try {
             const video = document.createElement("video"); video.preload = "metadata"; video.muted = true; video.src = url;
             await new Promise<void>((resolve, reject) => { video.onloadedmetadata = () => resolve(); video.onerror = () => reject(new Error("Video tidak dapat dibaca.")); });
+            await new Promise<void>((resolve) => { if (video.readyState >= 2) resolve(); else video.onloadeddata = () => resolve(); });
             const duration = Number.isFinite(video.duration) ? video.duration : 0;
             for (const time of [...new Set([0, Math.max(0, duration * 0.5), Math.max(0, duration - 0.2)])]) {
-              await new Promise<void>((resolve, reject) => { video.onseeked = () => resolve(); video.onerror = () => reject(new Error("Gagal mengambil cuplikan video.")); video.currentTime = time; });
+              await new Promise<void>((resolve, reject) => { video.onerror = () => reject(new Error("Gagal mengambil cuplikan video.")); if (Math.abs(video.currentTime - time) < 0.02 && video.readyState >= 2) resolve(); else { video.onseeked = () => resolve(); video.currentTime = time; } });
               const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
               const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(video.videoWidth * scale)); canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
               const context = canvas.getContext("2d"); if (!context) continue;
