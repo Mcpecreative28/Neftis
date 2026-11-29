@@ -173,7 +173,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     event.preventDefault();
     setError("");
     setSuccessMessage("");
-    if (!/^\\d{6}$/.test(verificationCode.trim())) {
+    if (!/^[0-9]{6}.test(verificationCode.trim())) {
       setError("Masukkan kode verifikasi 6 angka.");
       return;
     }
@@ -333,7 +333,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                   maxLength={6}
                   placeholder="Masukkan 6 angka"
                   value={verificationCode}
-                  onChange={(event) => setVerificationCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                  onChange={(event) => setVerificationCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
                   required
                 />
               </label>
