@@ -1,11 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { clearAIConnections, loadAIConnections, saveAIConnections } from "@/lib/ai/vault";
 
 type Provider = { id: string; name: string; kind?: "openai" | "anthropic" | "google"; keyHeader?: string };
 type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReasoning: string | null };
-type Message = { role: "user" | "assistant"; content: string };
+type Attachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
+type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[] };
 type ChatSession = { id: string; title: string; updatedAt: number; messages: Message[] };
 type Connection = {
   id: string; provider: Provider; apiKey: string; baseUrl: string; models: Model[];
@@ -48,6 +49,8 @@ export default function AIWorkspace() {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -187,11 +190,62 @@ export default function AIWorkspace() {
     });
   }
 
+  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (!files.length) return;
+    setUploading(true); setError("");
+    const added: Attachment[] = [];
+    try {
+      for (const file of files) {
+        if (file.size > 12 * 1024 * 1024) throw new Error(file.name + " terlalu besar. Batas tiap file 12 MB.");
+        const ext = file.name.split(".").pop()?.toLowerCase() || "";
+        if (file.type.startsWith("image/")) {
+          const data = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error("Gagal membaca gambar."));
+            reader.readAsDataURL(file);
+          });
+          added.push({ kind: "image", name: file.name, mimeType: file.type || "image/jpeg", data });
+        } else if (file.type.startsWith("video/") || ["mp4","webm","mov","m4v"].includes(ext)) {
+          const url = URL.createObjectURL(file);
+          try {
+            const video = document.createElement("video"); video.preload = "metadata"; video.muted = true; video.src = url;
+            await new Promise<void>((resolve, reject) => { video.onloadedmetadata = () => resolve(); video.onerror = () => reject(new Error("Video tidak dapat dibaca.")); });
+            const duration = Number.isFinite(video.duration) ? video.duration : 0;
+            for (const time of [...new Set([0, Math.max(0, duration * 0.5), Math.max(0, duration - 0.2)])]) {
+              await new Promise<void>((resolve, reject) => { video.onseeked = () => resolve(); video.onerror = () => reject(new Error("Gagal mengambil cuplikan video.")); video.currentTime = time; });
+              const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
+              const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(video.videoWidth * scale)); canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+              const context = canvas.getContext("2d"); if (!context) continue;
+              context.drawImage(video, 0, 0, canvas.width, canvas.height);
+              added.push({ kind: "video-frame", name: file.name + " · " + Math.round(time) + "s", mimeType: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.72) });
+            }
+          } finally { URL.revokeObjectURL(url); }
+        } else if (file.type === "application/pdf" || ext === "pdf") {
+          const data = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error("Gagal membaca PDF."));
+            reader.readAsDataURL(file);
+          });
+          added.push({ kind: "document", name: file.name, mimeType: "application/pdf", data });
+        } else if (["txt","md","json","csv","xml","html","htm","css","js","jsx","ts","tsx","py","java","c","cpp","h","go","rs","php","sql","sh","yaml","yml","toml","ini","log"].includes(ext) || file.type.startsWith("text/")) {
+          const text = await file.text();
+          if (text.length > 160000) throw new Error(file.name + " terlalu panjang untuk satu pesan.");
+          added.push({ kind: "document", name: file.name, mimeType: "text/plain", text });
+        } else {
+          throw new Error("Format " + file.name + " belum didukung. Coba gambar, PDF, video, atau file teks/kode.");
+        }
+      }
+      setAttachments((current) => [...current, ...added].slice(0, 8));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "File gagal diproses.");
+    } finally { setUploading(false); }
+  }
+
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!connections.length || !activeConnection?.modelId || !draft.trim() || sending) return;
-    const nextMessages = [...messages, { role: "user" as const, content: draft.trim() }];
-    setMessages(nextMessages); setDraft(""); setSending(true); setError(""); setNotice("");
+    if (!connections.length || !activeConnection?.modelId || (!draft.trim() && !attachments.length) || sending || uploading) return;
+    const nextMessages = [...messages, { role: "user" as const, content: draft.trim(), ...(attachments.length ? { attachments } : {}) }];
+    setMessages(nextMessages); setDraft(""); setAttachments([]); setSending(true); setError(""); setNotice("");
     const ordered = connections.filter((item) => item.modelId).map((item) => ({
       id: item.id, provider: item.provider.id, apiKey: item.apiKey, baseUrl: item.baseUrl,
       protocol: item.protocol, ...(item.authMode ? { authMode: item.authMode } : {}),
@@ -302,8 +356,9 @@ export default function AIWorkspace() {
               {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking"><span className="thinking-dots"><i /><i /><i /></span> Neftis sedang menyusun jawaban…</p></div>}
             </div>
             <form className="ai-chat-input" onSubmit={send}>
-              <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} placeholder={connections.length ? "Tulis pesan untuk AI…" : "Hubungkan provider terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
-              <button type="submit" disabled={sending || !draft.trim() || !connections.length} aria-label="Kirim pesan">↑</button>
+              <div className="ai-composer-tools"><label className="ai-attach-button" title="Lampirkan foto, dokumen, video, atau kode">＋<input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={!connections.length || uploading} /></label><label className="ai-camera-button" title="Ambil foto">◉<input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={!connections.length || uploading} /></label></div>
+              <div className="ai-composer-field">{attachments.length > 0 && <div className="ai-pending-attachments">{attachments.map((file, index) => <span key={index}>{file.name}<button type="button" onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></span>)}</div>}<textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} /><small>{uploading ? "Sedang membaca file…" : "Enter untuk baris baru · Lampiran maks. 8 file"}</small></div>
+              <button type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">↑</button>
             </form>
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
             {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
