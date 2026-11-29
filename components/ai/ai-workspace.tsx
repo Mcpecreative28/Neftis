@@ -98,9 +98,10 @@ export default function AIWorkspace() {
     setSessions((current) => {
       const firstUser = messages.find((item) => item.role === "user")?.content.trim();
       const title = firstUser ? firstUser.slice(0, 34) + (firstUser.length > 34 ? "…" : "") : "Percakapan baru";
+      const storedMessages = messages.map((message) => ({ ...message, attachments: message.attachments?.map(({ data, ...file }) => file) }));
       const next = current.some((item) => item.id === activeSessionId)
-        ? current.map((item) => item.id === activeSessionId ? { ...item, title, messages, updatedAt: Date.now() } : item)
-        : [...current, { id: activeSessionId, title, messages, updatedAt: Date.now() }];
+        ? current.map((item) => item.id === activeSessionId ? { ...item, title, messages: storedMessages, updatedAt: Date.now() } : item)
+        : [...current, { id: activeSessionId, title, messages: storedMessages, updatedAt: Date.now() }];
       localStorage.setItem("neftis-ai-sessions-v1", JSON.stringify(next.slice(-30)));
       return next.slice(-30);
     });
@@ -201,11 +202,13 @@ export default function AIWorkspace() {
         if (file.size > 12 * 1024 * 1024) throw new Error(file.name + " terlalu besar. Batas tiap file 12 MB.");
         const ext = file.name.split(".").pop()?.toLowerCase() || "";
         if (file.type.startsWith("image/")) {
-          const data = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error("Gagal membaca gambar."));
-            reader.readAsDataURL(file);
-          });
-          added.push({ kind: "image", name: file.name, mimeType: file.type || "image/jpeg", data });
+          const bitmap = await createImageBitmap(file);
+          const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext("2d"); if (!context) throw new Error("Gambar tidak dapat diproses.");
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
+          const data = canvas.toDataURL("image/jpeg", 0.78);
+          added.push({ kind: "image", name: file.name, mimeType: "image/jpeg", data });
         } else if (file.type.startsWith("video/") || ["mp4","webm","mov","m4v"].includes(ext)) {
           const url = URL.createObjectURL(file);
           try {
@@ -222,6 +225,7 @@ export default function AIWorkspace() {
             }
           } finally { URL.revokeObjectURL(url); }
         } else if (file.type === "application/pdf" || ext === "pdf") {
+          if (file.size > 2 * 1024 * 1024) throw new Error("PDF dibatasi 2 MB per file agar dapat dikirim dengan stabil.");
           const data = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error("Gagal membaca PDF."));
             reader.readAsDataURL(file);
@@ -235,7 +239,11 @@ export default function AIWorkspace() {
           throw new Error("Format " + file.name + " belum didukung. Coba gambar, PDF, video, atau file teks/kode.");
         }
       }
-      setAttachments((current) => [...current, ...added].slice(0, 8));
+      const combined = [...attachments, ...added];
+      if (combined.length > 8) throw new Error("Maksimal 8 lampiran per pesan.");
+      const encodedSize = combined.reduce((sum, item) => sum + (item.data?.length ?? 0), 0);
+      if (encodedSize > 4_000_000) throw new Error("Ukuran lampiran gabungan terlalu besar. Kurangi jumlah file atau kompres terlebih dahulu.");
+      setAttachments(combined);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "File gagal diproses.");
     } finally { setUploading(false); }
@@ -356,8 +364,8 @@ export default function AIWorkspace() {
               {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking"><span className="thinking-dots"><i /><i /><i /></span> Neftis sedang menyusun jawaban…</p></div>}
             </div>
             <form className="ai-chat-input" onSubmit={send}>
-              <div className="ai-composer-tools"><label className="ai-attach-button" title="Lampirkan foto, dokumen, video, atau kode">＋<input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={!connections.length || uploading} /></label><label className="ai-camera-button" title="Ambil foto">◉<input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={!connections.length || uploading} /></label></div>
-              <div className="ai-composer-field">{attachments.length > 0 && <div className="ai-pending-attachments">{attachments.map((file, index) => <span key={index}>{file.name}<button type="button" onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></span>)}</div>}<textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} /><small>{uploading ? "Sedang membaca file…" : "Enter untuk baris baru · Lampiran maks. 8 file"}</small></div>
+              <div className="ai-composer-tools"><label className="ai-attach-button" title="Lampirkan foto, PDF, video, atau kode">＋<input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={!connections.length || uploading} /></label><label className="ai-camera-button" title="Ambil foto">◉<input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={!connections.length || uploading} /></label></div>
+              <div className="ai-composer-field">{attachments.length > 0 && <div className="ai-pending-attachments">{attachments.map((file, index) => <span key={index}>{file.name}<button type="button" onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></span>)}</div>}<textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} /><small>{uploading ? "Sedang membaca file…" : "Enter untuk baris baru · Lampiran maks. 8 file · video dianalisis lewat cuplikan"}</small></div>
               <button type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">↑</button>
             </form>
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
