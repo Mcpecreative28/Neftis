@@ -31,8 +31,9 @@ export default async function AdminDashboardPage() {
   const [db, schema] = await Promise.all([dbPromise, schemaPromise]);
 
   const unavailable: MetricValue = null;
-  const [usage, announcements, notifications, recent] = db && schema
+  const [accounts, usage, announcements, notifications, recent] = db && schema
     ? await Promise.all([
+        safeRead(async () => (await db.select({ value: count() }).from(schema.authUser))[0]?.value ?? 0, unavailable),
         safeRead(async () => (await db.select({ value: count() }).from(schema.usageEvents))[0]?.value ?? 0, unavailable),
         safeRead(async () => (await db.select({ value: count() }).from(schema.announcements))[0]?.value ?? 0, unavailable),
         safeRead(async () => (await db.select({ value: count() }).from(schema.notifications))[0]?.value ?? 0, unavailable),
@@ -42,10 +43,10 @@ export default async function AdminDashboardPage() {
           createdAt: schema.adminAuditLogs.createdAt,
         }).from(schema.adminAuditLogs).orderBy(desc(schema.adminAuditLogs.createdAt)).limit(8), [] as AuditEntry[]),
       ])
-    : [unavailable, unavailable, unavailable, [] as AuditEntry[]];
+    : [unavailable, unavailable, unavailable, unavailable, [] as AuditEntry[]];
 
   const metrics: Array<[string, MetricValue]> = [
-    ["Akun terdaftar", unavailable],
+    ["Akun terdaftar", accounts],
     ["Permintaan AI tercatat", usage],
     ["Pengumuman", announcements],
     ["Notifikasi", notifications],
@@ -61,7 +62,7 @@ export default async function AdminDashboardPage() {
       <section className="admin-metrics" aria-label="Ringkasan platform">
         {metrics.map(([label, value]) => <article className="admin-metric" key={label}><span>{label}</span><strong>{value === null ? "—" : value.toLocaleString("id-ID")}</strong></article>)}
       </section>
-      <p className="admin-data-note">Angka yang belum tersedia ditandai dengan garis. Data akan muncul setelah tabel aplikasi selesai disiapkan.</p>
+      <p className="admin-data-note">Statistik AI berasal dari permintaan yang berhasil dan dilaporkan oleh provider.</p>
       <section className="admin-console-grid">
         <article className="admin-panel admin-panel-feature"><p className="admin-kicker">PENERBITAN</p><h2>Pengumuman</h2><p>Tulis kabar produk, jadwal perawatan, dan perubahan fitur.</p><Link href="/admin/announcements">Buka pengelolaan ↗</Link></article>
         <article className="admin-panel"><p className="admin-kicker">ANGGOTA</p><h2>Pengguna</h2><p>Pengelolaan akun dan peran sedang disiapkan.</p><span className="admin-soon">Belum tersedia</span></article>

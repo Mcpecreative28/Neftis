@@ -386,6 +386,27 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 .account-identity>div:nth-child(2){display:grid}
 .account-identity>div:nth-child(2) span{color:#aebbe0;font-size:10px}
 .account-status{margin-left:auto;color:#8ee4bf;font-size:9px;letter-spacing:1px}
+.account-usage-panel{max-width:1180px;margin:18px auto;padding:22px 24px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#182650e8,#0c1533f2);overflow:hidden}
+.account-usage-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
+.account-usage-heading h2{margin:5px 0 0;font:600 25px var(--font-display)}
+.account-usage-heading>strong{font:600 27px var(--font-display);color:#e8edff;white-space:nowrap}
+.account-usage-heading>strong small{font:500 11px var(--font-ui);color:#aab9e4}
+.account-usage-chart{margin-top:15px;min-width:0}
+.account-usage-chart svg{display:block;width:100%;height:auto;overflow:visible;color:#c7d3ff}
+.account-usage-labels{display:flex;justify-content:space-between;gap:8px;padding:5px 2px 0;color:#8e9dc8;font-size:9px}
+.account-usage-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:15px;padding-top:14px;border-top:1px solid var(--line)}
+.account-usage-breakdown>div{display:grid;gap:4px}
+.account-usage-breakdown span{color:#9eadd3;font-size:10px}
+.account-usage-breakdown strong{color:#edf1ff;font-size:17px;font-variant-numeric:tabular-nums}
+.account-usage-empty{margin:13px 0 0;color:#9eadd3;font-size:11px}
+.account-sensitive-actions{position:relative}
+.account-sensitive-actions summary{cursor:pointer;color:#9eadd3;font-size:9px;letter-spacing:.5px}
+.account-sensitive-actions form{position:absolute;right:0;bottom:calc(100% + 8px);min-width:170px;padding:10px;border:1px solid var(--line-strong);border-radius:12px;background:#101a3a;box-shadow:0 12px 35px #02061799}
+.account-sensitive-actions button{width:100%;padding:9px;border:1px solid #b77b91;border-radius:9px;background:#6b2c4930;color:#ffdbe5;font-size:10px}
+.neftis-touch-layer{position:fixed;inset:0;z-index:250;width:100vw;height:100vh;pointer-events:none;overflow:visible}
+.neftis-touch-burst{transform-box:fill-box;transform-origin:center;animation:neftis-touch-pop .72s cubic-bezier(.16,.75,.3,1) forwards;filter:drop-shadow(0 0 7px #aebfff88)}
+@keyframes neftis-touch-pop{0%{opacity:0;transform:scale(.28)}18%{opacity:.9}100%{opacity:0;transform:scale(1.45)}}
+@media(max-width:760px){.neftis-sound-toggle{position:fixed!important;right:16px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;z-index:80!important}.account-usage-panel{margin:14px 0;padding:16px 14px}.account-usage-heading h2{font-size:21px}.account-usage-heading>strong{font-size:22px}.account-usage-breakdown{gap:7px}.account-usage-breakdown strong{font-size:14px}.account-usage-labels{font-size:8px}.account-sensitive-actions form{right:0}}
 .account-dashboard-grid{max-width:1180px;margin:15px auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .account-dash-card{position:relative;min-height:150px;padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#192653,#0d1635);transition:.2s}
 .account-dash-card:hover{transform:translateY(-3px);border-color:#bdcbff}
@@ -532,7 +553,7 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 .auth-footer{max-width:1180px;margin:20px auto 0;display:flex;justify-content:space-between;color:#8f9ec9;font-size:8px;letter-spacing:1px}
 .auth-neftis-mascot{right:clamp(16px,3vw,40px)!important;bottom:22px!important}
 @media(max-width:900px){.tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tool-editor-grid{grid-template-columns:1fr}}
-@media(max-width:640px){.ai-provider-model-grid{grid-template-columns:1fr}.ai-form-grid{grid-template-columns:1fr}.ai-field-wide,.ai-advanced-toggle{grid-column:auto}.ai-chat-history{min-height:220px;padding:12px}.ai-chat-input{padding:9px}.ai-chat-input button{width:40px;height:40px}.ai-gateway-heading h2{font-size:22px}.ai-gateway-count strong{font-size:22px}.tools-library-toolbar{align-items:flex-start;flex-direction:column}.tools-grid{grid-template-columns:1fr}.tool-editor-grid{grid-template-columns:1fr}.tool-workspace{padding:12px}.auth-password-checks{grid-template-columns:1fr 1fr}.auth-neftis-mascot{display:none!important}}
+@media(max-width:640px){.ai-provider-model-grid{grid-template-columns:1fr}.ai-form-grid{grid-template-columns:1fr}.ai-field-wide,.ai-advanced-toggle{grid-column:auto}.ai-chat-history{min-height:220px;padding:12px}.ai-chat-input{padding:9px}.ai-chat-input button{width:40px;height:40px}.ai-gateway-heading h2{font-size:22px}.ai-gateway-count strong{font-size:22px}.tools-library-toolbar{align-items:flex-start;flex-direction:column}.tools-grid{grid-template-columns:1fr}.tool-editor-grid{grid-template-columns:1fr}.tool-workspace{padding:12px}.auth-password-checks{grid-template-columns:1fr 1fr}}
 
 /* Character cameos: the chibi sprite is part of each room, not only a floating shortcut */
 .ai-chat-empty{position:relative}
@@ -608,32 +629,29 @@ textarea{resize:none!important;overflow-y:auto}
 .ai-remember-token{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:9px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#ffffff08}
 .ai-remember-token input{width:16px!important;min-height:16px!important}
 .ai-remember-token span{display:grid;gap:2px}.ai-remember-token strong{font-size:10px;color:#e7ecff}.ai-remember-token small{font-size:9px;color:#9eadd3}
-@media(min-width:1280px){
+@media(min-width:1180px){
   .content-wrap{width:min(100%,1680px);margin-inline:auto;padding-inline:clamp(26px,3.2vw,58px)}
-  .ai-gateway-layout{grid-template-columns:minmax(230px,270px) minmax(0,1fr);gap:20px;align-items:start}
+  .ai-gateway-layout{grid-template-columns:260px minmax(0,1fr);gap:22px;align-items:start}
   .ai-gateway-rail{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto}
-  .ai-gateway-main{gap:18px}
-  .ai-provider-model-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-  .ai-chat-history{min-height:420px;max-height:min(62vh,760px);padding:24px}
-  .ai-chat-input{padding:16px}
-  .ai-chat-input textarea{height:58px;min-height:58px}
-}
-@media(min-width:1440px){
-  .ai-gateway-main{grid-template-columns:minmax(290px,.82fr) minmax(0,1.18fr);align-items:start;gap:18px}
+  .ai-gateway-main{grid-template-columns:minmax(280px,.86fr) minmax(0,1.14fr);grid-template-rows:auto auto auto minmax(0,1fr);align-items:start;gap:16px}
   .ai-gateway-heading{grid-column:1/-1}
   .ai-connect-form,.ai-selected-provider,.ai-first-run{grid-column:1}
   .ai-chat-panel{grid-column:2;grid-row:2/span 3;position:sticky;top:88px;height:calc(100vh - 110px);min-height:520px}
-  .ai-chat-history{flex:1;min-height:0;max-height:none;overflow:auto}
+  .ai-chat-history{flex:1;min-height:0;max-height:none;overflow:auto;padding:22px}
+  .ai-chat-input{padding:15px}
   .ai-chat-input textarea{height:58px;min-height:58px;max-height:180px;overflow-y:auto;resize:none}
+  .ai-provider-model-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 }
-@media(min-width:1600px){
-  .ai-gateway-layout{grid-template-columns:290px minmax(0,1fr);gap:24px}
-  .ai-gateway-main{gap:20px}
+@media(max-width:1179px){
+  .ai-gateway-layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  .ai-gateway-rail{position:static;order:2;max-height:none;overflow:visible}
+  .ai-gateway-main{display:grid;grid-template-columns:minmax(0,1fr);order:1}
+  .ai-chat-panel{grid-column:auto;grid-row:auto;position:static;height:auto;min-height:0}
+  .ai-chat-history{min-height:300px;max-height:58vh}
 }
 @media(max-width:760px){
   .ai-gateway-layout{grid-template-columns:minmax(0,1fr)}
-  .ai-gateway-rail{position:static;order:2;max-height:none;overflow:visible}
-  .ai-gateway-main{display:grid;grid-template-columns:minmax(0,1fr);order:1}
+  .ai-gateway-main{grid-template-columns:minmax(0,1fr);gap:12px}
   .ai-chat-panel{grid-column:auto;grid-row:auto;position:static;height:auto;min-height:0}
   .ai-chat-history{min-height:240px;max-height:48vh;padding:14px}
   .ai-session-tools{justify-content:flex-start}
@@ -644,7 +662,7 @@ textarea{resize:none!important;overflow-y:auto}
   .ai-composer-field{flex-basis:calc(100% - 100px)}
 }
 @media(prefers-reduced-motion:reduce){
-  .neftis-mascot,.neftis-mascot-art,.neftis-mascot-spark,.ai-chat-empty:before,.chapter-mascot .neftis-mascot-art,.hero-neftis-mascot .neftis-mascot-art{animation:none!important}
+  .neftis-mascot,.neftis-mascot-art,.neftis-mascot-spark,.ai-chat-empty:before,.chapter-mascot .neftis-mascot-art,.hero-neftis-mascot .neftis-mascot-art,.neftis-touch-burst{animation:none!important}
 }
 
 
