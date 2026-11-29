@@ -1,15 +1,17 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Provider = { id: string; name: string; kind?: "openai" | "anthropic" | "google"; keyHeader?: string };
 type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReasoning: string | null };
 type Message = { role: "user" | "assistant"; content: string };
+type ChatSession = { id: string; title: string; updatedAt: number; messages: Message[] };
 type Connection = {
   id: string; provider: Provider; apiKey: string; baseUrl: string; models: Model[];
   modelId: string; reasoning: string; healthy: boolean;
   protocol: "openai" | "anthropic" | "google";
   authMode?: "bearer" | "x-api-key" | "google-key" | "none";
+  userAgent?: string; customHeaderName?: string; customHeaderValue?: string;
 };
 
 const providerNames: Provider[] = [
@@ -25,16 +27,36 @@ const providerNames: Provider[] = [
   { id: "custom-openai", name: "Custom API / Telegram Gateway" },
 ];
 
+function RichMessage({ content }: { content: string }) {
+  const blocks = content.split(/(```[\\s\\S]*?```)/g).filter(Boolean);
+  return <div className="ai-message-content">{blocks.map((block, index) => {
+    if (block.startsWith("```") && block.endsWith("```")) {
+      const body = block.slice(3, -3).replace(/^([a-zA-Z0-9_+#.-]+)\\n/, (match) => "");
+      const language = block.slice(3, -3).match(/^([a-zA-Z0-9_+#.-]+)\\n/)?.[1] || "code";
+      return <div className="ai-code-card" key={index}><div className="ai-code-toolbar"><span>{language}</span><button type="button" onClick={() => void navigator.clipboard?.writeText(body)}>Salin kode</button></div><pre><code>{body}</code></pre></div>;
+    }
+    const parts = block.split(/(\\*\\*[^*]+\\*\\*|\\*[^*\\n]+\\*|_[^_\\n]+_|~~[^~]+~~|`[^`]+`)/g).filter(Boolean);
+    return <p key={index}>{parts.map((part, partIndex) => {
+      if (part.startsWith("**") && part.endsWith("**")) return <strong key={partIndex}>{part.slice(2, -2)}</strong>;
+      if (part.startsWith("*") && part.endsWith("*")) return <strong key={partIndex}>{part.slice(1, -1)}</strong>;
+      if (part.startsWith("_") && part.endsWith("_")) return <em key={partIndex}>{part.slice(1, -1)}</em>;
+      if (part.startsWith("~~") && part.endsWith("~~")) return <del key={partIndex}>{part.slice(2, -2)}</del>;
+      if (part.startsWith("`") && part.endsWith("`")) return <code className="ai-inline-code" key={partIndex}>{part.slice(1, -1)}</code>;
+      return part;
+    })}</p>;
+  })}</div>;
+}
+
 export default function AIWorkspace() {
   const [apiKey, setApiKey] = useState("");
-  const [providerChoice, setProviderChoice] = useState("auto");
   const [baseUrl, setBaseUrl] = useState("");
-  const [customName, setCustomName] = useState("Koneksi API");
   const [customProtocol, setCustomProtocol] = useState<"openai" | "anthropic" | "google">("openai");
   const [customAuthMode, setCustomAuthMode] = useState<"bearer" | "x-api-key" | "google-key" | "none">("bearer");
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [providerChoices, setProviderChoices] = useState<Provider[]>(providerNames);
-  const [needsProvider, setNeedsProvider] = useState(false);
+  const [needsBaseUrl, setNeedsBaseUrl] = useState(false);
+  const [userAgent, setUserAgent] = useState("");
+  const [customHeaderName, setCustomHeaderName] = useState("");
+  const [customHeaderValue, setCustomHeaderValue] = useState("");
   const [connections, setConnections] = useState<Connection[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -44,6 +66,52 @@ export default function AIWorkspace() {
   const [notice, setNotice] = useState("");
   const [lastUsage, setLastUsage] = useState<{input:number;output:number}|null>(null);
   const [activeConnectionId, setActiveConnectionId] = useState("");
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState("");
+  const [sessionReady, setSessionReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("neftis-ai-sessions-v1") || "[]") as ChatSession[];
+      if (Array.isArray(saved) && saved.length) {
+        const valid = saved.filter((item) => item && typeof item.id === "string" && Array.isArray(item.messages));
+        const active = valid[0];
+        if (active) { setSessions(valid); setActiveSessionId(active.id); setMessages(active.messages); }
+      } else {
+        const first: ChatSession = { id: crypto.randomUUID(), title: "Percakapan baru", updatedAt: Date.now(), messages: [] };
+        setSessions([first]); setActiveSessionId(first.id);
+      }
+    } catch {
+      const first: ChatSession = { id: crypto.randomUUID(), title: "Percakapan baru", updatedAt: Date.now(), messages: [] };
+      setSessions([first]); setActiveSessionId(first.id);
+    }
+    setSessionReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!sessionReady || !activeSessionId) return;
+    setSessions((current) => {
+      const firstUser = messages.find((item) => item.role === "user")?.content.trim();
+      const title = firstUser ? firstUser.slice(0, 34) + (firstUser.length > 34 ? "…" : "") : "Percakapan baru";
+      const next = current.some((item) => item.id === activeSessionId)
+        ? current.map((item) => item.id === activeSessionId ? { ...item, title, messages, updatedAt: Date.now() } : item)
+        : [...current, { id: activeSessionId, title, messages, updatedAt: Date.now() }];
+      localStorage.setItem("neftis-ai-sessions-v1", JSON.stringify(next.slice(-30)));
+      return next.slice(-30);
+    });
+  }, [messages, activeSessionId, sessionReady]);
+
+  function startNewSession() {
+    const next: ChatSession = { id: crypto.randomUUID(), title: "Percakapan baru", updatedAt: Date.now(), messages: [] };
+    setSessions((current) => { const updated = [...current, next].slice(-30); localStorage.setItem("neftis-ai-sessions-v1", JSON.stringify(updated)); return updated; });
+    setActiveSessionId(next.id); setMessages([]); setLastUsage(null); setError(""); setNotice("");
+  }
+
+  function switchSession(id: string) {
+    const selected = sessions.find((item) => item.id === id);
+    if (!selected) return;
+    setActiveSessionId(id); setMessages(selected.messages); setLastUsage(null); setError(""); setNotice("");
+  }
 
   const activeConnection = useMemo(
     () => connections.find((item) => item.id === activeConnectionId) ?? connections[0] ?? null,
@@ -63,20 +131,20 @@ export default function AIWorkspace() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           apiKey: apiKey.trim(),
-          ...(!baseUrl.trim() && providerChoice !== "auto" ? { provider: providerChoice } : {}),
           ...(baseUrl.trim() ? { provider: "custom-openai" } : {}),
           ...(baseUrl.trim() ? {
             baseUrl: baseUrl.trim(),
             displayName: new URL(baseUrl.trim()).hostname,
             ...(showAdvanced ? { protocol: customProtocol, authMode: customAuthMode } : {}),
           } : {}),
+          ...(userAgent.trim() ? { userAgent: userAgent.trim() } : {}),
+          ...(customHeaderName.trim() && customHeaderValue.trim() ? { customHeaderName: customHeaderName.trim(), customHeaderValue: customHeaderValue.trim() } : {}),
         }),
       });
       const result = await response.json();
-      if (result.needsProvider) {
-        setProviderChoices(result.providers ?? providerNames);
-        setNeedsProvider(true);
-        setError("Token belum dikenali. Pilih layanan atau gunakan gateway dengan Base URL khusus.");
+      if (result.needsBaseUrl) {
+        setNeedsBaseUrl(true);
+        setError(result.message ?? "Token belum dikenali. Masukkan Base URL untuk pemeriksaan lanjutan.");
         return;
       }
       if (!response.ok) throw new Error(result.error ?? "Provider tidak dapat dihubungkan.");
@@ -86,11 +154,12 @@ export default function AIWorkspace() {
         modelId: result.models?.[0]?.id ?? "", reasoning: "", healthy: true,
         protocol: result.provider.kind ?? "openai",
         authMode: result.provider.id === "custom-openai" ? (result.provider.keyHeader === "google" ? "google-key" : result.provider.keyHeader) : undefined,
+        userAgent: userAgent.trim(), customHeaderName: customHeaderName.trim(), customHeaderValue: customHeaderValue.trim(),
       };
       setConnections((items) => [...items, entry]);
       setActiveConnectionId(entry.id);
-      setApiKey(""); setBaseUrl(""); setProviderChoice("auto"); setNeedsProvider(false);
-      setCustomName("Koneksi API"); setCustomProtocol("openai"); setCustomAuthMode("bearer"); setShowAdvanced(false);
+      setApiKey(""); setBaseUrl(""); setNeedsBaseUrl(false); setUserAgent(""); setCustomHeaderName(""); setCustomHeaderValue("");
+      setCustomProtocol("openai"); setCustomAuthMode("bearer"); setShowAdvanced(false);
       setNotice(`${entry.provider.name} terhubung · ${entry.models.length} model ditemukan.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Koneksi provider gagal.");
@@ -124,6 +193,8 @@ export default function AIWorkspace() {
     const ordered = connections.filter((item) => item.modelId).map((item) => ({
       id: item.id, provider: item.provider.id, apiKey: item.apiKey, baseUrl: item.baseUrl,
       protocol: item.protocol, ...(item.authMode ? { authMode: item.authMode } : {}),
+      ...(item.userAgent ? { userAgent: item.userAgent } : {}),
+      ...(item.customHeaderName && item.customHeaderValue ? { customHeaderName: item.customHeaderName, customHeaderValue: item.customHeaderValue } : {}),
       model: item.modelId, ...(item.reasoning ? { reasoning: item.reasoning } : {}),
     }));
     try {
@@ -154,7 +225,6 @@ export default function AIWorkspace() {
     setError(""); setNotice("Semua token koneksi telah dilepas dari memori halaman.");
   }
 
-  const selectedProvider = providerChoice !== "auto" ? providerChoice : "";
 
   return (
     <section className="ai-product-workspace ai-gateway-v2">
@@ -188,20 +258,22 @@ export default function AIWorkspace() {
           </div>
 
           <form className="ai-connect-form ai-add-connection" onSubmit={connect}>
-            <div className="ai-form-title"><span>KONEKSI BARU</span><strong>Masukkan API key dan Base URL</strong></div>
+            <div className="ai-form-title"><span>KONEKSI BARU</span><strong>Tempel token. Neftis yang mencari tahu.</strong></div>
 <div className="ai-form-grid">
-  <label className="ai-field ai-field-wide"><span>API KEY</span><input type="password" autoComplete="off" value={apiKey} onChange={(event) => { setApiKey(event.target.value); setError(""); setNeedsProvider(false); }} placeholder="Tempel API key di sini" /></label>
-  <label className="ai-field ai-field-wide"><span>BASE URL</span><input type="url" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" /><small>Masukkan alamat API dari penyedia token. Format OpenAI-compatible digunakan otomatis.</small></label>
+  <label className="ai-field ai-field-wide"><span>API KEY</span><input type="password" autoComplete="off" value={apiKey} onChange={(event) => { setApiKey(event.target.value); setError(""); setNeedsBaseUrl(false); }} placeholder="Tempel API key di sini" /></label>
+  <label className="ai-field ai-field-wide"><span>BASE URL</span><input type="url" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" /><small>Opsional jika token dikenali otomatis. Jika belum, isi alamat API dari penyedia token atau gateway.</small></label>
   <button type="button" className="ai-advanced-toggle" aria-expanded={showAdvanced} onClick={() => setShowAdvanced((value) => !value)}>{showAdvanced ? "Sembunyikan pengaturan tambahan" : "Pengaturan tambahan"} <span>{showAdvanced ? "−" : "+"}</span></button>
   {showAdvanced && <>
-    <label className="ai-field ai-field-wide"><span>PROVIDER (OPSIONAL)</span><select value={providerChoice} onChange={(event) => setProviderChoice(event.target.value)}><option value="auto">Deteksi otomatis</option>{providerNames.filter((provider) => provider.id !== "custom-openai").map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select><small>Jika Base URL diisi, Neftis mendeteksi gateway dari alamat tersebut. Pilihan ini untuk provider tanpa Base URL khusus.</small></label>
     <label className="ai-field"><span>FORMAT API</span><select value={customProtocol} onChange={(event) => setCustomProtocol(event.target.value as "openai" | "anthropic" | "google")}><option value="openai">OpenAI-compatible (default)</option><option value="anthropic">Anthropic Messages</option><option value="google">Gemini generateContent</option></select></label>
-    <label className="ai-field"><span>HEADER API KEY</span><select value={customAuthMode} onChange={(event) => setCustomAuthMode(event.target.value as "bearer" | "x-api-key" | "google-key" | "none")}><option value="bearer">Authorization: Bearer (default)</option><option value="x-api-key">x-api-key</option><option value="google-key">x-goog-api-key</option><option value="none">Tanpa header</option></select></label>
+    <label className="ai-field"><span>HEADER API KEY</span><select value={customAuthMode} onChange={(event) => setCustomAuthMode(event.target.value as "bearer" | "x-api-key" | "google-key" | "none")}><option value="bearer">Authorization: Bearer</option><option value="x-api-key">x-api-key</option><option value="google-key">x-goog-api-key</option><option value="none">Tanpa header</option></select></label>
+    <label className="ai-field ai-field-wide"><span>USER AGENT (OPSIONAL)</span><input value={userAgent} onChange={(event) => setUserAgent(event.target.value)} placeholder="Contoh: Neftis-Mobile/1.0" /></label>
+    <label className="ai-field"><span>HEADER TAMBAHAN</span><input value={customHeaderName} onChange={(event) => setCustomHeaderName(event.target.value)} placeholder="x-client-name" /></label>
+    <label className="ai-field"><span>NILAI HEADER</span><input value={customHeaderValue} onChange={(event) => setCustomHeaderValue(event.target.value)} placeholder="Neftis" /></label>
   </>}
 </div>
             {error && <p className="ai-inline-error" role="alert">{error}</p>}
             {notice && <p className="ai-inline-notice" role="status">{notice}</p>}
-            <div className="ai-connect-actions"><button className="ai-connect-button" type="submit" disabled={connecting || apiKey.trim().length < 8 || connections.length >= 8 || false}>{connecting ? "Menghubungkan…" : "Hubungkan API"} <span>↗</span></button><span>API key hanya disimpan sementara di tab ini.</span></div>
+            <div className="ai-connect-actions"><button className="ai-connect-button" type="submit" disabled={connecting || apiKey.trim().length < 8 || connections.length >= 8 || false}>{connecting ? "Menghubungkan…" : "Hubungkan API"} <span>↗</span></button><span>Token hanya dipakai untuk menghubungkan layanan. Jangan masukkan token milik orang lain.</span></div>
           </form>
 
           {activeConnection ? (
@@ -222,10 +294,10 @@ export default function AIWorkspace() {
           ) : <div className="ai-first-run"><span className="ai-first-run-icon">✳</span><div><strong>Mulai dengan satu token.</strong><p>Setelah koneksi pertama berhasil, kamu bisa menambahkan provider lain sebagai cadangan.</p></div></div>}
 
           <div className="ai-chat-panel ai-chat-panel-v2">
-            <div className="ai-chat-heading"><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div>
+            <div className="ai-chat-heading"><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div><div className="ai-session-tools"><select aria-label="Pilih percakapan" value={activeSessionId} onChange={(event) => switchSession(event.target.value)}>{sessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}</select><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div></div>
             <div className="ai-chat-history" aria-live="polite">
-              {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>Mulai dari sebuah ide.</strong><p>Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan.</p></div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><p>{message.content}</p></article>)}
-              {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking">Mencari koneksi yang tersedia…</p></div>}
+              {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>Mulai dari sebuah ide.</strong><p>Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan.</p></div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} /></article>)}
+              {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking"><span className="thinking-dots"><i /><i /><i /></span> Neftis sedang menyusun jawaban…</p></div>}
             </div>
             <form className="ai-chat-input" onSubmit={send}>
               <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} placeholder={connections.length ? "Tulis pesan untuk AI…" : "Hubungkan provider terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
