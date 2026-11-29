@@ -13,9 +13,11 @@ function inferProtocol(baseUrl: string): Protocol {
   return "openai";
 }
 
-function authCandidates(preferred?: AuthMode): AuthMode[] {
-  const all: AuthMode[] = ["bearer", "x-api-key", "google-key"];
-  return preferred && preferred !== "none" ? [preferred, ...all.filter((mode) => mode !== preferred)] : all;
+function authCandidates(preferred: AuthMode | undefined, kind: "openai" | "anthropic" | "google"): AuthMode[] {
+  const defaultMode: AuthMode = kind === "google" ? "google-key" : kind === "anthropic" ? "x-api-key" : "bearer";
+  const first = preferred && preferred !== "none" ? preferred : defaultMode;
+  const all: AuthMode[] = [first, ...["bearer", "x-api-key", "google-key"].filter((mode) => mode !== first) as AuthMode[]];
+  return all;
 }
 
 export async function POST(request: Request) {
@@ -62,7 +64,7 @@ export async function POST(request: Request) {
   if ((headerName && (!/^[A-Za-z0-9-]{1,64}$/.test(headerName) || forbiddenHeaders.has(headerName.toLowerCase()) || headerName.toLowerCase().startsWith("sec-"))) || headerValue.length > 512 || /[\r\n]/.test(headerValue) || /[\r\n]/.test(userAgent)) {
     return NextResponse.json({ error: "Header tambahan tidak valid atau termasuk header yang dilindungi." }, { status: 400 });
   }
-  const candidates = authCandidates(body.authMode);
+  const candidates = authCandidates(body.authMode, provider.kind);
   const diagnostics: string[] = [];
   for (const authMode of candidates) {
     const candidate = { ...provider, keyHeader: authMode === "google-key" ? "google" as const : authMode };
@@ -76,8 +78,9 @@ export async function POST(request: Request) {
         redirect: "error",
         signal: AbortSignal.timeout(9000),
       });
-      if (response.status === 401 || response.status === 403) {
-        diagnostics.push(`${authMode}: HTTP ${response.status}`);
+      if ([400, 401, 403].includes(response.status)) {
+        const detail = (await response.text()).slice(0, 140);
+        diagnostics.push(`${authMode}: HTTP ${response.status}${detail ? " — " + detail : ""}`);
         continue;
       }
       if (!response.ok) {
