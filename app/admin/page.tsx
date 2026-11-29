@@ -43,7 +43,7 @@ export default async function AdminDashboardPage() {
           createdAt: schema.adminAuditLogs.createdAt,
         }).from(schema.adminAuditLogs).orderBy(desc(schema.adminAuditLogs.createdAt)).limit(8), [] as AuditEntry[]),
       ])
-    : [unavailable, unavailable, unavailable, [] as AuditEntry[]];
+    : [unavailable, unavailable, unavailable, unavailable, [] as AuditEntry[]];
 
   const metrics: Array<[string, MetricValue]> = [
     ["Akun terdaftar", accounts],
