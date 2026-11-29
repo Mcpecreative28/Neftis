@@ -7,7 +7,7 @@
 .ai-route-shell .topbar,
 .ai-route-shell .mobile-dock,
 .ai-route-shell > .neftis-mascot { display:none!important; }
-.ai-route-shell .main-area { margin:0!important; width:100%; }
+.ai-route-shell .main-area { margin:0!important;width:100%;height:100dvh;min-height:0;overflow:hidden; }
 .ai-route-shell .content-wrap { width:100%; max-width:none!important; margin:0!important; padding:0!important; }
 .ai-route-shell .ai-workspace { padding:0!important; }
 .ai-route-shell .page-intro { display:none!important; }
