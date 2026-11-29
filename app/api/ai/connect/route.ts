@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { detectProvider, normalizeModels, providerHeaders, providers, resolveProvider, type ProviderId } from "@/lib/ai/providers";
+import { detectProvider, detectProviderFromBaseUrl, normalizeModels, providerHeaders, providers, resolveProvider, type ProviderId } from "@/lib/ai/providers";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     catch { return NextResponse.json({ error: "Invalid request origin." }, { status: 403 }); }
   }
 
-  let body: { apiKey?: string; provider?: ProviderId; baseUrl?: string; protocol?: Protocol; authMode?: AuthMode; displayName?: string };
+  let body: { apiKey?: string; provider?: ProviderId; baseUrl?: string; protocol?: Protocol; authMode?: AuthMode; displayName?: string; userAgent?: string; customHeaderName?: string; customHeaderValue?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
   if (body.protocol !== undefined && !["openai", "anthropic", "google"].includes(body.protocol)) return NextResponse.json({ error: "Protokol API tidak didukung." }, { status: 400 });
   if (body.authMode !== undefined && !["bearer", "x-api-key", "google-key", "none"].includes(body.authMode)) return NextResponse.json({ error: "Metode autentikasi tidak didukung." }, { status: 400 });
@@ -39,28 +39,39 @@ export async function POST(request: Request) {
   if (apiKey.length < 8 || apiKey.length > 512 || /[\r\n]/.test(apiKey)) return NextResponse.json({ error: "Format API key tidak valid." }, { status: 400 });
 
   const hasBaseUrl = typeof body.baseUrl === "string" && body.baseUrl.trim().length > 0;
-  const detected = detectProvider(apiKey);
+  const baseDetected = hasBaseUrl ? detectProviderFromBaseUrl(body.baseUrl!) : null;
+  const detected = baseDetected ?? detectProvider(apiKey);
   const providerId = hasBaseUrl ? "custom-openai" : body.provider ?? detected;
   if (!providerId || !Object.hasOwn(providers, providerId)) {
-    return NextResponse.json({ error: "Base URL diperlukan untuk token yang tidak memiliki pola provider yang dikenali.", needsBaseUrl: true }, { status: 400 });
+    return NextResponse.json({ needsBaseUrl: true, detected: null, message: "Token belum bisa dikenali dari polanya. Tambahkan Base URL dari layanan API agar Neftis bisa memeriksa endpoint dan modelnya." }, { status: 200 });
   }
 
   let provider;
   try {
     const protocol = body.protocol ?? (hasBaseUrl ? inferProtocol(body.baseUrl!) : providerId === "google" ? "google" : providerId === "anthropic" ? "anthropic" : "openai");
     provider = resolveProvider(providerId, body.baseUrl, protocol, body.authMode ?? "bearer");
-    if (providerId === "custom-openai") provider.name = body.displayName?.trim().slice(0, 48) || new URL(provider.baseUrl).hostname;
+    if (providerId === "custom-openai") provider.name = baseDetected ? providers[baseDetected].name : body.displayName?.trim().slice(0, 48) || new URL(provider.baseUrl).hostname;
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Base URL tidak valid." }, { status: 400 });
   }
 
+  const userAgent = typeof body.userAgent === "string" ? body.userAgent.trim().slice(0, 180) : "";
+  const headerName = typeof body.customHeaderName === "string" ? body.customHeaderName.trim() : "";
+  const headerValue = typeof body.customHeaderValue === "string" ? body.customHeaderValue.trim() : "";
+  const forbiddenHeaders = new Set(["host", "content-length", "connection", "cookie", "origin", "referer", "authorization", "x-api-key", "x-goog-api-key", "x-forwarded-for"]);
+  if ((headerName && (!/^[A-Za-z0-9-]{1,64}$/.test(headerName) || forbiddenHeaders.has(headerName.toLowerCase()) || headerName.toLowerCase().startsWith("sec-"))) || headerValue.length > 512 || /[\r\n]/.test(headerValue) || /[\r\n]/.test(userAgent)) {
+    return NextResponse.json({ error: "Header tambahan tidak valid atau termasuk header yang dilindungi." }, { status: 400 });
+  }
   const candidates = authCandidates(body.authMode);
   const diagnostics: string[] = [];
   for (const authMode of candidates) {
     const candidate = { ...provider, keyHeader: authMode === "google-key" ? "google" as const : authMode };
     try {
+      const headers = new Headers(providerHeaders(candidate, apiKey));
+      if (userAgent) headers.set("User-Agent", userAgent);
+      if (headerName && headerValue) headers.set(headerName, headerValue);
       const response = await fetch(`${provider.baseUrl}/models`, {
-        headers: providerHeaders(candidate, apiKey),
+        headers,
         cache: "no-store",
         redirect: "error",
         signal: AbortSignal.timeout(9000),
@@ -81,7 +92,8 @@ export async function POST(request: Request) {
       return NextResponse.json({
         provider: { id: provider.id, name: provider.name, baseUrl: provider.baseUrl, kind: provider.kind, keyHeader: authMode },
         models,
-        detection: { protocol: provider.kind, authMode, method: "base-url" },
+        detection: { protocol: provider.kind, authMode, method: hasBaseUrl ? "base-url" : "key-pattern", recognizedProvider: detected },
+        requestOptions: { userAgent, customHeaderName: headerName },
       });
     } catch (error) {
       diagnostics.push(`${authMode}: ${error instanceof Error ? error.name : "network error"}`);

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { providerHeaders, providers, resolveProvider, type ProviderId } from "@/lib/ai/providers";
 
 export const dynamic = "force-dynamic";
-type ChatMessage = { role: "user" | "assistant"; content: string };
+type ChatAttachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
+type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: ChatAttachment[] };
 type Connection = {
   id: string;
   provider: ProviderId;
@@ -12,29 +13,99 @@ type Connection = {
   authMode?: "bearer" | "x-api-key" | "google-key" | "none";
   model: string;
   reasoning?: string;
+  userAgent?: string;
+  customHeaderName?: string;
+  customHeaderValue?: string;
 };
+
+function isValidMessage(value: unknown): value is ChatMessage {
+  if (!value || typeof value !== "object") return false;
+  const message = value as ChatMessage;
+  if (!["user", "assistant"].includes(message.role) || typeof message.content !== "string" || message.content.length > 24000) return false;
+  if (message.attachments === undefined) return true;
+  if (!Array.isArray(message.attachments) || message.attachments.length > 8) return false;
+  return message.attachments.every((entry) => {
+    if (!entry || typeof entry !== "object") return false;
+    const item = entry as ChatAttachment;
+    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf", "text/plain"];
+    return typeof item.name === "string" && item.name.length <= 180 &&
+      typeof item.mimeType === "string" && allowed.includes(item.mimeType) &&
+      (item.data === undefined || (typeof item.data === "string" && item.data.length <= 9_000_000)) &&
+      (item.text === undefined || (typeof item.text === "string" && item.text.length <= 160000));
+  });
+}
+
+function attachmentBase64(value: string) {
+  const comma = value.indexOf(",");
+  return comma >= 0 ? value.slice(comma + 1) : value;
+}
+function messageText(message: ChatMessage) {
+  const documents = (message.attachments ?? []).filter((item) => item.text).map((item) => "\n\n[File: " + item.name + "]\n" + item.text).join("");
+  return message.content + documents;
+}
+
+function toAnthropicMessages(messages: ChatMessage[]) {
+  return messages.map((message) => {
+    const content: Array<Record<string, unknown>> = [{ type: "text", text: messageText(message) }];
+    for (const item of message.attachments ?? []) {
+      if (!item.data) continue;
+      if (item.mimeType.startsWith("image/")) {
+        content.push({ type: "image", source: { type: "base64", media_type: item.mimeType, data: attachmentBase64(item.data) } });
+      } else if (item.mimeType === "application/pdf") {
+        content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: attachmentBase64(item.data) } });
+      }
+    }
+    return { role: message.role, content };
+  });
+}
+
+function toGoogleContents(messages: ChatMessage[]) {
+  return messages.map((message) => {
+    const parts: Array<Record<string, unknown>> = [{ text: messageText(message) }];
+    for (const item of message.attachments ?? []) {
+      if (item.data) parts.push({ inlineData: { mimeType: item.mimeType, data: attachmentBase64(item.data) } });
+    }
+    return { role: message.role === "assistant" ? "model" : "user", parts };
+  });
+}
+
+function toOpenAIMessages(messages: ChatMessage[]) {
+  return messages.map((message) => {
+    const images = (message.attachments ?? []).filter((item) => item.data && item.mimeType.startsWith("image/"));
+    const content = images.length
+      ? [{ type: "text", text: messageText(message) }, ...images.map((item) => ({ type: "image_url", image_url: { url: item.data } }))]
+      : messageText(message);
+    return { role: message.role, content };
+  });
+}
 
 async function requestProvider(connection: Connection, messages: ChatMessage[]) {
   const provider = resolveProvider(connection.provider, connection.baseUrl, connection.protocol, connection.authMode);
-  const headers = { ...providerHeaders(provider, connection.apiKey), "Content-Type": "application/json" };
+  if (provider.kind === "openai" && messages.some((message) => message.attachments?.some((item) => item.mimeType === "application/pdf"))) {
+    const error = new Error("Koneksi ini belum mendukung PDF. Coba koneksi Anthropic atau Gemini, atau salin teks PDF ke pesan.") as Error & { status: number };
+    error.status = 415;
+    throw error;
+  }
+  const headers = new Headers({ ...providerHeaders(provider, connection.apiKey), "Content-Type": "application/json" });
+  if (connection.userAgent) headers.set("User-Agent", connection.userAgent);
+  if (connection.customHeaderName && connection.customHeaderValue) headers.set(connection.customHeaderName, connection.customHeaderValue);
   let response: Response;
   if (provider.kind === "anthropic") {
     response = await fetch(`${provider.baseUrl}/messages`, {
       method: "POST", headers,
-      body: JSON.stringify({ model: connection.model, max_tokens: 2048, messages }),
+      body: JSON.stringify({ model: connection.model, max_tokens: 2048, messages: toAnthropicMessages(messages) }),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
     });
   } else if (provider.kind === "google") {
-    const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
     response = await fetch(`${provider.baseUrl}/models/${encodeURIComponent(connection.model)}:generateContent`, {
       method: "POST", headers,
-      body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: 2048 } }),
+      body: JSON.stringify({ contents: toGoogleContents(messages), generationConfig: { maxOutputTokens: 2048 } }),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
     });
   } else {
     response = await fetch(`${provider.baseUrl}/chat/completions`, {
       method: "POST", headers,
-      body: JSON.stringify({ model: connection.model, messages, ...(connection.reasoning ? { reasoning_effort: connection.reasoning } : {}) }),
+      body: JSON.stringify({ model: connection.model, messages: toOpenAIMessages(messages), ...(connection.reasoning ? { reasoning_effort: connection.reasoning } : {}) }),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
     });
   }
@@ -63,7 +134,7 @@ function shouldFallback(error: unknown) {
   if (!(error instanceof Error)) return true;
   const status = (error as Error & { status?: number }).status;
   if (!status) return true;
-  return [401, 402, 403, 404, 408, 409, 425, 429, 500, 502, 503, 504].includes(status);
+  return [401, 402, 403, 404, 408, 409, 415, 425, 429, 500, 502, 503, 504].includes(status);
 }
 
 export async function POST(request: Request) {
@@ -84,10 +155,12 @@ export async function POST(request: Request) {
   if (!Array.isArray(connections) || connections.length < 1 || connections.length > 8) {
     return NextResponse.json({ error: "Tambahkan minimal satu dan maksimal delapan koneksi AI." }, { status: 400 });
   }
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 40 ||
-    messages.some((message) => !message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string" || message.content.length > 24000)) {
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 40 || messages.some((message) => !isValidMessage(message))) {
     return NextResponse.json({ error: "Message content is invalid or too large." }, { status: 400 });
   }
+
+  const attachmentBytes = messages.reduce((total, message) => total + (message.attachments ?? []).reduce((sum, item) => sum + (item.data?.length ?? 0) + (item.text?.length ?? 0), 0), 0);
+  if (attachmentBytes > 4_500_000) return NextResponse.json({ error: "Ukuran lampiran terlalu besar. Kurangi file yang dikirim dalam satu pesan." }, { status: 413 });
 
   const failures: string[] = [];
   for (const connection of connections) {
@@ -97,7 +170,10 @@ export async function POST(request: Request) {
       (connection.authMode !== undefined && !["bearer", "x-api-key", "google-key", "none"].includes(connection.authMode)) ||
       typeof connection.apiKey !== "string" ||
       connection.apiKey.length < 8 || connection.apiKey.length > 512 ||
-      typeof connection.model !== "string" || !connection.model || connection.model.length > 180) {
+      typeof connection.model !== "string" || !connection.model || connection.model.length > 180 ||
+      (connection.userAgent !== undefined && (typeof connection.userAgent !== "string" || connection.userAgent.length > 180 || /[\\r\n]/.test(connection.userAgent))) ||
+      (connection.customHeaderName !== undefined && (typeof connection.customHeaderName !== "string" || !/^[A-Za-z0-9-]{1,64}$/.test(connection.customHeaderName) || ["host","content-length","connection","cookie","origin","referer","authorization","x-api-key","x-goog-api-key","x-forwarded-for"].includes(connection.customHeaderName.toLowerCase()) || connection.customHeaderName.toLowerCase().startsWith("sec-"))) ||
+      (connection.customHeaderValue !== undefined && (typeof connection.customHeaderValue !== "string" || connection.customHeaderValue.length > 512 || /[\\r\n]/.test(connection.customHeaderValue)))) {
       failures.push("Satu koneksi memiliki konfigurasi yang tidak valid.");
       continue;
     }

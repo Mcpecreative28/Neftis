@@ -39,8 +39,26 @@ export function detectProvider(apiKey: string): ProviderId | null {
   if (apiKey.startsWith("AIza")) return "google";
   if (apiKey.startsWith("sk_")) return "mecutinai";
   if (apiKey.startsWith("9r_")) return "9router";
-  if (apiKey.startsWith("sk-proj-") || apiKey.startsWith("sk-svcacct-") || apiKey.startsWith("sk-")) return "openai";
+  if (apiKey.startsWith("sk-proj-") || apiKey.startsWith("sk-svcacct-")) return "openai";
   return null;
+}
+
+export function detectProviderFromBaseUrl(value: string): ProviderId | null {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    if (host === "api.anthropic.com") return "anthropic";
+    if (host === "generativelanguage.googleapis.com" || host.endsWith(".googleapis.com")) return "google";
+    if (host === "api.openai.com") return "openai";
+    if (host.includes("openrouter")) return "openrouter";
+    if (host.includes("9router")) return "9router";
+    if (host.includes("groq")) return "groq";
+    if (host.includes("deepseek")) return "deepseek";
+    if (host.includes("mistral")) return "mistral";
+    if (host.includes("together")) return "together";
+    if (host.includes("perplexity")) return "perplexity";
+    if (host.includes("x.ai") || host.includes("xai")) return "xai";
+    return null;
+  } catch { return null; }
 }
 
 export function resolveProvider(
@@ -86,7 +104,8 @@ export function providerHeaders(provider: ProviderConfig, apiKey: string): Recor
 
 export function normalizeModels(providerId: ProviderId, payload: unknown, protocol?: ProviderConfig["kind"]) {
   const body = payload as { data?: unknown[]; models?: unknown[] };
-  const rows = (providerId === "google" || (providerId === "custom-openai" && protocol === "google")) ? body.models : body.data;
+  const isGoogle = providerId === "google" || (providerId === "custom-openai" && protocol === "google");
+  const rows = isGoogle ? body.models : (body.data ?? body.models);
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];

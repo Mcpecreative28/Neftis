@@ -1,49 +1,124 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import { clearAIConnections, loadAIConnections, saveAIConnections } from "@/lib/ai/vault";
+import { NeftisMascot } from "@/components/neftis-mascot";
 
 type Provider = { id: string; name: string; kind?: "openai" | "anthropic" | "google"; keyHeader?: string };
 type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReasoning: string | null };
-type Message = { role: "user" | "assistant"; content: string };
+type Attachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
+type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[] };
+type ChatSession = { id: string; title: string; updatedAt: number; messages: Message[] };
 type Connection = {
   id: string; provider: Provider; apiKey: string; baseUrl: string; models: Model[];
   modelId: string; reasoning: string; healthy: boolean;
   protocol: "openai" | "anthropic" | "google";
   authMode?: "bearer" | "x-api-key" | "google-key" | "none";
+  userAgent?: string; customHeaderName?: string; customHeaderValue?: string;
 };
 
-const providerNames: Provider[] = [
-  { id: "tokenharbor", name: "Token Harbor" }, { id: "9router", name: "9Router" },
-  { id: "openrouter", name: "OpenRouter" }, { id: "mecutinai", name: "MecutinAI" },
-  { id: "anthropic", name: "Anthropic / Claude" }, { id: "openai", name: "OpenAI" },
-  { id: "google", name: "Google AI Studio / Gemini" }, { id: "groq", name: "Groq" },
-  { id: "together", name: "Together AI" }, { id: "deepseek", name: "DeepSeek" },
-  { id: "mistral", name: "Mistral AI" }, { id: "cerebras", name: "Cerebras" },
-  { id: "fireworks", name: "Fireworks AI" }, { id: "siliconflow", name: "SiliconFlow" },
-  { id: "novita", name: "Novita AI" }, { id: "perplexity", name: "Perplexity" },
-  { id: "xai", name: "xAI" }, { id: "nvidia", name: "NVIDIA NIM" },
-  { id: "custom-openai", name: "Custom API / Telegram Gateway" },
-];
+function RichMessage({ content }: { content: string }) {
+  const blocks = content.split(/(```[\s\S]*?```)/g).filter(Boolean);
+  return <div className="ai-message-content">{blocks.map((block, index) => {
+    if (block.startsWith("```") && block.endsWith("```")) {
+      const body = block.slice(3, -3).replace(/^([a-zA-Z0-9_+#.-]+)\n/, (match) => "");
+      const language = block.slice(3, -3).match(/^([a-zA-Z0-9_+#.-]+)\n/)?.[1] || "code";
+      return <div className="ai-code-card" key={index}><div className="ai-code-toolbar"><span>{language}</span><button type="button" onClick={() => void navigator.clipboard?.writeText(body)}>Salin kode</button></div><pre><code>{body}</code></pre></div>;
+    }
+    const parts = block.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|_[^_\n]+_|~~[^~]+~~|`[^`]+`)/g).filter(Boolean);
+    return <p key={index}>{parts.map((part, partIndex) => {
+      if (part.startsWith("**") && part.endsWith("**")) return <strong key={partIndex}>{part.slice(2, -2)}</strong>;
+      if (part.startsWith("*") && part.endsWith("*")) return <strong key={partIndex}>{part.slice(1, -1)}</strong>;
+      if (part.startsWith("_") && part.endsWith("_")) return <em key={partIndex}>{part.slice(1, -1)}</em>;
+      if (part.startsWith("~~") && part.endsWith("~~")) return <del key={partIndex}>{part.slice(2, -2)}</del>;
+      if (part.startsWith("`") && part.endsWith("`")) return <code className="ai-inline-code" key={partIndex}>{part.slice(1, -1)}</code>;
+      return part;
+    })}</p>;
+  })}</div>;
+}
 
 export default function AIWorkspace() {
   const [apiKey, setApiKey] = useState("");
-  const [providerChoice, setProviderChoice] = useState("auto");
   const [baseUrl, setBaseUrl] = useState("");
-  const [customName, setCustomName] = useState("Koneksi API");
   const [customProtocol, setCustomProtocol] = useState<"openai" | "anthropic" | "google">("openai");
   const [customAuthMode, setCustomAuthMode] = useState<"bearer" | "x-api-key" | "google-key" | "none">("bearer");
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [providerChoices, setProviderChoices] = useState<Provider[]>(providerNames);
-  const [needsProvider, setNeedsProvider] = useState(false);
+  const [needsBaseUrl, setNeedsBaseUrl] = useState(false);
+  const [userAgent, setUserAgent] = useState("");
+  const [customHeaderName, setCustomHeaderName] = useState("");
+  const [customHeaderValue, setCustomHeaderValue] = useState("");
   const [connections, setConnections] = useState<Connection[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [lastUsage, setLastUsage] = useState<{input:number;output:number}|null>(null);
   const [activeConnectionId, setActiveConnectionId] = useState("");
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState("");
+  const [sessionReady, setSessionReady] = useState(false);
+  const [rememberConnections, setRememberConnections] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadAIConnections<Connection[]>().then((saved) => {
+      if (!cancelled && Array.isArray(saved)) { setConnections(saved); setActiveConnectionId(saved[0]?.id ?? ""); setRememberConnections(true); }
+    }).catch(() => { if (!cancelled) setError("Penyimpanan token di perangkat tidak dapat dibuka."); });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!sessionReady || !rememberConnections) return;
+    void saveAIConnections(connections).catch(() => setError("Token belum bisa disimpan terenkripsi di perangkat ini."));
+  }, [connections, rememberConnections, sessionReady]);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("neftis-ai-sessions-v1") || "[]") as ChatSession[];
+      if (Array.isArray(saved) && saved.length) {
+        const valid = saved.filter((item) => item && typeof item.id === "string" && Array.isArray(item.messages));
+        const active = [...valid].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+        if (active) { setSessions(valid); setActiveSessionId(active.id); setMessages(active.messages); }
+      } else {
+        const first: ChatSession = { id: crypto.randomUUID(), title: "Percakapan baru", updatedAt: Date.now(), messages: [] };
+        setSessions([first]); setActiveSessionId(first.id);
+      }
+    } catch {
+      const first: ChatSession = { id: crypto.randomUUID(), title: "Percakapan baru", updatedAt: Date.now(), messages: [] };
+      setSessions([first]); setActiveSessionId(first.id);
+    }
+    setSessionReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!sessionReady || !activeSessionId) return;
+    setSessions((current) => {
+      const firstUser = messages.find((item) => item.role === "user")?.content.trim();
+      const title = firstUser ? firstUser.slice(0, 34) + (firstUser.length > 34 ? "…" : "") : "Percakapan baru";
+      const storedMessages = messages.map((message) => ({ ...message, attachments: message.attachments?.map(({ data, ...file }) => file) }));
+      const next = current.some((item) => item.id === activeSessionId)
+        ? current.map((item) => item.id === activeSessionId ? { ...item, title, messages: storedMessages, updatedAt: Date.now() } : item)
+        : [...current, { id: activeSessionId, title, messages: storedMessages, updatedAt: Date.now() }];
+      localStorage.setItem("neftis-ai-sessions-v1", JSON.stringify(next.slice(-30)));
+      return next.slice(-30);
+    });
+  }, [messages, activeSessionId, sessionReady]);
+
+  function startNewSession() {
+    const next: ChatSession = { id: crypto.randomUUID(), title: "Percakapan baru", updatedAt: Date.now(), messages: [] };
+    setSessions((current) => { const updated = [...current, next].slice(-30); localStorage.setItem("neftis-ai-sessions-v1", JSON.stringify(updated)); return updated; });
+    setActiveSessionId(next.id); setMessages([]); setLastUsage(null); setError(""); setNotice("");
+  }
+
+  function switchSession(id: string) {
+    const selected = sessions.find((item) => item.id === id);
+    if (!selected) return;
+    setActiveSessionId(id); setMessages(selected.messages); setLastUsage(null); setError(""); setNotice("");
+  }
 
   const activeConnection = useMemo(
     () => connections.find((item) => item.id === activeConnectionId) ?? connections[0] ?? null,
@@ -63,20 +138,20 @@ export default function AIWorkspace() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           apiKey: apiKey.trim(),
-          ...(!baseUrl.trim() && providerChoice !== "auto" ? { provider: providerChoice } : {}),
           ...(baseUrl.trim() ? { provider: "custom-openai" } : {}),
           ...(baseUrl.trim() ? {
             baseUrl: baseUrl.trim(),
             displayName: new URL(baseUrl.trim()).hostname,
             ...(showAdvanced ? { protocol: customProtocol, authMode: customAuthMode } : {}),
           } : {}),
+          ...(userAgent.trim() ? { userAgent: userAgent.trim() } : {}),
+          ...(customHeaderName.trim() && customHeaderValue.trim() ? { customHeaderName: customHeaderName.trim(), customHeaderValue: customHeaderValue.trim() } : {}),
         }),
       });
       const result = await response.json();
-      if (result.needsProvider) {
-        setProviderChoices(result.providers ?? providerNames);
-        setNeedsProvider(true);
-        setError("Token belum dikenali. Pilih layanan atau gunakan gateway dengan Base URL khusus.");
+      if (result.needsBaseUrl) {
+        setNeedsBaseUrl(true);
+        setError(result.message ?? "Token belum dikenali. Masukkan Base URL untuk pemeriksaan lanjutan.");
         return;
       }
       if (!response.ok) throw new Error(result.error ?? "Provider tidak dapat dihubungkan.");
@@ -86,11 +161,12 @@ export default function AIWorkspace() {
         modelId: result.models?.[0]?.id ?? "", reasoning: "", healthy: true,
         protocol: result.provider.kind ?? "openai",
         authMode: result.provider.id === "custom-openai" ? (result.provider.keyHeader === "google" ? "google-key" : result.provider.keyHeader) : undefined,
+        userAgent: userAgent.trim(), customHeaderName: customHeaderName.trim(), customHeaderValue: customHeaderValue.trim(),
       };
       setConnections((items) => [...items, entry]);
       setActiveConnectionId(entry.id);
-      setApiKey(""); setBaseUrl(""); setProviderChoice("auto"); setNeedsProvider(false);
-      setCustomName("Koneksi API"); setCustomProtocol("openai"); setCustomAuthMode("bearer"); setShowAdvanced(false);
+      setApiKey(""); setBaseUrl(""); setNeedsBaseUrl(false); setUserAgent(""); setCustomHeaderName(""); setCustomHeaderValue("");
+      setCustomProtocol("openai"); setCustomAuthMode("bearer"); setShowAdvanced(false);
       setNotice(`${entry.provider.name} terhubung · ${entry.models.length} model ditemukan.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Koneksi provider gagal.");
@@ -116,14 +192,75 @@ export default function AIWorkspace() {
     });
   }
 
+  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (!files.length) return;
+    setUploading(true); setError("");
+    const added: Attachment[] = [];
+    try {
+      for (const file of files) {
+        if (file.size > 12 * 1024 * 1024) throw new Error(file.name + " terlalu besar. Batas tiap file 12 MB.");
+        const ext = file.name.split(".").pop()?.toLowerCase() || "";
+        if (file.type.startsWith("image/")) {
+          const bitmap = await createImageBitmap(file);
+          const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext("2d"); if (!context) throw new Error("Gambar tidak dapat diproses.");
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
+          const data = canvas.toDataURL("image/jpeg", 0.78);
+          added.push({ kind: "image", name: file.name, mimeType: "image/jpeg", data });
+        } else if (file.type.startsWith("video/") || ["mp4","webm","mov","m4v"].includes(ext)) {
+          const url = URL.createObjectURL(file);
+          try {
+            const video = document.createElement("video"); video.preload = "metadata"; video.muted = true; video.src = url;
+            await new Promise<void>((resolve, reject) => { video.onloadedmetadata = () => resolve(); video.onerror = () => reject(new Error("Video tidak dapat dibaca.")); });
+            await new Promise<void>((resolve) => { if (video.readyState >= 2) resolve(); else video.onloadeddata = () => resolve(); });
+            const duration = Number.isFinite(video.duration) ? video.duration : 0;
+            for (const time of [...new Set([0, Math.max(0, duration * 0.5), Math.max(0, duration - 0.2)])]) {
+              await new Promise<void>((resolve, reject) => { video.onerror = () => reject(new Error("Gagal mengambil cuplikan video.")); if (Math.abs(video.currentTime - time) < 0.02 && video.readyState >= 2) resolve(); else { video.onseeked = () => resolve(); video.currentTime = time; } });
+              const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
+              const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(video.videoWidth * scale)); canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+              const context = canvas.getContext("2d"); if (!context) continue;
+              context.drawImage(video, 0, 0, canvas.width, canvas.height);
+              added.push({ kind: "video-frame", name: file.name + " · " + Math.round(time) + "s", mimeType: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.72) });
+            }
+          } finally { URL.revokeObjectURL(url); }
+        } else if (file.type === "application/pdf" || ext === "pdf") {
+          if (file.size > 2 * 1024 * 1024) throw new Error("PDF dibatasi 2 MB per file agar dapat dikirim dengan stabil.");
+          const data = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error("Gagal membaca PDF."));
+            reader.readAsDataURL(file);
+          });
+          added.push({ kind: "document", name: file.name, mimeType: "application/pdf", data });
+        } else if (["txt","md","json","csv","xml","html","htm","css","js","jsx","ts","tsx","py","java","c","cpp","h","go","rs","php","sql","sh","yaml","yml","toml","ini","log"].includes(ext) || file.type.startsWith("text/")) {
+          const text = await file.text();
+          if (text.length > 160000) throw new Error(file.name + " terlalu panjang untuk satu pesan.");
+          added.push({ kind: "document", name: file.name, mimeType: "text/plain", text });
+        } else {
+          throw new Error("Format " + file.name + " belum didukung. Coba gambar, PDF, video, atau file teks/kode.");
+        }
+      }
+      const combined = [...attachments, ...added];
+      if (combined.length > 8) throw new Error("Maksimal 8 lampiran per pesan.");
+      const encodedSize = combined.reduce((sum, item) => sum + (item.data?.length ?? 0), 0);
+      if (encodedSize > 4_000_000) throw new Error("Ukuran lampiran gabungan terlalu besar. Kurangi jumlah file atau kompres terlebih dahulu.");
+      setAttachments(combined);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "File gagal diproses.");
+    } finally { setUploading(false); }
+  }
+
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!connections.length || !activeConnection?.modelId || !draft.trim() || sending) return;
-    const nextMessages = [...messages, { role: "user" as const, content: draft.trim() }];
-    setMessages(nextMessages); setDraft(""); setSending(true); setError(""); setNotice("");
+    if (!connections.length || !activeConnection?.modelId || (!draft.trim() && !attachments.length) || sending || uploading) return;
+    const nextMessages = [...messages, { role: "user" as const, content: draft.trim(), ...(attachments.length ? { attachments } : {}) }];
+    setMessages(nextMessages); setDraft(""); setAttachments([]); setSending(true); setError(""); setNotice("");
     const ordered = connections.filter((item) => item.modelId).map((item) => ({
       id: item.id, provider: item.provider.id, apiKey: item.apiKey, baseUrl: item.baseUrl,
       protocol: item.protocol, ...(item.authMode ? { authMode: item.authMode } : {}),
+      ...(item.userAgent ? { userAgent: item.userAgent } : {}),
+      ...(item.customHeaderName && item.customHeaderValue ? { customHeaderName: item.customHeaderName, customHeaderValue: item.customHeaderValue } : {}),
       model: item.modelId, ...(item.reasoning ? { reasoning: item.reasoning } : {}),
     }));
     try {
@@ -150,11 +287,10 @@ export default function AIWorkspace() {
   }
 
   function disconnectAll() {
-    setConnections([]); setActiveConnectionId(""); setMessages([]); setLastUsage(null);
+    setConnections([]); setActiveConnectionId(""); setMessages([]); setLastUsage(null); setRememberConnections(false); void clearAIConnections();
     setError(""); setNotice("Semua token koneksi telah dilepas dari memori halaman.");
   }
 
-  const selectedProvider = providerChoice !== "auto" ? providerChoice : "";
 
   return (
     <section className="ai-product-workspace ai-gateway-v2">
@@ -188,20 +324,22 @@ export default function AIWorkspace() {
           </div>
 
           <form className="ai-connect-form ai-add-connection" onSubmit={connect}>
-            <div className="ai-form-title"><span>KONEKSI BARU</span><strong>Masukkan API key dan Base URL</strong></div>
+            <div className="ai-form-title"><span>KONEKSI BARU</span><strong>Tempel token. Neftis yang mencari tahu.</strong></div>
 <div className="ai-form-grid">
-  <label className="ai-field ai-field-wide"><span>API KEY</span><input type="password" autoComplete="off" value={apiKey} onChange={(event) => { setApiKey(event.target.value); setError(""); setNeedsProvider(false); }} placeholder="Tempel API key di sini" /></label>
-  <label className="ai-field ai-field-wide"><span>BASE URL</span><input type="url" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" /><small>Masukkan alamat API dari penyedia token. Format OpenAI-compatible digunakan otomatis.</small></label>
+  <label className="ai-field ai-field-wide"><span>API KEY</span><input type="password" autoComplete="off" value={apiKey} onChange={(event) => { setApiKey(event.target.value); setError(""); setNeedsBaseUrl(false); }} placeholder="Tempel API key di sini" /></label>
+  <label className="ai-field ai-field-wide"><span>BASE URL</span><input type="url" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" /><small>Opsional jika token dikenali otomatis. Jika belum, isi alamat API dari penyedia token atau gateway.</small>{needsBaseUrl && <small className="ai-detection-hint">Token belum dikenali. Base URL dibutuhkan untuk pemeriksaan lebih dalam.</small>}</label>
   <button type="button" className="ai-advanced-toggle" aria-expanded={showAdvanced} onClick={() => setShowAdvanced((value) => !value)}>{showAdvanced ? "Sembunyikan pengaturan tambahan" : "Pengaturan tambahan"} <span>{showAdvanced ? "−" : "+"}</span></button>
   {showAdvanced && <>
-    <label className="ai-field ai-field-wide"><span>PROVIDER (OPSIONAL)</span><select value={providerChoice} onChange={(event) => setProviderChoice(event.target.value)}><option value="auto">Deteksi otomatis</option>{providerNames.filter((provider) => provider.id !== "custom-openai").map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select><small>Jika Base URL diisi, Neftis mendeteksi gateway dari alamat tersebut. Pilihan ini untuk provider tanpa Base URL khusus.</small></label>
     <label className="ai-field"><span>FORMAT API</span><select value={customProtocol} onChange={(event) => setCustomProtocol(event.target.value as "openai" | "anthropic" | "google")}><option value="openai">OpenAI-compatible (default)</option><option value="anthropic">Anthropic Messages</option><option value="google">Gemini generateContent</option></select></label>
-    <label className="ai-field"><span>HEADER API KEY</span><select value={customAuthMode} onChange={(event) => setCustomAuthMode(event.target.value as "bearer" | "x-api-key" | "google-key" | "none")}><option value="bearer">Authorization: Bearer (default)</option><option value="x-api-key">x-api-key</option><option value="google-key">x-goog-api-key</option><option value="none">Tanpa header</option></select></label>
+    <label className="ai-field"><span>HEADER API KEY</span><select value={customAuthMode} onChange={(event) => setCustomAuthMode(event.target.value as "bearer" | "x-api-key" | "google-key" | "none")}><option value="bearer">Authorization: Bearer</option><option value="x-api-key">x-api-key</option><option value="google-key">x-goog-api-key</option><option value="none">Tanpa header</option></select></label>
+    <label className="ai-field ai-field-wide"><span>USER AGENT (OPSIONAL)</span><input value={userAgent} onChange={(event) => setUserAgent(event.target.value)} placeholder="Contoh: Neftis-Mobile/1.0" /></label>
+    <label className="ai-field"><span>HEADER TAMBAHAN</span><input value={customHeaderName} onChange={(event) => setCustomHeaderName(event.target.value)} placeholder="x-client-name" /></label>
+    <label className="ai-field"><span>NILAI HEADER</span><input value={customHeaderValue} onChange={(event) => setCustomHeaderValue(event.target.value)} placeholder="Neftis" /></label>
   </>}
 </div>
             {error && <p className="ai-inline-error" role="alert">{error}</p>}
             {notice && <p className="ai-inline-notice" role="status">{notice}</p>}
-            <div className="ai-connect-actions"><button className="ai-connect-button" type="submit" disabled={connecting || apiKey.trim().length < 8 || connections.length >= 8 || false}>{connecting ? "Menghubungkan…" : "Hubungkan API"} <span>↗</span></button><span>API key hanya disimpan sementara di tab ini.</span></div>
+            <div className="ai-connect-actions"><button className="ai-connect-button" type="submit" disabled={connecting || apiKey.trim().length < 8 || connections.length >= 8}>{connecting ? "Memeriksa token…" : "Periksa & hubungkan"} <span>↗</span></button><span>Neftis mencoba mengenali layanan dan daftar modelnya.</span></div><label className="ai-remember-token"><input type="checkbox" checked={rememberConnections} onChange={(event) => { setRememberConnections(event.target.checked); if (!event.target.checked) void clearAIConnections(); }} /><span><strong>Ingat token di perangkat ini</strong><small>Disimpan terenkripsi di browser ini. Jangan aktifkan di perangkat bersama.</small></span></label>
           </form>
 
           {activeConnection ? (
@@ -222,19 +360,20 @@ export default function AIWorkspace() {
           ) : <div className="ai-first-run"><span className="ai-first-run-icon">✳</span><div><strong>Mulai dengan satu token.</strong><p>Setelah koneksi pertama berhasil, kamu bisa menambahkan provider lain sebagai cadangan.</p></div></div>}
 
           <div className="ai-chat-panel ai-chat-panel-v2">
-            <div className="ai-chat-heading"><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div>
+            <div className="ai-chat-heading"><div className="ai-chat-title-row"><NeftisMascot pose="work" className="ai-chat-mascot" /><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div></div><div className="ai-session-tools"><select aria-label="Pilih percakapan" value={activeSessionId} onChange={(event) => switchSession(event.target.value)}>{sessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}</select><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div></div>
             <div className="ai-chat-history" aria-live="polite">
-              {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>Mulai dari sebuah ide.</strong><p>Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan.</p></div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><p>{message.content}</p></article>)}
-              {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking">Mencari koneksi yang tersedia…</p></div>}
+              {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>Mulai dari sebuah ide.</strong><p>Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan.</p></div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} />{message.attachments?.length ? <div className="ai-message-attachments">{message.attachments.map((file, fileIndex) => file.data && file.mimeType.startsWith("image/") ? <img key={fileIndex} src={file.data} alt={file.name} /> : <span key={fileIndex}>▤ {file.name}</span>)}</div> : null}</article>)}
+              {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking"><NeftisMascot pose="think" className="ai-thinking-mascot" /><span className="thinking-dots"><i /><i /><i /></span> Neftis sedang menyusun jawaban…</p></div>}
             </div>
             <form className="ai-chat-input" onSubmit={send}>
-              <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} placeholder={connections.length ? "Tulis pesan untuk AI…" : "Hubungkan provider terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
-              <button type="submit" disabled={sending || !draft.trim() || !connections.length} aria-label="Kirim pesan">↑</button>
+              <div className="ai-composer-tools"><label className="ai-attach-button" title="Lampirkan foto, PDF, video, atau kode">＋<input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={!connections.length || uploading} /></label><label className="ai-camera-button" title="Ambil foto">◉<input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={!connections.length || uploading} /></label></div>
+              <div className="ai-composer-field">{attachments.length > 0 && <div className="ai-pending-attachments">{attachments.map((file, index) => <span key={index}>{file.name}<button type="button" onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></span>)}</div>}<textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} /><small>{uploading ? "Sedang membaca file…" : "Enter untuk baris baru · Lampiran maks. 8 file · video dianalisis lewat cuplikan"}</small></div>
+              <button type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">↑</button>
             </form>
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
             {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
           </div>
-          <p className="ai-key-privacy ai-security-footnote">Keamanan: token hanya berada di memori tab dan dikirim ke server Neftis saat diperlukan. Base URL khusus wajib HTTPS publik; redirect dan alamat jaringan privat ditolak. Fallback bukan jaminan saldo/kuota akurat—provider tetap menjadi sumber status pemakaian.</p>
+          <p className="ai-key-privacy ai-security-footnote">Token yang diingat disimpan terenkripsi di browser perangkat ini. Neftis memeriksa akses dan daftar model, tetapi saldo atau sisa kuota hanya bisa ditampilkan jika layanan API menyediakan endpoint penggunaan. Koneksi harus punya endpoint HTTPS publik; layanan yang hanya bekerja lewat CLI lokal tidak bisa dilewati begitu saja dari browser.</p>
         </div>
       </div>
     </section>
