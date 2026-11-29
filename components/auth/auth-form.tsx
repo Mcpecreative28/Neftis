@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { NeftisMascot } from "@/components/neftis-mascot";
 
 type AuthFormProps = {
   mode: "login" | "register";
@@ -440,6 +441,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         </div>
       </section>
 
+      <NeftisMascot pose={isRegister ? "shy" : "wave"} className="auth-neftis-mascot" />
       <footer className="auth-footer auth-footer-v2">
         <span>AKUN NEFTIS</span>
         <span>NEFTIS / RUANG BERSAMA</span>
