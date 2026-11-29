@@ -544,3 +544,6 @@ input::placeholder,textarea::placeholder{color:#8492bd}
 .app-shell[data-theme="wisteria"]:after{opacity:.2;background-image:radial-gradient(#e4d8ff 1px,transparent 1px),radial-gradient(ellipse at 0 0,#c5a9e822,transparent 55%);background-size:42px 42px,100% 100%}
 .app-shell[data-theme="deepsea"]:after{opacity:.22;background-image:repeating-linear-gradient(165deg,#a8e4ff0c 0 1px,transparent 1px 22px)}
 .app-shell[data-theme="dusk"]:after{opacity:.2;background-image:radial-gradient(#f0d6ee 1px,transparent 1px),linear-gradient(90deg,transparent 49.8%,#e0c1e522 50%,transparent 50.2%);background-size:52px 52px,90px 100%}
+
+.hero-neftis-mascot{right:auto!important;bottom:7%!important;top:auto!important}
+.chapter-mascot .neftis-mascot{right:auto!important;bottom:auto!important;top:auto!important;left:auto!important}
