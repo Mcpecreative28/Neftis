@@ -66,7 +66,7 @@ export default function AIWorkspace() {
     let cancelled = false;
     void loadAIConnections<Connection[]>().then((saved) => {
       if (!cancelled && Array.isArray(saved)) { setConnections(saved); setActiveConnectionId(saved[0]?.id ?? ""); setRememberConnections(true); }
-    });
+    }).catch(() => { if (!cancelled) setError("Penyimpanan token di perangkat tidak dapat dibuka."); });
     return () => { cancelled = true; };
   }, []);
 
@@ -325,7 +325,7 @@ export default function AIWorkspace() {
             <div className="ai-form-title"><span>KONEKSI BARU</span><strong>Tempel token. Neftis yang mencari tahu.</strong></div>
 <div className="ai-form-grid">
   <label className="ai-field ai-field-wide"><span>API KEY</span><input type="password" autoComplete="off" value={apiKey} onChange={(event) => { setApiKey(event.target.value); setError(""); setNeedsBaseUrl(false); }} placeholder="Tempel API key di sini" /></label>
-  <label className="ai-field ai-field-wide"><span>BASE URL</span><input type="url" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" /><small>Opsional jika token dikenali otomatis. Jika belum, isi alamat API dari penyedia token atau gateway.</small></label>
+  <label className="ai-field ai-field-wide"><span>BASE URL</span><input type="url" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" /><small>Opsional jika token dikenali otomatis. Jika belum, isi alamat API dari penyedia token atau gateway.</small>{needsBaseUrl && <small className="ai-detection-hint">Token belum dikenali. Base URL dibutuhkan untuk pemeriksaan lebih dalam.</small>}</label>
   <button type="button" className="ai-advanced-toggle" aria-expanded={showAdvanced} onClick={() => setShowAdvanced((value) => !value)}>{showAdvanced ? "Sembunyikan pengaturan tambahan" : "Pengaturan tambahan"} <span>{showAdvanced ? "−" : "+"}</span></button>
   {showAdvanced && <>
     <label className="ai-field"><span>FORMAT API</span><select value={customProtocol} onChange={(event) => setCustomProtocol(event.target.value as "openai" | "anthropic" | "google")}><option value="openai">OpenAI-compatible (default)</option><option value="anthropic">Anthropic Messages</option><option value="google">Gemini generateContent</option></select></label>
@@ -371,7 +371,7 @@ export default function AIWorkspace() {
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
             {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
           </div>
-          <p className="ai-key-privacy ai-security-footnote">Keamanan: token hanya berada di memori tab dan dikirim ke server Neftis saat diperlukan. Base URL khusus wajib HTTPS publik; redirect dan alamat jaringan privat ditolak. Fallback bukan jaminan saldo/kuota akurat—provider tetap menjadi sumber status pemakaian.</p>
+          <p className="ai-key-privacy ai-security-footnote">Token yang diingat disimpan terenkripsi di browser perangkat ini. Neftis memeriksa akses dan daftar model, tetapi saldo atau sisa kuota hanya bisa ditampilkan jika layanan API menyediakan endpoint penggunaan. Base URL khusus wajib HTTPS publik.</p>
         </div>
       </div>
     </section>
