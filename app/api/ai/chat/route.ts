@@ -179,6 +179,22 @@ export async function POST(request: Request) {
     }
     try {
       const result = await requestProvider(connection, messages);
+      try {
+        const [{ db }, { usageEvents }] = await Promise.all([
+          import("@/lib/database"),
+          import("@/lib/database/schema"),
+        ]);
+        await db.insert(usageEvents).values({
+          userId: session.user.id,
+          requestId: crypto.randomUUID(),
+          provider: result.providerName,
+          model: connection.model,
+          inputTokens: Math.max(0, Math.trunc(result.usage.input)),
+          outputTokens: Math.max(0, Math.trunc(result.usage.output)),
+        });
+      } catch (usageError) {
+        console.error("[neftis-ai] Usage event could not be recorded", usageError);
+      }
       return NextResponse.json({ ...result, connectionId: connection.id, failover: failures.length > 0, failedBeforeSuccess: failures.length });
     } catch (error) {
       const status = (error as Error & { status?: number }).status;
