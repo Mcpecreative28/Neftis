@@ -360,9 +360,9 @@ export default function NeftisShell() {
                   </div>
                 </motion.section>
                 <div className="moonlit-chapters" data-reveal>
-                  <button className="moonlit-chapter" onClick={() => navigate("ai")}><span className="chapter-mascot"><NeftisMascot pose="think" /></span><span className="chapter-copy"><small>BAB 01</small><strong>Tanya</strong><em>Mulai dari hal yang ingin kamu tahu.</em></span><b>↗</b></button>
-                  <button className="moonlit-chapter" onClick={() => navigate("tools")}><span className="chapter-mascot"><NeftisMascot pose="crystal" /></span><span className="chapter-copy"><small>BAB 02</small><strong>Panggil</strong><em>Pilih alat dan bantuan yang kamu perlukan.</em></span><b>↗</b></button>
-                  <button className="moonlit-chapter" onClick={() => navigate("community")}><span className="chapter-mascot"><NeftisMascot pose="cheer" /></span><span className="chapter-copy"><small>BAB 03</small><strong>Kumpul</strong><em>Berbagi cerita dengan orang lain.</em></span><b>↗</b></button>
+                  <button className="moonlit-chapter" onClick={() => navigate("ai")}><span className="chapter-mascot"><NeftisMascot pose="think" interactive={false} /></span><span className="chapter-copy"><small>BAB 01</small><strong>Tanya</strong><em>Mulai dari hal yang ingin kamu tahu.</em></span><b>↗</b></button>
+                  <button className="moonlit-chapter" onClick={() => navigate("tools")}><span className="chapter-mascot"><NeftisMascot pose="crystal" interactive={false} /></span><span className="chapter-copy"><small>BAB 02</small><strong>Panggil</strong><em>Pilih alat dan bantuan yang kamu perlukan.</em></span><b>↗</b></button>
+                  <button className="moonlit-chapter" onClick={() => navigate("community")}><span className="chapter-mascot"><NeftisMascot pose="cheer" interactive={false} /></span><span className="chapter-copy"><small>BAB 03</small><strong>Kumpul</strong><em>Berbagi cerita dengan orang lain.</em></span><b>↗</b></button>
                 </div>
                 <div className="atlas-bottomline"><span>01 <b>THINK</b></span><span>02 <b>MAKE</b></span><span>03 <b>TEMUKAN</b></span><span className="atlas-bottom-note">TEMPAT UNTUK MENEMUKAN IDE</span></div>
               </div>
