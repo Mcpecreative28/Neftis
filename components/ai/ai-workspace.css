@@ -193,3 +193,6 @@
   .ai-route-shell .topbar .topbar-actions { top:7px!important;right:8px!important; }
   .ai-route-shell .neftis-sound-toggle { width:32px!important;min-width:32px!important;height:32px!important; }
 }
+
+.ai-first-connect { min-height:40px;display:inline-flex;align-items:center;gap:12px;margin-top:14px;padding:0 15px;border:1px solid #dce5ff;border-radius:11px;background:#c6d2ff;color:#111a3c;font-size:11px;font-weight:900; }
+.ai-first-connect:hover { filter:brightness(1.06); }
