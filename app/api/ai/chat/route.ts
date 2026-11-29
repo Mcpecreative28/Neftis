@@ -29,6 +29,11 @@ function messageText(message: ChatMessage) {
 
 async function requestProvider(connection: Connection, messages: ChatMessage[]) {
   const provider = resolveProvider(connection.provider, connection.baseUrl, connection.protocol, connection.authMode);
+  if (provider.kind === "openai" && messages.some((message) => message.attachments?.some((item) => item.mimeType === "application/pdf"))) {
+    const error = new Error("Koneksi ini belum mendukung PDF. Coba koneksi Anthropic atau Gemini, atau salin teks PDF ke pesan.") as Error & { status: number };
+    error.status = 415;
+    throw error;
+  }
   const headers = new Headers({ ...providerHeaders(provider, connection.apiKey), "Content-Type": "application/json" });
   if (connection.userAgent) headers.set("User-Agent", connection.userAgent);
   if (connection.customHeaderName && connection.customHeaderValue) headers.set(connection.customHeaderName, connection.customHeaderValue);
@@ -78,7 +83,7 @@ function shouldFallback(error: unknown) {
   if (!(error instanceof Error)) return true;
   const status = (error as Error & { status?: number }).status;
   if (!status) return true;
-  return [401, 402, 403, 404, 408, 409, 425, 429, 500, 502, 503, 504].includes(status);
+  return [401, 402, 403, 404, 408, 409, 415, 425, 429, 500, 502, 503, 504].includes(status);
 }
 
 export async function POST(request: Request) {
@@ -103,6 +108,9 @@ export async function POST(request: Request) {
     messages.some((message) => !message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string" || message.content.length > 24000 || (message.attachments !== undefined && (!Array.isArray(message.attachments) || message.attachments.length > 8 || message.attachments.some((item) => !item || typeof item.name !== "string" || item.name.length > 180 || typeof item.mimeType !== "string" || !["image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain"].includes(item.mimeType) || (item.data !== undefined && (typeof item.data !== "string" || item.data.length > 9_000_000)) || (item.text !== undefined && (typeof item.text !== "string" || item.text.length > 160000)))))) {
     return NextResponse.json({ error: "Message content is invalid or too large." }, { status: 400 });
   }
+
+  const attachmentBytes = messages.reduce((total, message) => total + (message.attachments ?? []).reduce((sum, item) => sum + (item.data?.length ?? 0) + (item.text?.length ?? 0), 0), 0);
+  if (attachmentBytes > 4_500_000) return NextResponse.json({ error: "Ukuran lampiran terlalu besar. Kurangi file yang dikirim dalam satu pesan." }, { status: 413 });
 
   const failures: string[] = [];
   for (const connection of connections) {
