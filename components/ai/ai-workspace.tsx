@@ -8,7 +8,7 @@ import NeftisSelect from "@/components/ui/neftis-select";
 type Provider = { id: string; name: string; kind?: "openai" | "anthropic" | "google"; keyHeader?: string };
 type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReasoning: string | null };
 type Attachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
-type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[] };
+type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; usage?: { input: number; output: number; source: "reported" | "estimated" } };
 type ChatSession = { id: string; title: string; updatedAt: number; messages: Message[] };
 type UsageAnalytics = {
   range: string;
@@ -153,6 +153,14 @@ export default function AIWorkspace() {
     () => connections.find((item) => item.id === activeConnectionId) ?? connections[0] ?? null,
     [connections, activeConnectionId],
   );
+  const sessionUsage = useMemo(() => messages.reduce(
+    (total, message) => ({
+      input: total.input + (message.usage?.input ?? 0),
+      output: total.output + (message.usage?.output ?? 0),
+      estimated: total.estimated + (message.usage?.source === "estimated" ? 1 : 0),
+    }),
+    { input: 0, output: 0, estimated: 0 },
+  ), [messages]);
 
   function updateConnection(id: string, patch: Partial<Connection>) {
     setConnections((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item));
@@ -305,7 +313,7 @@ export default function AIWorkspace() {
         const detail = Array.isArray(result.attempts) && result.attempts.length ? " (" + result.attempts.join(" · ") + ")" : "";
         throw new Error((result.error ?? "Permintaan AI gagal.") + detail);
       }
-      setMessages([...nextMessages, { role: "assistant", content: result.content }]);
+      setMessages([...nextMessages, { role: "assistant", content: result.content, ...(result.usage ? { usage: { input: Number(result.usage.input) || 0, output: Number(result.usage.output) || 0, source: result.usageSource === "estimated" ? "estimated" as const : "reported" as const } } : {}) }]);
       setLastUsage(result.usage ?? null);
       setLastUsageSource(result.usageSource === "estimated" ? "estimated" : "reported");
       if (result.usageRecorded === false && result.usageWarning) setNotice(result.usageWarning);
@@ -410,7 +418,7 @@ export default function AIWorkspace() {
           </>}
 
           {activeView === "chat" && <div className="ai-chat-panel ai-chat-panel-v2">
-            <div className="ai-chat-heading"><div className="ai-chat-title-row"><NeftisMascot pose="work" className="ai-chat-mascot" /><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div></div><div className="ai-session-tools"><NeftisSelect ariaLabel="Pilih percakapan" value={activeSessionId} onChange={switchSession} options={sessions.map((session) => ({value:session.id,label:session.title}))} /><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div></div>
+            <div className="ai-chat-heading"><div className="ai-chat-title-row"><NeftisMascot pose="work" className="ai-chat-mascot" /><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div></div><div className="ai-session-tools"><NeftisSelect ariaLabel="Pilih percakapan" value={activeSessionId} onChange={switchSession} options={sessions.map((session) => ({value:session.id,label:session.title}))} /><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span><span className="ai-session-usage">SESI INI · {(sessionUsage.input + sessionUsage.output).toLocaleString("id-ID")} token</span></div></div>
             <div className="ai-chat-history" aria-live="polite">
               {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>{connections.length ? "Mulai dari sebuah ide." : "Sambungkan model terlebih dahulu."}</strong><p>{connections.length ? "Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan." : "Tambahkan API key di ruang Koneksi. Neftis akan memeriksa akses dan model yang tersedia."}</p>{!connections.length && <button type="button" className="ai-first-connect" onClick={() => setActiveView("connections")}>Hubungkan AI <span>↗</span></button>}</div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} />{message.attachments?.length ? <div className="ai-message-attachments">{message.attachments.map((file, fileIndex) => file.data && file.mimeType.startsWith("image/") ? <img key={fileIndex} src={file.data} alt={file.name} /> : <span key={fileIndex}>▤ {file.name}</span>)}</div> : null}</article>)}
               {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking"><NeftisMascot pose="think" className="ai-thinking-mascot" /><span className="thinking-dots"><i /><i /><i /></span> Neftis sedang menyusun jawaban…</p></div>}
