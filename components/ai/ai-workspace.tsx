@@ -445,7 +445,7 @@ export default function AIWorkspace() {
                   <small>{uploading ? "Sedang memproses dan menyiapkan pratinjau…" : "Enter untuk kirim · Shift + Enter untuk baris baru"}</small>
                 </div>
                 <button className="ai-send-button" type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-6 16-3-7-7-1Z"/><path d="m11 13 4-4"/></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 14.4 21l-3.8-7.2L3 10.2 21 3Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="m10.6 13.8 4.9-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
                 </button>
               </div>
             </form>
