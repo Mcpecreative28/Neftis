@@ -12,6 +12,7 @@ type Connection = {
   protocol?: "openai" | "anthropic" | "google";
   authMode?: "bearer" | "x-api-key" | "google-key" | "none";
   model: string;
+  models?: string[];
   reasoning?: string;
   userAgent?: string;
   customHeaderName?: string;
@@ -166,6 +167,66 @@ function shouldFallback(error: unknown) {
   return [401, 402, 403, 404, 408, 409, 415, 425, 429, 500, 502, 503, 504].includes(status);
 }
 
+function imageIntent(prompt: string) {
+  const text = prompt.toLowerCase();
+  if (/\\b(jelaskan|deskripsikan|analisis|lihat|baca|apa isi|what is in|describe|analyze)\\b/.test(text)) return false;
+  const action = /\\b(buatkan|buat|ciptakan|hasilkan|generate|create|draw|illustrate|paint|render|design|lukis|gambarkan)\\b/.test(text);
+  const subject = /\\b(gambar|image|picture|ilustrasi|illustration|foto|photo|poster|wallpaper|logo|ikon|icon|artwork)\\b/.test(text);
+  return action && subject;
+}
+
+function imageModelCandidates(connection: Connection) {
+  const all = [...new Set([...(connection.models ?? []), connection.model].filter((item): item is string => typeof item === "string" && item.length > 0))];
+  const imageModel = /(image|dall[-_ ]?e|imagen|flux|stable[-_ ]?diffusion|ideogram|recraft|kolors|playground|hunyuan|seedream|midjourney)/i;
+  const preferred = all.filter((id) => imageModel.test(id));
+  const candidates = [...preferred, ...all.filter((id) => !preferred.includes(id))];
+  return candidates.slice(0, 8);
+}
+
+async function requestImageProvider(connection: Connection, prompt: string) {
+  const provider = resolveProvider(connection.provider, connection.baseUrl, connection.protocol, connection.authMode);
+  if (provider.kind !== "openai") throw new Error(provider.name + " memakai protokol yang belum menyediakan endpoint gambar kompatibel.");
+  const candidates = imageModelCandidates(connection);
+  if (!candidates.length) throw new Error("Tidak ada model yang dapat diuji pada koneksi " + provider.name + ".");
+  const headers = new Headers({ ...providerHeaders(provider, connection.apiKey), "Content-Type": "application/json" });
+  if (connection.userAgent) headers.set("User-Agent", connection.userAgent);
+  if (connection.customHeaderName && connection.customHeaderValue) headers.set(connection.customHeaderName, connection.customHeaderValue);
+  const failures: string[] = [];
+  for (const model of candidates) {
+    try {
+      const response = await fetch(provider.baseUrl + "/images/generations", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ model, prompt, n: 1, size: "1024x1024" }),
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(90000),
+      });
+      const payload = await response.json().catch(() => ({})) as {
+        data?: Array<{ url?: unknown; b64_json?: unknown; revised_prompt?: unknown }>;
+        error?: { message?: unknown } | string;
+      };
+      if (!response.ok) {
+        const detail = typeof payload.error === "string" ? payload.error : typeof payload.error?.message === "string" ? payload.error.message : "HTTP " + response.status;
+        failures.push(model + ": " + detail.slice(0, 100));
+        if ([401, 403, 429].includes(response.status)) break;
+        continue;
+      }
+      const image = payload.data?.[0];
+      const imageUrl = typeof image?.url === "string" && /^https:\\/\\//i.test(image.url)
+        ? image.url
+        : typeof image?.b64_json === "string" && image.b64_json.length <= 12_000_000
+          ? "data:image/png;base64," + image.b64_json
+          : null;
+      if (imageUrl) return { imageUrl, model, providerName: provider.name, connectionHost: new URL(provider.baseUrl).host };
+      failures.push(model + ": respons tidak memuat gambar.");
+    } catch (error) {
+      failures.push(model + ": " + (error instanceof Error ? error.message : "network error"));
+    }
+  }
+  throw new Error("Neftis belum menemukan model gambar yang cocok. Model yang diuji: " + failures.join(" · ").slice(0, 500));
+}
+
 export async function POST(request: Request) {
   const { auth } = await import("@/lib/auth/server");
   const { data: session } = await auth.getSession();
@@ -190,6 +251,35 @@ export async function POST(request: Request) {
 
   const attachmentBytes = messages.reduce((total, message) => total + (message.attachments ?? []).reduce((sum, item) => sum + (item.data?.length ?? 0) + (item.text?.length ?? 0), 0), 0);
   if (attachmentBytes > 4_500_000) return NextResponse.json({ error: "Ukuran lampiran terlalu besar. Kurangi file yang dikirim dalam satu pesan." }, { status: 413 });
+
+  const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
+  const prompt = latestUserMessage?.content.trim() ?? "";
+  if (imageIntent(prompt)) {
+    const imageFailures: string[] = [];
+    for (const connection of connections) {
+      if (!connection || typeof connection !== "object" || typeof connection.id !== "string" ||
+          !Object.hasOwn(providers, connection.provider) || typeof connection.apiKey !== "string" ||
+          connection.apiKey.length < 8 || typeof connection.model !== "string" || !connection.model) continue;
+      try {
+        const image = await requestImageProvider(connection, prompt);
+        return NextResponse.json({
+          content: "Ini gambar yang kamu minta.",
+          imageUrl: image.imageUrl,
+          connectionId: connection.id,
+          imageModel: image.model,
+          providerName: image.providerName,
+        });
+      } catch (error) {
+        imageFailures.push(error instanceof Error ? error.message : "Pembuatan gambar gagal.");
+      }
+    }
+    return NextResponse.json({
+      error: imageFailures.length
+        ? imageFailures.join(" · ").slice(0, 900)
+        : "Tidak ada koneksi yang dapat diuji untuk membuat gambar.",
+      imageGeneration: true,
+    }, { status: 502 });
+  }
 
   const failures: string[] = [];
   for (const connection of connections) {
