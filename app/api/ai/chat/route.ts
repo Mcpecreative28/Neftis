@@ -290,6 +290,7 @@ export async function POST(request: Request) {
       typeof connection.apiKey !== "string" ||
       connection.apiKey.length < 8 || connection.apiKey.length > 512 ||
       typeof connection.model !== "string" || !connection.model || connection.model.length > 180 ||
+      (connection.models !== undefined && (!Array.isArray(connection.models) || connection.models.length > 500 || connection.models.some((model) => typeof model !== "string" || model.length > 180))) ||
       (connection.userAgent !== undefined && (typeof connection.userAgent !== "string" || connection.userAgent.length > 180 || /[\\r\n]/.test(connection.userAgent))) ||
       (connection.customHeaderName !== undefined && (typeof connection.customHeaderName !== "string" || !/^[A-Za-z0-9-]{1,64}$/.test(connection.customHeaderName) || ["host","content-length","connection","cookie","origin","referer","authorization","x-api-key","x-goog-api-key","x-forwarded-for"].includes(connection.customHeaderName.toLowerCase()) || connection.customHeaderName.toLowerCase().startsWith("sec-"))) ||
       (connection.customHeaderValue !== undefined && (typeof connection.customHeaderValue !== "string" || connection.customHeaderValue.length > 512 || /[\\r\n]/.test(connection.customHeaderValue)))) {
