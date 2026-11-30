@@ -20,8 +20,8 @@ function authCandidates(preferred: AuthMode | undefined, kind: "openai" | "anthr
 }
 
 function modelEndpointCandidates(baseUrl: string, kind: Protocol): string[] {
-  const base = baseUrl.replace(/\\/+$/, "");
-  const versionless = base.replace(/\\/v\\d+(?:beta\\d*)?$/i, "");
+  const base = baseUrl.replace(/\/+$/, "");
+  const versionless = base.replace(/\/v\d+(?:beta\d*)?$/i, "");
   const candidates = kind === "google"
     ? [`${base}/models`]
     : [
