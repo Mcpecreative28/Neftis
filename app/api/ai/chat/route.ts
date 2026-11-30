@@ -156,7 +156,7 @@ async function requestProvider(connection: Connection, messages: ChatMessage[]) 
     output: estimateTokens(content),
     source: "estimated" as const,
   };
-  return { content, usage: { input: usage.input, output: usage.output }, usageSource: usage.source, providerName: provider.name };
+  return { content, usage: { input: usage.input, output: usage.output }, usageSource: usage.source, providerName: provider.name, connectionHost: new URL(provider.baseUrl).host };
 }
 
 function shouldFallback(error: unknown) {
@@ -193,7 +193,7 @@ export async function POST(request: Request) {
 
   const failures: string[] = [];
   for (const connection of connections) {
-    if (!connection || typeof connection !== "object" || typeof connection.id !== "string" ||
+    if (!connection || typeof connection !== "object" || typeof connection.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(connection.id) ||
       !Object.hasOwn(providers, connection.provider) ||
       (connection.protocol !== undefined && !["openai", "anthropic", "google"].includes(connection.protocol)) ||
       (connection.authMode !== undefined && !["bearer", "x-api-key", "google-key", "none"].includes(connection.authMode)) ||
@@ -222,6 +222,9 @@ export async function POST(request: Request) {
           inputTokens: Math.max(0, Math.trunc(result.usage.input)),
           outputTokens: Math.max(0, Math.trunc(result.usage.output)),
           usageSource: result.usageSource,
+          connectionId: connection.id,
+          connectionName: result.providerName,
+          connectionHost: result.connectionHost,
         });
         usageRecorded = true;
       } catch (usageError) {
