@@ -336,7 +336,7 @@ export default function AIWorkspace() {
         <div className="ai-app-nav-meta"><span className={activeConnection ? "is-connected" : ""}></span>{activeConnection ? activeConnection.provider.name : "Belum ada koneksi"}</div>
       </nav>
       <div className="ai-gateway-layout">
-        <aside className="ai-gateway-rail">
+        {activeView === "connections" && <aside className="ai-gateway-rail">
           <div className="ai-rail-heading"><span className="ai-eyebrow">KONEKSI</span><strong>Layanan tersambung</strong><p>Atur koneksi utama dan cadanganmu di sini.</p></div>
           <div className="ai-connection-list">
             {connections.length === 0 ? <div className="ai-connection-empty"><span>＋</span><strong>Belum ada koneksi</strong><small>Tambahkan token pertama untuk mulai.</small></div> : connections.map((item, index) => (
@@ -356,9 +356,10 @@ export default function AIWorkspace() {
           </div>
           <div className="ai-fallback-note"><span>↳</span><p><strong>Auto fallback aktif</strong>Jika provider kehabisan kuota, menolak token, atau mengalami gangguan, Neftis mencoba koneksi berikutnya.</p></div>
           {connections.length > 0 && <button type="button" className="ai-disconnect-all" onClick={disconnectAll}>Lepas semua koneksi</button>}
-        </aside>
+        </aside>}
 
         <div className="ai-gateway-main">
+          {activeView === "connections" && <>
           <div className="ai-gateway-heading">
             <div><span className="ai-eyebrow">NEFTIS AI</span><h2>Ruang AI</h2><p>Sambungkan API pilihanmu. Model yang tersedia akan muncul otomatis.</p></div>
             <div className="ai-gateway-count"><strong>{connections.length}<small>/ 8</small></strong><span>KONEKSI AKTIF</span></div>
@@ -403,8 +404,9 @@ export default function AIWorkspace() {
               </div>
             </div>
           ) : <div className="ai-first-run"><span className="ai-first-run-icon">✳</span><div><strong>Mulai dengan satu token.</strong><p>Setelah koneksi pertama berhasil, kamu bisa menambahkan provider lain sebagai cadangan.</p></div></div>}
+          </>}
 
-          <div className="ai-chat-panel ai-chat-panel-v2">
+          {activeView === "chat" && <div className="ai-chat-panel ai-chat-panel-v2">
             <div className="ai-chat-heading"><div className="ai-chat-title-row"><NeftisMascot pose="work" className="ai-chat-mascot" /><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div></div><div className="ai-session-tools"><NeftisSelect ariaLabel="Pilih percakapan" value={activeSessionId} onChange={switchSession} options={sessions.map((session) => ({value:session.id,label:session.title}))} /><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div></div>
             <div className="ai-chat-history" aria-live="polite">
               {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>{connections.length ? "Mulai dari sebuah ide." : "Sambungkan model terlebih dahulu."}</strong><p>{connections.length ? "Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan." : "Tambahkan API key di ruang Koneksi. Neftis akan memeriksa akses dan model yang tersedia."}</p>{!connections.length && <button type="button" className="ai-first-connect" onClick={() => setActiveView("connections")}>Hubungkan AI <span>↗</span></button>}</div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} />{message.attachments?.length ? <div className="ai-message-attachments">{message.attachments.map((file, fileIndex) => file.data && file.mimeType.startsWith("image/") ? <img key={fileIndex} src={file.data} alt={file.name} /> : <span key={fileIndex}>▤ {file.name}</span>)}</div> : null}</article>)}
@@ -446,14 +448,13 @@ export default function AIWorkspace() {
             </form>
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
             {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
-          </div>
-          <p className="ai-key-privacy ai-security-footnote">Token yang diingat disimpan terenkripsi di browser perangkat ini. Neftis memeriksa akses dan daftar model, tetapi saldo atau sisa kuota hanya bisa ditampilkan jika layanan API menyediakan endpoint penggunaan. Koneksi harus punya endpoint HTTPS publik; layanan yang hanya bekerja lewat CLI lokal tidak bisa dilewati begitu saja dari browser.</p>
-          <section className="ai-history-view">
+          </div>}
+          {activeView === "history" && <section className="ai-history-view">
             <div className="ai-view-heading"><span className="ai-eyebrow">ARSIP PRIBADI</span><h2>Riwayat percakapan</h2><p>{sessions.length} percakapan tersimpan di perangkat ini.</p></div>
             <div className="ai-history-list">{sessions.slice().sort((a,b) => b.updatedAt-a.updatedAt).map((session) => <button type="button" className={session.id === activeSessionId ? "active" : ""} key={session.id} onClick={() => { switchSession(session.id); setActiveView("chat"); }}><span className="ai-history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"/></svg></span><span><strong>{session.title}</strong><small>{session.messages.length} pesan · {new Date(session.updatedAt).toLocaleString("id-ID")}</small></span><b>↗</b></button>)}</div>
             <button type="button" className="ai-new-session" onClick={() => { startNewSession(); setActiveView("chat"); }}>＋ Percakapan baru</button>
-          </section>
-          <section className="ai-usage-view">
+          </section>}
+          {activeView === "usage" && <section className="ai-usage-view">
             <div className="ai-usage-heading-row">
               <div className="ai-view-heading"><span className="ai-eyebrow">STATISTIK AI / LIFETIME</span><h2>Penggunaan token</h2><p>Akumulasi akun tidak direset saat halaman dimuat ulang.</p></div>
               <div className="ai-usage-range"><span>PERIODE GRAFIK</span><NeftisSelect ariaLabel="Periode statistik" value={usageRange} onChange={setUsageRange} options={[{value:"1d",label:"24 jam"},{value:"7d",label:"7 hari"},{value:"14d",label:"14 hari"},{value:"30d",label:"30 hari"},{value:"1y",label:"1 tahun"}]} /></div>
@@ -487,7 +488,7 @@ export default function AIWorkspace() {
             </div>
             {usageAnalytics?.lifetime.estimatedRequests ? <p className="ai-usage-footnote">{usageAnalytics.lifetime.estimatedRequests.toLocaleString("id-ID")} permintaan menggunakan estimasi token karena gateway tidak mengirim rincian penggunaan.</p> : null}
             <a className="ai-usage-dashboard-link" href="/dashboard">Buka dashboard akun <span>↗</span></a>
-          </section>
+          </section>}
         </div>
       </div>
     </section>
