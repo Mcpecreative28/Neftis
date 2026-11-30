@@ -185,7 +185,7 @@ function imageModelCandidates(connection: Connection) {
 
 async function requestImageProvider(connection: Connection, prompt: string) {
   const provider = resolveProvider(connection.provider, connection.baseUrl, connection.protocol, connection.authMode);
-  if (provider.kind !== "openai") throw new Error(provider.name + " memakai protokol yang belum menyediakan endpoint gambar kompatibel.");
+  if (provider.kind === "anthropic") throw new Error(provider.name + " belum menyediakan endpoint pembuatan gambar.");
   const candidates = imageModelCandidates(connection);
   if (!candidates.length) throw new Error("Tidak ada model yang dapat diuji pada koneksi " + provider.name + ".");
   const headers = new Headers({ ...providerHeaders(provider, connection.apiKey), "Content-Type": "application/json" });
@@ -194,16 +194,27 @@ async function requestImageProvider(connection: Connection, prompt: string) {
   const failures: string[] = [];
   for (const model of candidates) {
     try {
-      const response = await fetch(provider.baseUrl + "/images/generations", {
+      const isImagen = provider.kind === "google" && /^imagen/i.test(model);
+      const endpoint = provider.kind === "google"
+        ? provider.baseUrl + "/models/" + encodeURIComponent(model) + (isImagen ? ":predict" : ":generateContent")
+        : provider.baseUrl + "/images/generations";
+      const requestBody = provider.kind === "google"
+        ? isImagen
+          ? { instances: [{ prompt }], parameters: { sampleCount: 1 } }
+          : { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }
+        : { model, prompt, n: 1, size: "1024x1024" };
+      const response = await fetch(endpoint, {
         method: "POST",
         headers,
-        body: JSON.stringify({ model, prompt, n: 1, size: "1024x1024" }),
+        body: JSON.stringify(requestBody),
         cache: "no-store",
         redirect: "error",
         signal: AbortSignal.timeout(90000),
       });
       const payload = await response.json().catch(() => ({})) as {
-        data?: Array<{ url?: unknown; b64_json?: unknown; revised_prompt?: unknown }>;
+        data?: Array<{ url?: unknown; b64_json?: unknown }>;
+        candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string } }> } }>;
+        predictions?: Array<{ bytesBase64Encoded?: string; mimeType?: string }>;
         error?: { message?: unknown } | string;
       };
       if (!response.ok) {
@@ -212,12 +223,18 @@ async function requestImageProvider(connection: Connection, prompt: string) {
         if ([401, 403, 429].includes(response.status)) break;
         continue;
       }
+      const googleImage = payload.candidates?.[0]?.content?.parts?.find((part) => part.inlineData?.data)?.inlineData;
+      const imagenImage = payload.predictions?.[0];
       const image = payload.data?.[0];
       const imageUrl = typeof image?.url === "string" && /^https:\/\//i.test(image.url)
         ? image.url
         : typeof image?.b64_json === "string" && image.b64_json.length <= 12_000_000
           ? "data:image/png;base64," + image.b64_json
-          : null;
+          : googleImage?.data
+            ? "data:" + (googleImage.mimeType || "image/png") + ";base64," + googleImage.data
+            : imagenImage?.bytesBase64Encoded
+              ? "data:" + (imagenImage.mimeType || "image/png") + ";base64," + imagenImage.bytesBase64Encoded
+              : null;
       if (imageUrl) return { imageUrl, model, providerName: provider.name, connectionHost: new URL(provider.baseUrl).host };
       failures.push(model + ": respons tidak memuat gambar.");
     } catch (error) {
