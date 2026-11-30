@@ -51,13 +51,28 @@ export async function GET(request: Request) {
       const parsed = typeof value === "number" ? value : Number(value ?? 0);
       return Number.isFinite(parsed) ? Math.max(0, Math.trunc(parsed)) : 0;
     };
-    const normalizedSeries = series.map((point) => ({
-      bucket: point.bucket,
-      inputTokens: toCount(point.inputTokens),
-      outputTokens: toCount(point.outputTokens),
-      requests: toCount(point.requests),
-      estimatedRequests: toCount(point.estimatedRequests),
-    }));
+    const pointMap = new Map(series.map((point) => [point.bucket, point]));
+    const bucketCount = range === "1d" ? 24 : config.days;
+    const now = new Date();
+    const normalizedSeries = Array.from({ length: bucketCount }, (_, index) => {
+      const date = new Date(now);
+      if (range === "1d") {
+        date.setUTCMinutes(0, 0, 0);
+        date.setUTCHours(date.getUTCHours() - (bucketCount - 1 - index));
+      } else {
+        date.setUTCHours(0, 0, 0, 0);
+        date.setUTCDate(date.getUTCDate() - (bucketCount - 1 - index));
+      }
+      const bucketKey = range === "1d" ? date.toISOString().slice(0, 13) + ":00:00Z" : date.toISOString().slice(0, 10) + "T00:00:00Z";
+      const point = pointMap.get(bucketKey);
+      return {
+        bucket: bucketKey,
+        inputTokens: toCount(point?.inputTokens),
+        outputTokens: toCount(point?.outputTokens),
+        requests: toCount(point?.requests),
+        estimatedRequests: toCount(point?.estimatedRequests),
+      };
+    });
     const lifetime = lifetimeRows[0] ?? { inputTokens: 0, outputTokens: 0, requests: 0, estimatedRequests: 0 };
     return NextResponse.json({
       range,
