@@ -14,6 +14,7 @@ type UsageAnalytics = {
   range: string;
   series: { bucket: string; inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number }[];
   lifetime: { inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number };
+  byConnection: { connectionId: string | null; connectionName: string; connectionHost: string | null; provider: string; inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number }[];
 };
 type Connection = {
   id: string; provider: Provider; apiKey: string; baseUrl: string; models: Model[];
@@ -491,6 +492,18 @@ export default function AIWorkspace() {
               ) : <p className="ai-usage-empty">{usageLoading ? "Mengambil data penggunaan…" : "Belum ada permintaan AI yang tercatat pada periode ini."}</p>}
             </div>
             {usageAnalytics?.lifetime.estimatedRequests ? <p className="ai-usage-footnote">{usageAnalytics.lifetime.estimatedRequests.toLocaleString("id-ID")} permintaan menggunakan estimasi token karena gateway tidak mengirim rincian penggunaan.</p> : null}
+            <section className="ai-connector-usage" aria-labelledby="ai-connector-usage-title">
+              <div className="ai-connector-usage-heading"><strong id="ai-connector-usage-title">Penggunaan per konektor</strong><span>{usageAnalytics?.byConnection.length ?? 0} konektor tercatat</span></div>
+              {usageAnalytics?.byConnection.length ? <div className="ai-connector-usage-list">{usageAnalytics.byConnection.map((item) => {
+                const total = item.inputTokens + item.outputTokens;
+                const share = Math.round(total / Math.max(1, usageAnalytics.lifetime.inputTokens + usageAnalytics.lifetime.outputTokens) * 100);
+                return <article className="ai-connector-usage-item" key={item.connectionId ?? `legacy-${item.provider}`}>
+                  <div className="ai-connector-usage-main"><span className="ai-connector-usage-mark" aria-hidden="true">✦</span><div><strong>{item.connectionName}</strong><small>{item.connectionHost ? `${item.provider} · ${item.connectionHost}` : item.provider}</small></div><b>{total.toLocaleString("id-ID")} <small>token</small></b></div>
+                  <div className="ai-connector-usage-track"><span style={{ width: `${share}%` }} /></div>
+                  <div className="ai-connector-usage-meta"><span>Masuk {item.inputTokens.toLocaleString("id-ID")} · Keluar {item.outputTokens.toLocaleString("id-ID")}</span><span>{item.requests.toLocaleString("id-ID")} permintaan</span></div>
+                </article>;
+              })}</div> : <p className="ai-usage-empty">{usageLoading ? "Memuat data konektor…" : "Penggunaan per konektor akan muncul setelah permintaan AI berikutnya."}</p>}
+            </section>
             <a className="ai-usage-dashboard-link" href="/dashboard">Buka dashboard akun <span>↗</span></a>
           </section>}
         </div>

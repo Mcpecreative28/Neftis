@@ -547,3 +547,27 @@ width:48px;
   .ai-composer-row .ai-send-button { width:42px!important;height:42px!important;border-radius:13px!important; }
   .ai-chat-history { padding:14px 12px!important; }
 }
+
+
+.ai-connector-usage { margin-top:18px;padding:16px;border:1px solid var(--ai-line);border-radius:15px;background:#ffffff04; }
+.ai-connector-usage-heading,.account-connector-usage-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px; }
+.ai-connector-usage-heading strong,.account-connector-usage-heading strong { font-size:12px; }
+.ai-connector-usage-heading>span,.account-connector-usage-heading>span { color:#9eadd3;font-size:10px; }
+.ai-connector-usage-list { display:grid;gap:10px; }
+.ai-connector-usage-item { min-width:0;padding:13px;border:1px solid #a9bcff24;border-radius:12px;background:#ffffff04; }
+.ai-connector-usage-main { display:flex;align-items:center;gap:10px;min-width:0; }
+.ai-connector-usage-mark { display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#a9bcff18;color:#c8d4ff; }
+.ai-connector-usage-main>div { display:grid;gap:3px;min-width:0;flex:1; }
+.ai-connector-usage-main>div strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px; }
+.ai-connector-usage-main>div small,.ai-connector-usage-main>b small { color:#9eadd3;font-size:9px;font-weight:500; }
+.ai-connector-usage-main>b { flex:none;color:#e7ecff;font-size:12px;font-variant-numeric:tabular-nums; }
+.ai-connector-usage-track { height:5px;margin-top:11px;overflow:hidden;border-radius:99px;background:#ffffff12; }
+.ai-connector-usage-track span { display:block;height:100%;min-width:2px;border-radius:inherit;background:linear-gradient(90deg,#8c9eea,#c8d4ff); }
+.ai-connector-usage-meta { display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:#9eadd3;font-size:9px; }
+.account-connector-usage { margin-top:18px;padding-top:16px;border-top:1px solid var(--ai-line); }
+.account-connector-usage-row { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #a9bcff18; }
+.account-connector-usage-row>div { display:grid;gap:3px;min-width:0; }
+.account-connector-usage-row strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px; }
+.account-connector-usage-row small { color:#9eadd3;font-size:9px;font-weight:500; }
+.account-connector-usage-row>b { flex:none;font-size:12px;font-variant-numeric:tabular-nums; }
+@media(max-width:560px) { .ai-connector-usage-meta { flex-direction:column;gap:3px; } }

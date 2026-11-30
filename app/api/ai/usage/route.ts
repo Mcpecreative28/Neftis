@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     const bucket = range === "1d"
       ? sql`date_trunc('hour', ${usageEvents.createdAt} at time zone 'UTC')`
       : sql`date_trunc('day', ${usageEvents.createdAt} at time zone 'UTC')`;
-    const [series, lifetimeRows] = await Promise.all([
+    const [series, lifetimeRows, connectorRows] = await Promise.all([
       db.select({
         bucket: sql<string>`to_char(${bucket}, 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
         inputTokens: sql<number>`coalesce(sum(${usageEvents.inputTokens}), 0)::bigint`,
@@ -46,11 +46,25 @@ export async function GET(request: Request) {
         requests: sql<number>`count(*)::int`,
         estimatedRequests: sql<number>`count(*) filter (where ${usageEvents.usageSource} = 'estimated')::int`,
       }).from(usageEvents).where(eq(usageEvents.userId, session.user.id)),
+      db.select({
+        connectionId: usageEvents.connectionId,
+        connectionName: usageEvents.connectionName,
+        connectionHost: usageEvents.connectionHost,
+        provider: usageEvents.provider,
+        inputTokens: sql<number>`coalesce(sum(${usageEvents.inputTokens}), 0)::bigint`,
+        outputTokens: sql<number>`coalesce(sum(${usageEvents.outputTokens}), 0)::bigint`,
+        requests: sql<number>`count(*)::int`,
+        estimatedRequests: sql<number>`count(*) filter (where ${usageEvents.usageSource} = 'estimated')::int`,
+      }).from(usageEvents)
+        .where(eq(usageEvents.userId, session.user.id))
+        .groupBy(usageEvents.connectionId, usageEvents.connectionName, usageEvents.connectionHost, usageEvents.provider)
+        .orderBy(sql`sum(${usageEvents.inputTokens} + ${usageEvents.outputTokens}) desc`),
     ]);
     return NextResponse.json({
       range,
       series,
       lifetime: lifetimeRows[0] ?? { inputTokens: 0, outputTokens: 0, requests: 0, estimatedRequests: 0 },
+      byConnection: connectorRows.map((item) => ({ ...item, connectionName: item.connectionName ?? "Koneksi lama" })),
     });
   } catch (error) {
     console.error("[neftis-ai] Usage analytics query failed", error);
