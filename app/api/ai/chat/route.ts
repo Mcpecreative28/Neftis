@@ -79,6 +79,35 @@ function toOpenAIMessages(messages: ChatMessage[]) {
   });
 }
 
+function tokenCount(...values: unknown[]): number | null {
+  for (const value of values) {
+    const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+    if (Number.isFinite(parsed) && parsed >= 0) return Math.trunc(parsed);
+  }
+  return null;
+}
+
+function extractUsage(payload: Record<string, any>) {
+  const candidates = [payload.usage, payload.usageMetadata, payload.tokenUsage, payload.meta?.usage, payload.response?.usage]
+    .filter((item) => item && typeof item === "object");
+  let input: number | null = null;
+  let output: number | null = null;
+  let total: number | null = null;
+  for (const usage of candidates) {
+    input ??= tokenCount(usage.prompt_tokens, usage.input_tokens, usage.inputTokens, usage.promptTokenCount, usage.inputTokenCount, usage.prompt_tokens);
+    output ??= tokenCount(usage.completion_tokens, usage.output_tokens, usage.outputTokens, usage.candidatesTokenCount, usage.outputTokenCount, usage.completionTokenCount);
+    total ??= tokenCount(usage.total_tokens, usage.totalTokens, usage.totalTokenCount);
+  }
+  if (input === null && output === null && total === null) return null;
+  if (input === null) input = total === null ? 0 : Math.max(0, total - (output ?? 0));
+  if (output === null) output = total === null ? 0 : Math.max(0, total - input);
+  return { input, output, source: "reported" as const };
+}
+
+function estimateTokens(value: string) {
+  return value.trim() ? Math.max(1, Math.ceil(value.length / 4)) : 0;
+}
+
 async function requestProvider(connection: Connection, messages: ChatMessage[]) {
   const provider = resolveProvider(connection.provider, connection.baseUrl, connection.protocol, connection.authMode);
   if (provider.kind === "openai" && messages.some((message) => message.attachments?.some((item) => item.mimeType === "application/pdf"))) {
@@ -122,12 +151,12 @@ async function requestProvider(connection: Connection, messages: ChatMessage[]) 
       ? (payload.candidates?.[0]?.content?.parts ?? []).map((part: any) => part.text ?? "").join("")
       : payload.choices?.[0]?.message?.content;
   if (typeof content !== "string") throw new Error("Provider returned an unsupported response format.");
-  const usage = provider.kind === "anthropic"
-    ? { input: payload.usage?.input_tokens ?? 0, output: payload.usage?.output_tokens ?? 0 }
-    : provider.kind === "google"
-      ? { input: payload.usageMetadata?.promptTokenCount ?? 0, output: payload.usageMetadata?.candidatesTokenCount ?? 0 }
-      : { input: payload.usage?.prompt_tokens ?? 0, output: payload.usage?.completion_tokens ?? 0 };
-  return { content, usage, providerName: provider.name };
+  const usage = extractUsage(payload) ?? {
+    input: estimateTokens(messages.map(messageText).join("\\n")),
+    output: estimateTokens(content),
+    source: "estimated" as const,
+  };
+  return { content, usage: { input: usage.input, output: usage.output }, usageSource: usage.source, providerName: provider.name };
 }
 
 function shouldFallback(error: unknown) {
@@ -179,6 +208,7 @@ export async function POST(request: Request) {
     }
     try {
       const result = await requestProvider(connection, messages);
+      let usageRecorded = false;
       try {
         const [{ db }, { usageEvents }] = await Promise.all([
           import("@/lib/database"),
@@ -191,11 +221,20 @@ export async function POST(request: Request) {
           model: connection.model,
           inputTokens: Math.max(0, Math.trunc(result.usage.input)),
           outputTokens: Math.max(0, Math.trunc(result.usage.output)),
+          usageSource: result.usageSource,
         });
+        usageRecorded = true;
       } catch (usageError) {
         console.error("[neftis-ai] Usage event could not be recorded", usageError);
       }
-      return NextResponse.json({ ...result, connectionId: connection.id, failover: failures.length > 0, failedBeforeSuccess: failures.length });
+      return NextResponse.json({
+        ...result,
+        usageRecorded,
+        ...(usageRecorded ? {} : { usageWarning: "Jawaban berhasil dibuat, tetapi catatan pemakaian belum tersimpan." }),
+        connectionId: connection.id,
+        failover: failures.length > 0,
+        failedBeforeSuccess: failures.length,
+      });
     } catch (error) {
       const status = (error as Error & { status?: number }).status;
       failures.push(`${connection.id}: ${status ? `HTTP ${status}` : "network/timeout"}`);
