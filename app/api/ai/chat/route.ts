@@ -170,7 +170,7 @@ function shouldFallback(error: unknown) {
 function imageIntent(prompt: string) {
   const text = prompt.toLowerCase();
   if (/\b(jelaskan|deskripsikan|analisis|lihat|baca|apa isi|what is in|describe|analyze)\b/.test(text)) return false;
-  const action = /\b(buatkan|buat|ciptakan|hasilkan|generate|create|draw|illustrate|paint|render|design|lukis|gambarkan)\b/.test(text);
+  const action = /\b(buatkan|buat|bikin|ciptakan|hasilkan|generate|create|draw|illustrate|paint|render|design|lukis|gambarkan)\b/.test(text);
   const subject = /\b(gambar|image|picture|ilustrasi|illustration|foto|photo|poster|wallpaper|logo|ikon|icon|artwork)\b/.test(text);
   return action && subject;
 }
@@ -179,7 +179,7 @@ function imageModelCandidates(connection: Connection) {
   const all = [...new Set([...(connection.models ?? []), connection.model].filter((item): item is string => typeof item === "string" && item.length > 0))];
   const imageModel = /(image|dall[-_ ]?e|imagen|flux|stable[-_ ]?diffusion|ideogram|recraft|kolors|playground|hunyuan|seedream|midjourney)/i;
   const preferred = all.filter((id) => imageModel.test(id));
-  const candidates = [...preferred, ...all.filter((id) => !preferred.includes(id))];
+  const candidates = [...new Set([...preferred, connection.model, ...all.filter((id) => !preferred.includes(id))])];
   return candidates.slice(0, 8);
 }
 
