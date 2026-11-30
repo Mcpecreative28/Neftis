@@ -47,10 +47,27 @@ export async function GET(request: Request) {
         estimatedRequests: sql<number>`count(*) filter (where ${usageEvents.usageSource} = 'estimated')::int`,
       }).from(usageEvents).where(eq(usageEvents.userId, session.user.id)),
     ]);
+    const toCount = (value: unknown) => {
+      const parsed = typeof value === "number" ? value : Number(value ?? 0);
+      return Number.isFinite(parsed) ? Math.max(0, Math.trunc(parsed)) : 0;
+    };
+    const normalizedSeries = series.map((point) => ({
+      bucket: point.bucket,
+      inputTokens: toCount(point.inputTokens),
+      outputTokens: toCount(point.outputTokens),
+      requests: toCount(point.requests),
+      estimatedRequests: toCount(point.estimatedRequests),
+    }));
+    const lifetime = lifetimeRows[0] ?? { inputTokens: 0, outputTokens: 0, requests: 0, estimatedRequests: 0 };
     return NextResponse.json({
       range,
-      series,
-      lifetime: lifetimeRows[0] ?? { inputTokens: 0, outputTokens: 0, requests: 0, estimatedRequests: 0 },
+      series: normalizedSeries,
+      lifetime: {
+        inputTokens: toCount(lifetime.inputTokens),
+        outputTokens: toCount(lifetime.outputTokens),
+        requests: toCount(lifetime.requests),
+        estimatedRequests: toCount(lifetime.estimatedRequests),
+      },
     });
   } catch (error) {
     console.error("[neftis-ai] Usage analytics query failed", error);
