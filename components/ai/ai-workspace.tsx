@@ -10,6 +10,11 @@ type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReas
 type Attachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
 type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[] };
 type ChatSession = { id: string; title: string; updatedAt: number; messages: Message[] };
+type UsageAnalytics = {
+  range: string;
+  series: { bucket: string; inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number }[];
+  lifetime: { inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number };
+};
 type Connection = {
   id: string; provider: Provider; apiKey: string; baseUrl: string; models: Model[];
   modelId: string; reasoning: string; healthy: boolean;
@@ -65,6 +70,9 @@ export default function AIWorkspace() {
   const [sessionReady, setSessionReady] = useState(false);
   const [rememberConnections, setRememberConnections] = useState(false);
   const [activeView, setActiveView] = useState<"chat" | "history" | "connections" | "usage">("chat");
+  const [usageRange, setUsageRange] = useState("14d");
+  const [usageAnalytics, setUsageAnalytics] = useState<UsageAnalytics | null>(null);
+  const [usageLoading, setUsageLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,6 +104,23 @@ export default function AIWorkspace() {
     }
     setSessionReady(true);
   }, []);
+
+  useEffect(() => {
+    if (activeView !== "usage") return;
+    const controller = new AbortController();
+    setUsageLoading(true);
+    fetch(`/api/ai/usage?range=${encodeURIComponent(usageRange)}`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error ?? "Statistik belum tersedia.");
+        setUsageAnalytics(result as UsageAnalytics);
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Statistik belum tersedia.");
+      })
+      .finally(() => { if (!controller.signal.aborted) setUsageLoading(false); });
+    return () => controller.abort();
+  }, [activeView, usageRange]);
 
   useEffect(() => {
     if (!sessionReady || !activeSessionId) return;
@@ -429,9 +454,39 @@ export default function AIWorkspace() {
             <button type="button" className="ai-new-session" onClick={() => { startNewSession(); setActiveView("chat"); }}>＋ Percakapan baru</button>
           </section>
           <section className="ai-usage-view">
-            <div className="ai-view-heading"><span className="ai-eyebrow">STATISTIK AI</span><h2>Penggunaan sesi ini</h2><p>Token yang dilaporkan oleh layanan AI, bukan perkiraan.</p></div>
-            <div className="ai-usage-cards"><article><span>INPUT TERAKHIR</span><strong>{lastUsage ? lastUsage.input.toLocaleString("id-ID") : "—"}</strong><small>Token masuk</small></article><article><span>OUTPUT TERAKHIR</span><strong>{lastUsage ? lastUsage.output.toLocaleString("id-ID") : "—"}</strong><small>Token keluar</small></article><article><span>PESAN DALAM SESI</span><strong>{messages.length.toLocaleString("id-ID")}</strong><small>Pesan tersimpan</small></article></div>
-            <a className="ai-usage-dashboard-link" href="/dashboard">Buka analitik lengkap di dashboard <span>↗</span></a>
+            <div className="ai-usage-heading-row">
+              <div className="ai-view-heading"><span className="ai-eyebrow">STATISTIK AI / LIFETIME</span><h2>Penggunaan token</h2><p>Akumulasi akun tidak direset saat halaman dimuat ulang.</p></div>
+              <div className="ai-usage-range"><span>PERIODE GRAFIK</span><NeftisSelect ariaLabel="Periode statistik" value={usageRange} onChange={setUsageRange} options={[{value:"1d",label:"24 jam"},{value:"7d",label:"7 hari"},{value:"14d",label:"14 hari"},{value:"30d",label:"30 hari"},{value:"1y",label:"1 tahun"}]} /></div>
+            </div>
+            <div className="ai-usage-cards">
+              <article><span>TOTAL SEPANJANG WAKTU</span><strong>{usageAnalytics ? (usageAnalytics.lifetime.inputTokens + usageAnalytics.lifetime.outputTokens).toLocaleString("id-ID") : "—"}</strong><small>Token kumulatif</small></article>
+              <article><span>TOKEN MASUK</span><strong>{usageAnalytics ? usageAnalytics.lifetime.inputTokens.toLocaleString("id-ID") : "—"}</strong><small>Input tersimpan</small></article>
+              <article><span>TOKEN KELUAR</span><strong>{usageAnalytics ? usageAnalytics.lifetime.outputTokens.toLocaleString("id-ID") : "—"}</strong><small>Output tersimpan</small></article>
+              <article><span>PERMINTAAN AI</span><strong>{usageAnalytics ? usageAnalytics.lifetime.requests.toLocaleString("id-ID") : "—"}</strong><small>Permintaan berhasil</small></article>
+            </div>
+            <div className="ai-usage-chart-panel">
+              <div><strong>Aktivitas penggunaan</strong><span>{usageLoading ? "Memuat…" : usageAnalytics ? usageAnalytics.series.length + " titik data" : "Belum ada data"}</span></div>
+              {usageAnalytics?.series.length ? (
+                <svg viewBox="0 0 720 190" role="img" aria-label="Grafik pemakaian token pada periode terpilih">
+                  { [35, 75, 115, 155].map((y) => <line key={y} x1="20" x2="700" y1={y} y2={y} stroke="currentColor" opacity=".12" strokeDasharray="3 7" />) }
+                  <polyline points={usageAnalytics.series.map((point, index) => {
+                    const total = point.inputTokens + point.outputTokens;
+                    const x = usageAnalytics!.series.length === 1 ? 360 : 20 + index * (680 / (usageAnalytics!.series.length - 1));
+                    const max = Math.max(1, ...usageAnalytics!.series.map((item) => item.inputTokens + item.outputTokens));
+                    return `${x},${155 - (total / max) * 120}`;
+                  }).join(" ")} fill="none" stroke="#c4d0ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  {usageAnalytics.series.map((point, index) => {
+                    const total = point.inputTokens + point.outputTokens;
+                    const max = Math.max(1, ...usageAnalytics!.series.map((item) => item.inputTokens + item.outputTokens));
+                    const x = usageAnalytics!.series.length === 1 ? 360 : 20 + index * (680 / (usageAnalytics!.series.length - 1));
+                    const y = 155 - (total / max) * 120;
+                    return <circle key={point.bucket} cx={x} cy={y} r="4" fill="#e8edff"><title>{new Date(point.bucket).toLocaleString("id-ID")}: {total.toLocaleString("id-ID")} token</title></circle>;
+                  })}
+                </svg>
+              ) : <p className="ai-usage-empty">{usageLoading ? "Mengambil data penggunaan…" : "Belum ada permintaan AI yang tercatat pada periode ini."}</p>}
+            </div>
+            {usageAnalytics?.lifetime.estimatedRequests ? <p className="ai-usage-footnote">{usageAnalytics.lifetime.estimatedRequests.toLocaleString("id-ID")} permintaan menggunakan estimasi token karena gateway tidak mengirim rincian penggunaan.</p> : null}
+            <a className="ai-usage-dashboard-link" href="/dashboard">Buka dashboard akun <span>↗</span></a>
           </section>
         </div>
       </div>
