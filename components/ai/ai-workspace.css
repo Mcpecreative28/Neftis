@@ -607,3 +607,58 @@ width:48px;
 .ai-generated-image figcaption{padding:8px 11px;text-align:right}
 .ai-generated-image a{color:#cbd6ff;font-size:10px;text-decoration:none}
 @media(max-width:560px){.ai-mode-button{width:42px;min-width:42px;height:42px;padding:0;font-size:0}.ai-mode-button svg{width:19px;height:19px}.ai-generated-image{max-width:100%}}
+
+
+/* Stable composer geometry: tools, message field and send action share one baseline. */
+.ai-composer-row {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:end;
+  gap:10px;
+}
+.ai-composer-row .ai-composer-tools {
+  display:flex;
+  flex-direction:row;
+  align-items:flex-end;
+  gap:8px;
+}
+.ai-composer-row .ai-composer-field {
+  width:100%;
+  min-width:0;
+  flex:initial;
+}
+.ai-composer-row .ai-send-button {
+  width:48px;
+  height:48px;
+  margin:0!important;
+  align-self:end;
+}
+.ai-composer-row .ai-mode-button { display:none!important; }
+@media(max-width:560px) {
+  .ai-composer-row {
+    grid-template-columns:76px minmax(0,1fr) 44px;
+    gap:7px;
+    align-items:end;
+  }
+  .ai-composer-row .ai-composer-tools { gap:5px; }
+  .ai-composer-row .ai-attach-button,
+  .ai-composer-row .ai-camera-button {
+    width:35px;
+    height:39px;
+    border-radius:12px;
+  }
+  .ai-composer-row .ai-composer-field { min-width:0; }
+  .ai-composer-row .ai-composer-field textarea {
+    width:100%;
+    min-width:0;
+    height:48px;
+    min-height:48px;
+    max-height:120px;
+  }
+  .ai-composer-row .ai-send-button {
+    width:42px;
+    height:42px;
+    margin:0!important;
+    border-radius:13px;
+  }
+}

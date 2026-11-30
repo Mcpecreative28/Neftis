@@ -58,7 +58,6 @@ export default function AIWorkspace() {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
-  const [composerMode, setComposerMode] = useState<"chat" | "image">("chat");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0, name: "" });
@@ -298,21 +297,9 @@ export default function AIWorkspace() {
       protocol: item.protocol, ...(item.authMode ? { authMode: item.authMode } : {}),
       ...(item.userAgent ? { userAgent: item.userAgent } : {}),
       ...(item.customHeaderName && item.customHeaderValue ? { customHeaderName: item.customHeaderName, customHeaderValue: item.customHeaderValue } : {}),
-      model: item.modelId, ...(item.reasoning ? { reasoning: item.reasoning } : {}),
+      model: item.modelId, models: item.models.map((model) => model.id), ...(item.reasoning ? { reasoning: item.reasoning } : {}),
     }));
     try {
-      if (composerMode === "image") {
-        const response = await fetch("/api/ai/images", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt: draft.trim(), connection: ordered.find((item) => item.id === activeConnection.id), size: "1024x1024" }),
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error ?? "Gambar tidak dapat dibuat.");
-        if (typeof result.imageUrl !== "string") throw new Error("Gateway tidak mengembalikan gambar.");
-        setMessages([...nextMessages, { role: "assistant", content: "Gambar berhasil dibuat.", imageUrl: result.imageUrl, connection: { name: activeConnection.provider.name, model: activeConnection.modelId } }]);
-        return;
-      }
       const response = await fetch("/api/ai/chat", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ connections: ordered, messages: nextMessages }),
@@ -323,7 +310,7 @@ export default function AIWorkspace() {
         throw new Error((result.error ?? "Permintaan AI gagal.") + detail);
       }
       const usedConnection = connections.find((item) => item.id === result.connectionId) ?? activeConnection;
-      setMessages([...nextMessages, { role: "assistant", content: result.content, ...(usedConnection ? { connection: { name: usedConnection.provider.name, model: usedConnection.modelId } } : {}) }]);
+      setMessages([...nextMessages, { role: "assistant", content: result.content ?? "Ini hasilnya.", ...(typeof result.imageUrl === "string" ? { imageUrl: result.imageUrl } : {}), ...(usedConnection ? { connection: { name: result.providerName ?? usedConnection.provider.name, model: result.imageModel ?? usedConnection.modelId } } : {}) }]);
       setLastUsage(result.usage ?? null);
       setLastUsageSource(result.usageSource === "estimated" ? "estimated" : "reported");
       if (result.usageRecorded === false && result.usageWarning) setNotice(result.usageWarning);
@@ -450,10 +437,6 @@ export default function AIWorkspace() {
               {uploading && <div className="ai-upload-progress" role="status"><span className="ai-upload-spinner" /><span>Menyiapkan {uploadProgress.name || "lampiran"} · {uploadProgress.done + 1}/{uploadProgress.total}</span><span className="ai-upload-track"><i style={{ width: `${uploadProgress.total ? (uploadProgress.done / uploadProgress.total) * 100 : 0}%` }} /></span></div>}
               <div className="ai-composer-row">
                 <div className="ai-composer-tools">
-                  <button type="button" className="ai-mode-button" aria-pressed={composerMode === "image"} onClick={() => { setComposerMode((mode) => mode === "chat" ? "image" : "chat"); setAttachments([]); setError(""); }} title="Ganti mode chat atau pembuatan gambar">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
-                    {composerMode === "image" ? "Mode gambar" : "Buat gambar"}
-                  </button>
                   <label className="ai-attach-button" title="Lampirkan foto, video, dokumen, atau kode" aria-label="Lampirkan file">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                     <input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={uploading} />
@@ -464,7 +447,7 @@ export default function AIWorkspace() {
                   </label>
                 </div>
                 <div className="ai-composer-field">
-                  <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? (composerMode === "image" ? "Deskripsikan gambar yang ingin dibuat…" : "Tulis pesan untuk Neftis…") : "Hubungkan token terlebih dahulu…"} aria-label={composerMode === "image" ? "Deskripsi gambar" : "Pesan untuk AI"} disabled={!connections.length} />
+                  <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
                   {uploading && <small className="ai-upload-hint">Menyiapkan lampiran…</small>}
                 </div>
                 <button className="ai-send-button" type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">
