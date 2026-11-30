@@ -169,9 +169,9 @@ function shouldFallback(error: unknown) {
 
 function imageIntent(prompt: string) {
   const text = prompt.toLowerCase();
-  if (/\\b(jelaskan|deskripsikan|analisis|lihat|baca|apa isi|what is in|describe|analyze)\\b/.test(text)) return false;
-  const action = /\\b(buatkan|buat|ciptakan|hasilkan|generate|create|draw|illustrate|paint|render|design|lukis|gambarkan)\\b/.test(text);
-  const subject = /\\b(gambar|image|picture|ilustrasi|illustration|foto|photo|poster|wallpaper|logo|ikon|icon|artwork)\\b/.test(text);
+  if (/\b(jelaskan|deskripsikan|analisis|lihat|baca|apa isi|what is in|describe|analyze)\b/.test(text)) return false;
+  const action = /\b(buatkan|buat|ciptakan|hasilkan|generate|create|draw|illustrate|paint|render|design|lukis|gambarkan)\b/.test(text);
+  const subject = /\b(gambar|image|picture|ilustrasi|illustration|foto|photo|poster|wallpaper|logo|ikon|icon|artwork)\b/.test(text);
   return action && subject;
 }
 
@@ -213,7 +213,7 @@ async function requestImageProvider(connection: Connection, prompt: string) {
         continue;
       }
       const image = payload.data?.[0];
-      const imageUrl = typeof image?.url === "string" && /^https:\\/\\//i.test(image.url)
+      const imageUrl = typeof image?.url === "string" && /^https:\/\//i.test(image.url)
         ? image.url
         : typeof image?.b64_json === "string" && image.b64_json.length <= 12_000_000
           ? "data:image/png;base64," + image.b64_json
