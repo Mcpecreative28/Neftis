@@ -64,6 +64,7 @@ export default function AIWorkspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [lastUsage, setLastUsage] = useState<{input:number;output:number}|null>(null);
+  const [lastUsageSource, setLastUsageSource] = useState<"reported" | "estimated" | null>(null);
   const [activeConnectionId, setActiveConnectionId] = useState("");
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState("");
@@ -139,13 +140,13 @@ export default function AIWorkspace() {
   function startNewSession() {
     const next: ChatSession = { id: crypto.randomUUID(), title: "Percakapan baru", updatedAt: Date.now(), messages: [] };
     setSessions((current) => { const updated = [...current, next].slice(-30); localStorage.setItem("neftis-ai-sessions-v1", JSON.stringify(updated)); return updated; });
-    setActiveSessionId(next.id); setMessages([]); setLastUsage(null); setError(""); setNotice("");
+    setActiveSessionId(next.id); setMessages([]); setLastUsage(null); setLastUsageSource(null); setError(""); setNotice("");
   }
 
   function switchSession(id: string) {
     const selected = sessions.find((item) => item.id === id);
     if (!selected) return;
-    setActiveSessionId(id); setMessages(selected.messages); setLastUsage(null); setError(""); setNotice("");
+    setActiveSessionId(id); setMessages(selected.messages); setLastUsage(null); setLastUsageSource(null); setError(""); setNotice("");
   }
 
   const activeConnection = useMemo(
@@ -306,6 +307,8 @@ export default function AIWorkspace() {
       }
       setMessages([...nextMessages, { role: "assistant", content: result.content }]);
       setLastUsage(result.usage ?? null);
+      setLastUsageSource(result.usageSource === "estimated" ? "estimated" : "reported");
+      if (result.usageRecorded === false && result.usageWarning) setNotice(result.usageWarning);
       if (result.connectionId) {
         setActiveConnectionId(result.connectionId);
         setConnections((items) => items.map((item) => ({ ...item, healthy: item.id === result.connectionId ? true : item.healthy })));
@@ -318,7 +321,7 @@ export default function AIWorkspace() {
   }
 
   function disconnectAll() {
-    setConnections([]); setActiveConnectionId(""); setMessages([]); setLastUsage(null); setRememberConnections(false); void clearAIConnections();
+    setConnections([]); setActiveConnectionId(""); setMessages([]); setLastUsage(null); setLastUsageSource(null); setRememberConnections(false); void clearAIConnections();
     setError(""); setNotice("Semua token koneksi telah dilepas dari memori halaman.");
   }
 
@@ -439,7 +442,7 @@ export default function AIWorkspace() {
                 </div>
                 <div className="ai-composer-field">
                   <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
-                  <small>{uploading ? "Sedang memproses dan menyiapkan pratinjau…" : "Enter untuk baris baru · Shift + Enter untuk baris baru"}</small>
+                  <small>{uploading ? "Sedang memproses dan menyiapkan pratinjau…" : "Enter untuk kirim · Shift + Enter untuk baris baru"}</small>
                 </div>
                 <button className="ai-send-button" type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-6 16-3-7-7-1Z"/><path d="m11 13 4-4"/></svg>
@@ -447,7 +450,7 @@ export default function AIWorkspace() {
               </div>
             </form>
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
-            {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
+            {lastUsage && <div className="ai-usage-line">Token permintaan terakhir ({lastUsageSource === "estimated" ? "estimasi teks" : "laporan provider"}): {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
           </div>}
           {activeView === "history" && <section className="ai-history-view">
             <div className="ai-view-heading"><span className="ai-eyebrow">ARSIP PRIBADI</span><h2>Riwayat percakapan</h2><p>{sessions.length} percakapan tersimpan di perangkat ini.</p></div>
