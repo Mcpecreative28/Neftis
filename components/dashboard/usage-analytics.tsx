@@ -7,6 +7,7 @@ type Range = "1d" | "7d" | "14d" | "30d" | "1y";
 type Analytics = {
   series: { bucket: string; inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number }[];
   lifetime: { inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number };
+  byConnection: { connectionId: string | null; connectionName: string; connectionHost: string | null; provider: string; inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number }[];
 };
 
 export default function UsageAnalytics() {
@@ -72,6 +73,10 @@ export default function UsageAnalytics() {
         <div><span>Permintaan tercatat</span><strong>{data ? data.lifetime.requests.toLocaleString("id-ID") : "—"}</strong></div>
       </div>
       {data?.lifetime.estimatedRequests ? <p className="account-usage-empty">{data.lifetime.estimatedRequests.toLocaleString("id-ID")} permintaan memakai estimasi token karena gateway tidak mengirim rincian penggunaan.</p> : null}
+      <div className="account-connector-usage">
+        <div className="account-connector-usage-heading"><strong>Penggunaan per konektor</strong><span>{data?.byConnection.length ?? 0} konektor</span></div>
+        {data?.byConnection.length ? data.byConnection.map((item) => <div className="account-connector-usage-row" key={item.connectionId ?? `legacy-${item.provider}`}><div><strong>{item.connectionName}</strong><small>{item.connectionHost ? `${item.provider} · ${item.connectionHost}` : item.provider}</small></div><b>{(item.inputTokens + item.outputTokens).toLocaleString("id-ID")} <small>token</small></b></div>) : <p className="account-usage-empty">{loading ? "Memuat konektor…" : "Belum ada penggunaan per konektor."}</p>}
+      </div>
     </section>
   );
 }
