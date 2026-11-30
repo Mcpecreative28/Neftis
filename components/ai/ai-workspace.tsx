@@ -170,7 +170,9 @@ export default function AIWorkspace() {
       setActiveConnectionId(entry.id);
       setApiKey(""); setBaseUrl(""); setNeedsBaseUrl(false); setUserAgent(""); setCustomHeaderName(""); setCustomHeaderValue("");
       setCustomProtocol("openai"); setCustomAuthMode("bearer"); setShowAdvanced(false);
-      setNotice(`${entry.provider.name} terhubung · ${entry.models.length} model ditemukan.`);
+      setNotice(entry.models.length
+        ? `${entry.provider.name} terhubung · ${entry.models.length} model ditemukan.`
+        : `${entry.provider.name} merespons. Masukkan ID model secara manual untuk mulai chat.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Koneksi provider gagal.");
     } finally { setConnecting(false); }
@@ -364,7 +366,11 @@ export default function AIWorkspace() {
                   const selected = item.models.find((model) => model.id === item.modelId);
                   return <article className={`ai-provider-model-card ${activeConnection.id === item.id ? "is-selected" : ""}`} key={item.id}>
                     <div className="ai-provider-model-top"><span>PRIORITAS {String(index + 1).padStart(2, "0")}</span><strong>{item.provider.name}</strong></div>
-                    <div className="ai-field"><span>MODEL</span><NeftisSelect ariaLabel={"Model " + item.provider.name} value={item.modelId} onChange={(value) => updateConnection(item.id, { modelId: value, reasoning: "" })} options={item.models.map((model) => ({value:model.id,label:model.name}))} /></div>
+                    {item.models.length ? (
+                      <div className="ai-field"><span>MODEL</span><NeftisSelect ariaLabel={"Model " + item.provider.name} value={item.modelId} onChange={(value) => updateConnection(item.id, { modelId: value, reasoning: "" })} options={item.models.map((model) => ({value:model.id,label:model.name}))} /></div>
+                    ) : (
+                      <label className="ai-field"><span>ID MODEL MANUAL</span><input value={item.modelId} onChange={(event) => updateConnection(item.id, { modelId: event.target.value.trim(), reasoning: "" })} placeholder="Contoh: gpt-4o-mini atau gemini-2.5-flash" /></label>
+                    )}
                     {selected?.reasoningEfforts.length ? <div className="ai-field"><span>TINGKAT PENALARAN</span><NeftisSelect ariaLabel="Tingkat penalaran" value={item.reasoning || selected.defaultReasoning || selected.reasoningEfforts[0]} onChange={(value) => updateConnection(item.id, { reasoning: value })} options={selected.reasoningEfforts.map((effort) => ({value:effort,label:effort}))} /></div> : <p className="ai-reasoning-note">Tingkat penalaran mengikuti kemampuan model/provider.</p>}
                     <button type="button" className="ai-use-connection" onClick={() => setActiveConnectionId(item.id)}>{activeConnection.id === item.id ? "Koneksi aktif" : "Pilih koneksi"} <span>↗</span></button>
                   </article>;
