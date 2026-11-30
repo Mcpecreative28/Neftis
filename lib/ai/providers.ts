@@ -116,7 +116,7 @@ export function normalizeModels(providerId: ProviderId, payload: unknown, protoc
     const rawId = typeof item.id === "string" ? item.id : typeof item.name === "string" ? item.name : "";
     const isGoogle = providerId === "google" || (providerId === "custom-openai" && protocol === "google");
     const id = isGoogle ? rawId.replace(/^models\//, "") : rawId;
-    if (!id || (isGoogle && !id.startsWith("gemini"))) return [];
+    if (!id || (isGoogle && !/^(gemini|imagen)/i.test(id))) return [];
     const reasoning = item.reasoning as { efforts?: unknown; default_effort?: unknown } | undefined;
     const efforts = Array.isArray(reasoning?.efforts) ? reasoning.efforts.filter((value): value is string => typeof value === "string") : [];
     return [{ id, name: typeof item.name === "string" ? item.name.replace(/^models\//, "") : id, reasoningEfforts: efforts, defaultReasoning: typeof reasoning?.default_effort === "string" ? reasoning.default_effort : null }];
