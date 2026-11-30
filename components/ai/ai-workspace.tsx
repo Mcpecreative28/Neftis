@@ -8,7 +8,7 @@ import NeftisSelect from "@/components/ui/neftis-select";
 type Provider = { id: string; name: string; kind?: "openai" | "anthropic" | "google"; keyHeader?: string };
 type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReasoning: string | null };
 type Attachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
-type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[] };
+type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; connection?: { name: string; model: string } };
 type ChatSession = { id: string; title: string; updatedAt: number; messages: Message[] };
 type UsageAnalytics = {
   range: string;
@@ -305,7 +305,8 @@ export default function AIWorkspace() {
         const detail = Array.isArray(result.attempts) && result.attempts.length ? " (" + result.attempts.join(" · ") + ")" : "";
         throw new Error((result.error ?? "Permintaan AI gagal.") + detail);
       }
-      setMessages([...nextMessages, { role: "assistant", content: result.content }]);
+      const usedConnection = connections.find((item) => item.id === result.connectionId) ?? activeConnection;
+      setMessages([...nextMessages, { role: "assistant", content: result.content, ...(usedConnection ? { connection: { name: usedConnection.provider.name, model: usedConnection.modelId } } : {}) }]);
       setLastUsage(result.usage ?? null);
       setLastUsageSource(result.usageSource === "estimated" ? "estimated" : "reported");
       if (result.usageRecorded === false && result.usageWarning) setNotice(result.usageWarning);
@@ -412,7 +413,7 @@ export default function AIWorkspace() {
           {activeView === "chat" && <div className="ai-chat-panel ai-chat-panel-v2">
             <div className="ai-chat-heading"><div className="ai-chat-title-row"><NeftisMascot pose="work" className="ai-chat-mascot" /><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div></div><div className="ai-session-tools"><NeftisSelect ariaLabel="Pilih percakapan" value={activeSessionId} onChange={switchSession} options={sessions.map((session) => ({value:session.id,label:session.title}))} /><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div></div>
             <div className="ai-chat-history" aria-live="polite">
-              {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>{connections.length ? "Mulai dari sebuah ide." : "Sambungkan model terlebih dahulu."}</strong><p>{connections.length ? "Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan." : "Tambahkan API key di ruang Koneksi. Neftis akan memeriksa akses dan model yang tersedia."}</p>{!connections.length && <button type="button" className="ai-first-connect" onClick={() => setActiveView("connections")}>Hubungkan AI <span>↗</span></button>}</div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} />{message.attachments?.length ? <div className="ai-message-attachments">{message.attachments.map((file, fileIndex) => file.data && file.mimeType.startsWith("image/") ? <img key={fileIndex} src={file.data} alt={file.name} /> : <span key={fileIndex}>▤ {file.name}</span>)}</div> : null}</article>)}
+              {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>{connections.length ? "Mulai dari sebuah ide." : "Sambungkan model terlebih dahulu."}</strong><p>{connections.length ? "Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan." : "Tambahkan API key di ruang Koneksi. Neftis akan memeriksa akses dan model yang tersedia."}</p>{!connections.length && <button type="button" className="ai-first-connect" onClick={() => setActiveView("connections")}>Hubungkan AI <span>↗</span></button>}</div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} />{message.connection && <small className="ai-message-connection">{message.connection.name} · {message.connection.model}</small>}{message.attachments?.length ? <div className="ai-message-attachments">{message.attachments.map((file, fileIndex) => file.data && file.mimeType.startsWith("image/") ? <img key={fileIndex} src={file.data} alt={file.name} /> : <span key={fileIndex}>▤ {file.name}</span>)}</div> : null}</article>)}
               {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking"><NeftisMascot pose="think" className="ai-thinking-mascot" /><span className="thinking-dots"><i /><i /><i /></span> Neftis sedang menyusun jawaban…</p></div>}
             </div>
             <form className="ai-chat-input" onSubmit={send}>
@@ -442,10 +443,10 @@ export default function AIWorkspace() {
                 </div>
                 <div className="ai-composer-field">
                   <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
-                  <small>{uploading ? "Sedang memproses dan menyiapkan pratinjau…" : "Enter untuk kirim · Shift + Enter untuk baris baru"}</small>
+                  {uploading && <small className="ai-upload-hint">Menyiapkan lampiran…</small>}
                 </div>
                 <button className="ai-send-button" type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 14.4 21l-3.8-7.2L3 10.2 21 3Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="m10.6 13.8 4.9-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 15 22l-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>
                 </button>
               </div>
             </form>
