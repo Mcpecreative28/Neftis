@@ -75,8 +75,8 @@ export default function DocumentStudio({ initialTitle, initialContent, onBack }:
           return new Paragraph({ children: [new TextRun(part)], spacing: { after: 180 } });
         }),
       ];
-      const document = new Document({ sections: [{ properties: {}, children }] });
-      const blob = await Packer.toBlob(document);
+      const doc = new Document({ sections: [{ properties: {}, children }] });
+      const blob = await Packer.toBlob(doc);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
