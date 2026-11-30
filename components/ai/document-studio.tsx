@@ -26,6 +26,7 @@ export default function DocumentStudio({ initialTitle, initialContent, onBack }:
   const [content, setContent] = useState(initialContent);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
+  const [draftReady, setDraftReady] = useState(false);
 
   useEffect(() => {
     setTitle(initialTitle);
@@ -33,12 +34,30 @@ export default function DocumentStudio({ initialTitle, initialContent, onBack }:
   }, [initialTitle, initialContent]);
 
   useEffect(() => {
+    if (initialContent.trim()) {
+      setDraftReady(true);
+      return;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem("neftis-document-draft-v1") || "null") as { title?: unknown; content?: unknown } | null;
+      if (saved && typeof saved.title === "string" && typeof saved.content === "string") {
+        setTitle(saved.title);
+        setContent(saved.content);
+      }
+    } catch {
+      setError("Draft tersimpan tidak dapat dibaca.");
+    }
+    setDraftReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady) return;
     try {
       localStorage.setItem("neftis-document-draft-v1", JSON.stringify({ title, content, updatedAt: Date.now() }));
     } catch {
       setError("Penyimpanan draft browser tidak tersedia.");
     }
-  }, [title, content]);
+  }, [title, content, draftReady]);
 
   const wordCount = useMemo(() => content.trim() ? content.trim().split(/\s+/).length : 0, [content]);
   const paragraphs = useMemo(() => content.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean), [content]);
