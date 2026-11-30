@@ -20,18 +20,29 @@ function authCandidates(preferred: AuthMode | undefined, kind: "openai" | "anthr
 }
 
 function modelEndpointCandidates(baseUrl: string, kind: Protocol): string[] {
-  const base = baseUrl.replace(/\/+$/, "");
-  const versionless = base.replace(/\/v\d+(?:beta\d*)?$/i, "");
+  const base = baseUrl.replace(/\\/+$/, "");
+  const origin = new URL(base).origin;
+  const versionless = base.replace(/\\/(?:v\\d+(?:beta\\d*)?|api\\/v\\d+)$/i, "");
   const candidates = kind === "google"
-    ? [`${base}/models`]
+    ? [
+      `${base}/models`,
+      `${versionless}/v1beta/models`,
+      `${versionless}/v1/models`,
+      `${origin}/v1beta/models`,
+      `${origin}/v1/models`,
+    ]
     : [
       `${base}/models`,
+      `${base}/model`,
       `${versionless}/v1/models`,
       `${versionless}/models`,
+      `${versionless}/model`,
       `${versionless}/api/v1/models`,
       `${versionless}/api/models`,
+      `${versionless}/api/model`,
     ];
-  return [...new Set(candidates)];
+  // A #models fragment is a browser anchor, not an HTTP API endpoint.
+  return [...new Set(candidates.map((value) => value.replace(/#.*$/, "").replace(/\\/+$/, "")))];
 }
 
 export async function POST(request: Request) {
