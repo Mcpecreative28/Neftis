@@ -446,7 +446,7 @@ export default function AIWorkspace() {
                   {uploading && <small className="ai-upload-hint">Menyiapkan lampiran…</small>}
                 </div>
                 <button className="ai-send-button" type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 15 22l-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 3 9-3 9 19-9L3 3Z"/><path d="M6 12h16"/></svg>
                 </button>
               </div>
             </form>
