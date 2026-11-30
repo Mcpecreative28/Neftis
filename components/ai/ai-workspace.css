@@ -206,7 +206,7 @@ width:48px;
 .neftis-select-menu>button:hover,.neftis-select-menu>button.selected { border-color:#a9bcff44;background:#a9bcff18;color:#fff; }
 .neftis-select-menu svg { width:15px;height:15px;flex:none;fill:none;stroke:#cbd6ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
 .ai-gateway-v2[data-ai-view="chat"] .ai-gateway-layout { display:flex;overflow:hidden;padding:0; }
-.ai-gateway-v2[data-ai-view="chat"] .ai-gateway-main { height:100%;overflow:hidden;gap:0; }
+.ai-gateway-v2[data-ai-view="chat"] .ai-gateway-main { display:flex;height:100%;overflow:hidden;gap:0; }\n.ai-gateway-v2[data-ai-view="chat"] .ai-chat-panel { position:relative;top:auto;height:100%;min-height:0; }
 .ai-gateway-v2[data-ai-view="connections"] .ai-gateway-layout {
   display:grid;
   grid-template-columns:minmax(230px,280px) minmax(0,1fr);
