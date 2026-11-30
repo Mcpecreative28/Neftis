@@ -10,6 +10,11 @@ type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReas
 type Attachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
 type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[] };
 type ChatSession = { id: string; title: string; updatedAt: number; messages: Message[] };
+type UsageAnalytics = {
+  range: string;
+  series: { bucket: string; inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number }[];
+  lifetime: { inputTokens: number; outputTokens: number; requests: number; estimatedRequests: number };
+};
 type Connection = {
   id: string; provider: Provider; apiKey: string; baseUrl: string; models: Model[];
   modelId: string; reasoning: string; healthy: boolean;
@@ -59,12 +64,16 @@ export default function AIWorkspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [lastUsage, setLastUsage] = useState<{input:number;output:number}|null>(null);
+  const [lastUsageSource, setLastUsageSource] = useState<"reported" | "estimated" | null>(null);
   const [activeConnectionId, setActiveConnectionId] = useState("");
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState("");
   const [sessionReady, setSessionReady] = useState(false);
   const [rememberConnections, setRememberConnections] = useState(false);
   const [activeView, setActiveView] = useState<"chat" | "history" | "connections" | "usage">("chat");
+  const [usageRange, setUsageRange] = useState("14d");
+  const [usageAnalytics, setUsageAnalytics] = useState<UsageAnalytics | null>(null);
+  const [usageLoading, setUsageLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,6 +107,23 @@ export default function AIWorkspace() {
   }, []);
 
   useEffect(() => {
+    if (activeView !== "usage") return;
+    const controller = new AbortController();
+    setUsageLoading(true);
+    fetch(`/api/ai/usage?range=${encodeURIComponent(usageRange)}`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error ?? "Statistik belum tersedia.");
+        setUsageAnalytics(result as UsageAnalytics);
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Statistik belum tersedia.");
+      })
+      .finally(() => { if (!controller.signal.aborted) setUsageLoading(false); });
+    return () => controller.abort();
+  }, [activeView, usageRange]);
+
+  useEffect(() => {
     if (!sessionReady || !activeSessionId) return;
     setSessions((current) => {
       const firstUser = messages.find((item) => item.role === "user")?.content.trim();
@@ -114,13 +140,13 @@ export default function AIWorkspace() {
   function startNewSession() {
     const next: ChatSession = { id: crypto.randomUUID(), title: "Percakapan baru", updatedAt: Date.now(), messages: [] };
     setSessions((current) => { const updated = [...current, next].slice(-30); localStorage.setItem("neftis-ai-sessions-v1", JSON.stringify(updated)); return updated; });
-    setActiveSessionId(next.id); setMessages([]); setLastUsage(null); setError(""); setNotice("");
+    setActiveSessionId(next.id); setMessages([]); setLastUsage(null); setLastUsageSource(null); setError(""); setNotice("");
   }
 
   function switchSession(id: string) {
     const selected = sessions.find((item) => item.id === id);
     if (!selected) return;
-    setActiveSessionId(id); setMessages(selected.messages); setLastUsage(null); setError(""); setNotice("");
+    setActiveSessionId(id); setMessages(selected.messages); setLastUsage(null); setLastUsageSource(null); setError(""); setNotice("");
   }
 
   const activeConnection = useMemo(
@@ -170,7 +196,9 @@ export default function AIWorkspace() {
       setActiveConnectionId(entry.id);
       setApiKey(""); setBaseUrl(""); setNeedsBaseUrl(false); setUserAgent(""); setCustomHeaderName(""); setCustomHeaderValue("");
       setCustomProtocol("openai"); setCustomAuthMode("bearer"); setShowAdvanced(false);
-      setNotice(`${entry.provider.name} terhubung · ${entry.models.length} model ditemukan.`);
+      setNotice(entry.models.length
+        ? `${entry.provider.name} terhubung · ${entry.models.length} model ditemukan.`
+        : `${entry.provider.name} merespons. Masukkan ID model secara manual untuk mulai chat.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Koneksi provider gagal.");
     } finally { setConnecting(false); }
@@ -279,6 +307,8 @@ export default function AIWorkspace() {
       }
       setMessages([...nextMessages, { role: "assistant", content: result.content }]);
       setLastUsage(result.usage ?? null);
+      setLastUsageSource(result.usageSource === "estimated" ? "estimated" : "reported");
+      if (result.usageRecorded === false && result.usageWarning) setNotice(result.usageWarning);
       if (result.connectionId) {
         setActiveConnectionId(result.connectionId);
         setConnections((items) => items.map((item) => ({ ...item, healthy: item.id === result.connectionId ? true : item.healthy })));
@@ -291,7 +321,7 @@ export default function AIWorkspace() {
   }
 
   function disconnectAll() {
-    setConnections([]); setActiveConnectionId(""); setMessages([]); setLastUsage(null); setRememberConnections(false); void clearAIConnections();
+    setConnections([]); setActiveConnectionId(""); setMessages([]); setLastUsage(null); setLastUsageSource(null); setRememberConnections(false); void clearAIConnections();
     setError(""); setNotice("Semua token koneksi telah dilepas dari memori halaman.");
   }
 
@@ -309,7 +339,7 @@ export default function AIWorkspace() {
         <div className="ai-app-nav-meta"><span className={activeConnection ? "is-connected" : ""}></span>{activeConnection ? activeConnection.provider.name : "Belum ada koneksi"}</div>
       </nav>
       <div className="ai-gateway-layout">
-        <aside className="ai-gateway-rail">
+        {activeView === "connections" && <aside className="ai-gateway-rail">
           <div className="ai-rail-heading"><span className="ai-eyebrow">KONEKSI</span><strong>Layanan tersambung</strong><p>Atur koneksi utama dan cadanganmu di sini.</p></div>
           <div className="ai-connection-list">
             {connections.length === 0 ? <div className="ai-connection-empty"><span>＋</span><strong>Belum ada koneksi</strong><small>Tambahkan token pertama untuk mulai.</small></div> : connections.map((item, index) => (
@@ -329,9 +359,10 @@ export default function AIWorkspace() {
           </div>
           <div className="ai-fallback-note"><span>↳</span><p><strong>Auto fallback aktif</strong>Jika provider kehabisan kuota, menolak token, atau mengalami gangguan, Neftis mencoba koneksi berikutnya.</p></div>
           {connections.length > 0 && <button type="button" className="ai-disconnect-all" onClick={disconnectAll}>Lepas semua koneksi</button>}
-        </aside>
+        </aside>}
 
         <div className="ai-gateway-main">
+          {activeView === "connections" && <>
           <div className="ai-gateway-heading">
             <div><span className="ai-eyebrow">NEFTIS AI</span><h2>Ruang AI</h2><p>Sambungkan API pilihanmu. Model yang tersedia akan muncul otomatis.</p></div>
             <div className="ai-gateway-count"><strong>{connections.length}<small>/ 8</small></strong><span>KONEKSI AKTIF</span></div>
@@ -364,7 +395,11 @@ export default function AIWorkspace() {
                   const selected = item.models.find((model) => model.id === item.modelId);
                   return <article className={`ai-provider-model-card ${activeConnection.id === item.id ? "is-selected" : ""}`} key={item.id}>
                     <div className="ai-provider-model-top"><span>PRIORITAS {String(index + 1).padStart(2, "0")}</span><strong>{item.provider.name}</strong></div>
-                    <div className="ai-field"><span>MODEL</span><NeftisSelect ariaLabel={"Model " + item.provider.name} value={item.modelId} onChange={(value) => updateConnection(item.id, { modelId: value, reasoning: "" })} options={item.models.map((model) => ({value:model.id,label:model.name}))} /></div>
+                    {item.models.length ? (
+                      <div className="ai-field"><span>MODEL</span><NeftisSelect ariaLabel={"Model " + item.provider.name} value={item.modelId} onChange={(value) => updateConnection(item.id, { modelId: value, reasoning: "" })} options={item.models.map((model) => ({value:model.id,label:model.name}))} /></div>
+                    ) : (
+                      <label className="ai-field"><span>ID MODEL MANUAL</span><input value={item.modelId} onChange={(event) => updateConnection(item.id, { modelId: event.target.value.trim(), reasoning: "" })} placeholder="Contoh: gpt-4o-mini atau gemini-2.5-flash" /></label>
+                    )}
                     {selected?.reasoningEfforts.length ? <div className="ai-field"><span>TINGKAT PENALARAN</span><NeftisSelect ariaLabel="Tingkat penalaran" value={item.reasoning || selected.defaultReasoning || selected.reasoningEfforts[0]} onChange={(value) => updateConnection(item.id, { reasoning: value })} options={selected.reasoningEfforts.map((effort) => ({value:effort,label:effort}))} /></div> : <p className="ai-reasoning-note">Tingkat penalaran mengikuti kemampuan model/provider.</p>}
                     <button type="button" className="ai-use-connection" onClick={() => setActiveConnectionId(item.id)}>{activeConnection.id === item.id ? "Koneksi aktif" : "Pilih koneksi"} <span>↗</span></button>
                   </article>;
@@ -372,8 +407,9 @@ export default function AIWorkspace() {
               </div>
             </div>
           ) : <div className="ai-first-run"><span className="ai-first-run-icon">✳</span><div><strong>Mulai dengan satu token.</strong><p>Setelah koneksi pertama berhasil, kamu bisa menambahkan provider lain sebagai cadangan.</p></div></div>}
+          </>}
 
-          <div className="ai-chat-panel ai-chat-panel-v2">
+          {activeView === "chat" && <div className="ai-chat-panel ai-chat-panel-v2">
             <div className="ai-chat-heading"><div className="ai-chat-title-row"><NeftisMascot pose="work" className="ai-chat-mascot" /><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div></div><div className="ai-session-tools"><NeftisSelect ariaLabel="Pilih percakapan" value={activeSessionId} onChange={switchSession} options={sessions.map((session) => ({value:session.id,label:session.title}))} /><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div></div>
             <div className="ai-chat-history" aria-live="polite">
               {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>{connections.length ? "Mulai dari sebuah ide." : "Sambungkan model terlebih dahulu."}</strong><p>{connections.length ? "Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan." : "Tambahkan API key di ruang Koneksi. Neftis akan memeriksa akses dan model yang tersedia."}</p>{!connections.length && <button type="button" className="ai-first-connect" onClick={() => setActiveView("connections")}>Hubungkan AI <span>↗</span></button>}</div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} />{message.attachments?.length ? <div className="ai-message-attachments">{message.attachments.map((file, fileIndex) => file.data && file.mimeType.startsWith("image/") ? <img key={fileIndex} src={file.data} alt={file.name} /> : <span key={fileIndex}>▤ {file.name}</span>)}</div> : null}</article>)}
@@ -406,27 +442,56 @@ export default function AIWorkspace() {
                 </div>
                 <div className="ai-composer-field">
                   <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
-                  <small>{uploading ? "Sedang memproses dan menyiapkan pratinjau…" : "Enter untuk baris baru · Shift + Enter untuk baris baru"}</small>
+                  <small>{uploading ? "Sedang memproses dan menyiapkan pratinjau…" : "Enter untuk kirim · Shift + Enter untuk baris baru"}</small>
                 </div>
                 <button className="ai-send-button" type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-6 16-3-7-7-1Z"/><path d="m11 13 4-4"/></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 14.4 21l-3.8-7.2L3 10.2 21 3Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="m10.6 13.8 4.9-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
                 </button>
               </div>
             </form>
             {error && !connecting && <p className="ai-inline-error" role="alert">{error}</p>}
-            {lastUsage && <div className="ai-usage-line">Token permintaan terakhir: {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
-          </div>
-          <p className="ai-key-privacy ai-security-footnote">Token yang diingat disimpan terenkripsi di browser perangkat ini. Neftis memeriksa akses dan daftar model, tetapi saldo atau sisa kuota hanya bisa ditampilkan jika layanan API menyediakan endpoint penggunaan. Koneksi harus punya endpoint HTTPS publik; layanan yang hanya bekerja lewat CLI lokal tidak bisa dilewati begitu saja dari browser.</p>
-          <section className="ai-history-view">
+            {lastUsage && <div className="ai-usage-line">Token permintaan terakhir ({lastUsageSource === "estimated" ? "estimasi teks" : "laporan provider"}): {lastUsage.input.toLocaleString("id-ID")} masuk · {lastUsage.output.toLocaleString("id-ID")} keluar</div>}
+          </div>}
+          {activeView === "history" && <section className="ai-history-view">
             <div className="ai-view-heading"><span className="ai-eyebrow">ARSIP PRIBADI</span><h2>Riwayat percakapan</h2><p>{sessions.length} percakapan tersimpan di perangkat ini.</p></div>
             <div className="ai-history-list">{sessions.slice().sort((a,b) => b.updatedAt-a.updatedAt).map((session) => <button type="button" className={session.id === activeSessionId ? "active" : ""} key={session.id} onClick={() => { switchSession(session.id); setActiveView("chat"); }}><span className="ai-history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"/></svg></span><span><strong>{session.title}</strong><small>{session.messages.length} pesan · {new Date(session.updatedAt).toLocaleString("id-ID")}</small></span><b>↗</b></button>)}</div>
             <button type="button" className="ai-new-session" onClick={() => { startNewSession(); setActiveView("chat"); }}>＋ Percakapan baru</button>
-          </section>
-          <section className="ai-usage-view">
-            <div className="ai-view-heading"><span className="ai-eyebrow">STATISTIK AI</span><h2>Penggunaan sesi ini</h2><p>Token yang dilaporkan oleh layanan AI, bukan perkiraan.</p></div>
-            <div className="ai-usage-cards"><article><span>INPUT TERAKHIR</span><strong>{lastUsage ? lastUsage.input.toLocaleString("id-ID") : "—"}</strong><small>Token masuk</small></article><article><span>OUTPUT TERAKHIR</span><strong>{lastUsage ? lastUsage.output.toLocaleString("id-ID") : "—"}</strong><small>Token keluar</small></article><article><span>PESAN DALAM SESI</span><strong>{messages.length.toLocaleString("id-ID")}</strong><small>Pesan tersimpan</small></article></div>
-            <a className="ai-usage-dashboard-link" href="/dashboard">Buka analitik lengkap di dashboard <span>↗</span></a>
-          </section>
+          </section>}
+          {activeView === "usage" && <section className="ai-usage-view">
+            <div className="ai-usage-heading-row">
+              <div className="ai-view-heading"><span className="ai-eyebrow">STATISTIK AI / LIFETIME</span><h2>Penggunaan token</h2><p>Akumulasi akun tidak direset saat halaman dimuat ulang.</p></div>
+              <div className="ai-usage-range"><span>PERIODE GRAFIK</span><NeftisSelect ariaLabel="Periode statistik" value={usageRange} onChange={setUsageRange} options={[{value:"1d",label:"24 jam"},{value:"7d",label:"7 hari"},{value:"14d",label:"14 hari"},{value:"30d",label:"30 hari"},{value:"1y",label:"1 tahun"}]} /></div>
+            </div>
+            <div className="ai-usage-cards">
+              <article><span>TOTAL SEPANJANG WAKTU</span><strong>{usageAnalytics ? (usageAnalytics.lifetime.inputTokens + usageAnalytics.lifetime.outputTokens).toLocaleString("id-ID") : "—"}</strong><small>Token kumulatif</small></article>
+              <article><span>TOKEN MASUK</span><strong>{usageAnalytics ? usageAnalytics.lifetime.inputTokens.toLocaleString("id-ID") : "—"}</strong><small>Input tersimpan</small></article>
+              <article><span>TOKEN KELUAR</span><strong>{usageAnalytics ? usageAnalytics.lifetime.outputTokens.toLocaleString("id-ID") : "—"}</strong><small>Output tersimpan</small></article>
+              <article><span>PERMINTAAN AI</span><strong>{usageAnalytics ? usageAnalytics.lifetime.requests.toLocaleString("id-ID") : "—"}</strong><small>Permintaan berhasil</small></article>
+            </div>
+            <div className="ai-usage-chart-panel">
+              <div><strong>Aktivitas penggunaan</strong><span>{usageLoading ? "Memuat…" : usageAnalytics ? usageAnalytics.series.length + " titik data" : "Belum ada data"}</span></div>
+              {usageAnalytics?.series.length ? (
+                <svg viewBox="0 0 720 190" role="img" aria-label="Grafik pemakaian token pada periode terpilih">
+                  { [35, 75, 115, 155].map((y) => <line key={y} x1="20" x2="700" y1={y} y2={y} stroke="currentColor" opacity=".12" strokeDasharray="3 7" />) }
+                  <polyline points={usageAnalytics.series.map((point, index) => {
+                    const total = point.inputTokens + point.outputTokens;
+                    const x = usageAnalytics!.series.length === 1 ? 360 : 20 + index * (680 / (usageAnalytics!.series.length - 1));
+                    const max = Math.max(1, ...usageAnalytics!.series.map((item) => item.inputTokens + item.outputTokens));
+                    return `${x},${155 - (total / max) * 120}`;
+                  }).join(" ")} fill="none" stroke="#c4d0ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  {usageAnalytics.series.map((point, index) => {
+                    const total = point.inputTokens + point.outputTokens;
+                    const max = Math.max(1, ...usageAnalytics!.series.map((item) => item.inputTokens + item.outputTokens));
+                    const x = usageAnalytics!.series.length === 1 ? 360 : 20 + index * (680 / (usageAnalytics!.series.length - 1));
+                    const y = 155 - (total / max) * 120;
+                    return <circle key={point.bucket} cx={x} cy={y} r="4" fill="#e8edff"><title>{new Date(point.bucket).toLocaleString("id-ID")}: {total.toLocaleString("id-ID")} token</title></circle>;
+                  })}
+                </svg>
+              ) : <p className="ai-usage-empty">{usageLoading ? "Mengambil data penggunaan…" : "Belum ada permintaan AI yang tercatat pada periode ini."}</p>}
+            </div>
+            {usageAnalytics?.lifetime.estimatedRequests ? <p className="ai-usage-footnote">{usageAnalytics.lifetime.estimatedRequests.toLocaleString("id-ID")} permintaan menggunakan estimasi token karena gateway tidak mengirim rincian penggunaan.</p> : null}
+            <a className="ai-usage-dashboard-link" href="/dashboard">Buka dashboard akun <span>↗</span></a>
+          </section>}
         </div>
       </div>
     </section>

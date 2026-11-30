@@ -15,9 +15,23 @@ function inferProtocol(baseUrl: string): Protocol {
 
 function authCandidates(preferred: AuthMode | undefined, kind: "openai" | "anthropic" | "google"): AuthMode[] {
   const defaultMode: AuthMode = kind === "google" ? "google-key" : kind === "anthropic" ? "x-api-key" : "bearer";
-  const first = preferred && preferred !== "none" ? preferred : defaultMode;
-  const all: AuthMode[] = [first, ...["bearer", "x-api-key", "google-key"].filter((mode) => mode !== first) as AuthMode[]];
-  return all;
+  const first = preferred ?? defaultMode;
+  return [first, ...(["bearer", "x-api-key", "google-key", "none"] as AuthMode[]).filter((mode) => mode !== first)];
+}
+
+function modelEndpointCandidates(baseUrl: string, kind: Protocol): string[] {
+  const base = baseUrl.replace(/\/+$/, "");
+  const versionless = base.replace(/\/v\d+(?:beta\d*)?$/i, "");
+  const candidates = kind === "google"
+    ? [`${base}/models`]
+    : [
+      `${base}/models`,
+      `${versionless}/v1/models`,
+      `${versionless}/models`,
+      `${versionless}/api/v1/models`,
+      `${versionless}/api/models`,
+    ];
+  return [...new Set(candidates)];
 }
 
 export async function POST(request: Request) {
@@ -65,47 +79,85 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Header tambahan tidak valid atau termasuk header yang dilindungi." }, { status: 400 });
   }
   const candidates = authCandidates(body.authMode, provider.kind);
+  const endpoints = modelEndpointCandidates(provider.baseUrl, provider.kind);
   const diagnostics: string[] = [];
+  let acceptedAuthMode: AuthMode | null = null;
+  let authRejected = 0;
+
   for (const authMode of candidates) {
     const candidate = { ...provider, keyHeader: authMode === "google-key" ? "google" as const : authMode };
-    try {
-      const headers = new Headers(providerHeaders(candidate, apiKey));
-      if (userAgent) headers.set("User-Agent", userAgent);
-      if (headerName && headerValue) headers.set(headerName, headerValue);
-      const response = await fetch(`${provider.baseUrl}/models`, {
-        headers,
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(9000),
-      });
-      if ([400, 401, 403].includes(response.status)) {
-        const detail = (await response.text()).slice(0, 140);
-        diagnostics.push(`${authMode}: HTTP ${response.status}${detail ? " — " + detail : ""}`);
-        continue;
+    for (const endpoint of endpoints) {
+      try {
+        const headers = new Headers(providerHeaders(candidate, apiKey));
+        if (userAgent) headers.set("User-Agent", userAgent);
+        if (headerName && headerValue) headers.set(headerName, headerValue);
+        const response = await fetch(endpoint, {
+          headers,
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.timeout(9000),
+        });
+        if ([401, 403].includes(response.status)) {
+          authRejected += 1;
+          diagnostics.push(`${new URL(endpoint).pathname}: HTTP ${response.status} (${authMode})`);
+          break;
+        }
+        if ([400, 404, 405, 410, 415, 422, 501].includes(response.status)) {
+          diagnostics.push(`${new URL(endpoint).pathname}: HTTP ${response.status}`);
+          continue;
+        }
+        if (!response.ok) {
+          const detail = (await response.text()).slice(0, 180);
+          diagnostics.push(`${new URL(endpoint).pathname}: HTTP ${response.status} ${detail}`);
+          continue;
+        }
+        acceptedAuthMode = authMode;
+        const payload: unknown = await response.json();
+        const models = normalizeModels(providerId, payload, provider.kind);
+        if (models.length) {
+          return NextResponse.json({
+            provider: { id: provider.id, name: provider.name, baseUrl: provider.baseUrl, kind: provider.kind, keyHeader: authMode },
+            models,
+            detection: { protocol: provider.kind, authMode, method: hasBaseUrl ? "base-url" : "key-pattern", recognizedProvider: detected },
+            requestOptions: { userAgent, customHeaderName: headerName },
+            modelEndpoint: endpoint,
+          });
+        }
+        diagnostics.push(`${new URL(endpoint).pathname}: respons berhasil, format daftar model tidak dikenali`);
+      } catch (error) {
+        diagnostics.push(`${new URL(endpoint).pathname}: ${error instanceof Error ? error.name : "network error"}`);
       }
-      if (!response.ok) {
-        const detail = (await response.text()).slice(0, 180);
-        return NextResponse.json({ error: `Endpoint model mengembalikan HTTP ${response.status}. ${detail}`.trim(), endpoint: `${provider.baseUrl}/models` }, { status: 502 });
-      }
-      const payload: unknown = await response.json();
-      const models = normalizeModels(providerId, payload, provider.kind);
-      if (!models.length) {
-        return NextResponse.json({ error: "Token diterima, tetapi endpoint /models tidak mengembalikan daftar model yang dikenali. Periksa format API atau masukkan model ID secara manual pada pengaturan lanjutan.", modelsUnavailable: true, endpoint: `${provider.baseUrl}/models` }, { status: 422 });
-      }
-      return NextResponse.json({
-        provider: { id: provider.id, name: provider.name, baseUrl: provider.baseUrl, kind: provider.kind, keyHeader: authMode },
-        models,
-        detection: { protocol: provider.kind, authMode, method: hasBaseUrl ? "base-url" : "key-pattern", recognizedProvider: detected },
-        requestOptions: { userAgent, customHeaderName: headerName },
-      });
-    } catch (error) {
-      diagnostics.push(`${authMode}: ${error instanceof Error ? error.name : "network error"}`);
-      if (error instanceof Error && error.name === "TimeoutError") continue;
     }
+    if (acceptedAuthMode) break;
   }
-  return NextResponse.json({
-    error: "Koneksi belum berhasil. Neftis sudah mencoba header Bearer, x-api-key, dan x-goog-api-key. Pastikan Base URL adalah alamat API, bukan halaman web, dan token memang berlaku untuk endpoint tersebut.",
-    endpoint: `${provider.baseUrl}/models`,
-    diagnostics,
-  }, { status: 502 });
+
+  if (acceptedAuthMode) {
+    return NextResponse.json({
+      provider: { id: provider.id, name: provider.name, baseUrl: provider.baseUrl, kind: provider.kind, keyHeader: acceptedAuthMode },
+      models: [],
+      modelsUnavailable: true,
+      detection: { protocol: provider.kind, authMode: acceptedAuthMode, method: hasBaseUrl ? "base-url" : "key-pattern", recognizedProvider: detected },
+      requestOptions: { userAgent, customHeaderName: headerName },
+      endpointCandidates: endpoints,
+      diagnostics,
+      message: "Koneksi merespons, tetapi daftar model tidak tersedia. Kamu tetap bisa memakai koneksi ini dengan memasukkan ID model secara manual.",
+    });
+  }
+
+  const message = authRejected
+    ? "Endpoint API ditemukan, tetapi autentikasi ditolak. Periksa API key dan metode autentikasi."
+    : "Belum ada endpoint daftar model yang cocok. Koneksi tetap bisa dipakai dengan ID model manual jika API chat-nya kompatibel.";
+  if (!authRejected) {
+    return NextResponse.json({
+      provider: { id: provider.id, name: provider.name, baseUrl: provider.baseUrl, kind: provider.kind, keyHeader: body.authMode ?? provider.keyHeader },
+      models: [],
+      modelsUnavailable: true,
+      detection: { protocol: provider.kind, authMode: body.authMode ?? provider.keyHeader, method: hasBaseUrl ? "base-url" : "key-pattern", recognizedProvider: detected },
+      requestOptions: { userAgent, customHeaderName: headerName },
+      endpointCandidates: endpoints,
+      diagnostics,
+      message,
+    });
+  }
+  return NextResponse.json({ error: message, endpointCandidates: endpoints, diagnostics }, { status: 502 });
 }

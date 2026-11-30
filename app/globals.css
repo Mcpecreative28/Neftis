@@ -738,3 +738,10 @@ button:not(.neftis-mascot):active{transform:scale(.975)}
 .neftis-sound-toggle{display:grid!important;place-items:center;flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:40px!important;margin-left:2px;border:1px solid var(--line-strong)!important;border-radius:12px!important;background:#a9bcff12!important;color:#e4eaff!important;font-size:19px!important;line-height:1!important;}
 .neftis-sound-toggle[aria-pressed="true"]{background:#a9bcff2b!important;border-color:#d4ddff!important;box-shadow:0 0 0 3px #a9bcff18,0 0 22px #91a8ff30!important;}
 @media(max-width:640px){.neftis-sound-toggle{flex-basis:34px!important;width:34px!important;min-width:34px!important;height:34px!important;border-radius:10px!important;}}
+
+
+.account-usage-range { width:min(210px,100%);display:grid;gap:7px;margin:14px 0 4px auto; }
+.account-usage-range>span { color:#9eadd3;font-size:8px;font-weight:800;letter-spacing:1.1px; }
+.account-usage-chart svg { display:block;width:100%;height:auto;min-height:130px; }
+.account-usage-labels { display:flex;justify-content:space-between;gap:8px;overflow:hidden;color:#9eadd3;font-size:9px; }
+@media(max-width:760px) { .account-usage-range { width:100%;margin:14px 0; } }

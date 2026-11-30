@@ -34,7 +34,7 @@ export const usageEvents = pgTable("usage_events", {
   id: uuid("id").defaultRandom().primaryKey().notNull(),
   userId: uuid("user_id").notNull().references(() => authUser.id, { onDelete: "cascade" }),
   requestId: text("request_id").notNull(), provider: text("provider").notNull(), model: text("model").notNull(),
-  inputTokens: integer("input_tokens").default(0).notNull(), outputTokens: integer("output_tokens").default(0).notNull(),
+  inputTokens: integer("input_tokens").default(0).notNull(), outputTokens: integer("output_tokens").default(0).notNull(), usageSource: text("usage_source").default("reported").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
 }, (table) => [unique("usage_events_request_id_unique").on(table.requestId), index("usage_events_user_created_idx").on(table.userId, table.createdAt)]);
 

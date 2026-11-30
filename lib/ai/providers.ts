@@ -91,6 +91,7 @@ export function validateBaseUrl(value: string): string {
   if (url.protocol !== "https:" || blocked || url.username || url.password || url.search || url.hash) {
     throw new Error("Base URL harus HTTPS publik tanpa kredensial, query, atau fragment.");
   }
+  url.pathname = url.pathname.replace(/\/(?:chat\/completions|messages|models|responses)\/?$/i, "").replace(/\/+$/, "");
   return url.toString().replace(/\/+$/, "");
 }
 
