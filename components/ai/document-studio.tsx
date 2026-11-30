@@ -48,7 +48,7 @@ export default function DocumentStudio({ initialTitle, initialContent, onBack }:
       setError("Draft tersimpan tidak dapat dibaca.");
     }
     setDraftReady(true);
-  }, []);
+  }, [initialContent]);
 
   useEffect(() => {
     if (!draftReady) return;
