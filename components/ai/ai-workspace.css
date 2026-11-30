@@ -376,3 +376,6 @@ width:48px;
 @media(max-width:560px) {
   .ai-usage-cards { grid-template-columns:1fr; }
 }
+
+.ai-session-usage{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--ai-line);border-radius:999px;color:var(--ai-muted);font-size:11px;letter-spacing:.04em;white-space:nowrap}
+@media(max-width:680px){.ai-session-usage{font-size:10px;padding:6px 8px}.ai-session-tools{flex-wrap:wrap}}
