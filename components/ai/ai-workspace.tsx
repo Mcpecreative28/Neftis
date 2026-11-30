@@ -9,7 +9,7 @@ import DocumentStudio from "@/components/ai/document-studio";
 type Provider = { id: string; name: string; kind?: "openai" | "anthropic" | "google"; keyHeader?: string };
 type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReasoning: string | null };
 type Attachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
-type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; connection?: { name: string; model: string } };
+type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; imageUrl?: string; connection?: { name: string; model: string } };
 type ChatSession = { id: string; title: string; updatedAt: number; messages: Message[] };
 type UsageAnalytics = {
   range: string;
@@ -58,6 +58,7 @@ export default function AIWorkspace() {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const [composerMode, setComposerMode] = useState<"chat" | "image">("chat");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0, name: "" });
@@ -132,7 +133,7 @@ export default function AIWorkspace() {
     setSessions((current) => {
       const firstUser = messages.find((item) => item.role === "user")?.content.trim();
       const title = firstUser ? firstUser.slice(0, 34) + (firstUser.length > 34 ? "…" : "") : "Percakapan baru";
-      const storedMessages = messages.map((message) => ({ ...message, attachments: message.attachments?.map(({ data, ...file }) => file) }));
+      const storedMessages = messages.map((message) => ({ ...message, imageUrl: message.imageUrl?.startsWith("data:") ? undefined : message.imageUrl, attachments: message.attachments?.map(({ data, ...file }) => file) }));
       const next = current.some((item) => item.id === activeSessionId)
         ? current.map((item) => item.id === activeSessionId ? { ...item, title, messages: storedMessages, updatedAt: Date.now() } : item)
         : [...current, { id: activeSessionId, title, messages: storedMessages, updatedAt: Date.now() }];
@@ -300,6 +301,18 @@ export default function AIWorkspace() {
       model: item.modelId, ...(item.reasoning ? { reasoning: item.reasoning } : {}),
     }));
     try {
+      if (composerMode === "image") {
+        const response = await fetch("/api/ai/images", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: draft.trim(), connection: ordered.find((item) => item.id === activeConnection.id), size: "1024x1024" }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error ?? "Gambar tidak dapat dibuat.");
+        if (typeof result.imageUrl !== "string") throw new Error("Gateway tidak mengembalikan gambar.");
+        setMessages([...nextMessages, { role: "assistant", content: "Gambar berhasil dibuat.", imageUrl: result.imageUrl, connection: { name: activeConnection.provider.name, model: activeConnection.modelId } }]);
+        return;
+      }
       const response = await fetch("/api/ai/chat", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ connections: ordered, messages: nextMessages }),
@@ -418,7 +431,7 @@ export default function AIWorkspace() {
           {activeView === "chat" && <div className="ai-chat-panel ai-chat-panel-v2">
             <div className="ai-chat-heading"><div className="ai-chat-title-row"><NeftisMascot pose="work" className="ai-chat-mascot" /><div><span className="ai-eyebrow">CHAT</span><h3>Percakapan</h3></div></div><div className="ai-session-tools"><NeftisSelect ariaLabel="Pilih percakapan" value={activeSessionId} onChange={switchSession} options={sessions.map((session) => ({value:session.id,label:session.title}))} /><button type="button" onClick={startNewSession}>＋ Percakapan baru</button><span>{activeConnection ? activeConnection.provider.name + " · " + activeConnection.modelId : "Belum terhubung"}</span></div></div>
             <div className="ai-chat-history" aria-live="polite">
-              {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>{connections.length ? "Mulai dari sebuah ide." : "Sambungkan model terlebih dahulu."}</strong><p>{connections.length ? "Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan." : "Tambahkan API key di ruang Koneksi. Neftis akan memeriksa akses dan model yang tersedia."}</p>{!connections.length && <button type="button" className="ai-first-connect" onClick={() => setActiveView("connections")}>Hubungkan AI <span>↗</span></button>}</div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} />{message.connection && <small className="ai-message-connection">{message.connection.name} · {message.connection.model}</small>}{message.role === "assistant" && <button type="button" className="ai-message-to-document" onClick={() => { setDocumentTitle(message.content.split("\n")[0].replace(/^#+\s*/, "").slice(0, 100) || "Dokumen baru"); setDocumentContent(message.content); setActiveView("studio"); }}>Buka di ruang dokumen ↗</button>}{message.attachments?.length ? <div className="ai-message-attachments">{message.attachments.map((file, fileIndex) => file.data && file.mimeType.startsWith("image/") ? <img key={fileIndex} src={file.data} alt={file.name} /> : <span key={fileIndex}>▤ {file.name}</span>)}</div> : null}</article>)}
+              {messages.length === 0 ? <div className="ai-chat-empty"><div className="ai-empty-glyph">✳</div><strong>{connections.length ? "Mulai dari sebuah ide." : "Sambungkan model terlebih dahulu."}</strong><p>{connections.length ? "Pesan akan dikirim melalui koneksi prioritas. Fallback berjalan otomatis bila diperlukan." : "Tambahkan API key di ruang Koneksi. Neftis akan memeriksa akses dan model yang tersedia."}</p>{!connections.length && <button type="button" className="ai-first-connect" onClick={() => setActiveView("connections")}>Hubungkan AI <span>↗</span></button>}</div> : messages.map((message, index) => <article className={message.role === "user" ? "ai-message user" : "ai-message assistant"} key={message.role + "-" + index}><span>{message.role === "user" ? "KAMU" : "NEFTIS AI"}</span><RichMessage content={message.content} />{message.imageUrl && <figure className="ai-generated-image"><img src={message.imageUrl} alt="Gambar hasil generasi AI" /><figcaption><a href={message.imageUrl} target="_blank" rel="noreferrer">Buka gambar ↗</a></figcaption></figure>}{message.connection && <small className="ai-message-connection">{message.connection.name} · {message.connection.model}</small>}{message.role === "assistant" && <button type="button" className="ai-message-to-document" onClick={() => { setDocumentTitle(message.content.split("\n")[0].replace(/^#+\s*/, "").slice(0, 100) || "Dokumen baru"); setDocumentContent(message.content); setActiveView("studio"); }}>Buka di ruang dokumen ↗</button>}{message.attachments?.length ? <div className="ai-message-attachments">{message.attachments.map((file, fileIndex) => file.data && file.mimeType.startsWith("image/") ? <img key={fileIndex} src={file.data} alt={file.name} /> : <span key={fileIndex}>▤ {file.name}</span>)}</div> : null}</article>)}
               {sending && <div className="ai-message assistant"><span>NEFTIS AI</span><p className="ai-thinking"><NeftisMascot pose="think" className="ai-thinking-mascot" /><span className="thinking-dots"><i /><i /><i /></span> Neftis sedang menyusun jawaban…</p></div>}
             </div>
             <form className="ai-chat-input" onSubmit={send}>
@@ -437,6 +450,10 @@ export default function AIWorkspace() {
               {uploading && <div className="ai-upload-progress" role="status"><span className="ai-upload-spinner" /><span>Menyiapkan {uploadProgress.name || "lampiran"} · {uploadProgress.done + 1}/{uploadProgress.total}</span><span className="ai-upload-track"><i style={{ width: `${uploadProgress.total ? (uploadProgress.done / uploadProgress.total) * 100 : 0}%` }} /></span></div>}
               <div className="ai-composer-row">
                 <div className="ai-composer-tools">
+                  <button type="button" className="ai-mode-button" aria-pressed={composerMode === "image"} onClick={() => { setComposerMode((mode) => mode === "chat" ? "image" : "chat"); setAttachments([]); setError(""); }} title="Ganti mode chat atau pembuatan gambar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+                    {composerMode === "image" ? "Mode gambar" : "Buat gambar"}
+                  </button>
                   <label className="ai-attach-button" title="Lampirkan foto, video, dokumen, atau kode" aria-label="Lampirkan file">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                     <input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={uploading} />
@@ -447,7 +464,7 @@ export default function AIWorkspace() {
                   </label>
                 </div>
                 <div className="ai-composer-field">
-                  <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
+                  <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? (composerMode === "image" ? "Deskripsikan gambar yang ingin dibuat…" : "Tulis pesan untuk Neftis…") : "Hubungkan token terlebih dahulu…"} aria-label={composerMode === "image" ? "Deskripsi gambar" : "Pesan untuk AI"} disabled={!connections.length} />
                   {uploading && <small className="ai-upload-hint">Menyiapkan lampiran…</small>}
                 </div>
                 <button className="ai-send-button" type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">
