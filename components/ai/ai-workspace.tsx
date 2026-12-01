@@ -438,7 +438,7 @@ export default function AIWorkspace() {
                     {file.kind === "image" && file.data ? <img src={file.data} alt={file.name} /> :
                       file.kind === "video-frame" && file.data ? <div className="ai-pending-video"><img src={file.data} alt="" /><span>VIDEO</span></div> :
                       <div className="ai-pending-document"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.75h8l4.5 4.5v14H6z"/><path d="M14 2.75v5h4.5M9 13h6M9 16h6"/></svg><b>{extension}</b></div>}
-                    <div className="ai-pending-file-meta"><strong>{file.name.replace(/ · \d+s$/, "")}</strong><small>{file.kind === "video-frame" ? "Cuplikan video" : file.kind === "image" ? "Gambar" : extension + " · Dokumen"}</small></div>
+                    <div className="ai-pending-file-meta"><strong>{file.name.replace(/ · \d+s$/, "")}</strong><small>{file.kind === "video-frame" ? "Cuplikan video" : file.kind === "image" ? "Gambar" : file.kind === "audio" ? "Audio" : extension + " · Dokumen"}</small></div>
                     <button type="button" aria-label={`Hapus ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button>
                   </article>;
                 })}
@@ -449,7 +449,7 @@ export default function AIWorkspace() {
                   <details className="ai-attachment-menu">
                     <summary className="ai-attach-button" aria-label="Tambah lampiran" title="Tambah lampiran"><span aria-hidden="true">+</span></summary>
                     <div className="ai-attachment-options">
-                      <label className="ai-attachment-option"><span aria-hidden="true">▧</span><span>Foto, video, audio, atau file</span><input type="file" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log,.mp3,.wav,.m4a,.ogg,.aac,.flac" onChange={handleFiles} disabled={uploading} /></label>
+                      <label className="ai-attachment-option"><span aria-hidden="true">▧</span><span>Foto, video, audio, atau file</span><input type="file" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log,.mp3,.wav,.m4a,.ogg,.aac,.flac" onChange={(event) => { void handleFiles(event); event.currentTarget.closest("details")?.removeAttribute("open"); }} disabled={uploading} /></label>
                       <label className="ai-attachment-option"><span aria-hidden="true">◎</span><span>Ambil foto dengan kamera</span><input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={uploading} /></label>
                     </div>
                   </details>
