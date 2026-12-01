@@ -450,7 +450,7 @@ export default function AIWorkspace() {
                     <summary className="ai-attach-button" aria-label="Tambah lampiran" title="Tambah lampiran"><span aria-hidden="true">+</span></summary>
                     <div className="ai-attachment-options">
                       <label className="ai-attachment-option"><span aria-hidden="true">▧</span><span>Foto, video, audio, atau file</span><input type="file" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log,.mp3,.wav,.m4a,.ogg,.aac,.flac" onChange={(event) => { void handleFiles(event); event.currentTarget.closest("details")?.removeAttribute("open"); }} disabled={uploading} /></label>
-                      <label className="ai-attachment-option"><span aria-hidden="true">◎</span><span>Ambil foto dengan kamera</span><input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={uploading} /></label>
+                      <label className="ai-attachment-option"><span aria-hidden="true">◎</span><span>Ambil foto dengan kamera</span><input type="file" accept="image/*" capture="environment" onChange={(event) => { void handleFiles(event); event.currentTarget.closest("details")?.removeAttribute("open"); }} disabled={uploading} /></label>
                     </div>
                   </details>
                 </div>
