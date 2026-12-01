@@ -265,7 +265,7 @@ export default function AIWorkspace() {
         } else if (file.type.startsWith("audio/") || ["mp3","wav","m4a","ogg","aac","flac"].includes(ext)) {
           if (file.size > 2_500_000) throw new Error("Audio dibatasi 2,5 MB per file.");
           const audioTypes: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg", aac: "audio/aac", flac: "audio/flac" };
-          const mimeType = file.type.startsWith("audio/") ? file.type : audioTypes[ext] ?? "audio/mpeg";
+          const mimeType = audioTypes[ext] ?? (file.type.startsWith("audio/") ? file.type : "audio/mpeg");
           const data = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error("Gagal membaca audio."));
             reader.readAsDataURL(file);
