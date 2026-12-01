@@ -8,7 +8,7 @@ import DocumentStudio from "@/components/ai/document-studio";
 
 type Provider = { id: string; name: string; kind?: "openai" | "anthropic" | "google"; keyHeader?: string };
 type Model = { id: string; name: string; reasoningEfforts: string[]; defaultReasoning: string | null };
-type Attachment = { kind: "image" | "document" | "video-frame"; name: string; mimeType: string; data?: string; text?: string };
+type Attachment = { kind: "image" | "document" | "video-frame" | "audio"; name: string; mimeType: string; data?: string; text?: string };
 type Message = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; imageUrl?: string; connection?: { name: string; model: string } };
 type ChatSession = { id: string; title: string; updatedAt: number; messages: Message[] };
 type UsageAnalytics = {
@@ -262,6 +262,15 @@ export default function AIWorkspace() {
               added.push({ kind: "video-frame", name: file.name + " · " + Math.round(time) + "s", mimeType: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.72) });
             }
           } finally { URL.revokeObjectURL(url); }
+        } else if (file.type.startsWith("audio/") || ["mp3","wav","m4a","ogg","aac","flac"].includes(ext)) {
+          if (file.size > 2_500_000) throw new Error("Audio dibatasi 2,5 MB per file.");
+          const audioTypes: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg", aac: "audio/aac", flac: "audio/flac" };
+          const mimeType = audioTypes[ext] ?? (file.type.startsWith("audio/") ? file.type : "audio/mpeg");
+          const data = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error("Gagal membaca audio."));
+            reader.readAsDataURL(file);
+          });
+          added.push({ kind: "audio", name: file.name, mimeType, data });
         } else if (file.type === "application/pdf" || ext === "pdf") {
           if (file.size > 2 * 1024 * 1024) throw new Error("PDF dibatasi 2 MB per file agar dapat dikirim dengan stabil.");
           const data = await new Promise<string>((resolve, reject) => {
@@ -274,7 +283,7 @@ export default function AIWorkspace() {
           if (text.length > 160000) throw new Error(file.name + " terlalu panjang untuk satu pesan.");
           added.push({ kind: "document", name: file.name, mimeType: "text/plain", text });
         } else {
-          throw new Error("Format " + file.name + " belum didukung. Coba gambar, PDF, video, atau file teks/kode.");
+          throw new Error("Format " + file.name + " belum didukung. Coba foto, video, audio, PDF, atau file teks/kode.");
         }
       }
       const combined = [...attachments, ...added];
@@ -429,7 +438,7 @@ export default function AIWorkspace() {
                     {file.kind === "image" && file.data ? <img src={file.data} alt={file.name} /> :
                       file.kind === "video-frame" && file.data ? <div className="ai-pending-video"><img src={file.data} alt="" /><span>VIDEO</span></div> :
                       <div className="ai-pending-document"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.75h8l4.5 4.5v14H6z"/><path d="M14 2.75v5h4.5M9 13h6M9 16h6"/></svg><b>{extension}</b></div>}
-                    <div className="ai-pending-file-meta"><strong>{file.name.replace(/ · \d+s$/, "")}</strong><small>{file.kind === "video-frame" ? "Cuplikan video" : file.kind === "image" ? "Gambar" : extension + " · Dokumen"}</small></div>
+                    <div className="ai-pending-file-meta"><strong>{file.name.replace(/ · \d+s$/, "")}</strong><small>{file.kind === "video-frame" ? "Cuplikan video" : file.kind === "image" ? "Gambar" : file.kind === "audio" ? "Audio" : extension + " · Dokumen"}</small></div>
                     <button type="button" aria-label={`Hapus ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button>
                   </article>;
                 })}
@@ -437,21 +446,20 @@ export default function AIWorkspace() {
               {uploading && <div className="ai-upload-progress" role="status"><span className="ai-upload-spinner" /><span>Menyiapkan {uploadProgress.name || "lampiran"} · {uploadProgress.done + 1}/{uploadProgress.total}</span><span className="ai-upload-track"><i style={{ width: `${uploadProgress.total ? (uploadProgress.done / uploadProgress.total) * 100 : 0}%` }} /></span></div>}
               <div className="ai-composer-row">
                 <div className="ai-composer-tools">
-                  <label className="ai-attach-button" title="Lampirkan foto, video, dokumen, atau kode" aria-label="Lampirkan file">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    <input type="file" multiple accept="image/*,video/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log" onChange={handleFiles} disabled={uploading} />
-                  </label>
-                  <label className="ai-camera-button" title="Ambil foto dengan kamera" aria-label="Buka kamera">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>
-                    <input type="file" accept="image/*" capture="environment" onChange={handleFiles} disabled={uploading} />
-                  </label>
+                  <details className="ai-attachment-menu">
+                    <summary className="ai-attach-button" aria-label="Tambah lampiran" title="Tambah lampiran"><span aria-hidden="true">+</span></summary>
+                    <div className="ai-attachment-options">
+                      <label className="ai-attachment-option"><span aria-hidden="true">▧</span><span>Foto, video, audio, atau file</span><input type="file" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.rs,.php,.sql,.sh,.yaml,.yml,.toml,.ini,.log,.mp3,.wav,.m4a,.ogg,.aac,.flac" onChange={(event) => { void handleFiles(event); event.currentTarget.closest("details")?.removeAttribute("open"); }} disabled={uploading} /></label>
+                      <label className="ai-attachment-option"><span aria-hidden="true">◎</span><span>Ambil foto dengan kamera</span><input type="file" accept="image/*" capture="environment" onChange={(event) => { void handleFiles(event); event.currentTarget.closest("details")?.removeAttribute("open"); }} disabled={uploading} /></label>
+                    </div>
+                  </details>
                 </div>
                 <div className="ai-composer-field">
                   <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={connections.length ? "Tulis pesan untuk Neftis…" : "Hubungkan token terlebih dahulu…"} aria-label="Pesan untuk AI" disabled={!connections.length} />
                   {uploading && <small className="ai-upload-hint">Menyiapkan lampiran…</small>}
                 </div>
                 <button className="ai-send-button" type="submit" disabled={sending || uploading || (!draft.trim() && !attachments.length) || !connections.length} aria-label="Kirim pesan">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 3 9-3 9 19-9L3 3Z"/><path d="M6 12h16"/></svg>
+                  <span aria-hidden="true">↑</span>
                 </button>
               </div>
             </form>

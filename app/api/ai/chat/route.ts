@@ -28,7 +28,7 @@ function isValidMessage(value: unknown): value is ChatMessage {
   return message.attachments.every((entry) => {
     if (!entry || typeof entry !== "object") return false;
     const item = entry as ChatAttachment;
-    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf", "text/plain"];
+    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf", "text/plain", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/ogg", "audio/webm", "audio/aac", "audio/flac"];
     return typeof item.name === "string" && item.name.length <= 180 &&
       typeof item.mimeType === "string" && allowed.includes(item.mimeType) &&
       (item.data === undefined || (typeof item.data === "string" && item.data.length <= 9_000_000)) &&
@@ -73,8 +73,13 @@ function toGoogleContents(messages: ChatMessage[]) {
 function toOpenAIMessages(messages: ChatMessage[]) {
   return messages.map((message) => {
     const images = (message.attachments ?? []).filter((item) => item.data && item.mimeType.startsWith("image/"));
-    const content = images.length
-      ? [{ type: "text", text: messageText(message) }, ...images.map((item) => ({ type: "image_url", image_url: { url: item.data } }))]
+    const audio = (message.attachments ?? []).filter((item) => item.data && item.mimeType.startsWith("audio/"));
+    const content = images.length || audio.length
+      ? [
+          { type: "text", text: messageText(message) },
+          ...images.map((item) => ({ type: "image_url", image_url: { url: item.data } })),
+          ...audio.map((item) => ({ type: "input_audio", input_audio: { data: attachmentBase64(item.data!), format: item.mimeType === "audio/mpeg" ? "mp3" : "wav" } })),
+        ]
       : messageText(message);
     return { role: message.role, content };
   });
@@ -113,6 +118,16 @@ async function requestProvider(connection: Connection, messages: ChatMessage[]) 
   const provider = resolveProvider(connection.provider, connection.baseUrl, connection.protocol, connection.authMode);
   if (provider.kind === "openai" && messages.some((message) => message.attachments?.some((item) => item.mimeType === "application/pdf"))) {
     const error = new Error("Koneksi ini belum mendukung PDF. Coba koneksi Anthropic atau Gemini, atau salin teks PDF ke pesan.") as Error & { status: number };
+    error.status = 415;
+    throw error;
+  }
+  if (provider.kind === "anthropic" && messages.some((message) => message.attachments?.some((item) => item.mimeType.startsWith("audio/")))) {
+    const error = new Error("Koneksi Anthropic ini belum mendukung lampiran audio langsung. Gunakan koneksi Gemini atau OpenAI-compatible dengan audio WAV/MP3.") as Error & { status: number };
+    error.status = 415;
+    throw error;
+  }
+  if (provider.kind === "openai" && messages.some((message) => message.attachments?.some((item) => item.mimeType.startsWith("audio/") && !["audio/mpeg", "audio/wav", "audio/x-wav"].includes(item.mimeType)))) {
+    const error = new Error("Koneksi OpenAI-compatible menerima audio MP3 atau WAV. Untuk format audio lain, gunakan koneksi Gemini.") as Error & { status: number };
     error.status = 415;
     throw error;
   }
