@@ -29,23 +29,22 @@ export function isPublicIp(ip: string): boolean {
   return false;
 }
 
-/** Validates a user-supplied base URL. Throws an Error with a readable message. */
+/** Validates a user-supplied URL. Throws an Error with a readable message. */
 export function assertSafeUrl(raw: string): URL {
   let u: URL;
   try {
     u = new URL(raw);
   } catch {
-    throw new Error("Base URL is not a valid URL");
+    throw new Error("The URL is not valid");
   }
-  if (u.protocol !== "https:") throw new Error("Base URL must start with https://");
-  if (u.username || u.password) throw new Error("Base URL must not contain credentials");
+  if (u.protocol !== "https:") throw new Error("The URL must start with https://");
+  if (u.username || u.password) throw new Error("The URL must not contain credentials");
   if (u.port && u.port !== "443") throw new Error("Only the default https port is allowed");
   const host = u.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
-  const isIp = net.isIP(host) !== 0;
-  if (isIp) {
-    if (!isPublicIp(host)) throw new Error("Base URL must point to a public address");
+  if (net.isIP(host) !== 0) {
+    if (!isPublicIp(host)) throw new Error("The URL must point to a public address");
   } else if (!host.includes(".") || host === "localhost" || /\.(localhost|local|internal|lan|home)$/.test(host)) {
-    throw new Error("Base URL must point to a public domain");
+    throw new Error("The URL must point to a public domain");
   }
   return u;
 }
@@ -56,15 +55,23 @@ const guardedLookup: net.LookupFunction = (hostname, options, cb) => {
     if (err) return cb(err, "", 0);
     const list = addrs as dns.LookupAddress[];
     if (list.length === 0 || !list.every((a) => isPublicIp(a.address))) {
-      return cb(new Error("Base URL resolves to a blocked address"), "", 0);
+      return cb(new Error("The address resolves to a blocked network"), "", 0);
     }
     if (options.all) return cb(null, list);
     return cb(null, list[0].address, list[0].family);
   });
 };
 
-/** POST to a user-supplied https URL. No redirects are followed and private addresses are refused. */
-export function safeFetch(rawUrl: string, init: { headers: Record<string, string>; body: string; timeoutMs?: number }): Promise<Response> {
+export type SafeInit = {
+  method?: "GET" | "POST";
+  headers?: Record<string, string>;
+  body?: string;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+};
+
+/** Request to a user-supplied https URL. No redirects are followed and private addresses are refused. */
+export function safeFetch(rawUrl: string, init: SafeInit = {}): Promise<Response> {
   return new Promise((resolve, reject) => {
     let url: URL;
     try {
@@ -73,20 +80,37 @@ export function safeFetch(rawUrl: string, init: { headers: Record<string, string
       reject(e);
       return;
     }
+    if (init.signal?.aborted) {
+      reject(new Error("Cancelled"));
+      return;
+    }
+    const headers: Record<string, string> = { ...(init.headers ?? {}) };
+    if (init.body !== undefined) {
+      headers["Content-Type"] = headers["Content-Type"] ?? "application/json";
+      headers["Content-Length"] = String(Buffer.byteLength(init.body));
+    }
     const req = https.request(
       url,
-      {
-        method: "POST",
-        headers: { ...init.headers, "Content-Type": "application/json", "Content-Length": String(Buffer.byteLength(init.body)) },
-        lookup: guardedLookup,
-        timeout: init.timeoutMs ?? 120000,
-      },
+      { method: init.method ?? (init.body !== undefined ? "POST" : "GET"), headers, lookup: guardedLookup, timeout: init.timeoutMs ?? 120000 },
       (res) => {
-        resolve(new Response(Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>, { status: res.statusCode ?? 502 }));
+        const h = new Headers();
+        for (const [k, v] of Object.entries(res.headers)) {
+          if (Array.isArray(v)) h.set(k, v.join(", "));
+          else if (v !== undefined) h.set(k, String(v));
+        }
+        const status = res.statusCode ?? 502;
+        const empty = status === 204 || status === 205 || status === 304 || status < 200;
+        resolve(
+          new Response(empty ? null : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>), {
+            status: status < 200 ? 502 : status,
+            headers: h,
+          }),
+        );
       },
     );
-    req.on("timeout", () => req.destroy(new Error("The provider took too long to respond")));
+    req.on("timeout", () => req.destroy(new Error("The server took too long to respond")));
     req.on("error", reject);
+    init.signal?.addEventListener("abort", () => req.destroy(new Error("Cancelled")), { once: true });
     req.end(init.body);
   });
 }

@@ -1,31 +1,18 @@
 import { NextResponse } from "next/server";
-import { assertSafeUrl, safeFetch } from "../../../lib/security/safe-fetch";
+import { assertSafeUrl } from "../../../lib/security/safe-fetch";
+import { mcpCall, mcpOpen } from "../../../lib/ai/mcp";
+import { safeFetch } from "../../../lib/security/safe-fetch";
+import { appendTurn, buildHistory, buildRequest, errorOf, limitInfo, readRound, RouteError } from "../../../lib/ai/engine";
+import type { Emit, F, Level, Msg, Route, Tool, ToolResult } from "../../../lib/ai/engine";
+import { hostKind } from "../../../lib/ai/meta";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-type Kind = "openai" | "anthropic" | "gemini";
-type Level = "off" | "low" | "medium" | "high" | "max";
-type F = { kind: "image" | "pdf" | "text"; name: string; mime: string; data: string };
-type Msg = { role: "user" | "assistant"; content: string; files: F[] };
-
-const OPENAI_STYLE: Record<string, string> = {
-  openai: "https://api.openai.com/v1",
-  deepseek: "https://api.deepseek.com",
-  groq: "https://api.groq.com/openai/v1",
-  openrouter: "https://openrouter.ai/api/v1",
-};
+type McpIn = { name: string; url: string; token: string; tools: Tool[] };
 
 const LEVELS: readonly string[] = ["off", "low", "medium", "high", "max"];
-const ANTH: Record<Level, number> = { off: 0, low: 1024, medium: 4096, high: 10000, max: 24000 };
-const GEM: Record<Level, number> = { off: 0, low: 1024, medium: 4096, high: 12288, max: 24576 };
-const NUDGE: Record<Level, string> = {
-  off: "",
-  low: "",
-  medium: "Think the problem through step by step before you answer.",
-  high: "Reason carefully, check your work and consider edge cases before you answer.",
-  max: "Reason as deeply as you can: explore alternatives, verify each step and double-check the final answer before you reply.",
-};
+const clip = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
 
 function fail(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
@@ -35,95 +22,103 @@ function parseFile(f: unknown): F | null {
   const o = f as { kind?: unknown; name?: unknown; mime?: unknown; data?: unknown } | null;
   if (!o || typeof o.data !== "string" || !o.data) return null;
   const name = String(o.name ?? "file").slice(0, 120);
-  if (o.kind === "text") return { kind: "text", name, mime: "text/plain", data: o.data.slice(0, 150000) };
+  if (o.kind === "text") return { kind: "text", name, mime: "text/plain", data: o.data };
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(o.data)) return null;
   if (o.kind === "image" && /^image\/(jpeg|png|webp|gif)$/.test(String(o.mime))) return { kind: "image", name, mime: String(o.mime), data: o.data };
   if (o.kind === "pdf") return { kind: "pdf", name, mime: "application/pdf", data: o.data };
   return null;
 }
 
-function delta(kind: Kind, j: Record<string, unknown>): string {
-  if (kind === "openai") return (j as { choices?: { delta?: { content?: string } }[] }).choices?.[0]?.delta?.content ?? "";
-  if (kind === "anthropic") return (j as { delta?: { text?: string } }).delta?.text ?? "";
-  const parts = (j as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] }).candidates?.[0]?.content?.parts ?? [];
-  return parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
-}
+const schemaOf = (v: unknown): Record<string, unknown> => {
+  const s = v && typeof v === "object" && !Array.isArray(v) ? { ...(v as Record<string, unknown>) } : {};
+  delete s.$schema;
+  return s.type === "object" ? s : { type: "object", properties: {} };
+};
 
-// Turns a provider server-sent-events stream into a plain text stream of the reply.
-function toTextStream(body: ReadableStream<Uint8Array>, kind: Kind): ReadableStream<Uint8Array> {
-  const dec = new TextDecoder();
-  const enc = new TextEncoder();
-  return new ReadableStream({
-    async start(controller) {
-      const reader = body.getReader();
-      let buf = "";
-      try {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buf += dec.decode(value, { stream: true });
-          const lines = buf.split("\n");
-          buf = lines.pop() ?? "";
-          for (const line of lines) {
-            if (!line.startsWith("data:")) continue;
-            const data = line.slice(5).trim();
-            if (!data || data === "[DONE]") continue;
-            try {
-              const t = delta(kind, JSON.parse(data) as Record<string, unknown>);
-              if (t) controller.enqueue(enc.encode(t));
-            } catch {
-              /* ignore keep-alive or partial lines */
-            }
-          }
+type Ctx = {
+  system: string;
+  level: Level;
+  maxOut: number;
+  messages: Msg[];
+  tools: Tool[];
+  toolMap: Map<string, { s: number; name: string }>;
+  mcp: McpIn[];
+};
+
+async function runRoute(r: Route, o: Ctx, emit: Emit, signal: AbortSignal): Promise<{ inTok: number; outTok: number }> {
+  let started = false;
+  const em: Emit = (e) => {
+    if (e.t === "text" || e.t === "think" || e.t === "tool" || e.t === "toolprep") started = true;
+    emit(e);
+  };
+  try {
+    const kind = hostKind(r.baseUrl);
+    if (kind === "openai" && o.messages.some((m) => m.files.some((f) => f.kind === "pdf"))) {
+      throw new RouteError("PDF files need an Anthropic or Gemini connection", 400, false);
+    }
+    const tools = kind === "gemini" ? [] : o.tools;
+    const history = buildHistory(kind, o.messages);
+    const sessions = new Map<number, string | null>();
+    let inTok = 0;
+    let outTok = 0;
+    for (let round = 0; round < 8; round++) {
+      const req = buildRequest(kind, r, { system: o.system, history, tools, level: o.level, maxOut: o.maxOut });
+      const t = Date.now();
+      const res = await safeFetch(req.url, { headers: req.headers, body: req.body, signal, timeoutMs: 280000 });
+      if (!res.ok || !res.body) throw new RouteError(await errorOf(res), res.status, started);
+      if (round === 0) em({ t: "connected", ms: Date.now() - t, status: res.status, limits: limitInfo(res.headers) });
+      const rd = await readRound(kind, res.body, em);
+      inTok += rd.inTok;
+      outTok += rd.outTok;
+      if (!tools.length || rd.calls.length === 0) return { inTok, outTok };
+
+      const results: ToolResult[] = [];
+      for (const c of rd.calls) {
+        const map = o.toolMap.get(c.name);
+        const label = map ? o.mcp[map.s].name + " / " + map.name : c.name;
+        em({ t: "tool", id: c.id, state: "run", name: label, args: c.args.slice(0, 400) });
+        const t1 = Date.now();
+        try {
+          if (!map) throw new Error("Unknown tool");
+          const m = o.mcp[map.s];
+          if (!sessions.has(map.s)) sessions.set(map.s, await mcpOpen(m.url, m.token));
+          let args: Record<string, unknown> = {};
+          try { args = c.args ? (JSON.parse(c.args) as Record<string, unknown>) : {}; } catch { /* empty args */ }
+          const out = await mcpCall(m.url, m.token, sessions.get(map.s) ?? null, map.name, args);
+          em({ t: "tool", id: c.id, state: out.error ? "err" : "done", name: label, out: out.text.slice(0, 1500), ms: Date.now() - t1 });
+          results.push({ id: c.id, name: c.name, text: out.text, error: out.error });
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : "The tool failed";
+          em({ t: "tool", id: c.id, state: "err", name: label, out: msg, ms: Date.now() - t1 });
+          results.push({ id: c.id, name: c.name, text: msg, error: true });
         }
-        controller.close();
-      } catch (e) {
-        controller.error(e);
       }
-    },
-  });
-}
-
-const fileText = (f: F) => "File " + f.name + ":\n" + f.data;
-
-function anthropicContent(m: Msg) {
-  if (!m.files.length) return m.content;
-  const blocks = m.files.map((f) =>
-    f.kind === "image" ? { type: "image", source: { type: "base64", media_type: f.mime, data: f.data } }
-    : f.kind === "pdf" ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: f.data } }
-    : { type: "text", text: fileText(f) });
-  return [...blocks, { type: "text", text: m.content }];
-}
-
-function geminiParts(m: Msg) {
-  const parts = m.files.map((f) => (f.kind === "text" ? { text: fileText(f) } : { inlineData: { mimeType: f.mime, data: f.data } }));
-  return [...parts, { text: m.content }];
-}
-
-function openaiMessage(m: Msg) {
-  if (!m.files.length) return { role: m.role, content: m.content };
-  const text = [...m.files.filter((f) => f.kind === "text").map(fileText), m.content].join("\n\n");
-  const images = m.files.filter((f) => f.kind === "image").map((f) => ({ type: "image_url", image_url: { url: "data:" + f.mime + ";base64," + f.data } }));
-  return { role: m.role, content: images.length ? [{ type: "text", text }, ...images] : text };
+      appendTurn(kind, history, rd, results);
+    }
+    return { inTok, outTok };
+  } catch (e) {
+    if (e instanceof RouteError) throw new RouteError(e.message, e.status, started || e.started);
+    throw new RouteError(e instanceof Error ? e.message : "Request failed", 0, started);
+  }
 }
 
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b) return fail("Invalid request");
 
-  const provider = String(b.provider ?? "");
-  const model = String(b.model ?? "");
-  const apiKey = String(b.apiKey ?? "");
-  const baseUrl = typeof b.baseUrl === "string" ? b.baseUrl.trim().slice(0, 300) : "";
-  const system = typeof b.system === "string" ? b.system.slice(0, 12000) : "";
-  const level: Level = LEVELS.includes(String(b.thinking)) ? (b.thinking as Level) : "off";
-
-  if (apiKey.length < 8 || apiKey.length > 400) return fail("Missing or invalid API key");
-  if (!/^[A-Za-z0-9._:\/-]{1,100}$/.test(model)) return fail("Invalid model name");
+  const routes: Route[] = [];
+  for (const x of Array.isArray(b.routes) ? b.routes.slice(0, 8) : []) {
+    const o = x as Record<string, unknown>;
+    const r: Route = { id: clip(o.id, 60), label: clip(o.label, 60), baseUrl: clip(o.baseUrl, 300).trim(), key: clip(o.key, 500).trim(), model: clip(o.model, 120).trim() };
+    if (r.key.length < 8 || !/^[A-Za-z0-9._:\/@+-]{1,120}$/.test(r.model)) continue;
+    try { assertSafeUrl(r.baseUrl); } catch { continue; }
+    routes.push(r);
+  }
+  if (routes.length === 0) return fail("No usable connection. Check the base URL, key and model.");
 
   const messages: Msg[] = [];
   let fileChars = 0;
-  for (const m of Array.isArray(b.messages) ? b.messages.slice(-40) : []) {
+  for (const m of Array.isArray(b.messages) ? b.messages.slice(-200) : []) {
     const o = m as { role?: unknown; content?: unknown; files?: unknown };
     const files: F[] = [];
     for (const f of Array.isArray(o.files) ? o.files.slice(0, 12) : []) {
@@ -131,89 +126,76 @@ export async function POST(req: Request) {
       if (p) { fileChars += p.data.length; files.push(p); }
     }
     if ((o.role === "user" || o.role === "assistant") && typeof o.content === "string" && o.content) {
-      messages.push({ role: o.role, content: o.content.slice(0, 20000), files });
+      messages.push({ role: o.role, content: o.content.slice(0, 400000), files });
     }
   }
   if (messages.length === 0 || messages[messages.length - 1].role !== "user") return fail("No message to send");
-  if (fileChars > 4_400_000) return fail("Attachments are too large for one request", 413);
+  if (fileChars > 4_300_000) return fail("Attachments are too large for one request", 413);
 
-  let kind: Kind = "openai";
-  let custom = false;
-  let url = "";
-  let headers: Record<string, string> = {};
-  let payload: unknown;
-
-  if (provider === "anthropic") {
-    kind = "anthropic";
-    const budget = ANTH[level];
-    url = "https://api.anthropic.com/v1/messages";
-    headers = { "x-api-key": apiKey, "anthropic-version": "2023-06-01" };
-    payload = {
-      model,
-      max_tokens: budget ? budget + 4096 : 4096,
-      stream: true,
-      ...(budget ? { thinking: { type: "enabled", budget_tokens: budget } } : {}),
-      ...(system ? { system } : {}),
-      messages: messages.map((m) => ({ role: m.role, content: anthropicContent(m) })),
-    };
-  } else if (provider === "gemini") {
-    kind = "gemini";
-    const gb = level === "off" ? (/flash/i.test(model) ? 0 : -1) : GEM[level];
-    url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":streamGenerateContent?alt=sse";
-    headers = { "x-goog-api-key": apiKey };
-    payload = {
-      ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
-      ...(gb >= 0 ? { generationConfig: { thinkingConfig: { thinkingBudget: gb } } } : {}),
-      contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: geminiParts(m) })),
-    };
-  } else if (provider === "custom" || OPENAI_STYLE[provider]) {
-    if (messages.some((m) => m.files.some((f) => f.kind === "pdf"))) {
-      return fail("PDF files are supported with Anthropic and Gemini. Send the text instead, or switch provider.");
+  const mcp: McpIn[] = [];
+  for (const x of Array.isArray(b.mcp) ? b.mcp.slice(0, 6) : []) {
+    const o = x as { name?: unknown; url?: unknown; token?: unknown; tools?: unknown };
+    const url = clip(o.url, 400).trim();
+    try { assertSafeUrl(url); } catch { continue; }
+    const tools: Tool[] = [];
+    for (const t of Array.isArray(o.tools) ? o.tools.slice(0, 60) : []) {
+      const tt = t as { name?: unknown; description?: unknown; schema?: unknown };
+      if (typeof tt.name === "string" && tt.name) tools.push({ name: tt.name.slice(0, 100), description: clip(tt.description, 1000), schema: schemaOf(tt.schema) });
     }
-    if (provider === "custom") {
-      try {
-        assertSafeUrl(baseUrl);
-      } catch (e) {
-        return fail(e instanceof Error ? e.message : "Invalid base URL");
+    if (tools.length) mcp.push({ name: clip(o.name, 60) || "server", url, token: clip(o.token, 800), tools });
+  }
+  const toolMap = new Map<string, { s: number; name: string }>();
+  const tools: Tool[] = [];
+  mcp.forEach((m, s) => m.tools.forEach((t) => {
+    const n = ("m" + s + "_" + t.name).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+    toolMap.set(n, { s, name: t.name });
+    tools.push({ name: n, description: "[" + m.name + "] " + t.description, schema: t.schema });
+  }));
+
+  const ctx: Ctx = {
+    system: clip(b.system, 100000),
+    level: LEVELS.includes(String(b.thinking)) ? (b.thinking as Level) : "off",
+    maxOut: Math.max(0, Math.min(200000, Math.floor(Number(b.maxOut) || 0))),
+    messages,
+    tools,
+    toolMap,
+    mcp,
+  };
+
+  const enc = new TextEncoder();
+  const ac = new AbortController();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const emit: Emit = (e) => {
+        try { controller.enqueue(enc.encode(JSON.stringify(e) + "\n")); } catch { /* the client left */ }
+      };
+      const t0 = Date.now();
+      emit({ t: "prep", tools: tools.length });
+      let why = "";
+      let errored = false;
+      for (let i = 0; i < routes.length && !ac.signal.aborted; i++) {
+        const r = routes[i];
+        emit({ t: "route", id: r.id, label: r.label, model: r.model, fallback: i > 0, why });
+        try {
+          const u = await runRoute(r, ctx, emit, ac.signal);
+          emit({ t: "done", ms: Date.now() - t0, via: r.label + " / " + r.model, in: u.inTok, out: u.outTok });
+          try { controller.close(); } catch { /* already closed */ }
+          return;
+        } catch (e) {
+          const f = e as RouteError;
+          why = f.message;
+          emit({ t: "fail", id: r.id, status: f.status, m: f.message });
+          if (f.started) { emit({ t: "error", m: f.message }); errored = true; break; }
+        }
       }
-      custom = true;
-      url = baseUrl.replace(/\/+$/, "") + "/chat/completions";
-    } else {
-      url = OPENAI_STYLE[provider] + "/chat/completions";
-    }
-    headers = { Authorization: "Bearer " + apiKey };
-    const native = provider === "openai" && /^(o\d|gpt-5)/.test(model);
-    const sys = [system, native ? "" : NUDGE[level]].filter(Boolean).join("\n\n");
-    payload = {
-      model,
-      stream: true,
-      ...(native && level !== "off" ? { reasoning_effort: level === "max" ? "high" : level } : {}),
-      messages: [...(sys ? [{ role: "system", content: sys }] : []), ...messages.map(openaiMessage)],
-    };
-  } else {
-    return fail("Unknown provider");
-  }
-
-  try {
-    const body = JSON.stringify(payload);
-    const up = custom
-      ? await safeFetch(url, { headers, body })
-      : await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...headers },
-          body,
-          signal: AbortSignal.timeout(120000),
-          redirect: "error",
-        });
-    if (!up.ok || !up.body) {
-      const d = (await up.json().catch(() => ({}))) as { error?: { message?: string } | string };
-      const e = d.error;
-      return fail((typeof e === "string" ? e : e?.message) || "Provider returned " + up.status, 502);
-    }
-    return new Response(toTextStream(up.body, kind), {
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
-    });
-  } catch (e) {
-    return fail(e instanceof Error ? e.message : "Request failed", 502);
-  }
+      if (!errored && !ac.signal.aborted) emit({ t: "error", m: why || "No connection available" });
+      try { controller.close(); } catch { /* already closed */ }
+    },
+    cancel() {
+      ac.abort();
+    },
+  });
+  return new Response(stream, {
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
+  });
 }
