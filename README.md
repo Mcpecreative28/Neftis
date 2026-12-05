@@ -1,52 +1,42 @@
 # Neftis
 
-**AI and community for everyone, even on a low-end phone.**
+AI and community that works on a cheap phone.
 
-Neftis is an open-source web platform that makes AI tools reachable for people who only have an entry-level smartphone and a small budget. Instead of requiring a powerful device or an expensive subscription, Neftis runs in the browser and lets you connect your own API key (BYOK) from any model provider, including the many that offer free tiers.
+Neftis runs in the browser, so you don't need a laptop or a fast device. Plug in your own API key from any AI provider (plenty of them have free tiers) and use chat, tools and learning material from there.
 
 Live site: https://neftis.vercel.app
 
-> **Status: early stage.** The visual shell is live, and the backend foundation is being rebuilt on the `rebuild/platform-foundation` branch. See [Roadmap](#roadmap) for what is working and what is planned. Nothing in this README claims a feature is finished before it is.
+## Why
 
-## Why Neftis exists
+Free API keys exist, but most tools built around them assume a desktop and some comfort with the command line. Plenty of students and young developers only have a phone, often a slow one, and can't pay for a subscription. Neftis is an attempt to make that setup actually usable.
 
-Many AI providers give free API access, but using it usually means desktop tools, command lines, or technical setup. A lot of developers and students, especially those with limited budget, only have a phone, and often a slow one. Neftis aims to close that gap:
+The main ideas:
 
-- **Mobile-first and lightweight**: designed to stay usable on low-spec phones.
-- **Bring your own key**: use free-tier keys from the provider you prefer; no lock-in to a single vendor.
-- **Community and learning**: tools, games, learning material, and a community space in one place.
-- **Security-minded**: provider keys are meant to be encrypted at rest and never returned to the browser.
+- Light pages that stay usable on low-spec phones
+- Bring your own key, with no lock-in to one provider
+- Tools, games, learning and community in one place
+- API keys kept encrypted on the server and never sent back to the browser (planned, see below)
 
-## Planned routes
+## Where it stands
 
-`/`, `/ai`, `/tools`, `/games`, `/learn`, `/community`, `/services`, `/login`, `/register`, `/dashboard`, `/profile`, `/settings`, `/admin`
+Early days. The interface is live: themes, language switching, right-to-left support and the tools pages. The backend is being rebuilt on the `rebuild/platform-foundation` branch, and these parts are not finished yet:
 
-## Tech stack
+- accounts and login
+- database and migrations
+- encrypted storage for API keys
+- adapters for Gemini, OpenAI-compatible endpoints and Anthropic
+- usage limits per user
+- private file uploads and camera capture
 
-- Next.js (App Router), React, TypeScript
-- Tailwind CSS
-- Neon PostgreSQL + Drizzle ORM
-- Neon Auth (email/password, Google; GitHub planned)
-- Planned: Cloudflare R2 for private file storage
-- Deployed on Vercel
+The plan and the security rules for each piece are in [docs/architecture.md](docs/architecture.md).
 
-Provider adapters planned: Gemini native API, OpenAI-compatible endpoints (custom base URL), Anthropic native API.
+## Stack
 
-## Roadmap
+Next.js (App Router) with React and TypeScript, Tailwind CSS, Neon Postgres with Drizzle, Neon Auth, deployed on Vercel. Cloudflare R2 is planned for file storage.
 
-The full contract is in [docs/architecture.md](docs/architecture.md).
+## Run it locally
 
-- [x] Visual shell (themes, language, RTL, tools UI)
-- [ ] Typed environment validation, database schema, migrations, authentication
-- [ ] Encrypted provider connections (AES-256-GCM) and provider adapter layer
-- [ ] Per-user usage accounting and quotas
-- [ ] Private uploads and camera capture with file-picker fallback
-- [ ] Dashboard, profile, settings, admin controls, community persistence
-- [ ] Automated tests and security verification before merging to `main`
-
-## Getting started
-
-Requirements: Node.js and npm.
+You need Node.js and npm.
 
 ```bash
 git clone https://github.com/Mcpecreative28/Neftis.git
@@ -54,28 +44,21 @@ cd Neftis
 git checkout rebuild/platform-foundation
 npm install
 cp .env.example .env.local
-# fill in DATABASE_URL and NEON_AUTH_COOKIE_SECRET (at least 32 characters)
 npm run dev
 ```
 
-Before opening a pull request, run:
+Open `.env.local` and fill in `DATABASE_URL` and `NEON_AUTH_COOKIE_SECRET` (at least 32 characters). More detail is in [README-SETUP.txt](README-SETUP.txt).
 
-```bash
-npm run lint
-npm run build
-```
-
-More setup detail: [README-SETUP.txt](README-SETUP.txt).
-
-## Security
-
-- Never commit real secrets. Use `.env.local` locally and server-side environment variables on Vercel.
-- If you find a security issue, please do not open a public issue. Contact the maintainer privately through GitHub.
+Before sending a pull request, run `npm run lint` and `npm run build`.
 
 ## Contributing
 
-Contributions are welcome, especially from people who build and test on low-end phones. Please read [CONTRIBUTING.md](CONTRIBUTING.md).
+Help is welcome, especially testing on real low-end phones. See [CONTRIBUTING.md](CONTRIBUTING.md) and the open issues.
+
+## Security
+
+Never commit real keys or `.env` files. If you find a security problem, please don't post it in a public issue. Message the maintainer privately on GitHub instead.
 
 ## License
 
-A license has not been added yet. Until one is added, all rights are reserved by the maintainer.
+No license has been added yet, so for now all rights are reserved by the maintainer.
