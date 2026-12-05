@@ -8,7 +8,7 @@ export type Att = {
   preview?: string;
 };
 
-// Vercel functions accept about 4.5 MB per request, so attachments are capped well below that.
+// Vercel functions accept about 4.5 MB per request, so attachments are capped below that.
 export const MAX_TOTAL = 3_000_000;
 
 const split = (url: string) => url.slice(url.indexOf(",") + 1);
@@ -73,7 +73,6 @@ export async function fromDoc(file: File): Promise<Att> {
     return { id: crypto.randomUUID(), kind: "pdf", name: file.name, mime: "application/pdf", size: file.size, data: btoa(s) };
   }
   const text = await file.text();
-  if (text.includes("\u0000")) throw new Error("This file type cannot be read as text. Try PDF, TXT, MD, CSV, JSON or code files");
-  if (text.length > 150_000) throw new Error("That file is longer than 150,000 characters");
+  if (text.includes("\u0000")) throw new Error("This file type cannot be read as text");
   return { id: crypto.randomUUID(), kind: "text", name: file.name, mime: "text/plain", size: text.length, data: text };
 }

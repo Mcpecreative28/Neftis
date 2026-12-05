@@ -1,0 +1,76 @@
+const en = {
+  newChat: "New chat", search: "Search chats", recent: "Chats", noChats: "Nothing here yet",
+  personality: "Personality", connectors: "Connectors", skills: "Skills", plugins: "Plugins", models: "API and models",
+  online: "Connected", offline: "Not connected", addKey: "Add a key",
+  ask: "How can I help?", placeholder: "Message", send: "Send", stop: "Stop", attach: "Attach", photo: "Photo", video: "Video", document: "Document",
+  format: "Format", mic: "Dictate", noMic: "Dictation is not supported in this browser", listen: "Read aloud",
+  tOff: "Thinking off", tLow: "Low", tMed: "Medium", tHigh: "High", tMax: "Max",
+  hOff: "No extra reasoning", hLow: "Brief", hMed: "Balanced", hHigh: "Thorough", hMax: "Deepest",
+  fBold: "Bold", fItalic: "Italic", fStrike: "Strikethrough", fCode: "Code", fBlock: "Code block", fQuote: "Quote", fList: "List",
+  copy: "Copy", copied: "Copied", saveMd: "Save .md", saveSkill: "Save as skill", retry: "Try again", edit: "Edit", regenerate: "Regenerate",
+  save: "Save", cancel: "Cancel", delete: "Delete", undo: "Undo", exportChat: "Export chat", gone: "Chat deleted", skillSaved: "Skill saved",
+  sPrep: "Request prepared", nTools: "{n} tools available", sUsing: "Using {name}", sFallback: "Switched after: {why}", sConn: "Connected in {ms} ms",
+  sThink: "Reasoning", sToolPrep: "Preparing a tool call", sWrite: "Writing the answer", sFail: "Stopped with an error", working: "Working",
+  thoughtFor: "Worked for {s} s", reading: "Reading files", stats: "{via} / {s} s / {n} tokens",
+  noConn: "Add a connection first", failedTitle: "The request failed", attBig: "Attachments are over 3 MB in total",
+  i1t: "Debug code", i1p: "Help me find and fix the bug in this code:\n\n",
+  i2t: "Write a text", i2p: "Write a clear announcement about ",
+  i3t: "Explain a topic", i3p: "Explain this to me as a beginner, with examples: ",
+  i4t: "Brainstorm", i4p: "Give me 10 ideas for ",
+  mAdd: "Add a connection", mPreset: "Provider", mBase: "Base URL", mKey: "API key", mVerify: "Verify", mVerifying: "Verifying",
+  mOk: "Connection verified", mBad: "Could not verify", mModels: "{n} models", mUnlocked: "Unlocked", mLocked: "Locked", mUntested: "Not tested",
+  mTest: "Test models", mBalance: "Balance", mLimits: "Left", mSearch: "Search models", mRemove: "Remove", mName: "Name",
+  mOrder: "Requests go to the first connection. If it fails or runs out, the next one takes over.",
+  mMaxOut: "Max output tokens", mMaxHint: "Empty uses the provider default", mLocal: "Keys are saved in this browser only.", mUp: "Move up", mDown: "Move down",
+  pAbout: "About you", pAboutPh: "Name, work, preferences", pCustom: "Extra instructions", pCustomPh: "How the assistant should behave", pStyle: "Style",
+  ps_default: "Default", ps_friendly: "Friendly", ps_concise: "Concise", ps_formal: "Formal", ps_playful: "Playful", ps_teacher: "Teacher", ps_coder: "Coder",
+  kName: "Skill name", kText: "Instructions", kAdd: "Add skill", kSharpen: "Sharpen", kSharpening: "Sharpening", kApply: "Apply", kDiscard: "Discard",
+  kEmpty: "No skills yet", kHint: "In chat, type /skill Name: instructions to add one.",
+  kSys: "You improve instructions written for an AI assistant. Rewrite the instruction so it is specific, unambiguous and well structured. Keep the author's intent and language. Return only the rewritten instruction.",
+  cUrl: "Server URL", cToken: "Token (optional)", cName: "Name (optional)", cConnect: "Connect", cConnecting: "Connecting", cTools: "{n} tools", cEmpty: "No servers yet",
+  plTime: "Date and time", plTimeD: "Tells the model today's date, time and time zone", plLang: "Device language", plLangD: "Replies in your device language unless you write in another",
+  plBrief: "Short answers", plBriefD: "Prefers brief replies",
+};
+
+export type K = keyof typeof en;
+export type T = (k: K, p?: Record<string, string | number>) => string;
+
+const id: Record<K, string> = {
+  newChat: "Chat baru", search: "Cari chat", recent: "Chat", noChats: "Belum ada",
+  personality: "Kepribadian", connectors: "Konektor", skills: "Skill", plugins: "Plugin", models: "API dan model",
+  online: "Terhubung", offline: "Belum terhubung", addKey: "Tambah key",
+  ask: "Ada yang bisa dibantu?", placeholder: "Tulis pesan", send: "Kirim", stop: "Berhenti", attach: "Lampirkan", photo: "Foto", video: "Video", document: "Dokumen",
+  format: "Format", mic: "Dikte", noMic: "Dikte tidak didukung di browser ini", listen: "Bacakan",
+  tOff: "Berpikir mati", tLow: "Rendah", tMed: "Sedang", tHigh: "Tinggi", tMax: "Maks",
+  hOff: "Tanpa penalaran tambahan", hLow: "Singkat", hMed: "Seimbang", hHigh: "Teliti", hMax: "Terdalam",
+  fBold: "Tebal", fItalic: "Miring", fStrike: "Coret", fCode: "Kode", fBlock: "Blok kode", fQuote: "Kutipan", fList: "Daftar",
+  copy: "Salin", copied: "Tersalin", saveMd: "Simpan .md", saveSkill: "Simpan jadi skill", retry: "Coba lagi", edit: "Ubah", regenerate: "Buat ulang",
+  save: "Simpan", cancel: "Batal", delete: "Hapus", undo: "Urungkan", exportChat: "Ekspor chat", gone: "Chat dihapus", skillSaved: "Skill disimpan",
+  sPrep: "Permintaan disiapkan", nTools: "{n} alat tersedia", sUsing: "Memakai {name}", sFallback: "Pindah karena: {why}", sConn: "Terhubung dalam {ms} ms",
+  sThink: "Bernalar", sToolPrep: "Menyiapkan panggilan alat", sWrite: "Menulis jawaban", sFail: "Berhenti karena galat", working: "Bekerja",
+  thoughtFor: "Bekerja {s} dtk", reading: "Membaca file", stats: "{via} / {s} dtk / {n} token",
+  noConn: "Tambahkan koneksi dulu", failedTitle: "Permintaan gagal", attBig: "Total lampiran melebihi 3 MB",
+  i1t: "Debug kode", i1p: "Bantu cari dan perbaiki bug di kode ini:\n\n",
+  i2t: "Tulis teks", i2p: "Tulis pengumuman yang jelas tentang ",
+  i3t: "Jelaskan topik", i3p: "Jelaskan ini untuk pemula, lengkap dengan contoh: ",
+  i4t: "Cari ide", i4p: "Beri aku 10 ide untuk ",
+  mAdd: "Tambah koneksi", mPreset: "Penyedia", mBase: "Base URL", mKey: "API key", mVerify: "Verifikasi", mVerifying: "Memverifikasi",
+  mOk: "Koneksi terverifikasi", mBad: "Gagal diverifikasi", mModels: "{n} model", mUnlocked: "Terbuka", mLocked: "Terkunci", mUntested: "Belum diuji",
+  mTest: "Uji model", mBalance: "Saldo", mLimits: "Sisa", mSearch: "Cari model", mRemove: "Hapus", mName: "Nama",
+  mOrder: "Permintaan masuk ke koneksi pertama. Kalau gagal atau habis, koneksi berikutnya mengambil alih.",
+  mMaxOut: "Maks token keluaran", mMaxHint: "Kosong memakai bawaan penyedia", mLocal: "Key hanya disimpan di browser ini.", mUp: "Naikkan", mDown: "Turunkan",
+  pAbout: "Tentang kamu", pAboutPh: "Nama, pekerjaan, preferensi", pCustom: "Instruksi tambahan", pCustomPh: "Bagaimana asisten harus bersikap", pStyle: "Gaya",
+  ps_default: "Bawaan", ps_friendly: "Ramah", ps_concise: "Ringkas", ps_formal: "Formal", ps_playful: "Santai", ps_teacher: "Pengajar", ps_coder: "Programmer",
+  kName: "Nama skill", kText: "Instruksi", kAdd: "Tambah skill", kSharpen: "Asah", kSharpening: "Mengasah", kApply: "Terapkan", kDiscard: "Buang",
+  kEmpty: "Belum ada skill", kHint: "Di chat, ketik /skill Nama: instruksi untuk menambah.",
+  kSys: "Kamu memperbaiki instruksi yang ditulis untuk asisten AI. Tulis ulang instruksi agar spesifik, tidak ambigu, dan tersusun baik. Pertahankan maksud dan bahasa penulisnya. Kembalikan hanya instruksi hasil tulis ulang.",
+  cUrl: "URL server", cToken: "Token (opsional)", cName: "Nama (opsional)", cConnect: "Hubungkan", cConnecting: "Menghubungkan", cTools: "{n} alat", cEmpty: "Belum ada server",
+  plTime: "Tanggal dan waktu", plTimeD: "Memberi tahu model tanggal, jam, dan zona waktu hari ini", plLang: "Bahasa perangkat", plLangD: "Menjawab dalam bahasa perangkatmu kecuali kamu menulis dalam bahasa lain",
+  plBrief: "Jawaban singkat", plBriefD: "Lebih suka balasan ringkas",
+};
+
+/** UI words follow the language of the phone or browser. Indonesian and English are included; anything else falls back to English. */
+export function makeT(lang: string): T {
+  const dict: Record<K, string> = lang.toLowerCase().startsWith("id") || lang.toLowerCase().startsWith("in") ? id : en;
+  return (k, p) => (dict[k] ?? en[k]).replace(/\{(\w+)\}/g, (_, n: string) => String(p?.[n] ?? ""));
+}

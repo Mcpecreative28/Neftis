@@ -1,17 +1,26 @@
-.nf-msg.assistant .nf-bubble{white-space:normal;width:100%}
-.nf-bubble p{margin:0 0 .65em}
+.nf-bubble{overflow-wrap:anywhere;line-height:1.7}
+.nf-bubble>*:first-child{margin-top:0}
+.nf-bubble p{margin:0 0 .8em}
 .nf-bubble p:last-child{margin-bottom:0}
-.nf-bubble .nf-h{font-weight:650;font-size:1.05em}
-.nf-bubble ul,.nf-bubble ol{margin:0 0 .65em;padding-left:1.4em}
-.nf-bubble code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
-.nf-bubble pre{margin:0 0 .75em;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);overflow-x:auto}
-.nf-bubble pre code{border:0;padding:0;background:none}
-.nf-bubble a{color:var(--acc)}
-.nf-actions{display:flex;gap:6px;margin-top:6px}
-.nf-actions button{font-size:12px;color:var(--mute);border:1px solid var(--line)!important;border-radius:8px;padding:3px 10px}
-.nf-skill{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.nf-skill .grow{flex:1;min-width:0}
-.nf-skill b{display:block}
-.nf-skill p{margin:2px 0 0;font-size:13px;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
-.nf-skill .nf-ghost{padding:4px 10px;font-size:13px}
-.nf-hint{font-size:12px;color:var(--mute);margin-top:-2px}
+.nf-bubble h1,.nf-bubble h2,.nf-bubble h3{font-weight:650;line-height:1.3;margin:1.1em 0 .45em}
+.nf-bubble h1{font-size:1.35em}.nf-bubble h2{font-size:1.2em}.nf-bubble h3{font-size:1.07em}
+.nf-bubble ul,.nf-bubble ol{margin:0 0 .8em;padding-left:1.4em}
+.nf-bubble ul{list-style:disc}.nf-bubble ol{list-style:decimal}
+.nf-bubble li{margin:.2em 0}
+.nf-bubble blockquote{margin:0 0 .8em;padding:.1em 1em;border-left:3px solid var(--acc);color:var(--mute)}
+.nf-bubble hr{border:0;border-top:1px solid var(--line);margin:1.2em 0}
+.nf-bubble a{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.nf-bubble strong{font-weight:650}
+.nf-bubble del{opacity:.7}
+.nf-bubble :not(pre)>code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.1em .38em}
+.nf-code{margin:0 0 .9em;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.nf-code-head{display:flex;align-items:center;justify-content:space-between;padding:.45em .9em;background:var(--panel2);font-size:12px;color:var(--mute)}
+.nf-code-head button{display:inline-flex;align-items:center;gap:.4em;color:var(--mute)!important}
+.nf-code-head button:hover{color:var(--fg)!important}
+.nf-code pre{margin:0;padding:.9em 1em;overflow-x:auto}
+.nf-code code{font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}
+.nf-table{margin:0 0 .9em;overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.nf-table table{border-collapse:collapse;width:100%;font-size:.92em}
+.nf-table th,.nf-table td{padding:.5em .8em;border-bottom:1px solid var(--line);text-align:left}
+.nf-table th{background:var(--panel2);font-weight:600}
+.nf-table tr:last-child td{border-bottom:0}
