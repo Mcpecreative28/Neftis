@@ -1,0 +1,17 @@
+.nf-msg.assistant .nf-bubble{white-space:normal;width:100%}
+.nf-bubble p{margin:0 0 .65em}
+.nf-bubble p:last-child{margin-bottom:0}
+.nf-bubble .nf-h{font-weight:650;font-size:1.05em}
+.nf-bubble ul,.nf-bubble ol{margin:0 0 .65em;padding-left:1.4em}
+.nf-bubble code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.nf-bubble pre{margin:0 0 .75em;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);overflow-x:auto}
+.nf-bubble pre code{border:0;padding:0;background:none}
+.nf-bubble a{color:var(--acc)}
+.nf-actions{display:flex;gap:6px;margin-top:6px}
+.nf-actions button{font-size:12px;color:var(--mute);border:1px solid var(--line)!important;border-radius:8px;padding:3px 10px}
+.nf-skill{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.nf-skill .grow{flex:1;min-width:0}
+.nf-skill b{display:block}
+.nf-skill p{margin:2px 0 0;font-size:13px;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
+.nf-skill .nf-ghost{padding:4px 10px;font-size:13px}
+.nf-hint{font-size:12px;color:var(--mute);margin-top:-2px}
