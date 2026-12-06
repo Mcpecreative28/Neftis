@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl, safeFetch } from '../../../lib/security/safe-fetch';
 import { appendTurn, buildHistory, buildRequest, errorOf, LEVELS, limitInfo, readRound, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
 import { hostKind } from '../../../lib/ai/meta';
@@ -88,6 +89,9 @@ async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSignal): Pro
 }
 
 export async function POST(req: Request) {
+  const unauthorized = await requireUser();
+  if (unauthorized) return unauthorized;
+
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b) return fail('Invalid request');
 

@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
+import { requireUser } from '../../../lib/auth/require-user';
 import { mcpConnect } from '../../../lib/ai/mcp';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  const unauthorized = await requireUser();
+  if (unauthorized) return unauthorized;
+
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const url = typeof b?.url === 'string' ? b.url.trim().slice(0, 400) : '';
   const token = typeof b?.token === 'string' ? b.token.trim().slice(0, 800) : '';

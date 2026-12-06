@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { balanceOf, listModels, probe } from '../../../lib/ai/engine';
 import { hostKind } from '../../../lib/ai/meta';
@@ -10,6 +11,9 @@ const bad = (error: string) => NextResponse.json({ ok: false, error });
 const MODEL = /^[A-Za-z0-9._:\/@+-]{1,120}$/;
 
 export async function POST(req: Request) {
+  const unauthorized = await requireUser();
+  if (unauthorized) return unauthorized;
+
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const baseUrl = typeof b?.baseUrl === 'string' ? b.baseUrl.trim().slice(0, 300) : '';
   const key = typeof b?.key === 'string' ? b.key.trim().slice(0, 500) : '';
