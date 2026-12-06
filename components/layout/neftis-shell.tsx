@@ -343,22 +343,25 @@ export default function NeftisShell() {
                     </div>
                     <div className="atlas-footnote"><span>01—08</span><i /> TEMPAT UNTUK BERTANYA DAN BERBAGI</div>
                   </div>
-                  <div className="atlas-visual moonlit-visual" aria-label="Neftis di perpustakaan malam">
-                    <div className="hero-window" aria-hidden="true"><span/><span/><span/></div>
-                    <div className="hero-moon" aria-hidden="true">☾</div>
-                    <div className="hero-stars" aria-hidden="true">✦　·　✧　　✦</div>
-                    <div className="hero-book-stack" aria-hidden="true"><i/><i/><i/></div>
-                    <NeftisMascot pose="calm" className="hero-neftis-mascot" />
-                    <div className="hero-speech"><strong>Neftis</strong><span>Ada yang bisa aku bantu?</span></div>
-                    <div className="atlas-visual-caption"><span>FIG. 01</span><span>MALAM DI NEFTIS</span></div>
-                    <div className="atlas-coordinate atlas-coordinate-a">RUANG TANYA<br/>DAN CERITA</div>
-                    <div className="atlas-coordinate atlas-coordinate-b">MOONLIT ARCHIVE</div>
+                  <div className="atlas-visual editorial-board" aria-label="Neftis: AI, tools, learning and community">
+                    <div className="editorial-board-top"><span>NEFTIS / FIELD GUIDE</span><span>NO. 001</span></div>
+                    <div className="editorial-board-main">
+                      <span className="editorial-board-index">OPEN DIGITAL SPACE</span>
+                      <h2>Think <em>together.</em></h2>
+                      <p>AI, tools, knowledge, and people in one shared space.</p>
+                    </div>
+                    <div className="editorial-board-grid">
+                      <div><small>01</small><strong>ASK</strong><span>AI</span></div>
+                      <div><small>02</small><strong>MAKE</strong><span>TOOLS</span></div>
+                      <div><small>03</small><strong>SHARE</strong><span>COMMONS</span></div>
+                    </div>
+                    <div className="editorial-board-bottom"><span>OPEN TO EVERYONE</span><span>NEFTIS / 001</span></div>
                   </div>
                 </motion.section>
-                <div className="moonlit-chapters" data-reveal>
-                  <button className="moonlit-chapter" onClick={() => navigate("ai")}><span className="chapter-mascot"><NeftisMascot pose="think" interactive={false} /></span><span className="chapter-copy"><small>BAB 01</small><strong>Tanya</strong><em>Mulai dari hal yang ingin kamu tahu.</em></span><b>↗</b></button>
-                  <button className="moonlit-chapter" onClick={() => navigate("tools")}><span className="chapter-mascot"><NeftisMascot pose="crystal" interactive={false} /></span><span className="chapter-copy"><small>BAB 02</small><strong>Panggil</strong><em>Pilih alat dan bantuan yang kamu perlukan.</em></span><b>↗</b></button>
-                  <button className="moonlit-chapter" onClick={() => navigate("community")}><span className="chapter-mascot"><NeftisMascot pose="cheer" interactive={false} /></span><span className="chapter-copy"><small>BAB 03</small><strong>Kumpul</strong><em>Berbagi cerita dengan orang lain.</em></span><b>↗</b></button>
+                <div className="moonlit-chapters editorial-chapters" data-reveal>
+                  <button className="editorial-chapter" onClick={() => navigate("ai")}><span>01</span><strong>Tanya</strong><small>Mulai dari hal yang ingin kamu tahu.</small><b>↗</b></button>
+                  <button className="editorial-chapter" onClick={() => navigate("tools")}><span>02</span><strong>Buat</strong><small>Gunakan alat untuk menyelesaikan pekerjaan.</small><b>↗</b></button>
+                  <button className="editorial-chapter" onClick={() => navigate("community")}><span>03</span><strong>Berbagi</strong><small>Temukan ide dan pengalaman orang lain.</small><b>↗</b></button>
                 </div>
                 <div className="atlas-bottomline"><span>01 <b>THINK</b></span><span>02 <b>MAKE</b></span><span>03 <b>TEMUKAN</b></span><span className="atlas-bottom-note">TEMPAT UNTUK MENEMUKAN IDE</span></div>
               </div>
