@@ -175,7 +175,10 @@ button:disabled { opacity:.52;cursor:not-allowed; }
 .nf-embedded .nf-grad { background:var(--accent);color:var(--accent-ink); }
 .nf-embedded .nf-gradtext { background:none;color:var(--text); }
 .nf-embedded .nf-shine { animation:none;background:none;color:var(--text); }
-.nf-embedded .nf-orbit,.nf-embedded .nf-float { animation:none; }
+.nf-embedded .nf-orbit { animation:nf-spin 2.2s linear infinite; }
+.nf-embedded .nf-float { animation:nf-float 2.6s ease-in-out infinite; }
+.nf-embedded .nf-shine { animation:nf-status-pulse 1.4s ease-in-out infinite; }
+@keyframes nf-status-pulse { 0%,100%{opacity:.68} 50%{opacity:1} }
 .nf-embedded button,.nf-embedded input,.nf-embedded textarea,.nf-embedded select { font-family:inherit; }
 .nf-embedded button { border-radius:9px; }
 .nf-embedded input,.nf-embedded textarea,.nf-embedded select { border-color:var(--line);background-color:var(--surface-2);color:var(--text); }
