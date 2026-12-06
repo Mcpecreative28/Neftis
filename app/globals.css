@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito+Sans:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@500;600;700;800&display=swap");
 @import "tailwindcss";
 
 :root{color-scheme:dark;--bg:#080d25;--surface:rgba(18,27,62,.88);--surface-2:rgba(29,42,88,.78);--line:rgba(190,204,255,.22);--line-strong:rgba(205,216,255,.42);--text:#f3f4ff;--muted:#b7c1e6;--dim:#8795c2;--accent:#b9c8ff;--accent-ink:#111735;--violet:#a99aff;--danger:#ff9cae;--shadow:0 22px 70px #02061a88;--radius:22px;--font-display:"Fraunces",Georgia,serif;--font-ui:"Nunito Sans",system-ui,sans-serif;font-family:var(--font-ui)}
