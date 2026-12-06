@@ -804,3 +804,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .auth-social-grid .auth-social-button { padding-inline:10px; }
 .auth-github-mark { width:17px;height:17px;flex:0 0 auto; }
 @media(max-width:380px){.auth-social-grid{grid-template-columns:1fr}.auth-social-grid .auth-social-button{min-height:44px}}
+
+.sign-up-button{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--text);font-size:10px;font-weight:750;cursor:pointer;transition:border-color .2s ease,background .2s ease}.sign-up-button:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface-2))}
+@media(max-width:760px){.topbar-actions{gap:5px}.sign-in-button,.sign-up-button{height:35px;padding-inline:9px;font-size:9px}}
