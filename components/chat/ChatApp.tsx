@@ -689,9 +689,9 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
 
                   <button type='button' aria-label={t('dictate')} data-tip={t('dictate')} onClick={toggleMic} className={'grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
 
-                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' up variant='reasoning' />
+                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' up align='right' variant='reasoning' />
 
-                  <div className='flex-1' />
+                  <div className='ml-auto' />
                   {busy ? (
                     <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => abortRef.current?.abort()} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
                   ) : (
