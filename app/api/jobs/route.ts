@@ -13,7 +13,10 @@ export async function POST(request: Request) {
   const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
-  const missing = ['NEFTIS_JOBS_DATABASE_URL', 'NEFTIS_JOB_ENCRYPTION_KEY'].filter((key) => !process.env[key]);
+  const missing = [
+    ...(!process.env.NEFTIS_JOBS_DATABASE_URL && !process.env.DATABASE_URL ? ['NEFTIS_JOBS_DATABASE_URL or DATABASE_URL'] : []),
+    ...(!process.env.NEFTIS_JOB_ENCRYPTION_KEY ? ['NEFTIS_JOB_ENCRYPTION_KEY'] : []),
+  ];
   if (missing.length) {
     return NextResponse.json({
       code: 'JOBS_CONFIGURATION_MISSING',
