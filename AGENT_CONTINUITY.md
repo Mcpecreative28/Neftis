@@ -13,10 +13,11 @@ Owner language: Indonesian. Code, commits and this file: English.
   - Fix: the thinking header said "finished" with a check even when the request failed.
 
 ## Last verified step
-- Files pushed. The Vercel preview build for this branch has NOT been checked yet.
+- First preview build (cc0ddc1): TypeScript and compile passed. It failed only at page data collection because `NEON_AUTH_BASE_URL` was missing for this branch.
+- Added branch-scoped preview env vars `NEON_AUTH_BASE_URL` (same public endpoint as production) and `NEON_AUTH_COOKIE_SECRET` (new random secret) for this branch. Rebuild pending.
 
 ## Next actions
-1. Check the Vercel preview build of this branch and fix type errors if any.
+1. Confirm the rebuilt preview is READY.
 2. Activity view: runs, models used, tokens and time, from local chats and job events. Add it as a `ChatApp` view and a `/activity` route.
 3. Projects view: group chats, files and a personality per project. Add it as a `ChatApp` view and a `/projects` route.
 4. Raster image generation through provider `/images/generations`. `listModels` currently filters image models out; the filter must change first.
@@ -24,11 +25,11 @@ Owner language: Indonesian. Code, commits and this file: English.
 6. Re-check the mobile header and composer after the menu fix. The owner screenshots predate PR #51.
 
 ## Blockers
-- Preview env vars are scoped per git branch (NEON_AUTH_*, DATABASE_URL, NEFTIS_JOBS_DATABASE_URL, NEFTIS_JOB_ENCRYPTION_KEY). A new branch has none, so auth and chat fail on its preview. Never copy secret values; ask the owner to add them for this branch.
+- Chat on this preview cannot run jobs: `NEFTIS_JOBS_DATABASE_URL` and `NEFTIS_JOB_ENCRYPTION_KEY` exist only for production and for `refactor/neftis-single-workspace`. Secret values must not be copied; the owner must add them for this branch if chat is to be tested on the preview.
 - Opening a pull request needs the owner to click Submit on the form.
 
 ## Files to read first
 `components/chat/ChatApp.tsx`, `ui.tsx`, `Markdown.tsx`, `artifact.tsx`, `artifacts.ts`; `lib/ai/runner.ts`, `engine.ts`, `file-guide.ts`; `app/api/jobs/route.ts`; `workflows/chat.ts`.
 
 ## Session log
-- 2026-12-06: created the branch, added file artifacts, the menu portal fix and the failed-state label.
+- 2026-12-06: created the branch, added file artifacts, the menu portal fix and the failed-state label; added preview env vars for the branch.
