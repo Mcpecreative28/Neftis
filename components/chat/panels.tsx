@@ -108,7 +108,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
             <Dropdown value={c.model} options={opts(c)} onChange={(v) => patch(c.id, { model: v })} label={t('mModel')} icon='spark' searchLabel={t('search')} />
             <button className={ghost + ' py-2!'} disabled={busy === c.id} onClick={() => void retest(c)}>
               {busy === c.id ? <Spinner /> : <Icon name='refresh' className='size-4' />}
-              {c.models.some((m) => m.ok === null) ? t('mTest') : t('mTest')}
+              {t('mTest')}
             </button>
           </div>
         </div>
