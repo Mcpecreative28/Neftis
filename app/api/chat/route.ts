@@ -10,6 +10,21 @@ export const maxDuration = 60;
 const REQUEST_BUDGET_MS = 52_000;
 const REQUEST_TIMEOUT_MESSAGE = 'This response exceeded the current server execution window. Retry with a shorter task or split the work into smaller steps.';
 
+const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
+const MODEL = /^[A-Za-z0-9._:\/@+-]{1,120}$/;
+const fail = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
+
+function parseFile(f: unknown): F | null {
+  const o = f as { kind?: unknown; name?: unknown; mime?: unknown; data?: unknown } | null;
+  if (!o || typeof o.data !== 'string' || !o.data) return null;
+  const name = clip(o.name ?? 'file', 120) || 'file';
+  if (o.kind === 'text') return { kind: 'text', name, mime: 'text/plain', data: o.data };
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(o.data)) return null;
+  if (o.kind === 'image' && /^image\\/(jpeg|png|webp|gif)$/.test(String(o.mime))) return { kind: 'image', name, mime: String(o.mime), data: o.data };
+  if (o.kind === 'pdf') return { kind: 'pdf', name, mime: 'application/pdf', data: o.data };
+  return null;
+}
+
 export async function POST(req: Request) {
   const unauthorized = await requireUser();
   if (unauthorized) return unauthorized;
