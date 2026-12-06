@@ -36,18 +36,6 @@ const NAV: { id: View; key: Key; icon: string }[] = [
   { id: 'plugins', key: 'plugins', icon: 'puzzle' },
   { id: 'models', key: 'models', icon: 'plug' },
 ];
-const FMT: { key: Key; sym: string; a: string; b: string; line?: boolean }[] = [
-  { key: 'bold', sym: 'B', a: '**', b: '**' },
-  { key: 'italic', sym: 'I', a: '*', b: '*' },
-  { key: 'strike', sym: 'S', a: '~~', b: '~~' },
-  { key: 'code', sym: '</>', a: '`', b: '`' },
-  { key: 'codeBlock', sym: '{ }', a: '```\n', b: '\n```' },
-  { key: 'heading', sym: 'H', a: '## ', b: '', line: true },
-  { key: 'quote', sym: '❝', a: '> ', b: '', line: true },
-  { key: 'list', sym: '•', a: '- ', b: '', line: true },
-  { key: 'numberedList', sym: '1.', a: '1. ', b: '', line: true },
-  { key: 'taskList', sym: '☑', a: '- [ ] ', b: '', line: true },
-];
 const IDEAS: { icon: string; t: Key; p: Key }[] = [
   { icon: 'code', t: 'i1t', p: 'i1p' },
   { icon: 'pen', t: 'i2t', p: 'i2p' },
@@ -130,7 +118,6 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
   const [attErr, setAttErr] = useState('');
   const [reading, setReading] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
-  const [fmtOpen, setFmtOpen] = useState(false);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(0);
@@ -142,7 +129,6 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const attachRef = useRef<HTMLDivElement>(null);
-  const fmtRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const runStart = useRef(0);
   const recRef = useRef<Rec | null>(null);
@@ -472,25 +458,6 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
     URL.revokeObjectURL(url);
   };
 
-  const wrap = (a: string, b: string, line = false) => {
-    const el = taRef.current;
-    if (!el) return;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const selected = input.slice(start, end);
-    const value = line
-      ? (selected ? selected.split('\n').map((part) => a + part).join('\n') : a)
-      : a + selected + b;
-    const next = input.slice(0, start) + value + input.slice(end);
-    setInput(next);
-    setFmtOpen(false);
-    requestAnimationFrame(() => {
-      el.focus();
-      const cursor = line ? start + value.length : start + a.length + selected.length;
-      el.setSelectionRange(line ? cursor : start + a.length, line ? cursor : start + a.length + selected.length);
-    });
-  };
-
   const toggleMic = () => {
     const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
     const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
@@ -696,17 +663,13 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
                   onChange={(e) => setInput(e.target.value)}
                   onPaste={(e) => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); void addFiles(f); } }}
                   onKeyDown={(e) => {
-                    const mod = e.ctrlKey || e.metaKey;
-                    if (mod && e.key === 'b') { e.preventDefault(); wrap('**', '**'); }
-                    else if (mod && e.key === 'i') { e.preventDefault(); wrap('*', '*'); }
-                    else if (mod && e.key === 'e') { e.preventDefault(); wrap('`', '`'); }
-                    else if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); }
+                    if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); }
                   }}
                   className='block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
                 />
                 <div className='mt-2 flex flex-wrap items-center gap-2'>
                   <div ref={attachRef} className='relative'>
-                    <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => { setAttachOpen((o) => !o); setFmtOpen(false); }} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
+                    <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => setAttachOpen((o) => !o)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
                     {attachOpen && (
                       <div className='nf-pop absolute bottom-full left-0 z-50 mb-2 w-52 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/40'>
                         {[
@@ -724,17 +687,6 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
                     <input ref={imgRef} type='file' accept='image/*' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
                     <input ref={vidRef} type='file' accept='video/*' onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
                     <input ref={docRef} type='file' accept='.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
-                  </div>
-
-                  <div ref={fmtRef} className='relative'>
-                    <button type='button' aria-label={t('format')} data-tip={t('format')} onClick={() => { setFmtOpen((o) => !o); setAttachOpen(false); }} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='format' /></button>
-                    {fmtOpen && (
-                      <div className='nf-pop nf-format-menu absolute bottom-full left-0 z-50 mb-2 flex max-w-[min(92vw,30rem)] gap-1 overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/20'>
-                        {FMT.map((f) => (
-                          <button key={f.key} type='button' aria-label={t(f.key)} data-tip={t(f.key)} onClick={() => wrap(f.a, f.b, f.line)} className='grid h-9 min-w-9 place-items-center rounded-xl px-2 font-mono text-sm text-[var(--fg)]! transition hover:bg-[var(--panel2)]'>{f.sym}</button>
-                        ))}
-                      </div>
-                    )}
                   </div>
 
                   <button type='button' aria-label={t('dictate')} data-tip={t('dictate')} onClick={toggleMic} className={'grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
