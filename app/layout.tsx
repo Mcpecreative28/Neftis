@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "@/components/ai/ai-workspace.css";
+import "./neftis-design-system.css";
 import NeftisMotion from "@/components/motion/neftis-motion";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#080f27",
+  themeColor: "#202729",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
