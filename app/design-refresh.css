@@ -182,7 +182,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   --bg: var(--surface);
   --panel: var(--surface);
   --panel2: var(--surface-2);
-  --line: var(--line);
+  --line: color-mix(in srgb, var(--text) 14%, var(--surface));
   --fg: var(--text);
   --mute: var(--muted);
   --acc: var(--accent);
