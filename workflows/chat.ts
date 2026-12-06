@@ -108,6 +108,7 @@ async function executeChatJob(jobId: string) {
     if (pendingEvents.length >= 10 || pendingText.length >= 1600 || pendingThinking.length >= 1600) flush();
   };
 
+  const heartbeat = setInterval(flush, 1000);
   try {
     const stored = await readJobPayload(jobId);
     const payload = decryptJobPayload(stored.ciphertext, stored.iv);
@@ -152,5 +153,7 @@ async function executeChatJob(jobId: string) {
     const message = error instanceof Error ? error.message : 'Background job failed.';
     await failJob(jobId, attempt, message);
     console.error('[Neftis jobs] Chat job error', jobId, message);
+  } finally {
+    clearInterval(heartbeat);
   }
 }
