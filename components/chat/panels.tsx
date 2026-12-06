@@ -44,7 +44,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
       const n = conns.filter((c) => c.label.startsWith(base)).length;
       setConns([...conns, {
         id: crypto.randomUUID(), label: n ? base + ' ' + (n + 1) : base, baseUrl: form.base.trim(), key: form.key.trim(),
-        model: pick(models, ''), models, on: true, state: models.some((m) => m.ok === true) ? 'ok' : 'new', note: '',
+        model: pick(models, ''), models, on: true, state: models.some((m) => m.ok === true) ? 'ok' : 'new',
+        note: models.some((m) => m.ok === true) ? '' : t('mNoUnlocked'),
         balance: d.balance ?? '', empty: Boolean(d.empty), limits: '', skipUntil: 0,
       }]);
       setForm({ ...form, key: '' });
@@ -74,7 +75,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
         models: merged,
         model: unlocked.some((m) => m.id === c.model) ? c.model : pick(merged, ''),
         state: unlocked.length ? 'ok' : 'new',
-        note: '',
+        note: unlocked.length ? '' : t('mNoUnlocked'),
         balance: d.balance ?? '',
         empty: Boolean(d.empty),
         skipUntil: 0,
@@ -90,7 +91,6 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
     const list: Opt[] = c.models.filter((m) => m.ok === true).slice(0, 300).map((m) => ({
       value: m.id, label: m.id, hint: t('mUnlocked'), mark: 'ok',
     }));
-    if (c.model && !list.some((o) => o.value === c.model)) list.unshift({ value: c.model, label: c.model });
     return list;
   };
 
