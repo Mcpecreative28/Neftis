@@ -31,7 +31,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
         : await authClient.signIn.email({ email: email.trim(), password });
 
       if (result.error) {
-        setError(result.error.message || "Authentication failed. Please try again.");
+        const message = result.error.message || "Authentication failed. Please try again.";
+        if (!isRegister && /email.*verif|verif.*email/i.test(message)) {
+          setAwaitingVerification(true);
+          setError("Enter the verification code sent to your email.");
+        } else {
+          setError(message);
+        }
         return;
       }
 
