@@ -2,7 +2,7 @@ import { neon } from '@neondatabase/serverless';
 
 function database() {
   const url = process.env.NEFTIS_JOBS_DATABASE_URL || process.env.DATABASE_URL;
-  if (!url) throw new Error('NEFTIS_JOBS_DATABASE_URL is required.');
+  if (!url) throw new Error('NEFTIS_JOBS_DATABASE_URL or DATABASE_URL is required.');
   return neon(url);
 }
 
