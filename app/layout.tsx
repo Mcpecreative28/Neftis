@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./design-refresh.css";
+import "./auth-controls.css";
 
 export const metadata: Metadata = {
   title: "Neftis — Digital Commons",
