@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './icons';
 
 export type Opt = { value: string; label: string; hint?: string; disabled?: boolean; mark?: 'ok' | 'lock' };
@@ -19,14 +20,19 @@ export function Dropdown({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [pos, setPos] = useState<{left:number;top:number;width:number;up:boolean}|null>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node) && !triggerRef.current?.contains(e.target as Node)) setOpen(false); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+    const close = () => setOpen(false);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', close); window.removeEventListener('scroll', close, true); };
   }, [open]);
 
   const cur = options.find((o) => o.value === value);
@@ -35,7 +41,16 @@ export function Dropdown({
     <div ref={ref} className='relative min-w-0'>
       <button
         type='button' aria-haspopup='listbox' aria-expanded={open} aria-label={label}
-        onClick={() => { setOpen((o) => !o); setQ(''); }}
+        ref={triggerRef}
+        onClick={() => {
+          if (open) { setOpen(false); return; }
+          const r = triggerRef.current?.getBoundingClientRect();
+          if (!r) return;
+          const width = Math.min(320, window.innerWidth - 24);
+          const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
+          setPos({ left, top: up ? r.top - 8 : r.bottom + 8, width, up });
+          setQ(''); setOpen(true);
+        }}
         className={'nf-select-trigger flex max-w-full items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-left text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc)] ' + (variant === 'reasoning' ? 'h-11 min-w-[142px] sm:min-w-[164px]' : 'h-10')}
       >
         {icon && <Icon name={icon} className='size-4 shrink-0 text-[var(--acc)]' />}
@@ -43,29 +58,15 @@ export function Dropdown({
         {variant === 'reasoning' && <span className='nf-select-indicator' aria-hidden='true' />}
         <Icon name='chevron' className={'size-4 shrink-0 opacity-60 transition ' + (open ? 'rotate-180' : '')} />
       </button>
-      {open && (
-        <div className={'nf-pop nf-select-menu absolute z-50 ' + (variant === 'reasoning' ? 'w-[min(20rem,calc(100vw-24px))] max-w-[calc(100vw-24px)] ' : 'w-72 max-w-[calc(100vw-24px)] ') + 'rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/20 ' + (up ? 'bottom-full mb-2 ' : 'top-full mt-2 ') + (align === 'right' ? 'right-0' : 'left-0')}>
-          {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[11px] font-semibold uppercase tracking-[.12em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs text-[var(--mute)]'> {cur?.hint ?? ''}</div></div>}
-          {options.length > 10 && (
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel} className='mb-1 w-full rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 py-2 text-sm text-[var(--fg)]' />
-          )}
+      {open && pos && createPortal(
+        <div ref={ref} style={{ position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: 'min(70dvh, 440px)', transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 9999 }} className='nf-pop nf-select-menu rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/20'>
+          {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[11px] font-semibold uppercase tracking-[.12em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs text-[var(--mute)]'>{cur?.hint ?? ''}</div></div>}
+          {options.length > 10 && <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel} className='mb-1 w-full rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 py-2 text-sm text-[var(--fg)]' />}
           <div role='listbox' className='max-h-64 overflow-auto'>
-            {shown.map((o) => (
-              <button
-                key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled}
-                onClick={() => { onChange(o.value); setOpen(false); }}
-                className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[var(--panel2)]' : '')}
-              >
-                <span className='min-w-0'>
-                  <span className='block truncate'>{o.label}</span>
-                  {o.hint && <span className='block truncate text-[11px] text-[var(--mute)]'>{o.hint}</span>}
-                </span>
-                {o.mark === 'lock' ? <Icon name='lock' className='size-4 shrink-0 text-[var(--mute)]' /> : o.value === value || o.mark === 'ok' ? <Icon name='check' className='size-4 shrink-0 text-[var(--acc2)]' /> : null}
-              </button>
-            ))}
+            {shown.map((o) => <button key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled} onClick={() => { onChange(o.value); setOpen(false); }} className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[var(--panel2)]' : '')}><span className='min-w-0'><span className='block truncate'>{o.label}</span>{o.hint && <span className='block truncate text-[11px] text-[var(--mute)]'>{o.hint}</span>}</span>{o.mark === 'lock' ? <Icon name='lock' className='size-4 shrink-0 text-[var(--mute)]' /> : o.value === value || o.mark === 'ok' ? <Icon name='check' className='size-4 shrink-0 text-[var(--acc2)]' /> : null}</button>)}
           </div>
-        </div>
-      )}
+        </div>, document.body
+      )}}
     </div>
   );
 }
