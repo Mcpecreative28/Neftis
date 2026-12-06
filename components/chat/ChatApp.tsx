@@ -36,14 +36,17 @@ const NAV: { id: View; key: Key; icon: string }[] = [
   { id: 'plugins', key: 'plugins', icon: 'puzzle' },
   { id: 'models', key: 'models', icon: 'plug' },
 ];
-const FMT: { key: Key; sym: string; a: string; b: string }[] = [
+const FMT: { key: Key; sym: string; a: string; b: string; line?: boolean }[] = [
   { key: 'bold', sym: 'B', a: '**', b: '**' },
   { key: 'italic', sym: 'I', a: '*', b: '*' },
   { key: 'strike', sym: 'S', a: '~~', b: '~~' },
   { key: 'code', sym: '</>', a: '`', b: '`' },
   { key: 'codeBlock', sym: '{ }', a: '```\n', b: '\n```' },
-  { key: 'quote', sym: '>', a: '> ', b: '' },
-  { key: 'list', sym: '-', a: '- ', b: '' },
+  { key: 'heading', sym: 'H', a: '## ', b: '', line: true },
+  { key: 'quote', sym: '❝', a: '> ', b: '', line: true },
+  { key: 'list', sym: '•', a: '- ', b: '', line: true },
+  { key: 'numberedList', sym: '1.', a: '1. ', b: '', line: true },
+  { key: 'taskList', sym: '☑', a: '- [ ] ', b: '', line: true },
 ];
 const IDEAS: { icon: string; t: Key; p: Key }[] = [
   { icon: 'code', t: 'i1t', p: 'i1p' },
@@ -476,7 +479,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
     const end = el.selectionEnd;
     const selected = input.slice(start, end);
     const value = line
-      ? (selected ? selected.split('\\n').map((part) => a + part).join('\\n') : a)
+      ? (selected ? selected.split('\n').map((part) => a + part).join('\n') : a)
       : a + selected + b;
     const next = input.slice(0, start) + value + input.slice(end);
     setInput(next);
