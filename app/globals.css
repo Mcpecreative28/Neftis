@@ -798,3 +798,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 .content-wrap-ai{max-width:none;height:calc(100dvh - 68px);min-height:0;padding:0;overflow:hidden}
+
+.auth-social-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+.auth-social-grid .auth-social-button { margin-top:0;min-width:0; }
+.auth-social-grid .auth-social-button { padding-inline:10px; }
+.auth-github-mark { width:17px;height:17px;flex:0 0 auto; }
+@media(max-width:380px){.auth-social-grid{grid-template-columns:1fr}.auth-social-grid .auth-social-button{min-height:44px}}
