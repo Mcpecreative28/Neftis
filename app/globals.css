@@ -958,3 +958,202 @@ body{font-family:var(--font-ui);font-size:15px;line-height:1.6;-webkit-font-smoo
   .app-shell .editorial-chapters { grid-template-columns: 1fr; gap: 7px; }
   .app-shell .editorial-chapter { padding: 11px 13px; }
 }
+
+
+/* Account, profile, notifications and admin surfaces */
+.account-dashboard,
+.account-detail-page,
+.admin-console,
+.admin-login-page,
+.announcements-page {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  font-family: var(--font-ui);
+}
+.account-dashboard-top,
+.account-detail-page > header,
+.admin-console-header,
+.account-dashboard-footer {
+  border-color: var(--line) !important;
+}
+.account-dashboard-brand,
+.admin-brand {
+  color: var(--text) !important;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.account-dashboard-brand > span,
+.admin-brand > span {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-radius: 9px;
+}
+.account-dashboard-top nav a,
+.account-dashboard-top button,
+.account-detail-page > header > a:last-child {
+  color: var(--muted) !important;
+}
+.account-dashboard-hero h1,
+.account-detail-hero h1,
+.admin-console-intro h1,
+.admin-login-card h1,
+.announcements-intro h1 {
+  color: var(--text) !important;
+  font-family: var(--font-display) !important;
+}
+.account-dashboard-hero h1 em,
+.account-detail-hero h1 em,
+.admin-console-intro h1 em,
+.admin-login-card h1 em,
+.announcements-intro h1 em {
+  color: var(--accent) !important;
+}
+.account-dashboard-hero p,
+.account-detail-hero p,
+.admin-console-intro > p:last-child,
+.admin-login-card p,
+.announcements-intro p {
+  color: var(--muted) !important;
+}
+.account-eyebrow,
+.admin-kicker,
+.announcements-page .admin-kicker {
+  color: var(--muted) !important;
+  font-family: var(--font-mono);
+  letter-spacing: .1em;
+}
+.account-identity,
+.account-profile-sheet,
+.admin-metric,
+.admin-panel,
+.admin-login-card,
+.account-dash-card,
+.account-usage-panel,
+.announcements-list,
+.announcement-empty,
+.account-connector-usage,
+.account-usage-empty {
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+.account-dashboard-orbit {
+  border: 1px solid var(--line) !important;
+  border-radius: 50%;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+  color: var(--accent) !important;
+}
+.account-avatar {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-radius: 10px !important;
+}
+.account-status {
+  border: 1px solid var(--line) !important;
+  border-radius: 6px;
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+}
+.account-dash-card {
+  transition: border-color .18s ease, transform .18s ease;
+}
+.account-dash-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent) !important;
+  box-shadow: none !important;
+}
+.account-dash-card > span,
+.account-dash-card p,
+.account-dashboard-footer,
+.account-identity > div:nth-child(2) span,
+.account-usage-labels,
+.account-usage-empty,
+.account-connector-usage-row span,
+.admin-metric span,
+.admin-panel > p:not(.admin-kicker),
+.admin-audit-row time,
+.admin-empty,
+.admin-data-note {
+  color: var(--muted) !important;
+}
+.account-dash-card strong,
+.admin-metric strong,
+.admin-panel h2,
+.account-usage-heading h2,
+.account-connector-usage-heading h3 {
+  color: var(--text) !important;
+  font-family: var(--font-display);
+}
+.account-usage-panel {
+  overflow: hidden;
+}
+.account-usage-chart svg {
+  color: var(--accent) !important;
+}
+.account-dashboard-footer {
+  border-top-color: var(--line) !important;
+}
+.admin-data-note {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2) !important;
+}
+.admin-console-grid,
+.admin-audit,
+.admin-metrics {
+  gap: 12px;
+}
+.admin-audit-row {
+  border-top-color: var(--line) !important;
+}
+.admin-login-action,
+.admin-login-back {
+  border-radius: 9px !important;
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  box-shadow: none !important;
+}
+.admin-login-steps {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+}
+.announcements-header {
+  border-bottom-color: var(--line) !important;
+}
+.announcements-list,
+.announcement-empty {
+  padding: 18px;
+}
+.announcements-list h2,
+.announcements-list h3,
+.announcement-empty h2 {
+  color: var(--text) !important;
+  font-family: var(--font-display);
+}
+.announcements-list p,
+.announcement-empty p {
+  color: var(--muted) !important;
+}
+@media(max-width:640px) {
+  .account-dashboard,
+  .account-detail-page,
+  .admin-console,
+  .admin-login-page,
+  .announcements-page {
+    padding: 16px 12px 28px !important;
+  }
+  .account-dashboard-hero,
+  .account-detail-hero,
+  .admin-console-intro {
+    margin: 24px auto 18px !important;
+  }
+  .account-dashboard-hero h1,
+  .account-detail-hero h1,
+  .admin-console-intro h1 {
+    font-size: clamp(34px, 9vw, 46px) !important;
+  }
+}
