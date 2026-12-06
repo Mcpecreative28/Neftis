@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { requireUser } from '../../../lib/auth/require-user';
-import { assertSafeUrl, safeFetch } from '../../../lib/security/safe-fetch';
+import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { appendTurn, buildHistory, buildRequest, errorOf, LEVELS, limitInfo, readRound, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
 import { runRoute, type McpIn, type Opts } from '../../../lib/ai/runner';
-import { mcpCall, mcpOpen } from '../../../lib/ai/mcp';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
