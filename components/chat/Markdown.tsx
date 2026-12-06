@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { Icon } from './icons';
+import FileCard from './artifact';
 
 const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
 
@@ -45,7 +46,7 @@ const isSep = (l?: string) => !!l && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*
 const cells = (l: string) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 const isSpecial = (l: string) => l.startsWith('```') || /^#{1,3}\s/.test(l) || /^\s*([-*]|\d+\.)\s+/.test(l) || l.startsWith('>');
 
-/** Markdown renderer. It builds React elements only, never raw HTML. */
+/** Markdown renderer. It builds React elements only, never raw HTML. Blocks named file:NAME.EXT become download cards. */
 export default function Markdown({ text, copyLabel = 'Copy', copiedLabel = 'Copied' }: { text: string; copyLabel?: string; copiedLabel?: string }) {
   const lines = text.split('\n');
   const out: ReactNode[] = [];
@@ -58,8 +59,10 @@ export default function Markdown({ text, copyLabel = 'Copy', copiedLabel = 'Copi
       const code: string[] = [];
       i++;
       while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++]);
+      const closed = i < lines.length;
       i++;
-      out.push(<CodeBlock key={key} lang={fence[1]} code={code.join('\n')} copyLabel={copyLabel} copiedLabel={copiedLabel} />);
+      if (/^file:.+/i.test(fence[1])) out.push(<FileCard key={key} name={fence[1].slice(5)} content={code.join('\n')} closed={closed} />);
+      else out.push(<CodeBlock key={key} lang={fence[1]} code={code.join('\n')} copyLabel={copyLabel} copiedLabel={copiedLabel} />);
       continue;
     }
     if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {

@@ -8,17 +8,17 @@ import type { Step } from './types';
 /** Shows what the assistant is really doing. Every row comes from an event of the actual request. */
 export function Think({ steps, think, live, elapsed, t }: { steps: Step[]; think: string; live: boolean; elapsed: number; t: T }) {
   const [open, setOpen] = useState<boolean | null>(null);
-  const isOpen = open ?? live;
+  const failed = !live && steps.some((s) => s.kind === 'error');
+  const isOpen = open ?? (live || failed);
   const cur = [...steps].reverse().find((s) => s.state === 'run') ?? steps[steps.length - 1];
   const total = live ? elapsed : steps.reduce((m, s) => Math.max(m, s.at + (s.ms ?? 0)), 0);
   const secs = (Math.max(0, total) / 1000).toFixed(1);
-  const head = live ? cur?.text ?? t('working') : think ? t('thought', { s: secs }) : t('finished', { s: secs });
-  const failed = !live && steps.some((s) => s.kind === 'error');
+  const head = live ? cur?.text ?? t('working') : failed ? t('failed') : think ? t('thought', { s: secs }) : t('finished', { s: secs });
   return (
     <div className='nf-rise mb-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--panel)]/60'>
       <button type='button' onClick={() => setOpen(!isOpen)} className='flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-[var(--fg)]!'>
         {live ? <ThinkOrb className='size-5 shrink-0' /> : failed ? <Icon name='x' className='size-5 shrink-0 text-[var(--acc3)]' /> : <Icon name='check' className='size-5 shrink-0 text-[var(--acc2)]' />}
-        <span className={'min-w-0 flex-1 truncate ' + (live ? 'nf-shine' : '')}>{head}</span>
+        <span className={'min-w-0 flex-1 truncate ' + (live ? 'nf-shine' : failed ? 'text-[var(--acc3)]' : '')}>{head}</span>
         <span className='shrink-0 text-xs tabular-nums text-[var(--mute)]'>{secs} s</span>
         <Icon name='chevron' className={'size-4 shrink-0 text-[var(--mute)] transition ' + (isOpen ? 'rotate-180' : '')} />
       </button>

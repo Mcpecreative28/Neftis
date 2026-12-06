@@ -132,3 +132,44 @@
   .nf-model-control{max-width:calc(100vw - 112px)}
   .nf .nf-safe-b .nf-select-trigger{max-width:calc(100vw - 205px)}
 }
+
+/* Keep fixed popovers visible while the workspace itself remains viewport-bound. */
+.nf{overflow:visible;isolation:isolate}
+.nf main,.nf aside{min-height:0}
+.nf main>header{position:relative;z-index:2;display:flex;align-items:center}
+.nf-header-actions{flex:0 1 auto;min-width:0}
+.nf-model-control{flex:0 1 230px;min-width:0}
+.nf-model-control .nf-select-trigger{min-width:0}
+.nf-account-link{max-width:100%;white-space:nowrap}
+.nf-composer-controls{width:100%;min-width:0}
+.nf-composer-controls>*{min-width:0}
+.nf-composer-controls .nf-select-trigger{width:100%;max-width:100%;min-width:0}
+.nf-composer-controls>button:last-child{justify-self:end}
+.nf .nf-safe-b{max-width:min(100%,52rem)}
+.nf .nf-safe-b>div{box-sizing:border-box}
+.nf .nf-safe-b textarea{overflow-y:auto;overflow-wrap:anywhere}
+.nf .nf-bubble,.nf .nf-bubble *{min-width:0}
+.nf .nf-bubble pre,.nf .nf-bubble table{max-width:100%;overflow-x:auto}
+@media(max-width:640px){
+  .nf main>header{gap:8px;padding-inline:10px}
+  .nf-header-actions{flex:1 1 auto;width:auto;max-width:none;gap:7px}
+  .nf-model-control{flex:1 1 110px;max-width:none}
+  .nf-account-link{height:36px;padding-inline:10px;font-size:11px}
+  .nf .nf-safe-b{padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  .nf .nf-safe-b>div{padding:11px;border-radius:18px}
+  .nf-composer-controls{grid-template-columns:40px 40px minmax(0,1fr) 40px;gap:7px}
+  .nf-composer-controls .nf-select-trigger{height:40px;padding-inline:9px;font-size:12px}
+  .nf-composer-controls>button{width:40px;height:40px}
+  .nf .nf-safe-b textarea{min-height:44px;max-height:160px;padding-inline:2px}
+}
+@media(max-width:380px){
+  .nf-account-link{width:38px;padding:0;font-size:0}
+  .nf-account-link svg{width:17px;height:17px}
+  .nf-model-control{flex-basis:100px}
+  .nf-composer-controls{grid-template-columns:38px 38px minmax(0,1fr) 38px;gap:6px}
+  .nf-composer-controls>button{width:38px;height:38px}
+  .nf-composer-controls .nf-select-trigger{height:38px;gap:5px;padding-inline:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .nf .nf-rise,.nf .nf-pop{animation:none}
+}

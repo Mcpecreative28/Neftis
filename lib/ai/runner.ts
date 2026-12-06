@@ -1,6 +1,7 @@
 import { safeFetch } from '../security/safe-fetch';
 import { hostKind } from './meta';
 import { appendTurn, buildHistory, buildRequest, errorOf, limitInfo, readRound, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from './engine';
+import { FILE_GUIDE } from './file-guide';
 import { mcpCall, mcpOpen } from './mcp';
 
 export type McpIn = { name: string; url: string; token: string; tools: Tool[] };
@@ -20,11 +21,12 @@ export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSigna
     const tools = kind === 'gemini' ? [] : o.tools;
     if (kind === 'gemini' && o.tools.length) emit({ t: 'note', m: 'Tools are not available on Gemini connections yet' });
     const history = buildHistory(kind, o.messages);
+    const system = [o.system, FILE_GUIDE].filter(Boolean).join('\n\n');
     let inTok = 0;
     let outTok = 0;
     const sessions = new Map<number, string | null>();
     for (let round = 0; round < 8; round++) {
-      const req = buildRequest(kind, r, { system: o.system, history, tools, level: o.level, maxOut: o.maxOut });
+      const req = buildRequest(kind, r, { system, history, tools, level: o.level, maxOut: o.maxOut });
       const t0 = Date.now();
       const res = await safeFetch(req.url, { headers: req.headers, body: req.body, signal, timeoutMs: 280000 });
       if (!res.ok || !res.body) throw new RouteError(await errorOf(res), res.status, started);
@@ -67,4 +69,3 @@ export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSigna
     throw new RouteError(e instanceof Error ? e.message : 'Request failed', 0, started);
   }
 }
-

@@ -20,16 +20,20 @@ export function Dropdown({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [pos, setPos] = useState<{left:number;top:number;width:number;up:boolean}|null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean; maxHeight: number } | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node) && !triggerRef.current?.contains(e.target as Node)) setOpen(false); };
+    const onDown = (e: MouseEvent) => {
+      const n = e.target as Node;
+      if (!menuRef.current?.contains(n) && !triggerRef.current?.contains(n)) setOpen(false);
+    };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const close = () => setOpen(false);
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
-    const close = () => setOpen(false);
     window.addEventListener('resize', close);
     window.addEventListener('scroll', close, true);
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', close); window.removeEventListener('scroll', close, true); };
@@ -37,6 +41,8 @@ export function Dropdown({
 
   const cur = options.find((o) => o.value === value);
   const shown = q ? options.filter((o) => (o.label + ' ' + (o.hint ?? '')).toLowerCase().includes(q.toLowerCase())) : options;
+  // The menu must live inside the workspace root, because the colour variables are defined there.
+  const host = triggerRef.current?.closest('.nf') ?? (typeof document !== 'undefined' ? document.body : null);
   return (
     <div ref={ref} className='relative min-w-0'>
       <button
@@ -48,7 +54,11 @@ export function Dropdown({
           if (!r) return;
           const width = Math.min(320, window.innerWidth - 24);
           const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
-          setPos({ left, top: up ? r.top - 8 : r.bottom + 8, width, up });
+          const above = Math.max(0, r.top - 16);
+          const below = Math.max(0, window.innerHeight - r.bottom - 16);
+          const placeUp = up ? above >= Math.min(below, 240) : below < 240 && above > below;
+          const available = placeUp ? above : below;
+          setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight: Math.max(120, Math.min(window.innerHeight * 0.7, available)) });
           setQ(''); setOpen(true);
         }}
         className={'nf-select-trigger flex max-w-full items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-left text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc)] ' + (variant === 'reasoning' ? 'h-11 min-w-[142px] sm:min-w-[164px]' : 'h-10')}
@@ -58,14 +68,14 @@ export function Dropdown({
         {variant === 'reasoning' && <span className='nf-select-indicator' aria-hidden='true' />}
         <Icon name='chevron' className={'size-4 shrink-0 opacity-60 transition ' + (open ? 'rotate-180' : '')} />
       </button>
-      {open && pos && createPortal(
-        <div ref={ref} style={{ position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: 'min(70dvh, 440px)', transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 9999 }} className='nf-pop nf-select-menu rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/20'>
+      {open && pos && host && createPortal(
+        <div ref={menuRef} style={{ position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight, transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 9999 }} className='nf-pop nf-select-menu rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 text-[var(--fg)] shadow-2xl shadow-black/20'>
           {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[11px] font-semibold uppercase tracking-[.12em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs text-[var(--mute)]'>{cur?.hint ?? ''}</div></div>}
           {options.length > 10 && <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel} className='mb-1 w-full rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 py-2 text-sm text-[var(--fg)]' />}
           <div role='listbox' className='max-h-64 overflow-auto'>
             {shown.map((o) => <button key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled} onClick={() => { onChange(o.value); setOpen(false); }} className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[var(--panel2)]' : '')}><span className='min-w-0'><span className='block truncate'>{o.label}</span>{o.hint && <span className='block truncate text-[11px] text-[var(--mute)]'>{o.hint}</span>}</span>{o.mark === 'lock' ? <Icon name='lock' className='size-4 shrink-0 text-[var(--mute)]' /> : o.value === value || o.mark === 'ok' ? <Icon name='check' className='size-4 shrink-0 text-[var(--acc2)]' /> : null}</button>)}
           </div>
-        </div>, document.body
+        </div>, host
       )}
     </div>
   );

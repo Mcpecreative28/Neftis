@@ -629,7 +629,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
           <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
             {!authPending && (
-              <a href={signedIn ? '/dashboard' : '/login?next=%2Fdashboard'} className='nf-account-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
+              <a aria-label={signedIn ? 'Dashboard' : 'Masuk atau daftar'} title={signedIn ? 'Dashboard' : 'Masuk / Daftar'} href={signedIn ? '/dashboard' : '/login?next=%2Fdashboard'} className='nf-account-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
                 <Icon name={signedIn ? 'user' : 'log-in'} className='size-4' />
                 {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Dashboard' : 'Dashboard') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
               </a>
@@ -747,7 +747,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   }}
                   className='block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
                 />
-                <div className='mt-2 flex flex-wrap items-center gap-2'>
+                <div className='nf-composer-controls mt-2 grid grid-cols-[40px_40px_minmax(0,1fr)_40px] items-center gap-2'>
                   <div ref={attachRef} className='relative'>
                     <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => setAttachOpen((o) => !o)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
                     {attachOpen && (
@@ -773,7 +773,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
                   <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' up align='right' variant='reasoning' />
 
-                  <div className='ml-auto' />
                   {busy ? (
                     <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => { if (chat?.jobId) setPausedJobId(chat.jobId); abortRef.current?.abort(); }} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
                   ) : (
