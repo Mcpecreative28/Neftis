@@ -183,15 +183,13 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
     el.style.height = Math.min(el.scrollHeight, 200) + 'px';
   }, [input]);
   useEffect(() => {
-    if (!attachOpen && !fmtOpen) return;
+    if (!attachOpen) return;
     const onDown = (e: MouseEvent) => {
-      const n = e.target as Node;
-      if (!attachRef.current?.contains(n)) setAttachOpen(false);
-      if (!fmtRef.current?.contains(n)) setFmtOpen(false);
+      if (!attachRef.current?.contains(e.target as Node)) setAttachOpen(false);
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
-  }, [attachOpen, fmtOpen]);
+  }, [attachOpen]);
 
   const toast = (text: string, action?: Toast['action']) => {
     const id = crypto.randomUUID();
