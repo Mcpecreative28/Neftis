@@ -158,7 +158,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
   useEffect(() => { if (ready) write('nf-prefs', prefs); }, [prefs, ready]);
   useEffect(() => { if (ready) write('nf-think', level); }, [level, ready]);
   useEffect(() => {
-    if (!ready || busy) return;
+    if (!ready) return;
     const slim = chats.slice(0, 50).map((c) => ({
       ...c,
       messages: c.messages.map((m) => (m.files ? { ...m, files: m.files.map(({ id, kind, name, mime, size }) => ({ id, kind, name, mime, size })) } : m)),
