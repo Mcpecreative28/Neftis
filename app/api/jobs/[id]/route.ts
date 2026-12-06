@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { auth } from '../../../../lib/auth/server';
-import { getJobForUser } from '../../../../../lib/jobs/store';
+import { getJobForUser } from '../../../../lib/jobs/store';
 
 export const runtime = 'nodejs';
 export const maxDuration = 15;
