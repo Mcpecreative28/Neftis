@@ -403,8 +403,15 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
         };
         const events = Array.isArray(snapshot.events) ? snapshot.events : [];
         while (cursor < events.length) handle(events[cursor++]);
-        if (typeof snapshot.text === 'string' && snapshot.text.length >= text.length) text = snapshot.text;
-        if (typeof snapshot.thinking === 'string' && snapshot.thinking.length >= think.length) think = snapshot.thinking;
+        if (typeof snapshot.text === 'string' && snapshot.text.length >= text.length) {
+          if (snapshot.text.length > text.length && !writing) { close(); writing = true; push({ kind: 'write', text: t('sWrite') }); }
+          text = snapshot.text;
+        }
+        if (typeof snapshot.thinking === 'string' && snapshot.thinking.length >= think.length) {
+          if (snapshot.thinking.length > think.length && !(steps[steps.length - 1]?.kind === 'think' && steps[steps.length - 1]?.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
+          think = snapshot.thinking;
+          writing = false;
+        }
         if (snapshot.stats) stats = snapshot.stats;
         schedule();
 
