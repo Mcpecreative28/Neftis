@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   if (!userId) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
   const missing = [
-    ...(!process.env.NEFTIS_JOBS_DATABASE_URL && !process.env.DATABASE_URL ? ['NEFTIS_JOBS_DATABASE_URL or DATABASE_URL'] : []),
+    ...(!process.env.NEFTIS_JOBS_DATABASE_URL ? ['NEFTIS_JOBS_DATABASE_URL'] : []),
     ...(!process.env.NEFTIS_JOB_ENCRYPTION_KEY ? ['NEFTIS_JOB_ENCRYPTION_KEY'] : []),
   ];
   if (missing.length) {
