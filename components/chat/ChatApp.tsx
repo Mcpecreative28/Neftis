@@ -469,14 +469,23 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
     URL.revokeObjectURL(url);
   };
 
-  const wrap = (a: string, b: string) => {
+  const wrap = (a: string, b: string, line = false) => {
     const el = taRef.current;
     if (!el) return;
-    const s0 = el.selectionStart;
-    const e0 = el.selectionEnd;
-    setInput(input.slice(0, s0) + a + input.slice(s0, e0) + b + input.slice(e0));
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = input.slice(start, end);
+    const value = line
+      ? (selected ? selected.split('\\n').map((part) => a + part).join('\\n') : a)
+      : a + selected + b;
+    const next = input.slice(0, start) + value + input.slice(end);
+    setInput(next);
     setFmtOpen(false);
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s0 + a.length, e0 + a.length); });
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursor = line ? start + value.length : start + a.length + selected.length;
+      el.setSelectionRange(line ? cursor : start + a.length, line ? cursor : start + a.length + selected.length);
+    });
   };
 
   const toggleMic = () => {
@@ -717,9 +726,9 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
                   <div ref={fmtRef} className='relative'>
                     <button type='button' aria-label={t('format')} data-tip={t('format')} onClick={() => { setFmtOpen((o) => !o); setAttachOpen(false); }} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='format' /></button>
                     {fmtOpen && (
-                      <div className='nf-pop absolute bottom-full left-0 z-50 mb-2 flex gap-1 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/40'>
+                      <div className='nf-pop nf-format-menu absolute bottom-full left-0 z-50 mb-2 flex max-w-[min(92vw,30rem)] gap-1 overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/20'>
                         {FMT.map((f) => (
-                          <button key={f.key} type='button' aria-label={t(f.key)} data-tip={t(f.key)} onClick={() => wrap(f.a, f.b)} className='grid h-9 min-w-9 place-items-center rounded-xl px-2 font-mono text-sm text-[var(--fg)]! transition hover:bg-[var(--panel2)]'>{f.sym}</button>
+                          <button key={f.key} type='button' aria-label={t(f.key)} data-tip={t(f.key)} onClick={() => wrap(f.a, f.b, f.line)} className='grid h-9 min-w-9 place-items-center rounded-xl px-2 font-mono text-sm text-[var(--fg)]! transition hover:bg-[var(--panel2)]'>{f.sym}</button>
                         ))}
                       </div>
                     )}
@@ -727,7 +736,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
 
                   <button type='button' aria-label={t('dictate')} data-tip={t('dictate')} onClick={toggleMic} className={'grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
 
-                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' up />
+                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' up variant='reasoning' />
 
                   <div className='flex-1' />
                   {busy ? (
