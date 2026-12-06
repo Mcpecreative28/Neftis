@@ -66,11 +66,11 @@ const translations: Record<LocaleCode, Record<string,string>> = {
  vi:{overview:"Tổng quan",ai:"Neftis AI",tools:"Thư viện công cụ",community:"Cộng đồng",learn:"Kiến thức",games:"Trò chơi",achievements:"Thành tựu",services:"Dịch vụ",workspace:"KHÔNG GIAN LÀM VIỆC",yourSpace:"KHÔNG GIAN CỦA BẠN",search:"Tìm kiếm",signIn:"Đăng nhập",openAI:"Mở Neftis AI",explore:"Khám phá công cụ",commons:"KHÔNG GIAN CHUNG",begin:"Nơi để bắt đầu"}
 };
 const themes = [
- ["midnight","Moonlit Dream","#0b1028","#a9bcff"],
- ["moonlight","Moonlit Window","#14234b","#c4d0ff"],
- ["wisteria","Wisteria Garden","#171536","#c1a9ed"],
- ["deepsea","Crystal Lake","#0a2038","#8fb8d8"],
- ["dusk","Twilight Library","#211934","#d2a9c5"],
+ ["midnight","Ink & Amber","#202729","#d6a36d"],
+ ["moonlight","Chalk Studio","#f1efe7","#496f63"],
+ ["wisteria","Olive Paper","#e8e8dc","#727a55"],
+ ["deepsea","Harbor Room","#19363b","#e0aa70"],
+ ["dusk","Clay Atelier","#eee2d5","#a85f43"],
 ] as const;
 
 const wallpaperScenes: Record<string, string> = {
@@ -139,7 +139,7 @@ export default function NeftisShell() {
   const page = pageByRoute[pathname] ?? "home";
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("midnight");
-  const [customAccent, setCustomAccent] = useState("#a9bcff");
+  const [customAccent, setCustomAccent] = useState("#d6a36d");
   const [customBackground, setCustomBackground] = useState("");
   const [customPanel, setCustomPanel] = useState("");
   const [customText, setCustomText] = useState("");
@@ -276,7 +276,7 @@ export default function NeftisShell() {
     <div className={`app-shell ${page === "ai" ? "ai-route-shell" : ""}`} lang={language} dir="ltr" data-page={page} data-theme={theme}>
       <aside id="neftis-sidebar" className={`sidebar ${menuOpen ? "open" : ""}`}>
         <a className="brand" href="#home" onClick={(e) => { e.preventDefault(); navigate("home"); }} aria-label="Neftis home">
-          <span className="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 31V9l22 22V9" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="31" cy="9" r="3" fill="var(--accent)"/></svg></span>
+          <span className="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="11" fill="currentColor" opacity=".12"/><path d="M11 29V11h5l8 10V11h5v18h-5l-8-10v10z" fill="currentColor"/><circle cx="29" cy="11" r="2.5" fill="var(--accent)"/></svg></span>
           <span className="brand-name">neftis<span>.</span><small>DIGITAL COMMONS</small></span>
         </a>
         <div className="workspace-label">{t.workspace} <span>PUBLIC</span></div>
@@ -301,7 +301,7 @@ export default function NeftisShell() {
       <main className="main-area">
         <header className="topbar">
           <a className="global-brand" href="/" onClick={(e) => { e.preventDefault(); navigate("home"); }} aria-label="Neftis home">
-            <span className="global-brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 31V9l22 22V9" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="31" cy="9" r="3" fill="var(--accent)"/></svg></span>
+            <span className="global-brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="11" fill="currentColor" opacity=".12"/><path d="M11 29V11h5l8 10V11h5v18h-5l-8-10v10z" fill="currentColor"/><circle cx="29" cy="11" r="2.5" fill="var(--accent)"/></svg></span>
             <span>neftis<span>.</span><small>COMMONS / 001</small></span>
           </a>
           <nav className="global-nav" aria-label="Main navigation">
@@ -316,14 +316,14 @@ export default function NeftisShell() {
               {languageOpen && <div className="preference-menu language-menu" role="listbox" aria-label="Languages">{languages.map((item) => <button key={item.code} role="option" aria-selected={language === item.code} className={language === item.code ? "selected" : ""} onClick={() => {setLanguage(item.code);setLanguageOpen(false);}}><span>{item.native}</span><small>{item.name}</small></button>)}</div>}
             </div>
             <div className="preference-wrap">
-              <button className="icon-button preference-trigger" onClick={() => {setThemeOpen(!themeOpen);setLanguageOpen(false);}} aria-expanded={themeOpen} aria-label="Choose theme">◐⌄</button>
+              <button className="icon-button preference-trigger" onClick={() => {setThemeOpen(!themeOpen);setLanguageOpen(false);}} aria-expanded={themeOpen} aria-label="Choose theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>
               {themeOpen && <div className="preference-menu theme-menu" aria-label="Themes">
                 <div className="preference-menu-head"><div><span className="section-kicker">SUASANA NEFTIS</span><strong>Wallpaper & tema</strong></div><button className="menu-close" onClick={() => setThemeOpen(false)} aria-label="Close themes">×</button></div>
-                <div className="theme-options">{themes.map(([id,name,bg,accent]) => <button key={id} className={theme === id ? "selected theme-choice" : "theme-choice"} onClick={() => {setTheme(id);setCustomAccent(accent);setCustomBackground("");setCustomPanel("");setCustomText("");}} title={name} aria-label={`${name} theme`} aria-pressed={theme === id}><span className="theme-swatch" data-wallpaper={id} style={{background:`linear-gradient(135deg, ${bg} 0 52%, ${accent} 52% 100%)`,borderColor:accent}}>{theme === id && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}</span><span>{name}</span></button>)}</div>
+                <div className="theme-options">{themes.map(([id,name,bg,accent]) => <button key={id} className={theme === id ? "selected theme-choice" : "theme-choice"} onClick={() => {setTheme(id);setCustomAccent(accent);setCustomBackground("");setCustomPanel("");setCustomText("");}} title={name} aria-label={`${name} theme`} aria-pressed={theme === id}><span className="theme-swatch" data-wallpaper={id} style={{background:bg,borderColor:accent}}>{theme === id && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}</span><span>{name}</span></button>)}</div>
                 <div className="customizer-head"><span>Atur warna sendiri</span><small>PERSONAL</small></div>
                 <div className="custom-colors">{(["accent","background","panel","text"] as const).map((target) => <button key={target} className="color-setting" onClick={() => openColorEditor(target)}><span>{colorLabels[target]}</span><i style={{background:colorValues[target]}}/><code>{colorValues[target].toUpperCase()}</code></button>)}</div>
                 {colorTarget && <div className="color-editor"><div className="color-editor-head"><strong>{colorLabels[colorTarget]} color</strong><button className="menu-close" onClick={() => setColorTarget(null)} aria-label="Close color editor">×</button></div><div className="color-swatches">{colorPalette.map((color) => <button key={color} aria-label={color} title={color} className={draftColor.toLowerCase() === color ? "active" : ""} style={{background:color}} onClick={() => setDraftColor(color)} />)}</div><label className="hex-field"><span>HEX</span><input value={draftColor} maxLength={7} spellCheck={false} onChange={(e) => setDraftColor(e.target.value)} aria-label="Hex color value"/><span className="hex-preview" style={{background:/^#[0-9a-f]{6}$/i.test(draftColor) ? draftColor : "transparent"}} /></label><div className="color-editor-actions"><button onClick={() => setColorTarget(null)}>Cancel</button><button className="apply-color" disabled={!/^#[0-9a-f]{6}$/i.test(draftColor)} onClick={applyCustomColor}>Apply color</button></div></div>}
-                <button className="reset-preferences" onClick={() => {setTheme("midnight");setCustomAccent("#a9bcff");setCustomBackground("");setCustomPanel("");setCustomText("");setLanguage("id");setColorTarget(null);}}>Reset preferences</button>
+                <button className="reset-preferences" onClick={() => {setTheme("midnight");setCustomAccent("#d6a36d");setCustomBackground("");setCustomPanel("");setCustomText("");setLanguage("id");setColorTarget(null);}}>Reset preferences</button>
               </div>}
             </div>
             <button className="sign-in-button" onClick={() => router.push(sessionUser ? "/dashboard" : "/login")}>{sessionUser ? "Dashboard" : t.signIn}</button>
