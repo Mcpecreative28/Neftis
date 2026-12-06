@@ -1,44 +1,40 @@
-"use client";
+'use client';
 
-import { useState, type ReactNode } from "react";
-import { Icon } from "./icons";
+import { useState, type ReactNode } from 'react';
+import { Icon } from './icons';
 
-const SRC = "(`[^`\\n]+`)|(\\*\\*[^*\\n]+\\*\\*)|(~~[^~\\n]+~~)|(\\*[^*\\n]+\\*)|(\\[[^\\]\\n]+\\]\\(https?:\\/\\/[^\\s)]+\\))";
+const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
 
 function inline(text: string, k: string): ReactNode[] {
-  const re = new RegExp(SRC, "g");
   const out: ReactNode[] = [];
+  const re = new RegExp(INLINE.source, 'g');
   let last = 0;
   let n = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
-    const key = k + "-" + n++;
-    const s = m[0];
-    if (m[1]) out.push(<code key={key}>{s.slice(1, -1)}</code>);
-    else if (m[2]) out.push(<strong key={key}>{inline(s.slice(2, -2), key)}</strong>);
-    else if (m[3]) out.push(<del key={key}>{s.slice(2, -2)}</del>);
-    else if (m[4]) out.push(<em key={key}>{inline(s.slice(1, -1), key)}</em>);
-    else {
-      const close = s.indexOf("](");
-      out.push(<a key={key} href={s.slice(close + 2, -1)} target="_blank" rel="noopener noreferrer">{s.slice(1, close)}</a>);
-    }
-    last = m.index + s.length;
+    const key = k + '-' + n++;
+    if (m[1]) out.push(<code key={key}>{m[1].slice(1, -1)}</code>);
+    else if (m[2]) out.push(<strong key={key}>{m[2].slice(2, -2)}</strong>);
+    else if (m[3]) out.push(<del key={key}>{m[3].slice(2, -2)}</del>);
+    else if (m[4]) out.push(<em key={key}>{m[4].slice(1, -1)}</em>);
+    else out.push(<a key={key} href={m[5].slice(m[5].indexOf('](') + 2, -1)} target='_blank' rel='noopener noreferrer'>{m[5].slice(1, m[5].indexOf(']('))}</a>);
+    last = m.index + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
 
-function CodeBlock({ lang, code, copy, copied }: { lang: string; code: string; copy: string; copied: string }) {
+function CodeBlock({ lang, code, copyLabel, copiedLabel }: { lang: string; code: string; copyLabel: string; copiedLabel: string }) {
   const [ok, setOk] = useState(false);
-  const run = () => {
+  const copy = () => {
     navigator.clipboard?.writeText(code)?.then(() => { setOk(true); setTimeout(() => setOk(false), 1500); }).catch(() => {});
   };
   return (
-    <div className="nf-code">
-      <div className="nf-code-head">
-        <span>{lang || "text"}</span>
-        <button type="button" onClick={run}><Icon name={ok ? "check" : "copy"} className="size-3.5" />{ok ? copied : copy}</button>
+    <div className='nf-code'>
+      <div className='nf-code-head'>
+        <span>{lang || 'text'}</span>
+        <button type='button' onClick={copy}><Icon name={ok ? 'check' : 'copy'} className='size-3.5' />{ok ? copiedLabel : copyLabel}</button>
       </div>
       <pre><code>{code}</code></pre>
     </div>
@@ -46,74 +42,78 @@ function CodeBlock({ lang, code, copy, copied }: { lang: string; code: string; c
 }
 
 const isSep = (l?: string) => !!l && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
-const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
-const LI = /^\s*[-*]\s+/;
-const OL = /^\s*\d+\.\s+/;
+const cells = (l: string) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+const isSpecial = (l: string) => l.startsWith('```') || /^#{1,3}\s/.test(l) || /^\s*([-*]|\d+\.)\s+/.test(l) || l.startsWith('>');
 
-/** Small markdown renderer. It builds React elements only, never raw HTML. */
-export default function Markdown({ text, copy = "Copy", copied = "Copied" }: { text: string; copy?: string; copied?: string }) {
-  const lines = text.split("\n");
+/** Markdown renderer. It builds React elements only, never raw HTML. */
+export default function Markdown({ text, copyLabel = 'Copy', copiedLabel = 'Copied' }: { text: string; copyLabel?: string; copiedLabel?: string }) {
+  const lines = text.split('\n');
   const out: ReactNode[] = [];
-  const special = (j: number) =>
-    lines[j].startsWith("```") || /^#{1,3}\s/.test(lines[j]) || LI.test(lines[j]) || OL.test(lines[j]) || lines[j].startsWith(">") || (lines[j].includes("|") && isSep(lines[j + 1]));
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    const key = "b" + out.length;
+    const key = 'b' + out.length;
     const fence = /^```(\S*)/.exec(line);
     if (fence) {
       const code: string[] = [];
       i++;
-      while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]);
+      while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++]);
       i++;
-      out.push(<CodeBlock key={key} lang={fence[1]} code={code.join("\n")} copy={copy} copied={copied} />);
+      out.push(<CodeBlock key={key} lang={fence[1]} code={code.join('\n')} copyLabel={copyLabel} copiedLabel={copiedLabel} />);
+      continue;
+    }
+    if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {
+      out.push(<hr key={key} />);
+      i++;
       continue;
     }
     const h = /^(#{1,3})\s+(.*)/.exec(line);
     if (h) {
-      const Tag = (["h1", "h2", "h3"] as const)[h[1].length - 1];
+      const Tag = ('h' + h[1].length) as 'h1' | 'h2' | 'h3';
       out.push(<Tag key={key}>{inline(h[2], key)}</Tag>);
       i++;
       continue;
     }
-    if (/^\s*(---|\*\*\*|___)\s*$/.test(line)) { out.push(<hr key={key} />); i++; continue; }
-    if (line.startsWith(">")) {
+    if (line.startsWith('>')) {
       const q: string[] = [];
-      while (i < lines.length && lines[i].startsWith(">")) q.push(lines[i++].replace(/^>\s?/, ""));
-      out.push(<blockquote key={key}><p>{inline(q.join(" "), key)}</p></blockquote>);
+      while (i < lines.length && lines[i].startsWith('>')) q.push(lines[i++].replace(/^>\s?/, ''));
+      out.push(<blockquote key={key}>{inline(q.join(' '), key)}</blockquote>);
       continue;
     }
-    if (line.includes("|") && isSep(lines[i + 1])) {
+    if (line.includes('|') && isSep(lines[i + 1])) {
       const head = cells(line);
       i += 2;
       const rows: string[][] = [];
-      while (i < lines.length && lines[i].trim() && lines[i].includes("|")) rows.push(cells(lines[i++]));
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim()) rows.push(cells(lines[i++]));
       out.push(
-        <div key={key} className="nf-table">
+        <div key={key} className='nf-table'>
           <table>
-            <thead><tr>{head.map((c, j) => <th key={j}>{inline(c, key + "h" + j)}</th>)}</tr></thead>
-            <tbody>{rows.map((r, a) => <tr key={a}>{r.map((c, j) => <td key={j}>{inline(c, key + a + "-" + j)}</td>)}</tr>)}</tbody>
+            <thead><tr>{head.map((c, j) => <th key={j}>{inline(c, key + 'h' + j)}</th>)}</tr></thead>
+            <tbody>{rows.map((r, a) => <tr key={a}>{r.map((c, j) => <td key={j}>{inline(c, key + a + '-' + j)}</td>)}</tr>)}</tbody>
           </table>
         </div>,
       );
       continue;
     }
-    if (LI.test(line)) {
+    if (/^\s*[-*]\s+/.test(line)) {
       const items: string[] = [];
-      while (i < lines.length && LI.test(lines[i])) items.push(lines[i++].replace(LI, ""));
-      out.push(<ul key={key}>{items.map((x, j) => <li key={j}>{inline(x, key + j)}</li>)}</ul>);
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s+/, ''));
+      out.push(<ul key={key}>{items.map((t, j) => <li key={j}>{inline(t, key + j)}</li>)}</ul>);
       continue;
     }
-    if (OL.test(line)) {
+    if (/^\s*\d+\.\s+/.test(line)) {
       const items: string[] = [];
-      while (i < lines.length && OL.test(lines[i])) items.push(lines[i++].replace(OL, ""));
-      out.push(<ol key={key}>{items.map((x, j) => <li key={j}>{inline(x, key + j)}</li>)}</ol>);
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+\.\s+/, ''));
+      out.push(<ol key={key}>{items.map((t, j) => <li key={j}>{inline(t, key + j)}</li>)}</ol>);
       continue;
     }
-    if (!line.trim()) { i++; continue; }
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() && (para.length === 0 || !special(i))) para.push(lines[i++]);
-    out.push(<p key={key}>{inline(para.join(" "), key)}</p>);
+    while (i < lines.length && lines[i].trim() && !isSpecial(lines[i])) para.push(lines[i++]);
+    out.push(<p key={key}>{inline(para.join(' '), key)}</p>);
   }
   return <>{out}</>;
 }
