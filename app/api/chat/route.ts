@@ -8,6 +8,9 @@ import { mcpCall, mcpOpen } from '../../../lib/ai/mcp';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
+const REQUEST_BUDGET_MS = 52_000;
+const REQUEST_TIMEOUT_MESSAGE = 'This response exceeded the current server execution window. Retry with a shorter task or split the work into smaller steps.';
+
 type McpIn = { name: string; url: string; token: string; tools: Tool[] };
 type Opts = { messages: Msg[]; system: string; level: Level; maxOut: number; mcp: McpIn[]; tools: Tool[]; toolMap: Map<string, { s: number; name: string }> };
 
@@ -165,6 +168,11 @@ export async function POST(req: Request) {
   const opts: Opts = { messages, system, level, maxOut, mcp, tools, toolMap };
   const enc = new TextEncoder();
   const ac = new AbortController();
+  let timedOut = false;
+  const deadline = setTimeout(() => {
+    timedOut = true;
+    ac.abort();
+  }, REQUEST_BUDGET_MS);
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const emit: Emit = (e) => {
@@ -184,6 +192,7 @@ export async function POST(req: Request) {
         try {
           const u = await runRoute(r, opts, emit, ac.signal);
           emit({ t: 'done', ms: Date.now() - t0, via: r.label + ' / ' + r.model, in: u.inTok, out: u.outTok });
+          clearTimeout(deadline);
           try {
             controller.close();
           } catch {
@@ -201,7 +210,8 @@ export async function POST(req: Request) {
           }
         }
       }
-      if (!reported && !ac.signal.aborted) emit({ t: 'error', m: why || 'No connection available' });
+      if (!reported && (!ac.signal.aborted || timedOut)) emit({ t: 'error', m: timedOut ? REQUEST_TIMEOUT_MESSAGE : why || 'No connection available' });
+      clearTimeout(deadline);
       try {
         controller.close();
       } catch {
@@ -209,6 +219,7 @@ export async function POST(req: Request) {
       }
     },
     cancel() {
+      clearTimeout(deadline);
       ac.abort();
     },
   });
