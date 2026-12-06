@@ -1,5 +1,5 @@
-import ChatApp from "../../components/chat/ChatApp";
+import NeftisShell from "@/components/layout/neftis-shell";
 
 export default function Home() {
-  return <ChatApp />;
+  return <NeftisShell />;
 }
