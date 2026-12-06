@@ -1,6 +1,6 @@
 # AGENT_CONTINUITY
 
-Branch: `feat/neftis-files-and-ui-fixes` (cut from `main` at 210d1d3). Do not use `rebuild/platform-foundation`: it is merged and stale.
+Branch: changes from `feat/neftis-files-and-ui-fixes` were squash-merged into `main` via PR #52 (`ffbd9d6`). Continue from current `main`; do not use `rebuild/platform-foundation` (stale).
 Owner language: Indonesian. Code, commits and this file: English.
 
 ## Current state
@@ -22,18 +22,19 @@ Owner language: Indonesian. Code, commits and this file: English.
 3. Projects view: group chats, files and a personality per project. Add it as a `ChatApp` view and a `/projects` route.
 4. Raster image generation through provider `/images/generations`. `listModels` currently filters image models out; the filter must change first.
 5. Redesign login and register in `app/(auth)`.
-6. Re-check the mobile header and composer after the menu fix. The owner screenshots predate PR #51.
+6. Re-run visual QA on a real mobile viewport when Browser Use credits are available; previous Browser Use attempt returned insufficient credits.
 
 ## Blockers
 - Chat on this preview cannot run jobs: `NEFTIS_JOBS_DATABASE_URL` and `NEFTIS_JOB_ENCRYPTION_KEY` exist only for production and for `refactor/neftis-single-workspace`. Secret values must not be copied; the owner must add them for this branch if chat is to be tested on the preview.
-- No pull request exists yet for this branch. Create one against `main` after preview build passes; merge only after checks pass and runtime blockers are resolved or explicitly accepted.
+- PR #52 was merged into `main` after the preview deployment reached READY and the GitHub Vercel check passed. Production deployment for merge commit `ffbd9d6` was BUILDING at the last check.
 
 ## Files to read first
 `components/chat/ChatApp.tsx`, `ui.tsx`, `Markdown.tsx`, `artifact.tsx`, `artifacts.ts`; `lib/ai/runner.ts`, `engine.ts`, `file-guide.ts`; `app/api/jobs/route.ts`; `workflows/chat.ts`.
 
 ## Session log
 - 2026-12-06: created the branch, added file artifacts, the select-menu portal fix and the failed-state label; added branch-scoped Neon Auth preview env vars.
-- 2026-12-07: fixed mobile composer controls with a stable four-column grid, prevented dropdown popovers from being clipped by the fixed workspace root, bounded dropdown placement to the visible viewport, and made the auth page scroll on short mobile screens. Changed files: `components/chat/ChatApp.tsx`, `components/chat/chat.css`, `components/chat/ui.tsx`, `app/auth-controls.css`.
-- Latest preview deployment after these changes: `dpl_BKuJPMQcGwucKihgCELRdUWBcKP6`, commit `572df11`, status QUEUED at last check. CI status pending.
-- Branch compare: 6 commits ahead of `main`, 0 behind; no merge-base conflict detected.
+- 2026-12-07: fixed mobile composer controls with a stable four-column grid, prevented dropdown popovers from being clipped by the fixed workspace root, bounded dropdown placement to available viewport space, and made the auth page scroll on short mobile screens. Changed files: `components/chat/ChatApp.tsx`, `components/chat/chat.css`, `components/chat/ui.tsx`, `app/auth-controls.css`.
+- PR #52 merged to `main` (squash), merge commit `ffbd9d6`.
+- Latest preview deployment after the layout changes: `dpl_7p3vRcdfoNbPRhbnqVtHqEn5GJwc`, commit `1374c3a`, status READY. GitHub Vercel check passed.
+- PR #52: mergeable, squash-merged successfully; merge commit `ffbd9d6fb560b0b781dff56a3e7dcad0b6d0f883`.
 - Preview env check: `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` exist for this branch. `NEFTIS_JOBS_DATABASE_URL` and `NEFTIS_JOB_ENCRYPTION_KEY` are still absent here; do not copy production secrets. Background-job runtime verification remains blocked until the owner adds branch-scoped values.
