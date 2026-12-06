@@ -38,8 +38,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
       const d = await post<VerifyRes>('/api/verify', { baseUrl: form.base.trim(), key: form.key.trim() });
       if (d._status === 401) { setAuthRequired(true); return; }
       if (!d.ok) { toast(d.error || t('mBad')); return; }
-      const models = (d.models ?? []).filter((m) => m.ok === true);
-      if (models.length === 0) { toast(t('mNoUnlocked')); return; }
+      const models = d.models ?? [];
+      if (!models.some((m) => m.ok === true)) { toast(t('mNoUnlocked')); return; }
       const base = hostOf(form.base);
       const n = conns.filter((c) => c.label.startsWith(base)).length;
       setConns([...conns, {
@@ -79,9 +79,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
 
   const opts = (c: Conn): Opt[] => {
     const list: Opt[] = c.models.filter((m) => m.ok === true).slice(0, 300).map((m) => ({
-      value: m.id, label: m.id,
-      hint: m.ok === true ? t('mUnlocked') : m.ok === false ? m.note || t('mLocked') : t('mUntested'),
-      disabled: m.ok === false, mark: m.ok === true ? 'ok' : m.ok === false ? 'lock' : undefined,
+      value: m.id, label: m.id, hint: t('mUnlocked'), mark: 'ok',
     }));
     if (c.model && !list.some((o) => o.value === c.model)) list.unshift({ value: c.model, label: c.model });
     return list;
@@ -109,7 +107,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
           <div className='mt-3 flex flex-wrap items-center gap-2'>
             <Dropdown value={c.model} options={opts(c)} onChange={(v) => patch(c.id, { model: v })} label={t('mModel')} icon='spark' searchLabel={t('search')} />
             <button className={ghost + ' py-2!'} disabled={busy === c.id} onClick={() => void retest(c)}>
-              {busy === c.id ? <Spinner /> : <Icon name='check' className='size-4' />}{t('mTest')}
+              {busy === c.id ? <Spinner /> : <Icon name='refresh' className='size-4' />}
+              {c.models.some((m) => m.ok === null) ? t('mTest') : t('mTest')}
             </button>
           </div>
         </div>
