@@ -15,6 +15,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
 
   const isRegister = mode === "register";
 
@@ -25,7 +27,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
     try {
       const result = isRegister
-        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password })
+        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password, callbackURL: "/ai" })
         : await authClient.signIn.email({ email: email.trim(), password });
 
       if (result.error) {
@@ -33,6 +35,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
+      if (isRegister) {
+        setAwaitingVerification(true);
+        return;
+      }
       router.replace("/ai");
       router.refresh();
     } catch {
@@ -42,6 +48,24 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
   }
 
+  async function verifyEmail() {
+    setError(""); setPending(true);
+    try {
+      const result = await authClient.emailOtp.verifyEmail({ email: email.trim(), otp: verificationCode.trim() });
+      if (result.error) { setError(result.error.message || "Verification failed. Check the code and try again."); return; }
+      router.replace("/ai"); router.refresh();
+    } catch { setError("Verification failed. Check the code and try again."); }
+    finally { setPending(false); }
+  }
+
+  async function resendVerification() {
+    setError(""); setPending(true);
+    try {
+      const result = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "email-verification" });
+      if (result.error) setError(result.error.message || "Could not resend the verification code.");
+    } catch { setError("Could not resend the verification code."); }
+    finally { setPending(false); }
+  }
   async function signInWithSocial(provider: "google" | "github") {
     setError("");
     setPending(true);
@@ -93,7 +117,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <div className="auth-divider"><span>OR WITH EMAIL</span></div>
 
         <form className="auth-fields" onSubmit={submit}>
-          {isRegister && (
+          {isRegister && !awaitingVerification && (
             <label>
               <span>Display name</span>
               <input
@@ -107,41 +131,46 @@ export default function AuthForm({ mode }: AuthFormProps) {
           )}
           <label>
             <span>Email address</span>
-            <input
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
+            <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required readOnly={awaitingVerification} />
           </label>
-          <label>
-            <span>Password</span>
-            <input
-              type="password"
-              autoComplete={isRegister ? "new-password" : "current-password"}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              minLength={8}
-              required
-            />
-          </label>
+          {!awaitingVerification && (
+            <label>
+              <span>Password</span>
+              <input
+                type="password"
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                minLength={8}
+                required
+              />
+            </label>
+          )}
 
           {error && <p className="auth-error" role="alert">{error}</p>}
 
-          <button className="auth-submit" type="submit" disabled={pending}>
-            {pending ? "Please wait…" : isRegister ? "Create account" : "Sign in"}
-            <span aria-hidden="true">↗</span>
-          </button>
+          {!awaitingVerification && (
+            <button className="auth-submit" type="submit" disabled={pending}>
+              {pending ? "Please wait…" : isRegister ? "Create account" : "Sign in"}
+              <span aria-hidden="true">↗</span>
+            </button>
+          )}
         </form>
 
+        {awaitingVerification ? (
+        <section className="auth-verification" aria-live="polite">
+          <strong>Check your email</strong>
+          <p>Enter the 6-digit verification code sent to {email.trim()}.</p>
+          <input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+          <button className="auth-submit" type="button" disabled={pending || verificationCode.length !== 6} onClick={() => void verifyEmail()}>{pending ? "Verifying…" : "Verify email"}<span aria-hidden="true">↗</span></button>
+          <button className="auth-resend" type="button" disabled={pending} onClick={() => void resendVerification()}>Resend code</button>
+        </section>
+      ) : (
         <p className="auth-switch">
           {isRegister ? "Already have an account?" : "New to Neftis?"}{" "}
-          <a href={isRegister ? "/login" : "/register"}>
-            {isRegister ? "Sign in" : "Create an account"}
-          </a>
+          <a href={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create an account"}</a>
         </p>
-      </section>
+      )}      </section>
 
       <footer className="auth-footer">
         <span>PRIVATE BY DEFAULT</span>
