@@ -13,7 +13,8 @@ Owner language: Indonesian. Code and commits: English.
   - `components/chat/panels.tsx`: retain discovered model IDs, preserving progressive verification.
   
 ## Verification
-- Pending Vercel preview build and CI checks.
+- Branch-scoped preview variables `NEON_AUTH_BASE_URL` and a newly generated `NEON_AUTH_COOKIE_SECRET` are configured. No production secret was copied.
+- Redeployment `dpl_3weummA1ptdjMS1eBEp8zpGruRMY` is still BUILDING; Vercel check is pending.
 - Screenshot URL supplied on 2026-12-07 was not reachable by the available fetch tools; no claim of visual screenshot inspection.
 - Browser visual QA remains unavailable due earlier Browser Use credit exhaustion.
 - Chat job runtime requires branch-scoped `NEFTIS_JOBS_DATABASE_URL` and `NEFTIS_JOB_ENCRYPTION_KEY`; do not copy production secrets.
@@ -26,4 +27,4 @@ Owner language: Indonesian. Code and commits: English.
 5. Revisit auth screens and mobile visual QA after the current model-selector regression is verified.
 
 ## Session log
-- 2026-12-07: created `fix/neftis-model-dropdown-and-discovery` from latest `main`; fixed menu scroll dismissal and preserved the complete provider model catalog for progressive verification.
+- 2026-12-07: created `fix/neftis-model-dropdown-and-discovery` from latest `main`; fixed menu scroll dismissal, removed search autofocus that triggered the Android keyboard/resize dismissal, and preserved the complete provider model catalog for progressive verification. Configured unique branch-scoped Neon Auth preview variables and triggered a fresh build.
