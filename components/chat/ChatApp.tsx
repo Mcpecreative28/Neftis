@@ -1,536 +1,755 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import Markdown from "./Markdown";
-import { Dropdown, Switch, type Opt } from "./ui";
-import { HeroArt, Icon, Logo, Spinner } from "./icons";
-import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from "./files";
-import "./chat.css";
-import "./extras.css";
+import { useEffect, useRef, useState } from 'react';
+import Markdown from './Markdown';
+import { Think } from './think';
+import { Dropdown, IconBtn, ToastStack, field, primary, type Opt, type Toast } from './ui';
+import { Icon, Logo, Spinner } from './icons';
+import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
+import { makeT, type Key } from './i18n';
+import { McpPanel, ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
+import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
+import './chat.css';
+import './extras.css';
 
-type Level = "off" | "low" | "medium" | "high" | "max";
-type Msg = { role: "user" | "assistant"; content: string; files?: Att[] };
-type Chat = { id: string; title: string; messages: Msg[] };
-type Skill = { id: string; name: string; text: string; on: boolean };
-type View = "chat" | "memory" | "connectors" | "skills" | "plugins" | "settings";
-type Phase = "idle" | "sending" | "streaming" | "done" | "error";
-
-const PROVIDERS = {
-  anthropic: { label: "Anthropic", model: "claude-sonnet-5-5" },
-  gemini: { label: "Google Gemini", model: "gemini-2.5-flash" },
-  openai: { label: "OpenAI", model: "gpt-4o-mini" },
-  deepseek: { label: "DeepSeek", model: "deepseek-chat" },
-  groq: { label: "Groq", model: "llama-3.3-70b-versatile" },
-  openrouter: { label: "OpenRouter", model: "openai/gpt-4o-mini" },
-  custom: { label: "Custom (OpenAI-compatible)", model: "" },
-} as const;
-type ProviderId = keyof typeof PROVIDERS;
-type Cfg = { provider: ProviderId; model: string; key: string; baseUrl: string };
-const DEFAULT_CFG: Cfg = { provider: "anthropic", model: PROVIDERS.anthropic.model, key: "", baseUrl: "" };
-const PROVIDER_OPTS: Opt[] = (Object.keys(PROVIDERS) as ProviderId[]).map((p) => ({ value: p, label: PROVIDERS[p].label }));
-
-const THINK: Opt[] = [
-  { value: "off", label: "Thinking off", hint: "Fastest, no extra reasoning" },
-  { value: "low", label: "Low", hint: "Brief reasoning" },
-  { value: "medium", label: "Medium", hint: "Balanced" },
-  { value: "high", label: "High", hint: "Thorough" },
-  { value: "max", label: "Max", hint: "Deepest and slowest" },
-];
-
-const NAV: { id: View; label: string; icon: string }[] = [
-  { id: "memory", label: "Memory", icon: "stack" },
-  { id: "connectors", label: "Connectors", icon: "plug" },
-  { id: "skills", label: "Skills", icon: "spark" },
-  { id: "plugins", label: "Plugins", icon: "puzzle" },
-  { id: "settings", label: "API and models", icon: "sliders" },
-];
-
-const IDEAS = [
-  { icon: "code", title: "Debug my code", text: "Help me find and fix the bug in this code:\n\n" },
-  { icon: "pen", title: "Write something", text: "Write a clear, friendly announcement about " },
-  { icon: "search", title: "Explain a topic", text: "Explain this to me like I am new to it, with examples: " },
-  { icon: "spark", title: "Brainstorm ideas", text: "Give me 10 creative ideas for " },
-];
-
-const SOON: Record<string, string> = {
-  connectors: "Link external apps and data so the assistant can read from them and act on them.",
-  plugins: "Extra tools such as web search, code execution, and image, video and document generation.",
+type View = 'chat' | 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
+type Ev = Record<string, unknown>;
+type Rec = {
+  lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null;
 };
 
-const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3.5 py-2.5 text-[var(--fg)] placeholder:text-[var(--mute)]/70 transition focus:border-[var(--acc)] focus:ring-4 focus:ring-[var(--acc)]/15";
-const primary = "nf-grad inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-semibold text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:brightness-110 active:scale-[.98] disabled:opacity-40";
-const ghost = "inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-4 py-2.5 text-[var(--fg)]! transition hover:border-[var(--acc)]";
+const DEFAULT_PREFS: Prefs = { preset: 'default', about: '', custom: '', plugins: { time: true, lang: true, brief: false }, maxOut: '' };
+const STYLE: Record<string, string> = {
+  default: '',
+  friendly: 'Be warm, kind and encouraging.',
+  concise: 'Answer in as few words as possible.',
+  formal: 'Use a formal, professional tone.',
+  playful: 'Be playful and use light humor.',
+  teacher: 'Explain step by step like a patient teacher.',
+  coder: 'Act as a senior software engineer. Prefer precise, runnable code.',
+};
+const NAV: { id: View; key: Key; icon: string }[] = [
+  { id: 'personality', key: 'personality', icon: 'user' },
+  { id: 'connectors', key: 'connectors', icon: 'server' },
+  { id: 'skills', key: 'skills', icon: 'spark' },
+  { id: 'plugins', key: 'plugins', icon: 'puzzle' },
+  { id: 'models', key: 'models', icon: 'plug' },
+];
+const FMT: { key: Key; sym: string; a: string; b: string }[] = [
+  { key: 'bold', sym: 'B', a: '**', b: '**' },
+  { key: 'italic', sym: 'I', a: '*', b: '*' },
+  { key: 'strike', sym: 'S', a: '~~', b: '~~' },
+  { key: 'code', sym: '</>', a: '`', b: '`' },
+  { key: 'codeBlock', sym: '{ }', a: '```\n', b: '\n```' },
+  { key: 'quote', sym: '>', a: '> ', b: '' },
+  { key: 'list', sym: '-', a: '- ', b: '' },
+];
+const IDEAS: { icon: string; t: Key; p: Key }[] = [
+  { icon: 'code', t: 'i1t', p: 'i1p' },
+  { icon: 'pen', t: 'i2t', p: 'i2p' },
+  { icon: 'search', t: 'i3t', p: 'i3p' },
+  { icon: 'spark', t: 'i4t', p: 'i4p' },
+];
 
-function read<T>(area: "local" | "session", key: string, fallback: T): T {
+function read<T>(key: string, fallback: T): T {
   try {
-    const store = area === "local" ? window.localStorage : window.sessionStorage;
-    const raw = store.getItem(key);
+    const raw = window.localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
   }
 }
 
-function write(area: "local" | "session", key: string, value: unknown) {
+function write(key: string, value: unknown) {
   try {
-    const store = area === "local" ? window.localStorage : window.sessionStorage;
-    store.setItem(key, JSON.stringify(value));
+    window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    /* storage unavailable */
+    /* storage unavailable or full */
   }
 }
 
-function Panel({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
-  return (
-    <div className="nf-rise mx-auto flex w-full max-w-xl flex-col gap-4 overflow-y-auto px-4 py-8">
-      <div>
-        <h2 className="nf-gradtext text-2xl font-semibold tracking-tight">{title}</h2>
-        <p className="mt-1 text-sm text-[var(--mute)]">{sub}</p>
-      </div>
-      {children}
-    </div>
-  );
+async function readEvents(body: ReadableStream<Uint8Array>, on: (e: Ev) => void) {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop() ?? '';
+    for (const l of lines) {
+      if (!l.trim()) continue;
+      let e: Ev | null = null;
+      try {
+        e = JSON.parse(l) as Ev;
+      } catch {
+        /* ignore a broken line */
+      }
+      if (e) on(e);
+    }
+  }
 }
+
+const titleOf = (h: Msg[]) => (h.find((m) => m.role === 'user')?.content ?? 'Chat').slice(0, 40);
 
 function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
   return (
-    <div className="flex max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] p-1.5 pr-2.5">
-      {a.kind === "image" && a.preview ? (
+    <div className='flex max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] p-1.5 pr-2.5'>
+      {a.kind === 'image' && a.preview ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={a.preview} alt="" className="size-9 shrink-0 rounded-lg object-cover" />
+        <img src={a.preview} alt='' className='size-9 shrink-0 rounded-lg object-cover' />
       ) : (
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--acc)]/15 text-[var(--acc)]"><Icon name={a.kind === "image" ? "image" : "doc"} className="size-4" /></span>
+        <span className='grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--acc)]/15 text-[var(--acc)]'><Icon name={a.kind === 'image' ? 'image' : 'doc'} className='size-4' /></span>
       )}
-      <span className="max-w-36 truncate text-xs">{a.name}</span>
-      {onRemove && (
-        <button type="button" aria-label={"Remove " + a.name} onClick={onRemove} className="text-[var(--mute)]! transition hover:text-[var(--fg)]!"><Icon name="x" className="size-4" /></button>
-      )}
+      <span className='max-w-36 truncate text-xs'>{a.name}</span>
+      {onRemove && <button type='button' aria-label='Remove' onClick={onRemove} className='text-[var(--mute)]! transition hover:text-[var(--fg)]!'><Icon name='x' className='size-4' /></button>}
     </div>
   );
 }
 
 export default function ChatApp() {
+  const [lang, setLang] = useState('en');
+  const t = makeT(lang);
   const [ready, setReady] = useState(false);
-  const [view, setView] = useState<View>("chat");
+  const [view, setView] = useState<View>('chat');
   const [menu, setMenu] = useState(false);
-  const [cfg, setCfg] = useState<Cfg>(DEFAULT_CFG);
-  const [level, setLevel] = useState<Level>("off");
-  const [memory, setMemory] = useState("");
+  const [conns, setConns] = useState<Conn[]>([]);
+  const [mcps, setMcps] = useState<McpServer[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
-  const [draft, setDraft] = useState({ name: "", text: "" });
+  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const [level, setLevel] = useState<Level>('off');
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
   const [atts, setAtts] = useState<Att[]>([]);
-  const [attErr, setAttErr] = useState("");
+  const [attErr, setAttErr] = useState('');
   const [reading, setReading] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [fmtOpen, setFmtOpen] = useState(false);
   const [drag, setDrag] = useState(false);
-  const [showKey, setShowKey] = useState(false);
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(0);
+  const [search, setSearch] = useState('');
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [editing, setEditing] = useState<{ i: number; text: string } | null>(null);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const attachRef = useRef<HTMLDivElement>(null);
+  const fmtRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const runStart = useRef(0);
+  const recRef = useRef<Rec | null>(null);
   const imgRef = useRef<HTMLInputElement>(null);
   const vidRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      setCfg({ ...DEFAULT_CFG, ...read<Partial<Cfg>>("session", "nf-cfg", {}) });
-      setLevel(read<Level>("local", "nf-think", "off"));
-      setMemory(read("local", "nf-memory", ""));
-      setSkills(read("local", "nf-skills", []));
-      setChats(read("local", "nf-chats", []));
+    const tm = setTimeout(() => {
+      setLang(navigator.language || 'en');
+      setConns(read('nf-conns', []));
+      setMcps(read('nf-mcps', []));
+      setSkills(read('nf-skills', []));
+      setPrefs({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>('nf-prefs', {}) });
+      setLevel(read<Level>('nf-think', 'off'));
+      setChats(read('nf-chats', []));
       setReady(true);
     }, 0);
-    return () => clearTimeout(t);
+    return () => clearTimeout(tm);
   }, []);
 
-  useEffect(() => { if (ready) write("session", "nf-cfg", cfg); }, [cfg, ready]);
-  useEffect(() => { if (ready) write("local", "nf-think", level); }, [level, ready]);
-  useEffect(() => { if (ready) write("local", "nf-memory", memory); }, [memory, ready]);
-  useEffect(() => { if (ready) write("local", "nf-skills", skills); }, [skills, ready]);
+  useEffect(() => { if (ready) write('nf-conns', conns); }, [conns, ready]);
+  useEffect(() => { if (ready) write('nf-mcps', mcps); }, [mcps, ready]);
+  useEffect(() => { if (ready) write('nf-skills', skills); }, [skills, ready]);
+  useEffect(() => { if (ready) write('nf-prefs', prefs); }, [prefs, ready]);
+  useEffect(() => { if (ready) write('nf-think', level); }, [level, ready]);
   useEffect(() => {
-    if (!ready) return;
-    // attachment data is never saved, only names, so storage stays small
+    if (!ready || busy) return;
     const slim = chats.slice(0, 50).map((c) => ({
       ...c,
       messages: c.messages.map((m) => (m.files ? { ...m, files: m.files.map(({ id, kind, name, mime, size }) => ({ id, kind, name, mime, size })) } : m)),
     }));
-    write("local", "nf-chats", slim);
-  }, [chats, ready]);
+    write('nf-chats', slim);
+  }, [chats, ready, busy]);
+  useEffect(() => {
+    if (!busy) return;
+    const iv = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(iv);
+  }, [busy]);
 
-  const messages = chats.find((c) => c.id === activeId)?.messages ?? [];
-  const busy = phase === "sending" || phase === "streaming";
-  const label = PROVIDERS[cfg.provider].label;
+  const chat = chats.find((c) => c.id === activeId);
+  const messages = chat?.messages ?? [];
+  const connected = conns.some((c) => c.on && c.key);
   const last = messages[messages.length - 1];
-  const connected = Boolean(cfg.key);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [messages.length, last?.content.length, phase]);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [messages.length, last?.content.length, last?.steps?.length, busy]);
   useEffect(() => {
     const el = taRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = Math.min(el.scrollHeight, 200) + "px";
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 200) + 'px';
   }, [input]);
   useEffect(() => {
-    if (!attachOpen) return;
-    const onDown = (e: MouseEvent) => { if (!attachRef.current?.contains(e.target as Node)) setAttachOpen(false); };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [attachOpen]);
+    if (!attachOpen && !fmtOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const n = e.target as Node;
+      if (!attachRef.current?.contains(n)) setAttachOpen(false);
+      if (!fmtRef.current?.contains(n)) setFmtOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [attachOpen, fmtOpen]);
 
-  const newChat = () => { setActiveId(null); setPhase("idle"); setView("chat"); setMenu(false); };
+  const toast = (text: string, action?: Toast['action']) => {
+    const id = crypto.randomUUID();
+    setToasts((ts) => [...ts.slice(-2), { id, text, action }]);
+    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), action ? 6000 : 3500);
+  };
+
+  const patchConn = (id: string, p: Partial<Conn>) => setConns((cs) => cs.map((c) => (c.id === id ? { ...c, ...p } : c)));
+  const markConn = (id: string, status: number, msg: string) => {
+    const hard = status === 401 || status === 402 || status === 403;
+    const soft = status === 429 || status >= 500 || status === 0;
+    setConns((cs) => cs.map((c) => (c.id !== id ? c : {
+      ...c,
+      ...(status === 401 ? { state: 'bad' as const } : {}),
+      note: msg.slice(0, 200),
+      empty: c.empty || status === 402,
+      skipUntil: hard ? Date.now() + 600000 : soft ? Date.now() + 120000 : c.skipUntil,
+    })));
+  };
+
+  const getRoutes = () => {
+    const live = conns.filter((c) => c.on && c.key && c.model);
+    const ok = live.filter((c) => c.skipUntil <= Date.now());
+    return (ok.length ? ok : live).map((c) => ({ id: c.id, label: c.label, baseUrl: c.baseUrl, key: c.key, model: c.model }));
+  };
+
+  const buildSystem = () => {
+    const parts = [
+      STYLE[prefs.preset],
+      prefs.about && 'About the user: ' + prefs.about,
+      prefs.custom,
+      prefs.plugins.time && 'Current date and time: ' + new Date().toString() + ' (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ').',
+      prefs.plugins.lang && 'Reply in the language of the user device (' + navigator.language + ') unless the user writes in another language.',
+      prefs.plugins.brief && 'Prefer short answers.',
+      ...skills.filter((s) => s.on).map((s) => 'Skill "' + s.name + '":\n' + s.text),
+    ];
+    return parts.filter(Boolean).join('\n\n');
+  };
+
+  const toPayload = (hist: Msg[]) => hist.map((m, i) => {
+    const names = (m.files ?? []).map((f) => f.name);
+    if (i === hist.length - 1) {
+      return { role: m.role, content: m.content, files: (m.files ?? []).filter((f) => f.data).map(({ kind, name, mime, data }) => ({ kind, name, mime, data })) };
+    }
+    return { role: m.role, content: names.length ? m.content + '\n\n[attached earlier: ' + names.join(', ') + ']' : m.content };
+  });
+
+  const body = (hist: Msg[], system: string, thinking: Level) => JSON.stringify({
+    routes: getRoutes(),
+    thinking,
+    system,
+    maxOut: parseInt(prefs.maxOut, 10) || 0,
+    mcp: mcps.filter((m) => m.on && m.tools.length).map((m) => ({ name: m.name, url: m.url, token: m.token, tools: m.tools })),
+    messages: toPayload(hist),
+  });
+
+  const ask = async (system: string, user: string) => {
+    if (getRoutes().length === 0) throw new Error(t('noConn'));
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body([{ role: 'user', content: user }], system, 'off') });
+    if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+    let text = '';
+    let err = '';
+    await readEvents(res.body, (e) => {
+      if (e.t === 'text') text += String(e.d);
+      if (e.t === 'error') err = String(e.m);
+    });
+    if (!text) throw new Error(err || t('failed'));
+    return text.trim();
+  };
+
+  const run = async (id: string, history: Msg[]) => {
+    if (getRoutes().length === 0) { setView('models'); toast(t('noConn')); return; }
+    setChats((cs) => (cs.some((c) => c.id === id)
+      ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined } : c))
+      : [{ id, title: titleOf(history), messages: history }, ...cs]));
+    setActiveId(id);
+    setView('chat');
+    setBusy(true);
+    setEditing(null);
+    const t0 = Date.now();
+    runStart.current = t0;
+    setNow(t0);
+
+    const steps: Step[] = [];
+    let think = '';
+    let text = '';
+    let stats: Stats | undefined;
+    let failed = '';
+    let curId = '';
+    let writing = false;
+    const s = String;
+    const close = () => {
+      const e = Date.now() - t0;
+      for (const st of steps) if (st.state === 'run') { st.state = 'done'; st.ms = e - st.at; }
+    };
+    const push = (p: { kind: string; text: string; key?: string; state?: Step['state']; detail?: string }) => {
+      steps.push({ id: crypto.randomUUID(), at: Date.now() - t0, state: 'run', ...p });
+    };
+    const commit = () => setChats((cs) => cs.map((c) => (c.id === id ? {
+      ...c,
+      messages: [...history, { role: 'assistant' as const, content: text, think, steps: steps.map((x) => ({ ...x })), ...(stats ? { stats } : {}) }],
+    } : c)));
+    let raf = 0;
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; commit(); }); };
+
+    const handle = (e: Ev) => {
+      switch (e.t) {
+        case 'prep':
+          push({ kind: 'prep', text: t('sPrep'), state: 'done', detail: Number(e.tools) ? t('nTools', { n: Number(e.tools) }) : undefined });
+          break;
+        case 'route':
+          close();
+          curId = s(e.id);
+          push({ kind: 'route', key: curId, text: t('sUsing', { name: s(e.label) + ' / ' + s(e.model) }), detail: e.fallback ? t('sFallback', { why: s(e.why).slice(0, 140) }) : undefined });
+          break;
+        case 'fail': {
+          const st = [...steps].reverse().find((x) => x.kind === 'route' && x.state === 'run');
+          if (st) { st.state = 'err'; st.ms = Date.now() - t0 - st.at; st.detail = [st.detail, s(e.m)].filter(Boolean).join(' / '); }
+          markConn(s(e.id), Number(e.status), s(e.m));
+          break;
+        }
+        case 'connected': {
+          const st = [...steps].reverse().find((x) => x.kind === 'route');
+          if (st) { st.state = 'done'; st.ms = Date.now() - t0 - st.at; st.detail = [st.detail, t('sConn', { ms: Number(e.ms) })].filter(Boolean).join(' / '); }
+          if (e.limits) patchConn(curId, { limits: s(e.limits) });
+          break;
+        }
+        case 'think': {
+          const l = steps[steps.length - 1];
+          if (!(l && l.kind === 'think' && l.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
+          think += s(e.d);
+          writing = false;
+          break;
+        }
+        case 'toolprep': {
+          const l = steps[steps.length - 1];
+          if (!(l && l.kind === 'tool' && !l.key && l.state === 'run')) { close(); push({ kind: 'tool', text: t('sToolPrep') }); }
+          writing = false;
+          break;
+        }
+        case 'tool': {
+          const tid = s(e.id);
+          if (e.state === 'run') {
+            const l = steps[steps.length - 1];
+            if (l && l.kind === 'tool' && !l.key && l.state === 'run') { l.key = tid; l.text = s(e.name); l.detail = s(e.args); }
+            else { close(); push({ kind: 'tool', key: tid, text: s(e.name), detail: s(e.args) }); }
+          } else {
+            const st = steps.find((x) => x.key === tid);
+            if (st) { st.state = e.state === 'err' ? 'err' : 'done'; st.ms = Number(e.ms); st.detail = s(e.out).slice(0, 600); }
+          }
+          writing = false;
+          break;
+        }
+        case 'text':
+          if (!writing) { close(); writing = true; push({ kind: 'write', text: t('sWrite') }); }
+          text += s(e.d);
+          break;
+        case 'done':
+          close();
+          stats = { ms: Number(e.ms), via: s(e.via), inTok: Number(e.in) || 0, outTok: Number(e.out) || 0 };
+          break;
+        case 'error':
+          close();
+          failed = s(e.m);
+          break;
+        case 'note':
+          toast(s(e.m));
+          break;
+      }
+      schedule();
+    };
+
+    const ctl = new AbortController();
+    abortRef.current = ctl;
+    try {
+      const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: body(history, buildSystem(), level) });
+      if (!res.ok || !res.body) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(d.error || 'HTTP ' + res.status);
+      }
+      await readEvents(res.body, handle);
+      if (!failed && !text && !ctl.signal.aborted) failed = t('failed');
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) failed = e instanceof Error ? e.message : t('failed');
+    }
+    if (raf) cancelAnimationFrame(raf);
+    close();
+    if (failed) push({ kind: 'error', text: failed, state: 'err' });
+    commit();
+    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined } : c)));
+    setBusy(false);
+  };
+
+  const submit = () => {
+    const text = input.trim();
+    if ((!text && atts.length === 0) || busy || reading) return;
+    const cmd = /^\/skill\s+([^:]{1,40}):\s*([\s\S]+)$/.exec(text);
+    if (cmd) { addSkill(cmd[1].trim(), cmd[2].trim()); setInput(''); return; }
+    const id = activeId ?? crypto.randomUUID();
+    const prior = chats.find((c) => c.id === id)?.messages ?? [];
+    const userMsg: Msg = { role: 'user', content: text || '...', ...(atts.length ? { files: atts } : {}) };
+    setInput('');
+    setAtts([]);
+    setAttErr('');
+    void run(id, [...prior, userMsg]);
+  };
+
+  const retry = () => {
+    if (!chat || busy) return;
+    const h = chat.messages;
+    void run(chat.id, h[h.length - 1]?.role === 'assistant' ? h.slice(0, -1) : h);
+  };
+  const regen = (i: number) => { if (chat && !busy) void run(chat.id, chat.messages.slice(0, i)); };
+  const saveEdit = () => {
+    if (!chat || !editing || busy) return;
+    const orig = chat.messages[editing.i];
+    void run(chat.id, [...chat.messages.slice(0, editing.i), { ...orig, content: editing.text.trim() || orig.content }]);
+  };
+
+  const addSkill = (name: string, text: string) => {
+    if (!name || !text) return;
+    setSkills((s) => [...s, { id: crypto.randomUUID(), name, text, on: true }]);
+    toast(t('skillSaved'));
+  };
+
+  const newChat = () => { setActiveId(null); setView('chat'); setMenu(false); setEditing(null); };
   const openView = (v: View) => { setView(v); setMenu(false); };
-  const deleteChat = (id: string) => { setChats((cs) => cs.filter((c) => c.id !== id)); if (id === activeId) newChat(); };
+  const deleteChat = (id: string) => {
+    const idx = chats.findIndex((x) => x.id === id);
+    const c = chats[idx];
+    setChats((cs) => cs.filter((x) => x.id !== id));
+    if (id === activeId) newChat();
+    if (c) toast(t('chatGone'), { label: t('undo'), run: () => setChats((cs) => { const a = [...cs]; a.splice(Math.min(idx, a.length), 0, c); return a; }) });
+  };
 
   const addFiles = async (files: File[]) => {
     if (files.length === 0) return;
-    setAttErr("");
+    setAttErr('');
     setReading(true);
     try {
       const out: Att[] = [];
       for (const f of files.slice(0, 8)) {
-        if (f.type.startsWith("image/")) out.push(await fromImage(f));
-        else if (f.type.startsWith("video/")) out.push(...(await fromVideo(f)));
+        if (f.type.startsWith('image/')) out.push(await fromImage(f));
+        else if (f.type.startsWith('video/')) out.push(...(await fromVideo(f)));
         else out.push(await fromDoc(f));
       }
       const all = [...atts, ...out];
-      if (all.reduce((n, a) => n + a.size, 0) > MAX_TOTAL) setAttErr("Attachments are over 3 MB in total. Remove some or use smaller files.");
+      if (all.reduce((n, a) => n + a.size, 0) > MAX_TOTAL) setAttErr(t('tooBig'));
       else setAtts(all);
     } catch (e) {
-      setAttErr(e instanceof Error ? e.message : "Could not read that file");
+      setAttErr(e instanceof Error ? e.message : t('failed'));
     } finally {
       setReading(false);
     }
   };
 
-  const send = async () => {
-    const text = input.trim();
-    if ((!text && atts.length === 0) || busy || reading) return;
-    if (!cfg.key || (cfg.provider === "custom" && (!cfg.baseUrl || !cfg.model))) { setView("settings"); return; }
-    const id = activeId ?? crypto.randomUUID();
-    const prior = chats.find((c) => c.id === id)?.messages ?? [];
-    const userMsg: Msg = { role: "user", content: text || "Please look at the attached file(s).", ...(atts.length ? { files: atts } : {}) };
-    const next: Msg[] = [...prior, userMsg];
-    const reply = (content: string): Msg => ({ role: "assistant", content });
-    const system = [memory.trim(), ...skills.filter((s) => s.on).map((s) => "Skill \"" + s.name + "\":\n" + s.text)].filter(Boolean).join("\n\n");
-    const payload = next.map((m, i) => {
-      const names = (m.files ?? []).map((f) => f.name);
-      if (i === next.length - 1) {
-        return { role: m.role, content: m.content, files: (m.files ?? []).filter((f) => f.data).map(({ kind, name, mime, data }) => ({ kind, name, mime, data })) };
-      }
-      return { role: m.role, content: names.length ? m.content + "\n\n[attached earlier: " + names.join(", ") + "]" : m.content };
-    });
-    setChats((cs) =>
-      cs.some((c) => c.id === id)
-        ? cs.map((c) => (c.id === id ? { ...c, messages: next } : c))
-        : [{ id, title: (text || "Attachment").slice(0, 40), messages: next }, ...cs],
-    );
-    setActiveId(id);
-    setInput("");
-    setAtts([]);
-    setAttErr("");
-    setView("chat");
-    setError("");
-    setPhase("sending");
-    const ctl = new AbortController();
-    abortRef.current = ctl;
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: ctl.signal,
-        body: JSON.stringify({ provider: cfg.provider, model: cfg.model, apiKey: cfg.key, baseUrl: cfg.baseUrl, thinking: level, system, messages: payload }),
-      });
-      if (!res.ok || !res.body) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error || "Request failed (" + res.status + ")");
-      }
-      setPhase("streaming");
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let acc = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        acc += dec.decode(value, { stream: true });
-        const snapshot = acc;
-        setChats((cs) => cs.map((c) => (c.id === id ? { ...c, messages: [...next, reply(snapshot)] } : c)));
-      }
-      if (!acc) throw new Error("The provider returned an empty reply");
-      setPhase("done");
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") { setPhase("done"); return; }
-      setError(e instanceof Error ? e.message : "Something went wrong");
-      setPhase("error");
-    }
-  };
-
-  const copy = (t: string) => { navigator.clipboard?.writeText(t)?.catch(() => {}); };
-  const saveMd = (t: string) => {
-    const url = URL.createObjectURL(new Blob([t], { type: "text/markdown" }));
-    const a = document.createElement("a");
+  const copy = (x: string) => { navigator.clipboard?.writeText(x)?.then(() => toast(t('copied'))).catch(() => {}); };
+  const saveMd = (x: string) => {
+    const url = URL.createObjectURL(new Blob([x], { type: 'text/markdown' }));
+    const a = document.createElement('a');
     a.href = url;
-    a.download = "neftis-reply.md";
+    a.download = 'neftis-reply.md';
     a.click();
     URL.revokeObjectURL(url);
   };
-  const addSkill = () => {
-    const name = draft.name.trim();
-    const text = draft.text.trim();
-    if (!name || !text) return;
-    setSkills((s) => [...s, { id: crypto.randomUUID(), name, text, on: true }]);
-    setDraft({ name: "", text: "" });
+
+  const wrap = (a: string, b: string) => {
+    const el = taRef.current;
+    if (!el) return;
+    const s0 = el.selectionStart;
+    const e0 = el.selectionEnd;
+    setInput(input.slice(0, s0) + a + input.slice(s0, e0) + b + input.slice(e0));
+    setFmtOpen(false);
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s0 + a.length, e0 + a.length); });
   };
 
-  const thinkLabel = level === "off" ? "Waiting for " + label : "Thinking \u00b7 " + level;
-  const title = chats.find((c) => c.id === activeId)?.title ?? "New chat";
+  const toggleMic = () => {
+    const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
+    const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (!C) { toast(t('noMic')); return; }
+    if (listening) { recRef.current?.stop(); return; }
+    const base = input ? input + ' ' : '';
+    const r = new C();
+    r.lang = navigator.language || 'en';
+    r.interimResults = false;
+    r.continuous = true;
+    r.onresult = (e) => {
+      let s = '';
+      for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript;
+      setInput(base + s);
+    };
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    recRef.current = r;
+    setListening(true);
+    r.start();
+  };
+
+  const speak = (x: string) => {
+    const sy = window.speechSynthesis;
+    if (!sy) return;
+    if (speaking) { sy.cancel(); setSpeaking(false); return; }
+    const u = new SpeechSynthesisUtterance(x.replace(/[*_`#>~|]/g, ''));
+    u.lang = navigator.language || 'en';
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    sy.speak(u);
+  };
+
+  const thinkOpts: Opt[] = [
+    { value: 'off', label: t('tOff'), hint: t('hOff') },
+    { value: 'low', label: t('tLow'), hint: t('hLow') },
+    { value: 'medium', label: t('tMed'), hint: t('hMed') },
+    { value: 'high', label: t('tHigh'), hint: t('hHigh') },
+    { value: 'max', label: t('tMax'), hint: t('hMax') },
+  ];
+
+  const primaryConn = conns.find((c) => c.on && c.key);
+  const modelOpts: Opt[] = conns.filter((c) => c.on).flatMap((c) => c.models.filter((m) => m.ok !== false).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: m.id, hint: c.label })));
+  const curVal = primaryConn ? primaryConn.id + '::' + primaryConn.model : '';
+  if (primaryConn && !modelOpts.some((o) => o.value === curVal)) modelOpts.unshift({ value: curVal, label: primaryConn.model || '-', hint: primaryConn.label });
+  const switchModel = (v: string) => {
+    const [cid, ...rest] = v.split('::');
+    const model = rest.join('::');
+    setConns((cs) => {
+      const c = cs.find((x) => x.id === cid);
+      return c ? [{ ...c, model }, ...cs.filter((x) => x.id !== cid)] : cs;
+    });
+  };
+
+  const shown = chats.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
+  const elapsed = now - runStart.current;
 
   return (
-    <div className="nf">
-      <div className="nf-aurora"><i /><i /><i /></div>
+    <div className='nf'>
+      <div className='nf-aurora'><i /><i /><i /></div>
 
-      <aside className={"nf-glass relative z-20 flex w-[280px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 " + (menu ? "max-md:translate-x-0" : "max-md:-translate-x-full")}>
-        <div className="flex items-center gap-2.5 px-2 pt-1">
-          <Logo className="size-9" />
-          <div className="leading-tight">
-            <div className="nf-gradtext text-lg font-semibold tracking-tight">Neftis</div>
-            <div className="text-[11px] uppercase tracking-[.18em] text-[var(--mute)]">AI workspace</div>
-          </div>
+      <aside className={'nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 ' + (menu ? 'max-md:translate-x-0' : 'max-md:-translate-x-full')}>
+        <div className='flex items-center gap-2.5 px-2 pt-1'>
+          <Logo className='size-8' />
+          <span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span>
         </div>
-
-        <button onClick={newChat} className="nf-grad flex items-center justify-center gap-2 rounded-xl py-2.5 font-semibold text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:brightness-110 active:scale-[.98]">
-          <Icon name="plus" className="size-5" /> New chat
-        </button>
-
-        <nav className="flex flex-col gap-0.5">
-          {NAV.map((n) => (
-            <button key={n.id} onClick={() => openView(n.id)} className={"flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition " + (view === n.id ? "bg-[var(--panel2)] text-[var(--fg)]!" : "text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!")}>
-              <Icon name={n.icon} className={"size-[18px] " + (view === n.id ? "text-[var(--acc)]" : "")} />
-              {n.label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="px-3 pt-2 text-[11px] uppercase tracking-[.16em] text-[var(--mute)]">Recent</div>
-        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
-          {chats.map((c, i) => (
-            <div key={c.id} style={{ animationDelay: Math.min(i, 8) * 40 + "ms" }} className={"nf-rise group flex items-center rounded-xl transition " + (c.id === activeId && view === "chat" ? "bg-[var(--panel2)]" : "hover:bg-[var(--panel2)]/70")}>
-              <button onClick={() => { setActiveId(c.id); setView("chat"); setPhase("idle"); setMenu(false); }} className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-sm text-[var(--fg)]!">
-                <Icon name="chat" className="size-4 shrink-0 text-[var(--mute)]" />
-                <span className="truncate">{c.title}</span>
+        <button onClick={newChat} className={primary + ' justify-center'}><Icon name='plus' className='size-5' />{t('newChat')}</button>
+        <div className='relative'>
+          <Icon name='search' className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--mute)]' />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={field + ' py-2! pl-9! text-sm'} />
+        </div>
+        <div className='-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1'>
+          {shown.map((c, i) => (
+            <div key={c.id} style={{ animationDelay: Math.min(i, 8) * 35 + 'ms' }} className={'nf-rise group flex items-center rounded-xl transition ' + (c.id === activeId && view === 'chat' ? 'bg-[var(--panel2)]' : 'hover:bg-[var(--panel2)]/70')}>
+              <button onClick={() => { setActiveId(c.id); setView('chat'); setMenu(false); setEditing(null); }} className='flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-sm text-[var(--fg)]!'>
+                <Icon name='chat' className='size-4 shrink-0 text-[var(--mute)]' />
+                <span className='truncate'>{c.title}</span>
               </button>
-              <button aria-label="Delete chat" data-tip="Delete" onClick={() => deleteChat(c.id)} className="mr-1.5 rounded-lg p-1.5 text-[var(--mute)]! opacity-0 transition hover:text-[var(--acc3)]! focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100">
-                <Icon name="trash" className="size-4" />
+              <button aria-label={t('remove')} data-tip={t('remove')} onClick={() => deleteChat(c.id)} className='mr-1.5 rounded-lg p-1.5 text-[var(--mute)]! opacity-0 transition hover:text-[var(--acc3)]! focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100'>
+                <Icon name='trash' className='size-4' />
               </button>
             </div>
           ))}
-          {ready && chats.length === 0 && <p className="px-3 text-sm text-[var(--mute)]">No chats yet</p>}
+          {ready && chats.length === 0 && <p className='px-3 text-sm text-[var(--mute)]'>{t('noChats')}</p>}
         </div>
-
-        <button onClick={() => openView("settings")} className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel2)]/60 px-3 py-2.5 text-left text-[var(--fg)]! transition hover:border-[var(--acc)]">
-          <span className="relative flex size-2.5">
-            {connected && <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--acc2)] opacity-60" />}
-            <span className={"relative inline-flex size-2.5 rounded-full " + (connected ? "bg-[var(--acc2)]" : "bg-[var(--acc3)]")} />
-          </span>
-          <span className="min-w-0 text-xs leading-tight">
-            <span className="block font-medium">{connected ? "Connected" : "Not connected"}</span>
-            <span className="block truncate text-[var(--mute)]">{connected ? label : "Add an API key"}</span>
-          </span>
-        </button>
+        <nav className='flex flex-col gap-0.5 border-t border-[var(--line)] pt-2'>
+          {NAV.map((n) => (
+            <button key={n.id} onClick={() => openView(n.id)} className={'flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ' + (view === n.id ? 'bg-[var(--panel2)] text-[var(--fg)]!' : 'text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!')}>
+              <Icon name={n.icon} className={'size-[18px] ' + (view === n.id ? 'text-[var(--acc)]' : '')} />
+              {t(n.key)}
+            </button>
+          ))}
+        </nav>
       </aside>
-      {menu && <div className="absolute inset-0 z-10 bg-black/50 backdrop-blur-sm md:hidden" onClick={() => setMenu(false)} />}
+      {menu && <div className='absolute inset-0 z-10 bg-black/50 backdrop-blur-sm md:hidden' onClick={() => setMenu(false)} />}
 
-      <main className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 px-3 py-2.5 md:px-5">
-          <button aria-label="Open menu" onClick={() => setMenu(true)} className="grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden"><Icon name="menu" /></button>
-          <h1 className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]">{view === "chat" ? title : NAV.find((n) => n.id === view)?.label}</h1>
-          <button onClick={() => openView("settings")} className="flex max-w-[55%] items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--panel2)]/70 px-3 py-1.5 text-xs text-[var(--mute)]! transition hover:border-[var(--acc)]">
-            <Icon name="key" className="size-3.5 shrink-0 text-[var(--acc)]" />
-            <span className="truncate">{connected ? label + " / " + (cfg.model || "no model") : "Connect API key"}</span>
-          </button>
+      <main className='relative z-10 flex min-w-0 flex-1 flex-col'>
+        <header className='flex items-center gap-2 px-3 py-2.5 md:px-5'>
+          <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
+          <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
+          {primaryConn ? (
+            <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='right' searchLabel={t('search')} />
+          ) : (
+            <button onClick={() => openView('models')} className={primary + ' py-2!'}><Icon name='key' className='size-4' />{t('connect')}</button>
+          )}
         </header>
 
-        {view === "chat" && (
+        {view === 'chat' && (
           <>
-            <div className="flex-1 overflow-y-auto px-4 py-4">
+            <div className='flex-1 overflow-y-auto px-4 py-4'>
               {messages.length === 0 ? (
-                <div className="mx-auto flex max-w-2xl flex-col items-center gap-5 pt-[6vh] text-center">
-                  <div className="nf-rise"><HeroArt /></div>
-                  <div className="nf-rise" style={{ animationDelay: "80ms" }}>
-                    <h2 className="nf-gradtext text-3xl font-semibold tracking-tight md:text-4xl">What shall we build today?</h2>
-                    <p className="mt-2 text-[var(--mute)]">Chat, attach photos, videos and documents, and let the model think as hard as you need.</p>
-                  </div>
-                  {!connected && <button onClick={() => openView("settings")} className={primary + " nf-rise"} style={{ animationDelay: "140ms" }}><Icon name="key" className="size-4" /> Connect an API key to start</button>}
-                  <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className='mx-auto flex max-w-2xl flex-col items-center gap-6 pt-[10vh] text-center'>
+                  <div className='nf-rise'><Logo className='size-16' /></div>
+                  <h2 className='nf-gradtext nf-rise text-3xl font-semibold tracking-tight md:text-4xl' style={{ animationDelay: '70ms' }}>{t('ask')}</h2>
+                  {!connected && <button onClick={() => openView('models')} className={primary + ' nf-rise'} style={{ animationDelay: '120ms' }}><Icon name='key' className='size-4' />{t('connect')}</button>}
+                  <div className='grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4'>
                     {IDEAS.map((x, i) => (
-                      <button key={x.title} onClick={() => { setInput(x.text); taRef.current?.focus(); }} style={{ animationDelay: 180 + i * 70 + "ms" }} className="nf-rise group flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/60 p-3.5 text-left text-[var(--fg)]! transition hover:-translate-y-0.5 hover:border-[var(--acc)] hover:shadow-lg hover:shadow-[var(--acc)]/10">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--acc)]/15 text-[var(--acc)] transition group-hover:scale-110"><Icon name={x.icon} /></span>
-                        <span className="text-sm font-medium">{x.title}</span>
+                      <button key={x.t} onClick={() => { setInput(t(x.p)); taRef.current?.focus(); }} style={{ animationDelay: 160 + i * 60 + 'ms' }} className='nf-rise group flex flex-col items-start gap-2 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/60 p-3.5 text-left text-[var(--fg)]! transition hover:-translate-y-0.5 hover:border-[var(--acc)]'>
+                        <span className='grid size-9 place-items-center rounded-xl bg-[var(--acc)]/15 text-[var(--acc)] transition group-hover:scale-110'><Icon name={x.icon} className='size-[18px]' /></span>
+                        <span className='text-sm font-medium'>{t(x.t)}</span>
                       </button>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-2 text-xs text-[var(--mute)]">
-                    {["image", "video"].map((k) => (
-                      <span key={k} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[var(--line)] px-3 py-1.5"><Icon name={k} className="size-3.5" /> Generate {k} <em className="not-italic opacity-60">soon</em></span>
                     ))}
                   </div>
                 </div>
               ) : (
-                <div className="mx-auto flex max-w-3xl flex-col gap-5">
-                  {messages.map((m, i) => (
-                    <div key={i} className={"nf-msg nf-rise " + m.role}>
-                      {m.role === "user" ? (
-                        <div className="ml-auto flex max-w-[88%] flex-col items-end gap-2">
-                          {m.files && m.files.length > 0 && <div className="flex flex-wrap justify-end gap-1.5">{m.files.map((f) => <Chip key={f.id} a={f} />)}</div>}
-                          <div className="rounded-2xl rounded-br-md border border-[var(--acc)]/30 bg-[var(--acc)]/12 px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</div>
-                        </div>
-                      ) : (
-                        <div className="flex gap-3">
-                          <Logo className="mt-1 size-7 shrink-0" spin={false} />
-                          <div className="nf-bubble min-w-0 flex-1">
-                            <Markdown text={m.content} />
-                            {!(busy && i === messages.length - 1) && (
-                              <div className="nf-actions">
-                                <button onClick={() => copy(m.content)} data-tip="Copy"><Icon name="copy" className="mr-1 inline size-3.5" />Copy</button>
-                                <button onClick={() => saveMd(m.content)} data-tip="Download"><Icon name="download" className="mr-1 inline size-3.5" />Save .md</button>
+                <div className='mx-auto flex max-w-3xl flex-col gap-6'>
+                  {messages.map((m, i) => {
+                    const isLast = i === messages.length - 1;
+                    const live = busy && isLast && m.role === 'assistant';
+                    if (m.role === 'user') {
+                      return (
+                        <div key={i} className='nf-rise ml-auto flex max-w-[88%] flex-col items-end gap-1.5'>
+                          {m.files && m.files.length > 0 && <div className='flex flex-wrap justify-end gap-1.5'>{m.files.map((f) => <Chip key={f.id} a={f} />)}</div>}
+                          {editing?.i === i ? (
+                            <div className='flex w-full min-w-[min(80vw,28rem)] flex-col gap-2'>
+                              <textarea autoFocus value={editing.text} onChange={(e) => setEditing({ i, text: e.target.value })} className={field + ' min-h-24 resize-y'} />
+                              <div className='flex justify-end gap-2'>
+                                <button onClick={() => setEditing(null)} className='rounded-xl border border-[var(--line)] px-3.5 py-1.5 text-sm text-[var(--fg)]!'>{t('cancel')}</button>
+                                <button onClick={saveEdit} className={primary + ' py-1.5! text-sm'}>{t('save')}</button>
                               </div>
-                            )}
-                          </div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className='rounded-2xl rounded-br-md border border-[var(--acc)]/30 bg-[var(--acc)]/12 px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]'>{m.content}</div>
+                              <div className='flex'>
+                                {!busy && <IconBtn label={t('edit')} onClick={() => setEditing({ i, text: m.content })}><Icon name='pen' className='size-4' /></IconBtn>}
+                                <IconBtn label={t('copy')} onClick={() => copy(m.content)}><Icon name='copy' className='size-4' /></IconBtn>
+                                <IconBtn label={t('saveSkill')} onClick={() => addSkill(m.content.slice(0, 30), m.content)}><Icon name='spark' className='size-4' /></IconBtn>
+                              </div>
+                            </>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ))}
-                  {phase !== "idle" && (
-                    <div className="nf-rise flex items-center gap-2.5 pl-10 text-sm" aria-live="polite">
-                      {phase === "sending" && (<><Spinner className="size-4 text-[var(--acc)]" /><span className="nf-shine">{thinkLabel}</span></>)}
-                      {phase === "streaming" && (<span className="inline-flex items-center gap-1.5 text-[var(--mute)]"><span className="nf-dot" /><span className="nf-dot" /><span className="nf-dot" /><span className="ml-1">Writing</span></span>)}
-                      {phase === "done" && <span className="inline-flex items-center gap-1.5 text-[var(--acc2)]"><Icon name="check" className="size-4" /> Done</span>}
-                      {phase === "error" && <span className="inline-flex items-center gap-1.5 text-[var(--acc3)]"><Icon name="x" className="size-4" /> {error}</span>}
-                    </div>
+                      );
+                    }
+                    return (
+                      <div key={i} className='nf-rise flex gap-3'>
+                        <Logo className='mt-1 size-7 shrink-0' spin={live} />
+                        <div className='min-w-0 flex-1'>
+                          {(m.steps?.length ?? 0) > 0 && <Think steps={m.steps ?? []} think={m.think ?? ''} live={live} elapsed={elapsed} t={t} />}
+                          {m.content && <div className='nf-bubble'><Markdown text={m.content} copyLabel={t('copy')} copiedLabel={t('copied')} /></div>}
+                          {isLast && chat?.err && !busy && (
+                            <div className='nf-pop mt-2 flex items-center gap-3 rounded-2xl border border-[var(--acc3)]/40 bg-[var(--acc3)]/10 px-3.5 py-2.5 text-sm'>
+                              <Icon name='x' className='size-4 shrink-0 text-[var(--acc3)]' />
+                              <span className='min-w-0 flex-1 [overflow-wrap:anywhere]'>{chat.err}</span>
+                              <button onClick={retry} className='inline-flex shrink-0 items-center gap-1.5 font-semibold text-[var(--acc)]!'><Icon name='refresh' className='size-4' />{t('retry')}</button>
+                            </div>
+                          )}
+                          {!live && m.content && (
+                            <div className='mt-1 flex flex-wrap items-center'>
+                              <IconBtn label={t('copy')} onClick={() => copy(m.content)}><Icon name='copy' className='size-4' /></IconBtn>
+                              <IconBtn label={t('saveMd')} onClick={() => saveMd(m.content)}><Icon name='download' className='size-4' /></IconBtn>
+                              <IconBtn label={t('listen')} active={speaking} onClick={() => speak(m.content)}><Icon name='speaker' className='size-4' /></IconBtn>
+                              {isLast && !busy && <IconBtn label={t('regenerate')} onClick={() => regen(i)}><Icon name='refresh' className='size-4' /></IconBtn>}
+                              {m.stats && <span className='ml-2 text-xs text-[var(--mute)]'>{(m.stats.ms / 1000).toFixed(1)} s / {m.stats.via}{m.stats.outTok ? ' / ' + m.stats.inTok + ' > ' + m.stats.outTok + ' tok' : ''}</span>}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {busy && last?.role === 'user' && (
+                    <div className='flex items-center gap-3 text-sm text-[var(--mute)]'><Logo className='size-7' /><Spinner className='size-4 text-[var(--acc)]' />{t('working')}</div>
                   )}
                   <div ref={endRef} />
                 </div>
               )}
             </div>
 
-            <div className="nf-safe-b mx-auto w-full max-w-3xl px-3">
+            <div className='nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
               <div
                 onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
                 onDragLeave={() => setDrag(false)}
                 onDrop={(e) => { e.preventDefault(); setDrag(false); void addFiles(Array.from(e.dataTransfer.files)); }}
-                className={"nf-glass rounded-3xl border p-3 shadow-2xl shadow-black/30 transition focus-within:border-[var(--acc)]/70 focus-within:ring-4 focus-within:ring-[var(--acc)]/15 " + (drag ? "border-[var(--acc)]" : "border-[var(--line)]")}
+                className={'nf-glass rounded-3xl border p-3 shadow-2xl shadow-black/30 transition focus-within:border-[var(--acc)]/70 focus-within:ring-4 focus-within:ring-[var(--acc)]/15 ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
               >
                 {(atts.length > 0 || reading || attErr) && (
-                  <div className="nf-pop mb-2.5 flex flex-wrap items-center gap-2">
+                  <div className='nf-pop mb-2.5 flex flex-wrap items-center gap-2'>
                     {atts.map((a) => <Chip key={a.id} a={a} onRemove={() => setAtts((cur) => cur.filter((x) => x.id !== a.id))} />)}
-                    {reading && <span className="inline-flex items-center gap-2 text-xs text-[var(--mute)]"><Spinner /> Reading files</span>}
-                    {attErr && <span className="text-xs text-[var(--acc3)]">{attErr}</span>}
+                    {reading && <span className='inline-flex items-center gap-2 text-xs text-[var(--mute)]'><Spinner />{t('reading')}</span>}
+                    {attErr && <span className='text-xs text-[var(--acc3)]'>{attErr}</span>}
                   </div>
                 )}
                 <textarea
-                  ref={taRef} value={input} rows={1} placeholder="Message Neftis"
+                  ref={taRef} value={input} rows={1} placeholder={t('placeholder')}
                   onChange={(e) => setInput(e.target.value)}
                   onPaste={(e) => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); void addFiles(f); } }}
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }}
-                  className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]"
+                  onKeyDown={(e) => {
+                    const mod = e.ctrlKey || e.metaKey;
+                    if (mod && e.key === 'b') { e.preventDefault(); wrap('**', '**'); }
+                    else if (mod && e.key === 'i') { e.preventDefault(); wrap('*', '*'); }
+                    else if (mod && e.key === 'e') { e.preventDefault(); wrap('`', '`'); }
+                    else if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); }
+                  }}
+                  className='block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
                 />
-                <div className="mt-2 flex items-center gap-2">
-                  <div ref={attachRef} className="relative">
-                    <button type="button" aria-label="Attach files" data-tip="Attach" onClick={() => setAttachOpen((o) => !o)} className="grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!"><Icon name="clip" /></button>
+                <div className='mt-2 flex flex-wrap items-center gap-2'>
+                  <div ref={attachRef} className='relative'>
+                    <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => { setAttachOpen((o) => !o); setFmtOpen(false); }} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
                     {attachOpen && (
-                      <div className="nf-pop absolute bottom-full left-0 z-50 mb-2 w-52 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/40">
+                      <div className='nf-pop absolute bottom-full left-0 z-50 mb-2 w-52 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/40'>
                         {[
-                          { icon: "image", name: "Photo", sub: "JPG, PNG, WebP", ref: imgRef },
-                          { icon: "video", name: "Video", sub: "Read as 6 frames", ref: vidRef },
-                          { icon: "doc", name: "Document", sub: "PDF, TXT, MD, CSV, code", ref: docRef },
+                          { icon: 'image', name: t('photo'), r: imgRef },
+                          { icon: 'video', name: t('video'), r: vidRef },
+                          { icon: 'doc', name: t('document'), r: docRef },
                         ].map((o) => (
-                          <button key={o.name} type="button" onClick={() => { setAttachOpen(false); o.ref.current?.click(); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[var(--fg)]! transition hover:bg-[var(--panel2)]">
-                            <span className="grid size-8 place-items-center rounded-lg bg-[var(--acc)]/15 text-[var(--acc)]"><Icon name={o.icon} className="size-4" /></span>
-                            <span className="text-sm">{o.name}<span className="block text-[11px] text-[var(--mute)]">{o.sub}</span></span>
+                          <button key={o.icon} type='button' onClick={() => { setAttachOpen(false); o.r.current?.click(); }} className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-[var(--fg)]! transition hover:bg-[var(--panel2)]'>
+                            <span className='grid size-8 place-items-center rounded-lg bg-[var(--acc)]/15 text-[var(--acc)]'><Icon name={o.icon} className='size-4' /></span>
+                            {o.name}
                           </button>
                         ))}
                       </div>
                     )}
-                    <input ref={imgRef} type="file" accept="image/*" multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-                    <input ref={vidRef} type="file" accept="video/*" onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-                    <input ref={docRef} type="file" accept=".pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh" multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+                    <input ref={imgRef} type='file' accept='image/*' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+                    <input ref={vidRef} type='file' accept='video/*' onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+                    <input ref={docRef} type='file' accept='.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
                   </div>
 
-                  <Dropdown value={level} options={THINK} onChange={(v) => setLevel(v as Level)} label="Thinking level" icon="bulb" up />
+                  <div ref={fmtRef} className='relative'>
+                    <button type='button' aria-label={t('format')} data-tip={t('format')} onClick={() => { setFmtOpen((o) => !o); setAttachOpen(false); }} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='format' /></button>
+                    {fmtOpen && (
+                      <div className='nf-pop absolute bottom-full left-0 z-50 mb-2 flex gap-1 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/40'>
+                        {FMT.map((f) => (
+                          <button key={f.key} type='button' aria-label={t(f.key)} data-tip={t(f.key)} onClick={() => wrap(f.a, f.b)} className='grid h-9 min-w-9 place-items-center rounded-xl px-2 font-mono text-sm text-[var(--fg)]! transition hover:bg-[var(--panel2)]'>{f.sym}</button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
-                  <div className="flex-1" />
+                  <button type='button' aria-label={t('dictate')} data-tip={t('dictate')} onClick={toggleMic} className={'grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
+
+                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' up />
+
+                  <div className='flex-1' />
                   {busy ? (
-                    <button type="button" aria-label="Stop" data-tip="Stop" onClick={() => abortRef.current?.abort()} className="grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15"><Icon name="stop" className="size-5 fill-current" /></button>
+                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => abortRef.current?.abort()} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
                   ) : (
-                    <button type="button" aria-label="Send" data-tip="Send" onClick={() => void send()} disabled={(!input.trim() && atts.length === 0) || reading} className="nf-grad grid size-10 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/30 transition hover:scale-105 active:scale-95 disabled:scale-100 disabled:opacity-40"><Icon name="send" className="size-5" stroke={2.2} /></button>
+                    <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={submit} disabled={(!input.trim() && atts.length === 0) || reading} className='nf-grad grid size-10 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/30 transition hover:scale-105 active:scale-95 disabled:scale-100 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
                   )}
                 </div>
               </div>
-              <p className="mt-2 text-center text-[11px] text-[var(--mute)]">Your key stays in this tab. Neftis can make mistakes, so check important answers.</p>
             </div>
           </>
         )}
 
-        {view === "settings" && (
-          <Panel title="API and models" sub="Neftis works with your own API key. It stays in this browser tab and is sent to the provider with each message. It is not stored on Neftis servers.">
-            <div className="flex flex-col gap-1.5"><span className="text-xs text-[var(--mute)]">Provider</span><div><Dropdown value={cfg.provider} options={PROVIDER_OPTS} onChange={(v) => setCfg({ ...cfg, provider: v as ProviderId, model: PROVIDERS[v as ProviderId].model })} label="Provider" icon="plug" /></div></div>
-            {cfg.provider === "custom" && (
-              <label className="flex flex-col gap-1.5"><span className="text-xs text-[var(--mute)]">Base URL</span>
-                <input className={field} value={cfg.baseUrl} placeholder="https://api.example.com/v1" inputMode="url" spellCheck={false} onChange={(e) => setCfg({ ...cfg, baseUrl: e.target.value })} />
-                <span className="text-xs text-[var(--mute)]">Must be a public https address. Requests go to the base URL followed by /chat/completions.</span>
-              </label>
-            )}
-            <label className="flex flex-col gap-1.5"><span className="text-xs text-[var(--mute)]">Model</span>
-              <input className={field} value={cfg.model} placeholder={cfg.provider === "custom" ? "model name from your provider" : ""} spellCheck={false} onChange={(e) => setCfg({ ...cfg, model: e.target.value })} />
-            </label>
-            <label className="flex flex-col gap-1.5"><span className="text-xs text-[var(--mute)]">API key</span>
-              <span className="relative block">
-                <input className={field + " pr-11"} type={showKey ? "text" : "password"} value={cfg.key} autoComplete="off" spellCheck={false} onChange={(e) => setCfg({ ...cfg, key: e.target.value.trim() })} />
-                <button type="button" aria-label={showKey ? "Hide key" : "Show key"} onClick={() => setShowKey((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--mute)]! transition hover:text-[var(--fg)]!"><Icon name={showKey ? "eyeoff" : "eye"} className="size-4" /></button>
-              </span>
-            </label>
-            <p className="rounded-xl border border-[var(--line)] bg-[var(--panel)]/60 p-3 text-xs leading-relaxed text-[var(--mute)]">Thinking levels use each provider native setting on Anthropic and Gemini, and on newer OpenAI reasoning models. On other providers they are sent as an instruction. If a model does not support thinking, set it to Off.</p>
-            <div className="flex gap-2.5">
-              <button className={primary} onClick={() => openView("chat")}><Icon name="check" className="size-4" /> Done</button>
-              <button className={ghost} onClick={() => setCfg({ ...cfg, key: "" })}>Remove key</button>
-            </div>
-          </Panel>
-        )}
+        {view === 'models' && <ModelsPanel t={t} conns={conns} setConns={setConns} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
+        {view === 'connectors' && <McpPanel t={t} mcps={mcps} setMcps={setMcps} toast={toast} />}
+        {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} />}
+        {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
+        {view === 'plugins' && <PluginsPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
 
-        {view === "memory" && (
-          <Panel title="Memory" sub="Notes the assistant should always know about you or your work. Saved on this device and sent as context with every message.">
-            <textarea className={field + " min-h-56 resize-y"} value={memory} placeholder="Example: I write in Indonesian and prefer short answers." onChange={(e) => setMemory(e.target.value)} />
-          </Panel>
-        )}
-
-        {view === "skills" && (
-          <Panel title="Skills" sub="Reusable instructions. Skills that are switched on are added to every message as context. Saved on this device.">
-            {skills.map((s) => (
-              <div key={s.id} className="nf-rise flex items-start gap-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/70 p-3.5">
-                <div className="min-w-0 flex-1"><b className="block text-sm">{s.name}</b><p className="mt-0.5 text-xs whitespace-pre-wrap text-[var(--mute)] [overflow-wrap:anywhere]">{s.text}</p></div>
-                <Switch on={s.on} label={"Enable " + s.name} onChange={() => setSkills((all) => all.map((x) => (x.id === s.id ? { ...x, on: !x.on } : x)))} />
-                <button aria-label={"Delete " + s.name} onClick={() => setSkills((all) => all.filter((x) => x.id !== s.id))} className="text-[var(--mute)]! transition hover:text-[var(--acc3)]!"><Icon name="trash" className="size-4" /></button>
-              </div>
-            ))}
-            <input className={field} value={draft.name} placeholder="Skill name, for example Code reviewer" onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-            <textarea className={field + " min-h-28 resize-y"} value={draft.text} placeholder="When I paste code, review it for bugs and security problems first." onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
-            <div><button className={primary} onClick={addSkill}><Icon name="plus" className="size-4" /> Add skill</button></div>
-          </Panel>
-        )}
-
-        {(view === "connectors" || view === "plugins") && (
-          <Panel title={NAV.find((n) => n.id === view)?.label ?? ""} sub={SOON[view]}>
-            <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-[var(--line)] bg-[var(--panel)]/50 px-6 py-10 text-center">
-              <span className="nf-float grid size-14 place-items-center rounded-2xl bg-[var(--acc)]/15 text-[var(--acc)]"><Icon name={view === "plugins" ? "puzzle" : "plug"} className="size-7" /></span>
-              <p className="text-sm text-[var(--mute)]">Not built yet. Planned for a later phase.</p>
-            </div>
-          </Panel>
-        )}
+        <ToastStack items={toasts} onClose={(id) => setToasts((ts) => ts.filter((x) => x.id !== id))} />
       </main>
     </div>
   );
