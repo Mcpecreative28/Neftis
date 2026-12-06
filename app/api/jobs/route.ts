@@ -1,0 +1,43 @@
+import { NextResponse } from 'next/server';
+import { start } from 'workflow/api';
+import { auth } from '../../../lib/auth/server';
+import { encryptJobPayload } from '../../../lib/jobs/crypto';
+import { createJob, markJobStartFailed, setWorkflowRun } from '../../../lib/jobs/store';
+import { processChatJob } from '../../../workflows/chat';
+
+export const runtime = 'nodejs';
+export const maxDuration = 30;
+
+export async function POST(request: Request) {
+  const { data: session } = await auth.getSession();
+  const userId = session?.user?.id;
+  if (!userId) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+
+  const raw = await request.text();
+  if (raw.length > 6_000_000) return NextResponse.json({ error: 'Request is too large for a background job.' }, { status: 413 });
+
+  let payload: Record<string, unknown>;
+  try {
+    payload = JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  }
+
+  if (!Array.isArray(payload.routes) || payload.routes.length === 0 || !Array.isArray(payload.messages) || payload.messages.length === 0) {
+    return NextResponse.json({ error: 'A message and an active AI connection are required.' }, { status: 400 });
+  }
+
+  let jobId = '';
+  try {
+    const encrypted = encryptJobPayload(payload);
+    jobId = await createJob(userId, encrypted);
+    const run = await start(processChatJob, [jobId]);
+    if (run?.runId) await setWorkflowRun(jobId, run.runId);
+    return NextResponse.json({ jobId, status: 'queued' }, { status: 202 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to start the background job.';
+    if (jobId) await markJobStartFailed(jobId, message).catch(() => {});
+    console.error('[Neftis jobs] Enqueue failed', message);
+    return NextResponse.json({ error: 'Unable to start the background job. Check the preview environment configuration.' }, { status: 503 });
+  }
+}
