@@ -54,20 +54,13 @@ export function Spinner({ className = 'size-4' }: { className?: string }) {
 
 const stop = (c: string) => ({ stopColor: c });
 
-export function Logo({ className = 'size-8', spin = true }: { className?: string; spin?: boolean }) {
+export function Logo({ className = 'size-8' }: { className?: string; spin?: boolean }) {
   return (
     <svg viewBox='0 0 48 48' className={className} aria-hidden='true'>
-      <defs>
-        <linearGradient id='nf-lg' x1='0' y1='0' x2='1' y2='1'>
-          <stop offset='0' style={stop('var(--acc)')} />
-          <stop offset='1' style={stop('var(--acc2)')} />
-        </linearGradient>
-      </defs>
-      <g className={spin ? 'nf-orbit' : ''} style={{ transformOrigin: '24px 24px' }}>
-        <ellipse cx='24' cy='24' rx='20' ry='8' transform='rotate(-30 24 24)' fill='none' stroke='url(#nf-lg)' strokeWidth='1.6' opacity='.7' />
-        <circle cx='41' cy='14.5' r='2.6' className='fill-[var(--acc3)]' />
-      </g>
-      <path d='M15 33V15l18 18V15' fill='none' stroke='url(#nf-lg)' strokeWidth='3.4' strokeLinecap='round' strokeLinejoin='round' />
+      <rect x='3' y='3' width='42' height='42' rx='12' fill='var(--panel2)' stroke='var(--line)' />
+      <path d='M13 34V14h5l12 14V14h5v20h-5L18 20v14h-5Z' fill='var(--fg)' />
+      <path d='M31 14h4v4' fill='none' stroke='var(--acc)' strokeWidth='2.5' strokeLinecap='square' />
+      <circle cx='36.5' cy='36.5' r='2.5' fill='var(--acc2)' />
     </svg>
   );
 }

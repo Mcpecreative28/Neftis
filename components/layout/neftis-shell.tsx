@@ -60,6 +60,8 @@ const translations: Record<LocaleCode, Record<string,string>> = {
  vi:{overview:"Tổng quan",ai:"Neftis AI",tools:"Thư viện công cụ",community:"Cộng đồng",learn:"Kiến thức",games:"Trò chơi",achievements:"Thành tựu",services:"Dịch vụ",workspace:"KHÔNG GIAN LÀM VIỆC",yourSpace:"KHÔNG GIAN CỦA BẠN",search:"Tìm kiếm",signIn:"Đăng nhập",openAI:"Mở Neftis AI",explore:"Khám phá công cụ",commons:"KHÔNG GIAN CHUNG",begin:"Nơi để bắt đầu"}
 };
 const themes = [
+ ["atelier","Atelier","#e9e5d9","#a45f46"],["ink","Ink & Brass","#252a27","#c18a4b"],
+ ["olive-paper","Olive Paper","#e5e4d7","#737b57"],["harbor","Harbor","#dce4df","#587b88"],
  ["night","Night","#101116","#d4f36a"],["paper","Paper","#f1eee5","#829b42"],["forest","Forest","#10231d","#a9d889"],
  ["ocean","Ocean","#0c202b","#65d9d2"],["sunset","Sunset","#281b20","#ffad78"],["lavender","Lavender","#201c32","#b9a2ff"],
  ["terminal","Terminal","#09170e","#7dff9b"],["rose","Rose","#2b1b28","#ffabc5"],["amber","Amber","#211d12","#f3d36b"],
@@ -84,18 +86,18 @@ export default function NeftisShell() {
   const router = useRouter();
   const page = pageByRoute[pathname] ?? "home";
   const [menuOpen, setMenuOpen] = useState(false);
-  const [theme, setTheme] = useState("night");
-  const [customAccent, setCustomAccent] = useState("#d4f36a");
+  const [theme, setTheme] = useState("atelier");
+  const [customAccent, setCustomAccent] = useState("#a45f46");
   const [customBackground, setCustomBackground] = useState("");
   const [customPanel, setCustomPanel] = useState("");
   const [customText, setCustomText] = useState("");
   const [languageOpen, setLanguageOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [colorTarget, setColorTarget] = useState<"accent" | "background" | "panel" | "text" | null>(null);
-  const [draftColor, setDraftColor] = useState("#d4f36a");
+  const [draftColor, setDraftColor] = useState("#a45f46");
   const [language, setLanguage] = useState<LocaleCode>("id");
   const t = translations[language];
-  const colorPalette = ["#d4f36a", "#a99aff", "#83d9d2", "#ffabc5", "#ffad78", "#f3d36b", "#9be4ef", "#8de5c1", "#f0f0ec", "#b8c5d2", "#17191f", "#101116", "#201c32", "#10231d", "#f1eee5", "#ffffff"];
+  const colorPalette = ["#a45f46", "#c18a4b", "#737b57", "#587b88", "#252a27", "#e9e5d9", "#f1eee5", "#d7c9b5", "#9b7558", "#b6b39c", "#c5d2cc", "#f0eee8", "#242a31", "#52606a", "#a6a9a1", "#ffffff"];
   const colorLabels = { accent: "Accent", background: "Background", panel: "Panel", text: "Text" } as const;
   const colorValues = { accent: customAccent, background: customBackground || (themes.find(([id]) => id === theme)?.[2] ?? "#101116"), panel: customPanel || "#20232b", text: customText || "#f0f0ec" };
   useEffect(() => {
@@ -106,9 +108,9 @@ export default function NeftisShell() {
       const savedBackground = localStorage.getItem("neftis-custom-background");
       const savedPanel = localStorage.getItem("neftis-custom-panel");
       const savedText = localStorage.getItem("neftis-custom-text");
-      if (savedLanguage && savedLanguage in translations) setLanguage(savedLanguage);
-      if (savedTheme && themes.some(([id]) => id === savedTheme)) setTheme(savedTheme);
-      if (savedAccent && /^#[0-9a-f]{6}$/i.test(savedAccent)) setCustomAccent(savedAccent);
+      if (savedLanguage && savedLanguage in translations) setLanguage(savedLanguage); else { const deviceLanguage = navigator.language.split("-")[0] as LocaleCode; if (deviceLanguage in translations) setLanguage(deviceLanguage); }
+      if (savedTheme && themes.some(([id]) => id === savedTheme)) setTheme(savedTheme === "night" ? "atelier" : savedTheme);
+      if (savedAccent && /^#[0-9a-f]{6}$/i.test(savedAccent)) setCustomAccent(savedTheme === "night" && savedAccent.toLowerCase() === "#d4f36a" ? "#a45f46" : savedAccent);
       if (savedBackground && /^#[0-9a-f]{6}$/i.test(savedBackground)) setCustomBackground(savedBackground);
       if (savedPanel && /^#[0-9a-f]{6}$/i.test(savedPanel)) setCustomPanel(savedPanel);
       if (savedText && /^#[0-9a-f]{6}$/i.test(savedText)) setCustomText(savedText);
@@ -208,8 +210,8 @@ export default function NeftisShell() {
     <div className={`app-shell ${language === "ar" ? "locale-ar" : ""}`} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
       <aside id="neftis-sidebar" className={`sidebar ${menuOpen ? "open" : ""}`}>
         <a className="brand" href="#home" onClick={(e) => { e.preventDefault(); navigate("home"); }} aria-label="Neftis home">
-          <span className="brand-mark">N<span>/</span></span>
-          <span className="brand-name">neftis<span>.</span><small>DIGITAL COMMONS</small></span>
+          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 25V7h4.5l11 13V7H26v18h-4.4L10.5 12v13H6Z" fill="currentColor"/><path d="M22.5 7H26v3.5" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="square"/></svg></span>
+          <span className="brand-name">neftis<span>.</span><small>TOOLS · AI · COMMUNITY</small></span>
         </a>
         <div className="workspace-label">{t.workspace} <span>PUBLIC</span></div>
         <nav className="primary-nav" aria-label="Main navigation">
@@ -248,7 +250,7 @@ export default function NeftisShell() {
                 <div className="customizer-head"><span>Custom colors</span><small>PERSONALIZE</small></div>
                 <div className="custom-colors">{(["accent","background","panel","text"] as const).map((target) => <button key={target} className="color-setting" onClick={() => openColorEditor(target)}><span>{colorLabels[target]}</span><i style={{background:colorValues[target]}}/><code>{colorValues[target].toUpperCase()}</code></button>)}</div>
                 {colorTarget && <div className="color-editor"><div className="color-editor-head"><strong>{colorLabels[colorTarget]} color</strong><button className="menu-close" onClick={() => setColorTarget(null)} aria-label="Close color editor">×</button></div><div className="color-swatches">{colorPalette.map((color) => <button key={color} aria-label={color} title={color} className={draftColor.toLowerCase() === color ? "active" : ""} style={{background:color}} onClick={() => setDraftColor(color)} />)}</div><label className="hex-field"><span>HEX</span><input value={draftColor} maxLength={7} spellCheck={false} onChange={(e) => setDraftColor(e.target.value)} aria-label="Hex color value"/><span className="hex-preview" style={{background:/^#[0-9a-f]{6}$/i.test(draftColor) ? draftColor : "transparent"}} /></label><div className="color-editor-actions"><button onClick={() => setColorTarget(null)}>Cancel</button><button className="apply-color" disabled={!/^#[0-9a-f]{6}$/i.test(draftColor)} onClick={applyCustomColor}>Apply color</button></div></div>}
-                <button className="reset-preferences" onClick={() => {setTheme("night");setCustomAccent("#d4f36a");setCustomBackground("");setCustomPanel("");setCustomText("");setLanguage("id");setColorTarget(null);}}>Reset preferences</button>
+                <button className="reset-preferences" onClick={() => {setTheme("atelier");setCustomAccent("#a45f46");setCustomBackground("");setCustomPanel("");setCustomText("");setLanguage("id");setColorTarget(null);}}>Reset preferences</button>
               </div>}
             </div>
             <button className="sign-in-button" onClick={() => router.push("/login")}>{t.signIn}</button>

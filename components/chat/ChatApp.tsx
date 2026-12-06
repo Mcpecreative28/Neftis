@@ -183,7 +183,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
 
   const chat = chats.find((c) => c.id === activeId);
   const messages = chat?.messages ?? [];
-  const connected = conns.some((c) => c.on && c.key);
+  const connected = conns.some((c) => c.on && c.key && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
   const last = messages[messages.length - 1];
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [messages.length, last?.content.length, last?.steps?.length, busy]);
@@ -224,7 +224,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
   };
 
   const getRoutes = () => {
-    const live = conns.filter((c) => c.on && c.key && c.model);
+    const live = conns.filter((c) => c.on && c.key && c.model && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
     const ok = live.filter((c) => c.skipUntil <= Date.now());
     return (ok.length ? ok : live).map((c) => ({ id: c.id, label: c.label, baseUrl: c.baseUrl, key: c.key, model: c.model }));
   };
@@ -521,8 +521,8 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
     { value: 'max', label: t('tMax'), hint: t('hMax') },
   ];
 
-  const primaryConn = conns.find((c) => c.on && c.key);
-  const modelOpts: Opt[] = conns.filter((c) => c.on).flatMap((c) => c.models.filter((m) => m.ok !== false).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: m.id, hint: c.label })));
+  const primaryConn = conns.find((c) => c.on && c.key && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
+  const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: m.id, hint: c.label })));
   const curVal = primaryConn ? primaryConn.id + '::' + primaryConn.model : '';
   if (primaryConn && !modelOpts.some((o) => o.value === curVal)) modelOpts.unshift({ value: curVal, label: primaryConn.model || '-', hint: primaryConn.label });
   const switchModel = (v: string) => {
