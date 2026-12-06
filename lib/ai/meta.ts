@@ -1,23 +1,27 @@
-export type Kind = "openai" | "anthropic" | "gemini";
+export type Kind = 'openai' | 'anthropic' | 'gemini';
 
-/** The wire format follows from the host, so a user only has to enter a base URL and a key. */
-export function hostKind(baseUrl: string): Kind {
+export function hostOf(u: string): string {
   try {
-    const h = new URL(baseUrl).hostname;
-    if (h.endsWith("anthropic.com")) return "anthropic";
-    if (h === "generativelanguage.googleapis.com") return "gemini";
+    return new URL(u).hostname;
   } catch {
-    /* fall through */
+    return '';
   }
-  return "openai";
+}
+
+/** The API style is detected from the base URL, so the user only enters a URL and a key. */
+export function hostKind(baseUrl: string): Kind {
+  const h = hostOf(baseUrl);
+  if (h.endsWith('anthropic.com')) return 'anthropic';
+  if (h === 'generativelanguage.googleapis.com') return 'gemini';
+  return 'openai';
 }
 
 export const PRESETS: { id: string; label: string; base: string; model: string }[] = [
-  { id: "anthropic", label: "Anthropic", base: "https://api.anthropic.com/v1", model: "claude-sonnet-5-5" },
-  { id: "gemini", label: "Google Gemini", base: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.5-flash" },
-  { id: "openai", label: "OpenAI", base: "https://api.openai.com/v1", model: "gpt-4o-mini" },
-  { id: "deepseek", label: "DeepSeek", base: "https://api.deepseek.com", model: "deepseek-chat" },
-  { id: "groq", label: "Groq", base: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
-  { id: "openrouter", label: "OpenRouter", base: "https://openrouter.ai/api/v1", model: "openai/gpt-4o-mini" },
-  { id: "custom", label: "Custom", base: "", model: "" },
+  { id: 'anthropic', label: 'Anthropic', base: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-5' },
+  { id: 'gemini', label: 'Google Gemini', base: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash' },
+  { id: 'openai', label: 'OpenAI', base: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  { id: 'deepseek', label: 'DeepSeek', base: 'https://api.deepseek.com', model: 'deepseek-chat' },
+  { id: 'groq', label: 'Groq', base: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+  { id: 'openrouter', label: 'OpenRouter', base: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
+  { id: 'custom', label: 'Custom', base: '', model: '' },
 ];
