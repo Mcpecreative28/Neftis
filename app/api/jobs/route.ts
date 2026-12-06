@@ -13,6 +13,14 @@ export async function POST(request: Request) {
   const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
+  const missing = ['NEFTIS_JOBS_DATABASE_URL', 'NEFTIS_JOB_ENCRYPTION_KEY'].filter((key) => !process.env[key]);
+  if (missing.length) {
+    return NextResponse.json({
+      code: 'JOBS_CONFIGURATION_MISSING',
+      error: 'Background jobs are not configured for this deployment. Missing: ' + missing.join(', '),
+    }, { status: 503 });
+  }
+
   const raw = await request.text();
   if (raw.length > 6_000_000) return NextResponse.json({ error: 'Request is too large for a background job.' }, { status: 413 });
 
@@ -38,6 +46,6 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : 'Unable to start the background job.';
     if (jobId) await markJobStartFailed(jobId, message).catch(() => {});
     console.error('[Neftis jobs] Enqueue failed', message);
-    return NextResponse.json({ error: 'Unable to start the background job. Check the preview environment configuration.' }, { status: 503 });
+    return NextResponse.json({ code: 'JOBS_START_FAILED', error: 'The background worker could not be started. Check the Vercel Workflow deployment setup.' }, { status: 503 });
   }
 }
