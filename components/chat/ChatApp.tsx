@@ -100,11 +100,11 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
   );
 }
 
-export default function ChatApp({ embedded = false, locale = 'auto' }: { embedded?: boolean; locale?: string }) {
+export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat' }: { embedded?: boolean; locale?: string; initialView?: View }) {
   const [lang, setLang] = useState('en');
   const t = makeT(lang);
   const [ready, setReady] = useState(false);
-  const [view, setView] = useState<View>('chat');
+  const [view, setView] = useState<View>(initialView);
   const [menu, setMenu] = useState(false);
   const [conns, setConns] = useState<Conn[]>([]);
   const [mcps, setMcps] = useState<McpServer[]>([]);
