@@ -265,6 +265,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   };
 
   const run = async (id: string, history: Msg[], existingJobId?: string) => {
+    if (!signedIn) { window.location.assign('/login?next=%2Fdashboard'); return; }
     if (getRoutes().length === 0) { setView('models'); toast(t('noConn')); return; }
     setChats((cs) => (cs.some((c) => c.id === id)
       ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
