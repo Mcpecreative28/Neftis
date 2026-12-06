@@ -32,3 +32,37 @@
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+@media(max-width:640px){
+  .auth-page{
+    min-height:100svh;
+    min-height:100dvh;
+    overflow-x:hidden;
+    overflow-y:auto;
+    align-content:start;
+    place-items:initial;
+    padding:24px 14px max(22px,env(safe-area-inset-bottom));
+  }
+  .auth-brand{
+    position:relative;
+    inset:auto;
+    justify-self:start;
+    width:min(100%,440px);
+    margin:0 auto 18px;
+  }
+  .auth-card{
+    width:min(100%,440px);
+    margin:0 auto;
+    padding:clamp(20px,5vw,26px);
+  }
+  .auth-symbol{margin:22px 0 16px}
+  .auth-lead{margin-bottom:20px}
+  .auth-footer{
+    position:static;
+    inset:auto;
+    width:min(100%,440px);
+    margin:18px auto 0;
+    padding-bottom:4px;
+    font-size:8px;
+  }
+}
