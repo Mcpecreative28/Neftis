@@ -69,7 +69,16 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
         const old = prev.get(m.id);
         return m.ok === null && old && old.ok !== null ? old : m;
       });
-      patch(c.id, { models: merged, state: 'ok', note: '', balance: d.balance ?? '', empty: Boolean(d.empty), skipUntil: 0 });
+      const unlocked = merged.filter((m) => m.ok === true);
+      patch(c.id, {
+        models: merged,
+        model: unlocked.some((m) => m.id === c.model) ? c.model : pick(merged, ''),
+        state: unlocked.length ? 'ok' : 'new',
+        note: '',
+        balance: d.balance ?? '',
+        empty: Boolean(d.empty),
+        skipUntil: 0,
+      });
     } catch {
       toast(t('mBad'));
     } finally {
