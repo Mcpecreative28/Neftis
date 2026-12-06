@@ -26,10 +26,14 @@ Owner language: Indonesian. Code, commits and this file: English.
 
 ## Blockers
 - Chat on this preview cannot run jobs: `NEFTIS_JOBS_DATABASE_URL` and `NEFTIS_JOB_ENCRYPTION_KEY` exist only for production and for `refactor/neftis-single-workspace`. Secret values must not be copied; the owner must add them for this branch if chat is to be tested on the preview.
-- Opening a pull request needs the owner to click Submit on the form.
+- No pull request exists yet for this branch. Create one against `main` after preview build passes; merge only after checks pass and runtime blockers are resolved or explicitly accepted.
 
 ## Files to read first
 `components/chat/ChatApp.tsx`, `ui.tsx`, `Markdown.tsx`, `artifact.tsx`, `artifacts.ts`; `lib/ai/runner.ts`, `engine.ts`, `file-guide.ts`; `app/api/jobs/route.ts`; `workflows/chat.ts`.
 
 ## Session log
-- 2026-12-06: created the branch, added file artifacts, the menu portal fix and the failed-state label; added preview env vars for the branch.
+- 2026-12-06: created the branch, added file artifacts, the select-menu portal fix and the failed-state label; added branch-scoped Neon Auth preview env vars.
+- 2026-12-07: fixed mobile composer controls with a stable four-column grid, prevented dropdown popovers from being clipped by the fixed workspace root, bounded dropdown placement to the visible viewport, and made the auth page scroll on short mobile screens. Changed files: `components/chat/ChatApp.tsx`, `components/chat/chat.css`, `components/chat/ui.tsx`, `app/auth-controls.css`.
+- Latest preview deployment after these changes: `dpl_BKuJPMQcGwucKihgCELRdUWBcKP6`, commit `572df11`, status QUEUED at last check. CI status pending.
+- Branch compare: 6 commits ahead of `main`, 0 behind; no merge-base conflict detected.
+- Preview env check: `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` exist for this branch. `NEFTIS_JOBS_DATABASE_URL` and `NEFTIS_JOB_ENCRYPTION_KEY` are still absent here; do not copy production secrets. Background-job runtime verification remains blocked until the owner adds branch-scoped values.
