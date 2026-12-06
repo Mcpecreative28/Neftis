@@ -13,14 +13,13 @@ async function post<R>(url: string, body: unknown): Promise<R> {
 }
 
 type VerifyRes = { ok: boolean; error?: string; models?: ModelInfo[]; balance?: string; empty?: boolean };
-const rank = (m: ModelInfo) => (m.ok === true ? 0 : m.ok === null ? 1 : 2);
 const pick = (models: ModelInfo[], want: string) =>
   (models.find((m) => m.ok && m.id === want) ?? models.find((m) => m.ok) ?? models.find((m) => m.id === want) ?? models[0])?.id ?? want;
 
 export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void;
 }) {
-  const [form, setForm] = useState({ preset: PRESETS[0].id, base: PRESETS[0].base, key: '', model: '' });
+  const [form, setForm] = useState({ base: '', key: '' });
   const [busy, setBusy] = useState('');
   const patch = (id: string, p: Partial<Conn>) => setConns(conns.map((c) => (c.id === id ? { ...c, ...p } : c)));
   const move = (i: number, d: number) => {
@@ -35,18 +34,18 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
     if (!form.base.trim() || !form.key.trim()) return;
     setBusy('add');
     try {
-      const d = await post<VerifyRes>('/api/verify', { baseUrl: form.base.trim(), key: form.key.trim(), model: form.model.trim() });
+      const d = await post<VerifyRes>('/api/verify', { baseUrl: form.base.trim(), key: form.key.trim() });
       if (!d.ok) { toast(d.error || t('mBad')); return; }
-      const preset = PRESETS.find((p) => p.id === form.preset);
-      const models = d.models ?? [];
-      const base = preset && preset.id !== 'custom' ? preset.label : hostOf(form.base);
+      const models = (d.models ?? []).filter((m) => m.ok === true);
+      if (models.length === 0) { toast(t('mNoUnlocked')); return; }
+      const base = hostOf(form.base);
       const n = conns.filter((c) => c.label.startsWith(base)).length;
       setConns([...conns, {
         id: crypto.randomUUID(), label: n ? base + ' ' + (n + 1) : base, baseUrl: form.base.trim(), key: form.key.trim(),
-        model: pick(models, form.model.trim() || preset?.model || ''), models, on: true, state: 'ok', note: '',
+        model: pick(models, ''), models, on: true, state: 'ok', note: '',
         balance: d.balance ?? '', empty: Boolean(d.empty), limits: '', skipUntil: 0,
       }]);
-      setForm({ ...form, key: '', model: '' });
+      setForm({ ...form, key: '' });
       toast(t('mOk'));
     } catch {
       toast(t('mBad'));
@@ -76,7 +75,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
   };
 
   const opts = (c: Conn): Opt[] => {
-    const list: Opt[] = [...c.models].sort((a, b) => rank(a) - rank(b)).slice(0, 300).map((m) => ({
+    const list: Opt[] = c.models.filter((m) => m.ok === true).slice(0, 300).map((m) => ({
       value: m.id, label: m.id,
       hint: m.ok === true ? t('mUnlocked') : m.ok === false ? m.note || t('mLocked') : t('mUntested'),
       disabled: m.ok === false, mark: m.ok === true ? 'ok' : m.ok === false ? 'lock' : undefined,
@@ -114,16 +113,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
 
       <div className='flex flex-col gap-2.5 rounded-2xl border border-dashed border-[var(--line)] p-3.5'>
         <div className='text-sm font-medium'>{t('mAdd')}</div>
-        <div>
-          <Dropdown
-            value={form.preset} label={t('mPreset')} icon='plug'
-            options={PRESETS.map((p) => ({ value: p.id, label: p.label }))}
-            onChange={(v) => setForm({ ...form, preset: v, base: PRESETS.find((p) => p.id === v)?.base ?? '' })}
-          />
-        </div>
         <input className={field} value={form.base} placeholder={t('mBase')} inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} />
         <input className={field} type='password' value={form.key} placeholder={t('mKey')} autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} />
-        <input className={field} value={form.model} placeholder={t('mModelOpt')} spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} />
         <div>
           <button className={primary} disabled={busy === 'add' || !form.base.trim() || !form.key.trim()} onClick={() => void add()}>
             {busy === 'add' ? <><Spinner />{t('mVerifying')}</> : <><Icon name='check' className='size-4' />{t('mVerify')}</>}
