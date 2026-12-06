@@ -1,0 +1,68 @@
+:root {
+  --nf-paper: #e9e5d9;
+  --nf-ink: #252a27;
+  --nf-olive: #737b57;
+  --nf-clay: #a45f46;
+  --nf-amber: #c18a4b;
+  --nf-blue: #587b88;
+}
+
+html { scroll-behavior: smooth; }
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--text);
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-height: 40px;
+  padding: 8px 34px 8px 11px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23737b57' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+}
+
+option { background: var(--surface); color: var(--text); }
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),
+textarea { border-radius: 9px; }
+input, textarea, select { accent-color: var(--accent); }
+button:disabled { opacity: .52; cursor: not-allowed; }
+
+.auth-page { background: var(--bg); }
+.auth-atmosphere span { filter: none; opacity: .18; }
+.auth-card {
+  border-radius: 15px;
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--accent) 20%, transparent);
+  backdrop-filter: none;
+}
+.auth-symbol {
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface-2));
+}
+.auth-social-button, .auth-submit { border-radius: 9px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
