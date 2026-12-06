@@ -12,9 +12,9 @@ export const ghost = 'inline-flex items-center gap-2 rounded-xl border border-[v
 
 /** Custom select. Replaces the browser select so the list matches the app. */
 export function Dropdown({
-  value, options, onChange, label, icon, up = false, align = 'left', searchLabel = 'Search',
+  value, options, onChange, label, icon, up = false, align = 'left', searchLabel = 'Search', variant = 'default',
 }: {
-  value: string; options: Opt[]; onChange: (v: string) => void; label: string; icon?: string; up?: boolean; align?: 'left' | 'right'; searchLabel?: string;
+  value: string; options: Opt[]; onChange: (v: string) => void; label: string; icon?: string; up?: boolean; align?: 'left' | 'right'; searchLabel?: string; variant?: 'default' | 'reasoning';
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -36,14 +36,16 @@ export function Dropdown({
       <button
         type='button' aria-haspopup='listbox' aria-expanded={open} aria-label={label}
         onClick={() => { setOpen((o) => !o); setQ(''); }}
-        className='flex h-10 max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc)]'
+        className={'nf-select-trigger flex max-w-full items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-left text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc)] ' + (variant === 'reasoning' ? 'h-11 min-w-[142px] sm:min-w-[164px]' : 'h-10')}
       >
         {icon && <Icon name={icon} className='size-4 shrink-0 text-[var(--acc)]' />}
-        <span className='truncate'>{cur?.label ?? '-'}</span>
+        <span className='min-w-0 flex-1 truncate'>{cur?.label ?? '-'}</span>
+        {variant === 'reasoning' && <span className='nf-select-indicator' aria-hidden='true' />}
         <Icon name='chevron' className={'size-4 shrink-0 opacity-60 transition ' + (open ? 'rotate-180' : '')} />
       </button>
       {open && (
-        <div className={'nf-pop absolute z-50 w-72 max-w-[85vw] rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/40 ' + (up ? 'bottom-full mb-2 ' : 'top-full mt-2 ') + (align === 'right' ? 'right-0' : 'left-0')}>
+        <div className={'nf-pop nf-select-menu absolute z-50 ' + (variant === 'reasoning' ? 'w-[min(20rem,88vw)] ' : 'w-72 max-w-[85vw] ') + 'rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/20 ' + (up ? 'bottom-full mb-2 ' : 'top-full mt-2 ') + (align === 'right' ? 'right-0' : 'left-0')}>
+          {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[11px] font-semibold uppercase tracking-[.12em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs text-[var(--mute)]'> {cur?.hint ?? ''}</div></div>}
           {options.length > 10 && (
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel} className='mb-1 w-full rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 py-2 text-sm text-[var(--fg)]' />
           )}
@@ -52,7 +54,7 @@ export function Dropdown({
               <button
                 key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled}
                 onClick={() => { onChange(o.value); setOpen(false); }}
-                className={'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[var(--panel2)]' : '')}
+                className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[var(--panel2)]' : '')}
               >
                 <span className='min-w-0'>
                   <span className='block truncate'>{o.label}</span>
