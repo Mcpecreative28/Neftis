@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PRESETS, hostOf } from '../../lib/ai/meta';
+import { hostOf } from '../../lib/ai/meta';
 import { Icon, Spinner } from './icons';
 import { Dropdown, IconBtn, Panel, Switch, field, ghost, primary, type Opt } from './ui';
 import type { Key, T } from './i18n';
@@ -97,7 +97,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
             <IconBtn label={t('remove')} onClick={() => setConns(conns.filter((x) => x.id !== c.id))}><Icon name='trash' className='size-4' /></IconBtn>
           </div>
           <p className='mt-1 truncate text-xs text-[var(--mute)]'>
-            {hostOf(c.baseUrl)} / {t('mModels', { n: c.models.length })}
+            {hostOf(c.baseUrl)} / {t('mModels', { n: c.models.filter((m) => m.ok === true).length })}
             {c.balance ? ' / ' + t('mBalance') + ' ' + c.balance : ''}
             {c.limits ? ' / ' + c.limits : ''}
           </p>
