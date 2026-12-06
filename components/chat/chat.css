@@ -58,8 +58,6 @@
 .nf ::-webkit-scrollbar-track,.nf ::-webkit-scrollbar-corner{background:transparent}
 .nf .rounded-3xl,.nf .rounded-2xl,.nf .rounded-xl{border-radius:14px}
 .nf .shadow-2xl,.nf .shadow-lg{box-shadow:0 8px 28px rgba(32,39,37,.08)!important}
-.nf .bg-\\[var\\(--panel\\)\\]\\/60,.nf .bg-\\[var\\(--panel\\)\\]\\/70{background:var(--panel)!important}
-.nf .bg-\\[var\\(--panel2\\)\\]\\/70{background:var(--panel2)!important}
 .nf .border-dashed{border-style:solid!important}
 .nf .nf-safe-b>div{background:var(--panel)!important;border-color:var(--line)!important;box-shadow:0 10px 30px rgba(32,39,37,.1)!important}
 .nf .nf-safe-b textarea{min-height:54px}
