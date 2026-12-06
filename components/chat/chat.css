@@ -46,3 +46,5 @@
 .nf [data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 9px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--fg);font-size:12px;pointer-events:none;z-index:70;animation:nf-pop .12s both}
 }
 @media (prefers-reduced-motion:reduce){.nf *,.nf *::before,.nf *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.nf.nf-embedded{position:relative;inset:auto;z-index:1;width:100%;height:100%;min-height:0}

@@ -109,7 +109,7 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
   );
 }
 
-export default function ChatApp() {
+export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?: boolean; locale?: string }) {
   const [lang, setLang] = useState('en');
   const t = makeT(lang);
   const [ready, setReady] = useState(false);
@@ -149,7 +149,6 @@ export default function ChatApp() {
 
   useEffect(() => {
     const tm = setTimeout(() => {
-      setLang(navigator.language || 'en');
       setConns(read('nf-conns', []));
       setMcps(read('nf-mcps', []));
       setSkills(read('nf-skills', []));
@@ -160,6 +159,8 @@ export default function ChatApp() {
     }, 0);
     return () => clearTimeout(tm);
   }, []);
+
+  useEffect(() => { setLang(locale); }, [locale]);
 
   useEffect(() => { if (ready) write('nf-conns', conns); }, [conns, ready]);
   useEffect(() => { if (ready) write('nf-mcps', mcps); }, [mcps, ready]);
@@ -537,7 +538,7 @@ export default function ChatApp() {
   const elapsed = now - runStart.current;
 
   return (
-    <div className='nf'>
+    <div className={'nf ' + (embedded ? 'nf-embedded' : '')}>
       <div className='nf-aurora'><i /><i /><i /></div>
 
       <aside className={'nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 ' + (menu ? 'max-md:translate-x-0' : 'max-md:-translate-x-full')}>

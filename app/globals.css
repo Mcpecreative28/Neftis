@@ -796,3 +796,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .auth-card { border-radius: 18px; }
   .auth-footer { font-size: 7px; }
 }
+
+.content-wrap-ai{max-width:none;height:calc(100dvh - 68px);min-height:0;padding:0;overflow:hidden}
