@@ -204,7 +204,7 @@ export async function POST(req: Request) {
           why = f.message;
           emit({ t: 'fail', id: r.id, status: f.status, m: f.message });
           if (f.started) {
-            emit({ t: 'error', m: f.message });
+            emit({ t: 'error', m: timedOut ? REQUEST_TIMEOUT_MESSAGE : f.message });
             reported = true;
             break;
           }
