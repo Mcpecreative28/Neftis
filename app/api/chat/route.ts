@@ -20,7 +20,7 @@ function parseFile(f: unknown): F | null {
   const name = clip(o.name ?? 'file', 120) || 'file';
   if (o.kind === 'text') return { kind: 'text', name, mime: 'text/plain', data: o.data };
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(o.data)) return null;
-  if (o.kind === 'image' && /^image\\/(jpeg|png|webp|gif)$/.test(String(o.mime))) return { kind: 'image', name, mime: String(o.mime), data: o.data };
+  if (o.kind === 'image' && new RegExp('^image/(jpeg|png|webp|gif)$').test(String(o.mime))) return { kind: 'image', name, mime: String(o.mime), data: o.data };
   if (o.kind === 'pdf') return { kind: 'pdf', name, mime: 'application/pdf', data: o.data };
   return null;
 }
