@@ -120,6 +120,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
   const [attachOpen, setAttachOpen] = useState(false);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pausedJobId, setPausedJobId] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [search, setSearch] = useState('');
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -260,11 +261,11 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
     return text.trim();
   };
 
-  const run = async (id: string, history: Msg[]) => {
+  const run = async (id: string, history: Msg[], existingJobId?: string) => {
     if (getRoutes().length === 0) { setView('models'); toast(t('noConn')); return; }
     setChats((cs) => (cs.some((c) => c.id === id)
-      ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined } : c))
-      : [{ id, title: titleOf(history), messages: history }, ...cs]));
+      ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
+      : [{ id, title: titleOf(history), messages: history, ...(existingJobId ? { jobId: existingJobId, jobStatus: 'running' as const } : {}) }, ...cs]));
     setActiveId(id);
     setView('chat');
     setBusy(true);
@@ -366,24 +367,82 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
 
     const ctl = new AbortController();
     abortRef.current = ctl;
+    let jobId = existingJobId ?? '';
     try {
-      const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: body(history, buildSystem(), level) });
-      if (!res.ok || !res.body) {
-        const d = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(d.error || 'HTTP ' + res.status);
+      if (!jobId) {
+        const queued = await fetch('/api/jobs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctl.signal,
+          body: body(history, buildSystem(), level),
+        });
+        if (!queued.ok) {
+          const data = (await queued.json().catch(() => ({}))) as { error?: string };
+          throw new Error(data.error || 'Unable to start background job (' + queued.status + ')');
+        }
+        const data = (await queued.json()) as { jobId?: string };
+        if (!data.jobId) throw new Error('The server did not return a job ID.');
+        jobId = data.jobId;
       }
-      await readEvents(res.body, handle);
-      if (!failed && !doneReceived && !ctl.signal.aborted) failed = t('failed');
+      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: 'running', err: undefined } : item));
+
+      let cursor = 0;
+      while (!ctl.signal.aborted) {
+        const res = await fetch('/api/jobs/' + encodeURIComponent(jobId), { cache: 'no-store', signal: ctl.signal });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(data.error || 'Unable to read background job (' + res.status + ')');
+        }
+        const snapshot = (await res.json()) as {
+          status: 'queued' | 'running' | 'completed' | 'failed';
+          events?: Ev[];
+          text?: string;
+          thinking?: string;
+          error?: string | null;
+          stats?: Stats | null;
+        };
+        const events = Array.isArray(snapshot.events) ? snapshot.events : [];
+        while (cursor < events.length) handle(events[cursor++]);
+        if (typeof snapshot.text === 'string' && snapshot.text.length >= text.length) text = snapshot.text;
+        if (typeof snapshot.thinking === 'string' && snapshot.thinking.length >= think.length) think = snapshot.thinking;
+        if (snapshot.stats) stats = snapshot.stats;
+        schedule();
+
+        if (snapshot.status === 'completed') {
+          doneReceived = true;
+          break;
+        }
+        if (snapshot.status === 'failed') {
+          failed = snapshot.error || t('failed');
+          break;
+        }
+        await new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, 1200);
+          ctl.signal.addEventListener('abort', () => { window.clearTimeout(timer); resolve(); }, { once: true });
+        });
+      }
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) failed = e instanceof Error ? e.message : t('failed');
     }
     if (raf) cancelAnimationFrame(raf);
+    if (ctl.signal.aborted) {
+      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: 'running' } : item));
+      setBusy(false);
+      abortRef.current = null;
+      return;
+    }
     close();
     if (failed) push({ kind: 'error', text: failed, state: 'err' });
     commit();
-    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined } : c)));
+    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined, jobId, jobStatus: failed ? 'failed' : 'completed' } : c)));
     setBusy(false);
+    abortRef.current = null;
   };
+
+  useEffect(() => {
+    if (!ready || busy || !chat?.jobId || (chat.jobStatus !== 'queued' && chat.jobStatus !== 'running') || pausedJobId === chat.jobId) return;
+    void run(chat.id, chat.messages, chat.jobId);
+  }, [ready, activeId, chat?.jobId, chat?.jobStatus, busy, pausedJobId]);
 
   const submit = () => {
     const text = input.trim();
@@ -417,7 +476,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
     toast(t('skillSaved'));
   };
 
-  const newChat = () => { setActiveId(null); setView('chat'); setMenu(false); setEditing(null); };
+  const newChat = () => { setActiveId(null); setView('chat'); setMenu(false); setEditing(null); setPausedJobId(null); };
   const openView = (v: View) => { setView(v); setMenu(false); };
   const deleteChat = (id: string) => {
     const idx = chats.findIndex((x) => x.id === id);
@@ -531,7 +590,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
         <div className='-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1'>
           {shown.map((c, i) => (
             <div key={c.id} style={{ animationDelay: Math.min(i, 8) * 35 + 'ms' }} className={'nf-rise group flex items-center rounded-xl transition ' + (c.id === activeId && view === 'chat' ? 'bg-[var(--panel2)]' : 'hover:bg-[var(--panel2)]/70')}>
-              <button onClick={() => { setActiveId(c.id); setView('chat'); setMenu(false); setEditing(null); }} className='flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-sm text-[var(--fg)]!'>
+              <button onClick={() => { setPausedJobId(null); setActiveId(c.id); setView('chat'); setMenu(false); setEditing(null); }} className='flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-sm text-[var(--fg)]!'>
                 <Icon name='chat' className='size-4 shrink-0 text-[var(--mute)]' />
                 <span className='truncate'>{c.title}</span>
               </button>
@@ -695,7 +754,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
 
                   <div className='ml-auto' />
                   {busy ? (
-                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => abortRef.current?.abort()} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
+                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => { if (chat?.jobId) setPausedJobId(chat.jobId); abortRef.current?.abort(); }} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
                   ) : (
                     <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={submit} disabled={(!input.trim() && atts.length === 0) || reading} className='nf-grad grid size-10 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/30 transition hover:scale-105 active:scale-95 disabled:scale-100 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
                   )}
