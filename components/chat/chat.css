@@ -91,3 +91,44 @@
  .nf .nf-safe-b .nf-format-menu button{min-width:34px;padding-inline:7px}
  .nf .nf-safe-b .nf-select-trigger{min-width:132px}
 }
+
+
+/* Compact responsive workspace chrome */
+.nf main{min-width:0;min-height:0;height:100%;overflow:hidden}
+.nf main>header{flex:0 0 auto;min-width:0;gap:10px}
+.nf main>header h1{max-width:28vw}
+.nf-header-actions{max-width:min(72%,560px)}
+.nf-model-control{max-width:min(42vw,270px)}
+.nf-model-control>div{min-width:0;max-width:100%}
+.nf-model-control .nf-select-trigger{width:100%;min-width:0;max-width:100%;height:38px;padding-inline:10px}
+.nf-account-link{white-space:nowrap}
+.nf .nf-safe-b{flex:0 0 auto;min-width:0;width:100%;max-width:52rem}
+.nf .nf-safe-b>div{min-width:0;width:100%;padding:12px}
+.nf .nf-safe-b textarea{display:block;min-width:0;width:100%;min-height:42px;max-height:180px;line-height:1.5}
+.nf .nf-safe-b .mt-2.flex.flex-wrap{min-width:0;align-items:center;gap:8px}
+.nf .nf-safe-b .nf-select-trigger{max-width:min(44vw,220px);min-width:0}
+.nf .nf-select-menu{max-width:calc(100vw - 24px)}
+.nf .nf-safe-b .nf-format-menu{min-width:0;max-width:calc(100vw - 32px)}
+.nf .nf-bubble{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.nf .nf-bubble pre{max-width:100%;overflow-x:auto}
+@media(max-width:640px){
+  .nf main>header{padding:8px 10px;gap:7px}
+  .nf main>header h1{display:none}
+  .nf-header-actions{max-width:calc(100% - 48px);gap:7px}
+  .nf-account-link{height:36px;padding-inline:9px;font-size:11px}
+  .nf-model-control{max-width:min(46vw,190px);flex:1 1 120px}
+  .nf-model-control .nf-select-trigger{height:36px;font-size:12px;gap:6px;padding-inline:8px}
+  .nf .nf-safe-b{padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  .nf .nf-safe-b>div{border-radius:18px;padding:11px}
+  .nf .nf-safe-b .mt-2.flex.flex-wrap{display:flex;flex-wrap:nowrap;gap:7px}
+  .nf .nf-safe-b .nf-select-trigger{max-width:calc(100vw - 220px);min-width:110px}
+  .nf .nf-safe-b button[aria-label]{flex:0 0 auto}
+  .nf .nf-safe-b textarea{min-height:40px;font-size:15px}
+  .nf main>div.flex-1{min-height:0;padding:12px 12px 8px}
+}
+@media(max-width:380px){
+  .nf-account-link{width:38px;padding:0;font-size:0}
+  .nf-account-link svg{width:17px;height:17px}
+  .nf-model-control{max-width:calc(100vw - 112px)}
+  .nf .nf-safe-b .nf-select-trigger{max-width:calc(100vw - 205px)}
+}

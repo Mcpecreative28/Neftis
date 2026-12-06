@@ -27,7 +27,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
     try {
       const result = isRegister
-        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password, callbackURL: "/ai" })
+        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password, callbackURL: "/dashboard" })
         : await authClient.signIn.email({ email: email.trim(), password });
 
       if (result.error) {
@@ -45,7 +45,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         setAwaitingVerification(true);
         return;
       }
-      router.replace("/ai");
+      router.replace("/dashboard");
       router.refresh();
     } catch {
       setError("Unable to connect right now. Please try again.");
@@ -59,7 +59,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     try {
       const result = await authClient.emailOtp.verifyEmail({ email: email.trim(), otp: verificationCode.trim() });
       if (result.error) { setError(result.error.message || "Verification failed. Check the code and try again."); return; }
-      router.replace("/ai"); router.refresh();
+      router.replace("/dashboard"); router.refresh();
     } catch { setError("Verification failed. Check the code and try again."); }
     finally { setPending(false); }
   }
@@ -76,7 +76,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     setError("");
     setPending(true);
     try {
-      const result = await authClient.signIn.social({ provider, callbackURL: "/ai" });
+      const result = await authClient.signIn.social({ provider, callbackURL: "/dashboard" });
       if (result.error) {
         setError(result.error.message || provider + " sign-in could not be started.");
         setPending(false);
@@ -94,7 +94,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <span />
       </div>
       <a className="auth-brand" href="/" aria-label="Neftis home">
-        <span className="auth-brand-mark">N</span>
+        <span className="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 25V7l18 18V7" stroke="currentColor" strokeWidth="4" strokeLinecap="square" strokeLinejoin="miter"/><path d="M21 7h4v4" stroke="#A85F43" strokeWidth="3"/></svg></span>
         <span>NEFTIS</span>
       </a>
 

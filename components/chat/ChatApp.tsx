@@ -8,6 +8,7 @@ import { Icon, Logo, Spinner } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT, type Key } from './i18n';
 import { McpPanel, ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
+import { authClient } from '@/lib/auth/client';
 import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
 import './chat.css';
 import './extras.css';
@@ -100,11 +101,13 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
   );
 }
 
-export default function ChatApp({ embedded = false, locale = 'auto' }: { embedded?: boolean; locale?: string }) {
+export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat' }: { embedded?: boolean; locale?: string; initialView?: View }) {
+  const { data: authSession, isPending: authPending } = authClient.useSession();
+  const signedIn = Boolean(authSession?.user);
   const [lang, setLang] = useState('en');
   const t = makeT(lang);
   const [ready, setReady] = useState(false);
-  const [view, setView] = useState<View>('chat');
+  const [view, setView] = useState<View>(initialView);
   const [menu, setMenu] = useState(false);
   const [conns, setConns] = useState<Conn[]>([]);
   const [mcps, setMcps] = useState<McpServer[]>([]);
@@ -262,6 +265,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
   };
 
   const run = async (id: string, history: Msg[], existingJobId?: string) => {
+    if (!signedIn) { window.location.assign('/login?next=%2Fdashboard'); return; }
     if (getRoutes().length === 0) { setView('models'); toast(t('noConn')); return; }
     setChats((cs) => (cs.some((c) => c.id === id)
       ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
@@ -623,14 +627,20 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
         <header className='flex items-center gap-2 px-3 py-2.5 md:px-5'>
           <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
           <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
-          <div className='ml-auto flex shrink-0 items-center gap-1.5'>
-            <a href='/login?next=%2Fai' className='inline-flex h-9 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-2.5 text-xs font-medium text-[var(--fg)]! transition hover:border-[var(--acc)] sm:px-3 sm:text-sm'>{lang.toLowerCase().startsWith('id') ? 'Masuk' : 'Sign in'}</a>
-            <a href='/register?next=%2Fai' className='nf-grad inline-flex h-9 items-center justify-center rounded-xl px-2.5 text-xs font-semibold text-[var(--accfg)]! transition hover:brightness-105 sm:px-3 sm:text-sm'>{lang.toLowerCase().startsWith('id') ? 'Daftar' : 'Sign up'}</a>
-            {primaryConn ? (
-              <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='right' searchLabel={t('search')} />
-            ) : (
-              <button onClick={() => openView('models')} className={primary + ' py-2!'}><Icon name='key' className='size-4' /><span className='hidden sm:inline'>{t('connect')}</span><span className='sm:hidden'>API</span></button>
+          <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
+            {!authPending && (
+              <a href={signedIn ? '/dashboard' : '/login?next=%2Fdashboard'} className='nf-account-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
+                <Icon name={signedIn ? 'user' : 'log-in'} className='size-4' />
+                {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Dashboard' : 'Dashboard') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
+              </a>
             )}
+            <div className='nf-model-control min-w-0'>
+              {primaryConn ? (
+                <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='right' searchLabel={t('search')} />
+              ) : (
+                <button onClick={() => openView('models')} className={primary + ' nf-connect-button h-9! shrink-0 py-1.5!'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>
+              )}
+            </div>
           </div>
         </header>
 

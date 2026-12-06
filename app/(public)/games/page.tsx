@@ -1,5 +1,5 @@
-import NeftisShell from "@/components/layout/neftis-shell";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return <NeftisShell />;
+export default function GamesPage() {
+  redirect("/dashboard");
 }

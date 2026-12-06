@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./design-refresh.css";
+import "./auth-controls.css";
 
 export const metadata: Metadata = {
   title: "Neftis — Digital Commons",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#101116",
+  themeColor: "#e9e7df",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

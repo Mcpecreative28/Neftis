@@ -1,4 +1,6 @@
-CREATE TABLE IF NOT EXISTS public.ai_jobs (
+CREATE SCHEMA IF NOT EXISTS neftis_jobs;
+
+CREATE TABLE IF NOT EXISTS neftis_jobs.ai_jobs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
   status text NOT NULL DEFAULT 'queued'
@@ -19,7 +21,7 @@ CREATE TABLE IF NOT EXISTS public.ai_jobs (
 );
 
 CREATE INDEX IF NOT EXISTS ai_jobs_user_created_idx
-  ON public.ai_jobs (user_id, created_at DESC);
+  ON neftis_jobs.ai_jobs (user_id, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS ai_jobs_status_created_idx
-  ON public.ai_jobs (status, created_at ASC);
+  ON neftis_jobs.ai_jobs (status, created_at ASC);
