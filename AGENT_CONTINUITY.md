@@ -1,0 +1,34 @@
+# AGENT_CONTINUITY
+
+Branch: `feat/neftis-files-and-ui-fixes` (cut from `main` at 210d1d3). Do not use `rebuild/platform-foundation`: it is merged and stale.
+Owner language: Indonesian. Code, commits and this file: English.
+
+## Current state
+- `main` already has the AI workspace (`components/chat`), durable chat jobs on Vercel Workflow (`app/api/jobs`, `workflows/chat.ts`), Neon Auth, and `/dashboard` + `/settings` that render `ChatApp`.
+- This branch adds:
+  - File artifacts: the model writes a fenced block with info string `file:NAME.EXT`; the chat shows a download card. Formats: txt md csv tsv json xml yaml html css js ts py sql sh ics svg docx xlsx pdf png webm.
+  - docx, xlsx, pdf, png and webm are built in the browser (`components/chat/artifacts.ts`), with no new dependency.
+  - The system guide that teaches the model this syntax: `lib/ai/file-guide.ts`, injected in `lib/ai/runner.ts`, so both `/api/chat` and the workflow get it.
+  - Fix: select menus were portaled to `document.body`, outside `.nf`, so the CSS variables were undefined (transparent menu, black border). They now portal into `.nf`.
+  - Fix: the thinking header said "finished" with a check even when the request failed.
+
+## Last verified step
+- Files pushed. The Vercel preview build for this branch has NOT been checked yet.
+
+## Next actions
+1. Check the Vercel preview build of this branch and fix type errors if any.
+2. Activity view: runs, models used, tokens and time, from local chats and job events. Add it as a `ChatApp` view and a `/activity` route.
+3. Projects view: group chats, files and a personality per project. Add it as a `ChatApp` view and a `/projects` route.
+4. Raster image generation through provider `/images/generations`. `listModels` currently filters image models out; the filter must change first.
+5. Redesign login and register in `app/(auth)`.
+6. Re-check the mobile header and composer after the menu fix. The owner screenshots predate PR #51.
+
+## Blockers
+- Preview env vars are scoped per git branch (NEON_AUTH_*, DATABASE_URL, NEFTIS_JOBS_DATABASE_URL, NEFTIS_JOB_ENCRYPTION_KEY). A new branch has none, so auth and chat fail on its preview. Never copy secret values; ask the owner to add them for this branch.
+- Opening a pull request needs the owner to click Submit on the form.
+
+## Files to read first
+`components/chat/ChatApp.tsx`, `ui.tsx`, `Markdown.tsx`, `artifact.tsx`, `artifacts.ts`; `lib/ai/runner.ts`, `engine.ts`, `file-guide.ts`; `app/api/jobs/route.ts`; `workflows/chat.ts`.
+
+## Session log
+- 2026-12-06: created the branch, added file artifacts, the menu portal fix and the failed-state label.
