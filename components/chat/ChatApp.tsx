@@ -224,7 +224,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
   };
 
   const getRoutes = () => {
-    const live = conns.filter((c) => c.on && c.key && c.model);
+    const live = conns.filter((c) => c.on && c.key && c.model && !c.empty);
     const ok = live.filter((c) => c.skipUntil <= Date.now());
     return (ok.length ? ok : live).map((c) => ({ id: c.id, label: c.label, baseUrl: c.baseUrl, key: c.key, model: c.model }));
   };
