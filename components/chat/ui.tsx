@@ -44,7 +44,7 @@ export function Dropdown({
         <Icon name='chevron' className={'size-4 shrink-0 opacity-60 transition ' + (open ? 'rotate-180' : '')} />
       </button>
       {open && (
-        <div className={'nf-pop nf-select-menu absolute z-50 ' + (variant === 'reasoning' ? 'w-[min(20rem,88vw)] ' : 'w-72 max-w-[85vw] ') + 'rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/20 ' + (up ? 'bottom-full mb-2 ' : 'top-full mt-2 ') + (align === 'right' ? 'right-0' : 'left-0')}>
+        <div className={'nf-pop nf-select-menu absolute z-50 ' + (variant === 'reasoning' ? 'w-[min(20rem,calc(100vw-24px))] max-w-[calc(100vw-24px)] ' : 'w-72 max-w-[calc(100vw-24px)] ') + 'rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/20 ' + (up ? 'bottom-full mb-2 ' : 'top-full mt-2 ') + (align === 'right' ? 'right-0' : 'left-0')}>
           {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[11px] font-semibold uppercase tracking-[.12em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs text-[var(--mute)]'> {cur?.hint ?? ''}</div></div>}
           {options.length > 10 && (
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel} className='mb-1 w-full rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 py-2 text-sm text-[var(--fg)]' />
