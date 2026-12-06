@@ -39,12 +39,12 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
       if (d._status === 401) { setAuthRequired(true); return; }
       if (!d.ok) { toast(d.error || t('mBad')); return; }
       const models = d.models ?? [];
-      if (!models.some((m) => m.ok === true)) { toast(t('mNoUnlocked')); return; }
+      if (models.length === 0) { toast(t('mNoUnlocked')); return; }
       const base = hostOf(form.base);
       const n = conns.filter((c) => c.label.startsWith(base)).length;
       setConns([...conns, {
         id: crypto.randomUUID(), label: n ? base + ' ' + (n + 1) : base, baseUrl: form.base.trim(), key: form.key.trim(),
-        model: pick(models, ''), models, on: true, state: 'ok', note: '',
+        model: pick(models, ''), models, on: true, state: models.some((m) => m.ok === true) ? 'ok' : 'new', note: '',
         balance: d.balance ?? '', empty: Boolean(d.empty), limits: '', skipUntil: 0,
       }]);
       setForm({ ...form, key: '' });
