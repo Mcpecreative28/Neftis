@@ -346,22 +346,22 @@ export default function NeftisShell() {
                   <div className="atlas-visual editorial-board" aria-label="Neftis: AI, tools, learning and community">
                     <div className="editorial-board-top"><span>NEFTIS / FIELD GUIDE</span><span>NO. 001</span></div>
                     <div className="editorial-board-main">
-                      <span className="editorial-board-index">OPEN DIGITAL SPACE</span>
-                      <h2>Think <em>together.</em></h2>
-                      <p>AI, tools, knowledge, and people in one shared space.</p>
+                      <span className="editorial-board-index">{copy.eyebrow}</span>
+                      <h2>{t.commons}</h2>
+                      <p>{t.begin}</p>
                     </div>
                     <div className="editorial-board-grid">
-                      <div><small>01</small><strong>ASK</strong><span>AI</span></div>
-                      <div><small>02</small><strong>MAKE</strong><span>TOOLS</span></div>
-                      <div><small>03</small><strong>SHARE</strong><span>COMMONS</span></div>
+                      <div><small>01</small><strong>{t.ai}</strong><span>01 / AI</span></div>
+                      <div><small>02</small><strong>{t.tools}</strong><span>02 / TOOLS</span></div>
+                      <div><small>03</small><strong>{t.community}</strong><span>03 / COMMONS</span></div>
                     </div>
-                    <div className="editorial-board-bottom"><span>OPEN TO EVERYONE</span><span>NEFTIS / 001</span></div>
+                    <div className="editorial-board-bottom"><span>{t.workspace}</span><span>NEFTIS / 001</span></div>
                   </div>
                 </motion.section>
                 <div className="moonlit-chapters editorial-chapters" data-reveal>
-                  <button className="editorial-chapter" onClick={() => navigate("ai")}><span>01</span><strong>Tanya</strong><small>Mulai dari hal yang ingin kamu tahu.</small><b>↗</b></button>
-                  <button className="editorial-chapter" onClick={() => navigate("tools")}><span>02</span><strong>Buat</strong><small>Gunakan alat untuk menyelesaikan pekerjaan.</small><b>↗</b></button>
-                  <button className="editorial-chapter" onClick={() => navigate("community")}><span>03</span><strong>Berbagi</strong><small>Temukan ide dan pengalaman orang lain.</small><b>↗</b></button>
+                  <button className="editorial-chapter" onClick={() => navigate("ai")}><span>01</span><strong>{t.ai}</strong><small>{t.openAI}</small><b>↗</b></button>
+                  <button className="editorial-chapter" onClick={() => navigate("tools")}><span>02</span><strong>{t.tools}</strong><small>{t.explore}</small><b>↗</b></button>
+                  <button className="editorial-chapter" onClick={() => navigate("community")}><span>03</span><strong>{t.community}</strong><small>{t.commons}</small><b>↗</b></button>
                 </div>
                 <div className="atlas-bottomline"><span>01 <b>THINK</b></span><span>02 <b>MAKE</b></span><span>03 <b>TEMUKAN</b></span><span className="atlas-bottom-note">TEMPAT UNTUK MENEMUKAN IDE</span></div>
               </div>
