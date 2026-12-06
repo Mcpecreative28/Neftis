@@ -8,11 +8,11 @@ import type { Key, T } from './i18n';
 import type { Conn, McpServer, McpTool, ModelInfo, Prefs, Skill } from './types';
 
 async function post<R>(url: string, body: unknown): Promise<R> {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  return (await res.json()) as R;
+  const res = await fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return { ...(await res.json()) as R, _status: res.status } as R & { _status: number };
 }
 
-type VerifyRes = { ok: boolean; error?: string; models?: ModelInfo[]; balance?: string; empty?: boolean };
+type VerifyRes = { ok: boolean; error?: string; models?: ModelInfo[]; balance?: string; empty?: boolean; _status?: number };
 const pick = (models: ModelInfo[], want: string) =>
   (models.find((m) => m.ok && m.id === want) ?? models.find((m) => m.ok) ?? models.find((m) => m.id === want) ?? models[0])?.id ?? want;
 
@@ -21,6 +21,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
 }) {
   const [form, setForm] = useState({ base: '', key: '' });
   const [busy, setBusy] = useState('');
+  const [authRequired, setAuthRequired] = useState(false);
   const patch = (id: string, p: Partial<Conn>) => setConns(conns.map((c) => (c.id === id ? { ...c, ...p } : c)));
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -35,6 +36,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
     setBusy('add');
     try {
       const d = await post<VerifyRes>('/api/verify', { baseUrl: form.base.trim(), key: form.key.trim() });
+      if (d._status === 401) { setAuthRequired(true); return; }
       if (!d.ok) { toast(d.error || t('mBad')); return; }
       const models = (d.models ?? []).filter((m) => m.ok === true);
       if (models.length === 0) { toast(t('mNoUnlocked')); return; }
@@ -60,6 +62,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
       const untested = c.models.filter((m) => m.ok === null).map((m) => m.id);
       const ids = (untested.length ? untested : c.models.map((m) => m.id)).slice(0, 12);
       const d = await post<VerifyRes>('/api/verify', { baseUrl: c.baseUrl, key: c.key, test: ids });
+      if (d._status === 401) { setAuthRequired(true); return; }
       if (!d.ok) { patch(c.id, { state: 'bad', note: d.error ?? '' }); toast(d.error || t('mBad')); return; }
       const prev = new Map(c.models.map((m) => [m.id, m]));
       const merged = (d.models ?? []).map((m) => {
@@ -86,6 +89,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
 
   return (
     <Panel title={t('models')} sub={t('mOrder')}>
+      {authRequired && <div role='alert' className='rounded-2xl border border-[var(--acc3)]/35 bg-[var(--acc3)]/8 p-4'><div className='text-sm font-semibold text-[var(--fg)]'>Masuk diperlukan</div><p className='mt-1 text-sm text-[var(--mute)]'>Sesi akun belum terdeteksi. Masuk kembali untuk menyimpan dan memverifikasi koneksi API.</p><a href='/login?next=%2Fai' className={primary + ' mt-3'}>Masuk ke Neftis</a></div>}
       {conns.map((c, i) => (
         <div key={c.id} className='nf-rise rounded-2xl border border-[var(--line)] bg-[var(--panel)]/70 p-3.5'>
           <div className='flex items-center gap-1.5'>

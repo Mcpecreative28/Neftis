@@ -1,0 +1,58 @@
+import { neon } from '@neondatabase/serverless';
+
+function database() {
+  const url = process.env.NEFTIS_JOBS_DATABASE_URL;
+  if (!url) throw new Error('NEFTIS_JOBS_DATABASE_URL is required.');
+  return neon(url);
+}
+
+export type JobEvent = Record<string, unknown>;
+export type JobBatch = { events: JobEvent[]; text: string; thinking: string };
+
+export async function createJob(userId: string, payload: { ciphertext: string; iv: string }) {
+  const rows = await database()`INSERT INTO public.ai_jobs (user_id, payload_ciphertext, payload_iv) VALUES (${userId}, ${payload.ciphertext}, ${payload.iv}) RETURNING id`;
+  return String(rows[0].id);
+}
+
+export async function setWorkflowRun(jobId: string, runId: string) {
+  await database()`UPDATE public.ai_jobs SET workflow_run_id = ${runId}, updated_at = now() WHERE id = ${jobId}::uuid`;
+}
+
+export async function beginJobAttempt(jobId: string) {
+  const rows = await database()`UPDATE public.ai_jobs SET status = 'running', attempt = attempt + 1, events = '[]'::jsonb, response_text = '', thinking_text = '', error = NULL, stats = NULL, updated_at = now() WHERE id = ${jobId}::uuid RETURNING attempt`;
+  if (!rows[0]) throw new Error('Job not found.');
+  return Number(rows[0].attempt);
+}
+
+export async function readJobPayload(jobId: string) {
+  const rows = await database()`SELECT payload_ciphertext, payload_iv, attempt FROM public.ai_jobs WHERE id = ${jobId}::uuid LIMIT 1`;
+  if (!rows[0]) throw new Error('Job not found.');
+  return { ciphertext: String(rows[0].payload_ciphertext), iv: String(rows[0].payload_iv), attempt: Number(rows[0].attempt) };
+}
+
+export async function appendJobBatch(jobId: string, attempt: number, batch: JobBatch) {
+  if (!batch.events.length && !batch.text && !batch.thinking) return;
+  await database()`UPDATE public.ai_jobs
+    SET events = events || ${JSON.stringify(batch.events)}::jsonb,
+        response_text = response_text || ${batch.text},
+        thinking_text = thinking_text || ${batch.thinking},
+        updated_at = now()
+    WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status = 'running'`;
+}
+
+export async function completeJob(jobId: string, attempt: number, stats: unknown) {
+  await database()`UPDATE public.ai_jobs SET status = 'completed', stats = ${JSON.stringify(stats)}::jsonb, completed_at = now(), updated_at = now() WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status = 'running'`;
+}
+
+export async function failJob(jobId: string, attempt: number, message: string) {
+  await database()`UPDATE public.ai_jobs SET status = 'failed', error = ${message.slice(0, 1000)}, completed_at = now(), updated_at = now() WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status = 'running'`;
+}
+
+export async function markJobStartFailed(jobId: string, message: string) {
+  await database()`UPDATE public.ai_jobs SET status = 'failed', error = ${message.slice(0, 1000)}, completed_at = now(), updated_at = now() WHERE id = ${jobId}::uuid AND status = 'queued'`;
+}
+
+export async function getJobForUser(jobId: string, userId: string) {
+  const rows = await database()`SELECT id, status, events, response_text, thinking_text, error, stats, workflow_run_id, created_at, updated_at, completed_at FROM public.ai_jobs WHERE id = ${jobId}::uuid AND user_id = ${userId} LIMIT 1`;
+  return rows[0] ?? null;
+}

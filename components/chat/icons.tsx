@@ -57,10 +57,9 @@ const stop = (c: string) => ({ stopColor: c });
 export function Logo({ className = 'size-8' }: { className?: string; spin?: boolean }) {
   return (
     <svg viewBox='0 0 48 48' className={className} aria-hidden='true'>
-      <rect x='3' y='3' width='42' height='42' rx='12' fill='var(--panel2)' stroke='var(--line)' />
-      <path d='M13 34V14h5l12 14V14h5v20h-5L18 20v14h-5Z' fill='var(--fg)' />
-      <path d='M31 14h4v4' fill='none' stroke='var(--acc)' strokeWidth='2.5' strokeLinecap='square' />
-      <circle cx='36.5' cy='36.5' r='2.5' fill='var(--acc2)' />
+      <path d='M8 38V10h7.2l17.6 20V10H40v28h-7.1L15.2 18V38H8Z' fill='var(--fg)' />
+      <path d='M29.5 10H40v10.5L29.5 10Z' fill='var(--acc)' />
+      <path d='M8 38h7.2v-7.1L8 38Z' fill='var(--acc2)' />
     </svg>
   );
 }

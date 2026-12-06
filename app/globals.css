@@ -798,3 +798,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 .content-wrap-ai{max-width:none;height:calc(100dvh - 68px);min-height:0;padding:0;overflow:hidden}
+
+.auth-social-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+.auth-social-grid .auth-social-button { margin-top:0;min-width:0; }
+.auth-social-grid .auth-social-button { padding-inline:10px; }
+.auth-github-mark { width:17px;height:17px;flex:0 0 auto; }
+@media(max-width:380px){.auth-social-grid{grid-template-columns:1fr}.auth-social-grid .auth-social-button{min-height:44px}}
+
+.sign-up-button{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--text);font-size:10px;font-weight:750;cursor:pointer;transition:border-color .2s ease,background .2s ease}.sign-up-button:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface-2))}
+@media(max-width:760px){.topbar-actions{gap:5px}.sign-in-button,.sign-up-button{height:35px;padding-inline:9px;font-size:9px}}
+
+.auth-verification{display:grid;gap:11px;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.auth-verification strong{font-size:14px;color:var(--text)}.auth-verification p{margin:0;color:var(--muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere}.auth-verification input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);text-align:center;font:600 22px/1 ui-monospace,monospace;letter-spacing:.35em}.auth-resend{justify-self:center;padding:7px 12px;color:var(--accent);font-size:11px;font-weight:650}.auth-resend:disabled{opacity:.5}

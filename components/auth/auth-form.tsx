@@ -15,6 +15,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
 
   const isRegister = mode === "register";
 
@@ -25,14 +27,24 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
     try {
       const result = isRegister
-        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password })
+        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password, callbackURL: "/ai" })
         : await authClient.signIn.email({ email: email.trim(), password });
 
       if (result.error) {
-        setError(result.error.message || "Authentication failed. Please try again.");
+        const message = result.error.message || "Authentication failed. Please try again.";
+        if (!isRegister && /email.*verif|verif.*email/i.test(message)) {
+          setAwaitingVerification(true);
+          setError("Enter the verification code sent to your email.");
+        } else {
+          setError(message);
+        }
         return;
       }
 
+      if (isRegister) {
+        setAwaitingVerification(true);
+        return;
+      }
       router.replace("/ai");
       router.refresh();
     } catch {
@@ -42,22 +54,35 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
   }
 
-  async function signInWithGoogle() {
+  async function verifyEmail() {
+    setError(""); setPending(true);
+    try {
+      const result = await authClient.emailOtp.verifyEmail({ email: email.trim(), otp: verificationCode.trim() });
+      if (result.error) { setError(result.error.message || "Verification failed. Check the code and try again."); return; }
+      router.replace("/ai"); router.refresh();
+    } catch { setError("Verification failed. Check the code and try again."); }
+    finally { setPending(false); }
+  }
+
+  async function resendVerification() {
+    setError(""); setPending(true);
+    try {
+      const result = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "email-verification" });
+      if (result.error) setError(result.error.message || "Could not resend the verification code.");
+    } catch { setError("Could not resend the verification code."); }
+    finally { setPending(false); }
+  }
+  async function signInWithSocial(provider: "google" | "github") {
     setError("");
     setPending(true);
-
     try {
-      const result = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: "/ai",
-      });
-
+      const result = await authClient.signIn.social({ provider, callbackURL: "/ai" });
       if (result.error) {
-        setError(result.error.message || "Google sign-in could not be started.");
+        setError(result.error.message || provider + " sign-in could not be started.");
         setPending(false);
       }
     } catch {
-      setError("Google sign-in could not be started. Please try again.");
+      setError(provider + " sign-in could not be started. Please try again.");
       setPending(false);
     }
   }
@@ -86,21 +111,19 @@ export default function AuthForm({ mode }: AuthFormProps) {
             : "Sign in to continue to your private Neftis workspace."}
         </p>
 
-        <button className="auth-social-button" type="button" onClick={signInWithGoogle} disabled={pending}>
-          <span className="auth-google-mark" aria-hidden="true">G</span>
-          Continue with Google
-          <span className="auth-button-arrow" aria-hidden="true">↗</span>
-        </button>
-        <button className="auth-social-button auth-social-disabled" type="button" disabled title="GitHub OAuth will be enabled after its application credentials are configured in Neon Auth.">
-          <span className="auth-github-mark" aria-hidden="true">⌘</span>
-          GitHub
-          <span className="auth-soon">SOON</span>
-        </button>
+        <div className="auth-social-grid">
+          <button className="auth-social-button" type="button" onClick={() => void signInWithSocial("google")} disabled={pending}>
+            <span className="auth-google-mark" aria-hidden="true">G</span>Google<span className="auth-button-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button className="auth-social-button" type="button" onClick={() => void signInWithSocial("github")} disabled={pending}>
+            <svg className="auth-github-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.68-3.75-1.32-3.75-1.32-.5-1.3-1.24-1.65-1.24-1.65-1.02-.7.08-.69.08-.69 1.12.08 1.7 1.15 1.7 1.15 1 .1.75 2.07 3.05 1.45.1-.73.4-1.23.7-1.52-2.47-.28-5.07-1.24-5.07-5.5 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.27-2.6 5.21-5.08 5.49.4.35.76 1.02.76 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>GitHub<span className="auth-button-arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
 
         <div className="auth-divider"><span>OR WITH EMAIL</span></div>
 
         <form className="auth-fields" onSubmit={submit}>
-          {isRegister && (
+          {isRegister && !awaitingVerification && (
             <label>
               <span>Display name</span>
               <input
@@ -114,41 +137,46 @@ export default function AuthForm({ mode }: AuthFormProps) {
           )}
           <label>
             <span>Email address</span>
-            <input
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
+            <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required readOnly={awaitingVerification} />
           </label>
-          <label>
-            <span>Password</span>
-            <input
-              type="password"
-              autoComplete={isRegister ? "new-password" : "current-password"}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              minLength={8}
-              required
-            />
-          </label>
+          {!awaitingVerification && (
+            <label>
+              <span>Password</span>
+              <input
+                type="password"
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                minLength={8}
+                required
+              />
+            </label>
+          )}
 
           {error && <p className="auth-error" role="alert">{error}</p>}
 
-          <button className="auth-submit" type="submit" disabled={pending}>
-            {pending ? "Please wait…" : isRegister ? "Create account" : "Sign in"}
-            <span aria-hidden="true">↗</span>
-          </button>
+          {!awaitingVerification && (
+            <button className="auth-submit" type="submit" disabled={pending}>
+              {pending ? "Please wait…" : isRegister ? "Create account" : "Sign in"}
+              <span aria-hidden="true">↗</span>
+            </button>
+          )}
         </form>
 
+        {awaitingVerification ? (
+        <section className="auth-verification" aria-live="polite">
+          <strong>Check your email</strong>
+          <p>Enter the 6-digit verification code sent to {email.trim()}.</p>
+          <input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+          <button className="auth-submit" type="button" disabled={pending || verificationCode.length !== 6} onClick={() => void verifyEmail()}>{pending ? "Verifying…" : "Verify email"}<span aria-hidden="true">↗</span></button>
+          <button className="auth-resend" type="button" disabled={pending} onClick={() => void resendVerification()}>Resend code</button>
+        </section>
+      ) : (
         <p className="auth-switch">
           {isRegister ? "Already have an account?" : "New to Neftis?"}{" "}
-          <a href={isRegister ? "/login" : "/register"}>
-            {isRegister ? "Sign in" : "Create an account"}
-          </a>
+          <a href={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create an account"}</a>
         </p>
-      </section>
+      )}      </section>
 
       <footer className="auth-footer">
         <span>PRIVATE BY DEFAULT</span>

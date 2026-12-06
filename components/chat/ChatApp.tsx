@@ -36,15 +36,6 @@ const NAV: { id: View; key: Key; icon: string }[] = [
   { id: 'plugins', key: 'plugins', icon: 'puzzle' },
   { id: 'models', key: 'models', icon: 'plug' },
 ];
-const FMT: { key: Key; sym: string; a: string; b: string }[] = [
-  { key: 'bold', sym: 'B', a: '**', b: '**' },
-  { key: 'italic', sym: 'I', a: '*', b: '*' },
-  { key: 'strike', sym: 'S', a: '~~', b: '~~' },
-  { key: 'code', sym: '</>', a: '`', b: '`' },
-  { key: 'codeBlock', sym: '{ }', a: '```\n', b: '\n```' },
-  { key: 'quote', sym: '>', a: '> ', b: '' },
-  { key: 'list', sym: '-', a: '- ', b: '' },
-];
 const IDEAS: { icon: string; t: Key; p: Key }[] = [
   { icon: 'code', t: 'i1t', p: 'i1p' },
   { icon: 'pen', t: 'i2t', p: 'i2p' },
@@ -109,7 +100,7 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
   );
 }
 
-export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?: boolean; locale?: string }) {
+export default function ChatApp({ embedded = false, locale = 'auto' }: { embedded?: boolean; locale?: string }) {
   const [lang, setLang] = useState('en');
   const t = makeT(lang);
   const [ready, setReady] = useState(false);
@@ -127,9 +118,9 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
   const [attErr, setAttErr] = useState('');
   const [reading, setReading] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
-  const [fmtOpen, setFmtOpen] = useState(false);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pausedJobId, setPausedJobId] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [search, setSearch] = useState('');
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -139,7 +130,6 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const attachRef = useRef<HTMLDivElement>(null);
-  const fmtRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const runStart = useRef(0);
   const recRef = useRef<Rec | null>(null);
@@ -160,7 +150,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
     return () => clearTimeout(tm);
   }, []);
 
-  useEffect(() => { setLang(locale); }, [locale]);
+  useEffect(() => { setLang(locale === 'auto' ? (typeof navigator !== 'undefined' ? navigator.language : 'en') : locale); }, [locale]);
 
   useEffect(() => { if (ready) write('nf-conns', conns); }, [conns, ready]);
   useEffect(() => { if (ready) write('nf-mcps', mcps); }, [mcps, ready]);
@@ -168,7 +158,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
   useEffect(() => { if (ready) write('nf-prefs', prefs); }, [prefs, ready]);
   useEffect(() => { if (ready) write('nf-think', level); }, [level, ready]);
   useEffect(() => {
-    if (!ready || busy) return;
+    if (!ready) return;
     const slim = chats.slice(0, 50).map((c) => ({
       ...c,
       messages: c.messages.map((m) => (m.files ? { ...m, files: m.files.map(({ id, kind, name, mime, size }) => ({ id, kind, name, mime, size })) } : m)),
@@ -194,15 +184,13 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
     el.style.height = Math.min(el.scrollHeight, 200) + 'px';
   }, [input]);
   useEffect(() => {
-    if (!attachOpen && !fmtOpen) return;
+    if (!attachOpen) return;
     const onDown = (e: MouseEvent) => {
-      const n = e.target as Node;
-      if (!attachRef.current?.contains(n)) setAttachOpen(false);
-      if (!fmtRef.current?.contains(n)) setFmtOpen(false);
+      if (!attachRef.current?.contains(e.target as Node)) setAttachOpen(false);
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
-  }, [attachOpen, fmtOpen]);
+  }, [attachOpen]);
 
   const toast = (text: string, action?: Toast['action']) => {
     const id = crypto.randomUUID();
@@ -273,11 +261,11 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
     return text.trim();
   };
 
-  const run = async (id: string, history: Msg[]) => {
+  const run = async (id: string, history: Msg[], existingJobId?: string) => {
     if (getRoutes().length === 0) { setView('models'); toast(t('noConn')); return; }
     setChats((cs) => (cs.some((c) => c.id === id)
-      ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined } : c))
-      : [{ id, title: titleOf(history), messages: history }, ...cs]));
+      ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
+      : [{ id, title: titleOf(history), messages: history, ...(existingJobId ? { jobId: existingJobId, jobStatus: 'running' as const } : {}) }, ...cs]));
     setActiveId(id);
     setView('chat');
     setBusy(true);
@@ -291,6 +279,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
     let text = '';
     let stats: Stats | undefined;
     let failed = '';
+    let doneReceived = false;
     let curId = '';
     let writing = false;
     const s = String;
@@ -361,6 +350,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
           text += s(e.d);
           break;
         case 'done':
+          doneReceived = true;
           close();
           stats = { ms: Number(e.ms), via: s(e.via), inTok: Number(e.in) || 0, outTok: Number(e.out) || 0 };
           break;
@@ -377,24 +367,89 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
 
     const ctl = new AbortController();
     abortRef.current = ctl;
+    let jobId = existingJobId ?? '';
     try {
-      const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: body(history, buildSystem(), level) });
-      if (!res.ok || !res.body) {
-        const d = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(d.error || 'HTTP ' + res.status);
+      if (!jobId) {
+        const queued = await fetch('/api/jobs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctl.signal,
+          body: body(history, buildSystem(), level),
+        });
+        if (!queued.ok) {
+          const data = (await queued.json().catch(() => ({}))) as { error?: string };
+          throw new Error(data.error || 'Unable to start background job (' + queued.status + ')');
+        }
+        const data = (await queued.json()) as { jobId?: string };
+        if (!data.jobId) throw new Error('The server did not return a job ID.');
+        jobId = data.jobId;
       }
-      await readEvents(res.body, handle);
-      if (!failed && !text && !ctl.signal.aborted) failed = t('failed');
+      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: 'running', err: undefined } : item));
+
+      let cursor = 0;
+      while (!ctl.signal.aborted) {
+        const res = await fetch('/api/jobs/' + encodeURIComponent(jobId), { cache: 'no-store', signal: ctl.signal });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(data.error || 'Unable to read background job (' + res.status + ')');
+        }
+        const snapshot = (await res.json()) as {
+          status: 'queued' | 'running' | 'completed' | 'failed';
+          events?: Ev[];
+          text?: string;
+          thinking?: string;
+          error?: string | null;
+          stats?: Stats | null;
+        };
+        const events = Array.isArray(snapshot.events) ? snapshot.events : [];
+        while (cursor < events.length) handle(events[cursor++]);
+        if (typeof snapshot.text === 'string' && snapshot.text.length >= text.length) {
+          if (snapshot.text.length > text.length && !writing) { close(); writing = true; push({ kind: 'write', text: t('sWrite') }); }
+          text = snapshot.text;
+        }
+        if (typeof snapshot.thinking === 'string' && snapshot.thinking.length >= think.length) {
+          if (snapshot.thinking.length > think.length && !(steps[steps.length - 1]?.kind === 'think' && steps[steps.length - 1]?.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
+          think = snapshot.thinking;
+          writing = false;
+        }
+        if (snapshot.stats) stats = snapshot.stats;
+        schedule();
+
+        if (snapshot.status === 'completed') {
+          doneReceived = true;
+          break;
+        }
+        if (snapshot.status === 'failed') {
+          failed = snapshot.error || t('failed');
+          break;
+        }
+        await new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, 1200);
+          ctl.signal.addEventListener('abort', () => { window.clearTimeout(timer); resolve(); }, { once: true });
+        });
+      }
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) failed = e instanceof Error ? e.message : t('failed');
     }
     if (raf) cancelAnimationFrame(raf);
+    if (ctl.signal.aborted) {
+      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: 'running' } : item));
+      setBusy(false);
+      abortRef.current = null;
+      return;
+    }
     close();
     if (failed) push({ kind: 'error', text: failed, state: 'err' });
     commit();
-    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined } : c)));
+    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined, jobId, jobStatus: failed ? 'failed' : 'completed' } : c)));
     setBusy(false);
+    abortRef.current = null;
   };
+
+  useEffect(() => {
+    if (!ready || busy || !chat?.jobId || (chat.jobStatus !== 'queued' && chat.jobStatus !== 'running') || pausedJobId === chat.jobId) return;
+    void run(chat.id, chat.messages, chat.jobId);
+  }, [ready, activeId, chat?.jobId, chat?.jobStatus, busy, pausedJobId]);
 
   const submit = () => {
     const text = input.trim();
@@ -428,7 +483,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
     toast(t('skillSaved'));
   };
 
-  const newChat = () => { setActiveId(null); setView('chat'); setMenu(false); setEditing(null); };
+  const newChat = () => { setActiveId(null); setView('chat'); setMenu(false); setEditing(null); setPausedJobId(null); };
   const openView = (v: View) => { setView(v); setMenu(false); };
   const deleteChat = (id: string) => {
     const idx = chats.findIndex((x) => x.id === id);
@@ -467,16 +522,6 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
     a.download = 'neftis-reply.md';
     a.click();
     URL.revokeObjectURL(url);
-  };
-
-  const wrap = (a: string, b: string) => {
-    const el = taRef.current;
-    if (!el) return;
-    const s0 = el.selectionStart;
-    const e0 = el.selectionEnd;
-    setInput(input.slice(0, s0) + a + input.slice(s0, e0) + b + input.slice(e0));
-    setFmtOpen(false);
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s0 + a.length, e0 + a.length); });
   };
 
   const toggleMic = () => {
@@ -539,8 +584,6 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
 
   return (
     <div className={'nf ' + (embedded ? 'nf-embedded' : '')}>
-      <div className='nf-aurora'><i /><i /><i /></div>
-
       <aside className={'nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 ' + (menu ? 'max-md:translate-x-0' : 'max-md:-translate-x-full')}>
         <div className='flex items-center gap-2.5 px-2 pt-1'>
           <Logo className='size-8' />
@@ -554,7 +597,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
         <div className='-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1'>
           {shown.map((c, i) => (
             <div key={c.id} style={{ animationDelay: Math.min(i, 8) * 35 + 'ms' }} className={'nf-rise group flex items-center rounded-xl transition ' + (c.id === activeId && view === 'chat' ? 'bg-[var(--panel2)]' : 'hover:bg-[var(--panel2)]/70')}>
-              <button onClick={() => { setActiveId(c.id); setView('chat'); setMenu(false); setEditing(null); }} className='flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-sm text-[var(--fg)]!'>
+              <button onClick={() => { setPausedJobId(null); setActiveId(c.id); setView('chat'); setMenu(false); setEditing(null); }} className='flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-sm text-[var(--fg)]!'>
                 <Icon name='chat' className='size-4 shrink-0 text-[var(--mute)]' />
                 <span className='truncate'>{c.title}</span>
               </button>
@@ -580,11 +623,15 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
         <header className='flex items-center gap-2 px-3 py-2.5 md:px-5'>
           <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
           <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
-          {primaryConn ? (
-            <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='right' searchLabel={t('search')} />
-          ) : (
-            <button onClick={() => openView('models')} className={primary + ' py-2!'}><Icon name='key' className='size-4' />{t('connect')}</button>
-          )}
+          <div className='ml-auto flex shrink-0 items-center gap-1.5'>
+            <a href='/login?next=%2Fai' className='inline-flex h-9 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-2.5 text-xs font-medium text-[var(--fg)]! transition hover:border-[var(--acc)] sm:px-3 sm:text-sm'>{lang.toLowerCase().startsWith('id') ? 'Masuk' : 'Sign in'}</a>
+            <a href='/register?next=%2Fai' className='nf-grad inline-flex h-9 items-center justify-center rounded-xl px-2.5 text-xs font-semibold text-[var(--accfg)]! transition hover:brightness-105 sm:px-3 sm:text-sm'>{lang.toLowerCase().startsWith('id') ? 'Daftar' : 'Sign up'}</a>
+            {primaryConn ? (
+              <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='right' searchLabel={t('search')} />
+            ) : (
+              <button onClick={() => openView('models')} className={primary + ' py-2!'}><Icon name='key' className='size-4' /><span className='hidden sm:inline'>{t('connect')}</span><span className='sm:hidden'>API</span></button>
+            )}
+          </div>
         </header>
 
         {view === 'chat' && (
@@ -594,7 +641,6 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
                 <div className='mx-auto flex max-w-2xl flex-col items-center gap-6 pt-[10vh] text-center'>
                   <div className='nf-rise'><Logo className='size-16' /></div>
                   <h2 className='nf-gradtext nf-rise text-3xl font-semibold tracking-tight md:text-4xl' style={{ animationDelay: '70ms' }}>{t('ask')}</h2>
-                  {!connected && <button onClick={() => openView('models')} className={primary + ' nf-rise'} style={{ animationDelay: '120ms' }}><Icon name='key' className='size-4' />{t('connect')}</button>}
                   <div className='grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4'>
                     {IDEAS.map((x, i) => (
                       <button key={x.t} onClick={() => { setInput(t(x.p)); taRef.current?.focus(); }} style={{ animationDelay: 160 + i * 60 + 'ms' }} className='nf-rise group flex flex-col items-start gap-2 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/60 p-3.5 text-left text-[var(--fg)]! transition hover:-translate-y-0.5 hover:border-[var(--acc)]'>
@@ -687,17 +733,13 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
                   onChange={(e) => setInput(e.target.value)}
                   onPaste={(e) => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); void addFiles(f); } }}
                   onKeyDown={(e) => {
-                    const mod = e.ctrlKey || e.metaKey;
-                    if (mod && e.key === 'b') { e.preventDefault(); wrap('**', '**'); }
-                    else if (mod && e.key === 'i') { e.preventDefault(); wrap('*', '*'); }
-                    else if (mod && e.key === 'e') { e.preventDefault(); wrap('`', '`'); }
-                    else if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); }
+                    if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); }
                   }}
                   className='block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
                 />
                 <div className='mt-2 flex flex-wrap items-center gap-2'>
                   <div ref={attachRef} className='relative'>
-                    <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => { setAttachOpen((o) => !o); setFmtOpen(false); }} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
+                    <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => setAttachOpen((o) => !o)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
                     {attachOpen && (
                       <div className='nf-pop absolute bottom-full left-0 z-50 mb-2 w-52 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/40'>
                         {[
@@ -717,24 +759,13 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
                     <input ref={docRef} type='file' accept='.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
                   </div>
 
-                  <div ref={fmtRef} className='relative'>
-                    <button type='button' aria-label={t('format')} data-tip={t('format')} onClick={() => { setFmtOpen((o) => !o); setAttachOpen(false); }} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='format' /></button>
-                    {fmtOpen && (
-                      <div className='nf-pop absolute bottom-full left-0 z-50 mb-2 flex gap-1 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/40'>
-                        {FMT.map((f) => (
-                          <button key={f.key} type='button' aria-label={t(f.key)} data-tip={t(f.key)} onClick={() => wrap(f.a, f.b)} className='grid h-9 min-w-9 place-items-center rounded-xl px-2 font-mono text-sm text-[var(--fg)]! transition hover:bg-[var(--panel2)]'>{f.sym}</button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
                   <button type='button' aria-label={t('dictate')} data-tip={t('dictate')} onClick={toggleMic} className={'grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
 
-                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' up />
+                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' up align='right' variant='reasoning' />
 
-                  <div className='flex-1' />
+                  <div className='ml-auto' />
                   {busy ? (
-                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => abortRef.current?.abort()} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
+                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => { if (chat?.jobId) setPausedJobId(chat.jobId); abortRef.current?.abort(); }} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
                   ) : (
                     <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={submit} disabled={(!input.trim() && atts.length === 0) || reading} className='nf-grad grid size-10 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/30 transition hover:scale-105 active:scale-95 disabled:scale-100 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
                   )}

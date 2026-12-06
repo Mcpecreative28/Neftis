@@ -226,7 +226,7 @@ export default function NeftisShell() {
         </nav>
         <div className="sidebar-bottom">
           <div className="status-card"><span className="status-dot" /><div><strong>Open for everyone</strong><small>A shared digital space</small></div></div>
-          <button className="profile-button" onClick={() => notify("Autentikasi akan tersedia pada tahap berikutnya.")}><span className="avatar">G</span><span><strong>Guest session</strong><small>Preview mode</small></span><span className="more">···</span></button>
+          <button className="profile-button" onClick={() => router.push("/login?next=%2Fai")}><span className="avatar">N</span><span><strong>Belum masuk</strong><small>Masuk ke akun Neftis</small></span><span className="more">↗</span></button>
         </div>
       </aside>
 
@@ -253,7 +253,7 @@ export default function NeftisShell() {
                 <button className="reset-preferences" onClick={() => {setTheme("atelier");setCustomAccent("#a45f46");setCustomBackground("");setCustomPanel("");setCustomText("");setLanguage("id");setColorTarget(null);}}>Reset preferences</button>
               </div>}
             </div>
-            <button className="sign-in-button" onClick={() => router.push("/login")}>{t.signIn}</button>
+            <button className="sign-in-button" onClick={() => router.push("/login?next=%2Fai")}>{t.signIn}</button><button className="sign-up-button" onClick={() => router.push("/register?next=%2Fai")}>{language === "id" ? "Daftar" : "Sign up"}</button>
           </div>
         </header>
 
