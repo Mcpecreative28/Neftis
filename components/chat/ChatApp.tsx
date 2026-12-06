@@ -278,6 +278,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
     let text = '';
     let stats: Stats | undefined;
     let failed = '';
+    let doneReceived = false;
     let curId = '';
     let writing = false;
     const s = String;
@@ -348,6 +349,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
           text += s(e.d);
           break;
         case 'done':
+          doneReceived = true;
           close();
           stats = { ms: Number(e.ms), via: s(e.via), inTok: Number(e.in) || 0, outTok: Number(e.out) || 0 };
           break;
@@ -371,7 +373,7 @@ export default function ChatApp({ embedded = false, locale = 'auto' }: { embedde
         throw new Error(d.error || 'HTTP ' + res.status);
       }
       await readEvents(res.body, handle);
-      if (!failed && !text && !ctl.signal.aborted) failed = t('failed');
+      if (!failed && !doneReceived && !ctl.signal.aborted) failed = t('failed');
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) failed = e instanceof Error ? e.message : t('failed');
     }
