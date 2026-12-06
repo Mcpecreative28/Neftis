@@ -109,7 +109,7 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
   );
 }
 
-export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?: boolean; locale?: string }) {
+export default function ChatApp({ embedded = false, locale = 'auto' }: { embedded?: boolean; locale?: string }) {
   const [lang, setLang] = useState('en');
   const t = makeT(lang);
   const [ready, setReady] = useState(false);
@@ -160,7 +160,7 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
     return () => clearTimeout(tm);
   }, []);
 
-  useEffect(() => { setLang(locale); }, [locale]);
+  useEffect(() => { setLang(locale === 'auto' ? (typeof navigator !== 'undefined' ? navigator.language : 'en') : locale); }, [locale]);
 
   useEffect(() => { if (ready) write('nf-conns', conns); }, [conns, ready]);
   useEffect(() => { if (ready) write('nf-mcps', mcps); }, [mcps, ready]);
@@ -539,8 +539,6 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
 
   return (
     <div className={'nf ' + (embedded ? 'nf-embedded' : '')}>
-      <div className='nf-aurora'><i /><i /><i /></div>
-
       <aside className={'nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 ' + (menu ? 'max-md:translate-x-0' : 'max-md:-translate-x-full')}>
         <div className='flex items-center gap-2.5 px-2 pt-1'>
           <Logo className='size-8' />
@@ -594,7 +592,6 @@ export default function ChatApp({ embedded = false, locale = 'en' }: { embedded?
                 <div className='mx-auto flex max-w-2xl flex-col items-center gap-6 pt-[10vh] text-center'>
                   <div className='nf-rise'><Logo className='size-16' /></div>
                   <h2 className='nf-gradtext nf-rise text-3xl font-semibold tracking-tight md:text-4xl' style={{ animationDelay: '70ms' }}>{t('ask')}</h2>
-                  {!connected && <button onClick={() => openView('models')} className={primary + ' nf-rise'} style={{ animationDelay: '120ms' }}><Icon name='key' className='size-4' />{t('connect')}</button>}
                   <div className='grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4'>
                     {IDEAS.map((x, i) => (
                       <button key={x.t} onClick={() => { setInput(t(x.p)); taRef.current?.focus(); }} style={{ animationDelay: 160 + i * 60 + 'ms' }} className='nf-rise group flex flex-col items-start gap-2 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/60 p-3.5 text-left text-[var(--fg)]! transition hover:-translate-y-0.5 hover:border-[var(--acc)]'>
