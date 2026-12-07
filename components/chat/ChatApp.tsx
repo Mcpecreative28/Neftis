@@ -254,7 +254,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     thinking,
     system,
     maxOut: parseInt(prefs.maxOut, 10) || 0,
-    mcp: mcps.filter((m) => m.on && m.tools.some((tool) => tool.enabled !== false)).map((m) => ({ name: m.name, url: m.url, token: m.token, tools: m.tools.filter((tool) => tool.enabled !== false) })),
+    mcp: mcps.filter((m) => m.on && m.tools.some((tool) => tool.enabled !== false)).map((m) => ({ name: m.name, url: m.url, token: m.token, auth: m.auth ?? 'bearer', tools: m.tools.filter((tool) => tool.enabled !== false) })),
     plugins: prefs.builtinPlugins ?? [],
     messages: toPayload(hist),
   });
