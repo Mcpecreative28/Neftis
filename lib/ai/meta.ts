@@ -4,7 +4,7 @@ export function normalizeBaseUrl(raw: string): string {
   const u = new URL(raw.trim());
   u.search = '';
   u.hash = '';
-  u.pathname = u.pathname.replace(/\/+$/, '').replace(/\/(chat\/completions|messages|responses)$/i, '');
+  u.pathname = u.pathname.replace(/\/+$/, '').replace(/\/(chat\/completions|messages)$/i, '');
   return u.toString().replace(/\/$/, '');
 }
 
