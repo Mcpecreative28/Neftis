@@ -10,7 +10,8 @@
 - Existing OAuth/email authentication behavior in `components/auth/auth-form.tsx` was inspected and intentionally left unchanged; login/register still use the established Google, GitHub, email/password and email-verification handlers.
 - `/activity` continues to read `nf-chats`; `/projects` continues to use device-local `nf-projects`. These are not yet database-synced across devices.
 - Files added/changed in this slice: `components/dashboard/SettingsPage.tsx`, `components/dashboard/settings-page.css`, `app/settings/page.tsx`, `app/skills/page.tsx`, `app/connectors/page.tsx`, `components/dashboard/DashboardApp.tsx`.
-- Verification status: source inspection only. Build, lint, browser/mobile QA, OAuth flow, and route interaction tests are NOT RUN. Do not claim these routes are production-verified or merge-ready. Check the current CI/Vercel state after the latest commit.
+- Verification status: Vercel build for commit `fdd740d` compiled successfully and TypeScript completed, then failed during page-data collection for `/api/auth/[...path]` because the branch-scoped Neon Auth variables were missing. This is an environment-scope failure, not a TypeScript failure. Build, lint, browser/mobile QA, OAuth flow, and route interaction tests remain NOT VERIFIED.
+- Added branch-scoped Preview variables for `product/neftis-experience-platform`: `NEON_AUTH_BASE_URL` and a newly generated unique `NEON_AUTH_COOKIE_SECRET`. The secret is stored as a sensitive Vercel variable and is not written to the repository or exposed in logs. A fresh deployment is required to verify the environment fix.
 
 Historical workstream: `feat/neftis-workspace-layout-dashboard` (created from merged PR #53 commit `3e9effac379533575a0959cf98f5b7b54ab18f89`). Current active branch is recorded at the top of this file. Target: `main`.
 Owner language: Indonesian. Code and commits: English.
