@@ -82,3 +82,13 @@ Owner language: Indonesian. Code and commits: English.
 - Initial repository audit: main already contains /dashboard and /settings routes plus components/dashboard; the current task is to inspect whether these are complete, authenticated, and independently designed—not assume they are absent. Login/register route groups already exist under app/(auth).
 - Verification gates: run lint/build and targeted route/component tests where available; test mobile and desktop layouts and every visible action; inspect SVG rendering; verify auth gating and data persistence; verify provider capabilities with actual supported integrations. Do not merge if CI/build, auth, or critical interaction checks fail.
 - Owner language: Indonesian. Source code, commit messages, and technical docs: English.
+
+
+## First implementation slice (2026-12-07)
+- Added dedicated /activity and /projects routes on the isolated product branch.
+- Activity lists existing nf-chats records and links each item back to its chat. It does not fabricate server analytics or claim cross-device sync.
+- Projects supports create/list/delete using the browser's nf-projects local storage key; this is device-local persistence pending a future authenticated database-backed project model.
+- Added Activity and Projects navigation links to the account dashboard.
+- Added responsive shared workspace frame with mobile navigation for the new routes.
+- Files: components/dashboard/WorkspacePages.tsx, components/dashboard/workspace-pages.css, app/activity/page.tsx, app/projects/page.tsx, components/dashboard/DashboardApp.tsx.
+- Verification: no local build/lint/browser test has been run through the current GitHub editing workflow. Treat TypeScript/build, auth redirects, mobile layout, and localStorage behavior as NOT VERIFIED until CI/preview checks run.
