@@ -319,12 +319,23 @@ type ModelRecord = {
   features?: unknown;
   capabilities?: unknown;
   supported_endpoints?: unknown;
+  endpoint?: unknown;
+  api_endpoint?: unknown;
+  supported_endpoint?: unknown;
+  capability?: unknown;
+  is_chat_model?: unknown;
+  task?: unknown;
+  modelId?: unknown;
+  model_name?: unknown;
   supportedGenerationMethods?: unknown;
   [key: string]: unknown;
 };
 
 function modelRows(payload: unknown, depth = 0): ModelRecord[] {
-  if (Array.isArray(payload)) return payload.filter((x): x is ModelRecord => Boolean(x && typeof x === 'object'));
+  if (Array.isArray(payload)) return payload.flatMap((x): ModelRecord[] =>
+    typeof x === 'string' && x.trim() ? [{ id: x.trim() }] :
+      x && typeof x === 'object' ? [x as ModelRecord] : []
+  );
   if (!payload || typeof payload !== 'object' || depth > 3) return [];
   const obj = payload as Record<string, unknown>;
   for (const key of ['data', 'models', 'items', 'results', 'result']) {
@@ -358,13 +369,19 @@ function isAimlChatModel(model: ModelRecord): boolean {
     ...modelStrings(model.features),
     ...modelStrings(model.capabilities),
     ...modelStrings(model.supported_endpoints),
+    ...modelStrings(model.endpoint),
+    ...modelStrings(model.api_endpoint),
+    ...modelStrings(model.supported_endpoint),
+    ...modelStrings(model.capability),
+    ...modelStrings(model.task),
   ];
   const hasChatEndpoint = [...endpoints, ...features].some((x) =>
     /chat[-/]completions?|openai\/chat-completion/.test(x)
   );
-  const explicitChatType = type === 'chat' || /(^|[/.-])chat[-/]?completion(s)?($|[/.-])/.test(type) ||
-    type === 'openai/chat-completion' ||
-    type === 'openai/chat-completions';
+  const explicitChatType = model.is_chat_model === true || type === 'chat' ||
+    /(^|[/.-])chat[-/]?completion(s)?($|[/.-])/.test(type) ||
+    /^chatcompletion(s)?$/.test(type) ||
+    type === 'openai/chat-completion' || type === 'openai/chat-completions';
   const explicitlyNonChat = /embedding|image|audio|speech|transcri|moderation|rerank|response-api/.test(type);
   if (explicitlyNonChat && !hasChatEndpoint) return false;
   // The catalog's chat-completion type is itself sufficient. Some catalog
@@ -381,7 +398,7 @@ function modelIds(payload: unknown, aimlApi: boolean, kind: Kind): string[] {
           model.supportedGenerationMethods.includes('generateContent')));
   const ids = [...new Set(eligible
     .map((model) => {
-      const value = model.id ?? model.model ?? model.model_id ?? model.slug ?? model.name;
+      const value = model.id ?? model.modelId ?? model.model_id ?? model.model ?? model.slug ?? model.name ?? model.model_name;
       return typeof value === 'string' ? value.replace(/^models\//, '').trim() : '';
     })
     .filter(Boolean))];
