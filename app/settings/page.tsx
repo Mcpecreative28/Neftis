@@ -1,5 +1,5 @@
-import ChatApp from "@/components/chat/ChatApp";
+import SettingsPage from '@/components/dashboard/SettingsPage';
 
-export default function SettingsPage() {
-  return <ChatApp initialView="personality" />;
+export default function AccountSettingsPage() {
+  return <SettingsPage />;
 }
