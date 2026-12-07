@@ -1,5 +1,17 @@
 # AGENT_CONTINUITY
 
+# Current active workstream — 2026-12-07
+
+- Active branch: `product/neftis-experience-platform`, created directly from `main` at base SHA `6e633f7754bb072d14b2577351664f62c3bc0829`. Target remains `main`; do not merge until verification passes.
+- The older branch notes below are historical context and do not change the active branch.
+- Added dedicated `/settings` account workspace in `components/dashboard/SettingsPage.tsx` with responsive editorial styling. It persists the existing Neftis preference contract to `nf-prefs` and `nf-think`, which `ChatApp` already reads. Includes response style, user context, custom instructions, reasoning level, max output tokens, and existing assistant behavior toggles.
+- `/settings` is authenticated and redirects unauthenticated users to `/login?next=%2Fsettings`.
+- Added direct `/skills` and `/connectors` routes using existing `ChatApp` panels; settings shortcuts now point to these routes. Dashboard quick actions also link to the dedicated routes.
+- Existing OAuth/email authentication behavior in `components/auth/auth-form.tsx` was inspected and intentionally left unchanged; login/register still use the established Google, GitHub, email/password and email-verification handlers.
+- `/activity` continues to read `nf-chats`; `/projects` continues to use device-local `nf-projects`. These are not yet database-synced across devices.
+- Files added/changed in this slice: `components/dashboard/SettingsPage.tsx`, `components/dashboard/settings-page.css`, `app/settings/page.tsx`, `app/skills/page.tsx`, `app/connectors/page.tsx`, `components/dashboard/DashboardApp.tsx`.
+- Verification status: source inspection only. Build, lint, browser/mobile QA, OAuth flow, and route interaction tests are NOT RUN. Do not claim these routes are production-verified or merge-ready. Check the current CI/Vercel state after the latest commit.
+
 Branch: `feat/neftis-workspace-layout-dashboard` (created from merged PR #53 commit `3e9effac379533575a0959cf98f5b7b54ab18f89`). Target: `main`. Keep this work isolated until preview build and review pass.
 Owner language: Indonesian. Code and commits: English.
 
