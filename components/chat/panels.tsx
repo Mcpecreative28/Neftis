@@ -90,12 +90,6 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
     }
   };
 
-  const opts = (c: Conn): Opt[] => {
-    const list: Opt[] = c.models.filter((m) => m.ok === true).slice(0, 300).map((m) => ({
-      value: m.id, label: m.id, mark: 'ok',
-    }));
-    return list;
-  };
 
   return (
     <Panel title='API & Models' sub='Hubungkan provider AI, temukan model yang tersedia, lalu verifikasi model sebelum digunakan.' active='models'>
