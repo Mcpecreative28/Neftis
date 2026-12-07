@@ -84,7 +84,7 @@ export default function DashboardApp() {
         <Link href='/ai' className='nd-brand'><Logo className='nd-logo' /><span>Neftis</span></Link>
         <div className='nd-top-actions'>
           <Link href='/ai' className='nd-top-link'><Icon name='plus' />New chat</Link>
-          <Link href='/settings' className='nd-icon-link' aria-label='Settings'><Icon name='settings' /></Link>
+          <Link href='/settings' className='nd-icon-link' aria-label='Settings'><Icon name='personality' /></Link>
           <span className='nd-avatar' title={name}>{name.trim().slice(0, 1).toUpperCase()}</span>
         </div>
       </header>
@@ -140,7 +140,7 @@ export default function DashboardApp() {
               <div className='nd-panel-head'><div><h2>Assistant setup</h2><p>Your current configuration.</p></div><Link href='/settings'>Settings <Icon name='chevron' /></Link></div>
               <div className='nd-setup-summary'>
                 <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>Personality</strong><small>{prefs.preset || 'Balanced'} response style</small></span><Link href='/personality' aria-label='Configure personality'><Icon name='chevron' /></Link></div>
-                <div><span className='nd-setup-icon'><Icon name='bulb' /></span><span><strong>Thinking</strong><small>{thinkingLabel} reasoning mode</small></span><Link href='/ai' aria-label='Change thinking level'><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>Thinking</strong><small>{thinkingLabel} reasoning mode</small></span><Link href='/ai' aria-label='Change thinking level'><Icon name='chevron' /></Link></div>
                 <div><span className='nd-setup-icon'><Icon name='spark' /></span><span><strong>Active skills</strong><small>{loaded ? metrics.skills : '—'} enabled</small></span><Link href='/skills' aria-label='Manage skills'><Icon name='chevron' /></Link></div>
                 <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>Available tools</strong><small>{loaded ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label='Manage plugins'><Icon name='chevron' /></Link></div>
               </div>
