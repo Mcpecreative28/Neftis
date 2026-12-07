@@ -19,8 +19,7 @@ export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSigna
     if (kind === 'openai' && o.messages.some((m) => m.files.some((f) => f.kind === 'pdf'))) {
       throw new RouteError('PDF files need an Anthropic or Gemini connection', 400, false);
     }
-    const tools = kind === 'gemini' ? [] : o.tools;
-    if (kind === 'gemini' && o.tools.length) emit({ t: 'note', m: 'Tools are not available on Gemini connections yet' });
+    const tools = o.tools;
     const history = buildHistory(kind, o.messages);
     const system = [o.system, FILE_GUIDE].filter(Boolean).join('\n\n');
     let inTok = 0;
