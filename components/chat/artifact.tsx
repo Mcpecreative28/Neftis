@@ -9,7 +9,7 @@ const TXT = {
   id: { writing: 'Menulis file', download: 'Unduh', preview: 'Pratinjau', hide: 'Tutup', record: 'Render video', rendering: 'Merender', failed: 'File gagal dibuat', retry: 'Coba lagi' },
 };
 const TEXTUAL = new Set(['txt', 'md', 'csv', 'tsv', 'json', 'xml', 'yaml', 'yml', 'html', 'css', 'js', 'ts', 'py', 'sql', 'sh', 'ics']);
-const iconFor = (e: string) => (e === 'svg' || e === 'png' ? 'image' : e === 'webm' ? 'video' : 'doc');
+const iconFor = (e: string) => (e === 'svg' || e === 'png' ? 'image' : e === 'webm' ? 'video' : e === 'wav' ? 'speaker' : 'doc');
 const btn = 'inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc)]';
 
 /** Download card for a file block written by the model. */
@@ -48,7 +48,7 @@ export default function FileCard({ name, content, closed }: { name: string; cont
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
-  const canPreview = !!url && (ext === 'svg' || ext === 'png' || ext === 'webm' || ext === 'html' || TEXTUAL.has(ext));
+  const canPreview = !!url && (ext === 'svg' || ext === 'png' || ext === 'webm' || ext === 'wav' || ext === 'html' || TEXTUAL.has(ext));
   const status = !closed ? L.writing : busy ? (ext === 'webm' ? L.rendering + ' ' + Math.round(pct * 100) + '%' : '') : err ? err : size ? (size / 1024).toFixed(1) + ' KB' : '';
 
   return (
@@ -72,7 +72,7 @@ export default function FileCard({ name, content, closed }: { name: string; cont
             // eslint-disable-next-line @next/next/no-img-element
             <img src={url} alt={name} className='mx-auto max-h-96 w-full bg-white object-contain' />
           )}
-          {ext === 'webm' && <video src={url} controls className='w-full bg-black' />}
+          {ext === 'webm' && <video src={url} controls className='w-full bg-black' />}\n          {ext === 'wav' && <audio src={url} controls className='w-full p-3' />}
           {ext === 'html' && <iframe sandbox='' srcDoc={content} title={name} className='h-80 w-full bg-white' />}
           {TEXTUAL.has(ext) && ext !== 'html' && <pre className='max-h-72 overflow-auto p-3.5 text-xs leading-relaxed'>{content.slice(0, 6000)}</pre>}
         </div>
