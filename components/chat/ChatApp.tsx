@@ -150,6 +150,16 @@ async function readEvents(body: ReadableStream<Uint8Array>, on: (e: Ev) => void)
 
 const titleOf = (h: Msg[]) => (h.find((m) => m.role === 'user')?.content ?? 'Chat').slice(0, 40);
 
+const taskForPrefix = (prefix?: string) => {
+  if (prefix === 'image-prompt') return 'image';
+  if (prefix === 'video') return 'video';
+  if (prefix === 'music') return 'music';
+  if (['document', 'pdf', 'spreadsheet', 'writing', 'email', 'blog', 'report', 'presentation', 'meeting', 'notes'].includes(prefix ?? '')) return 'document';
+  if (['code', 'debug', 'review', 'architect', 'api', 'database', 'security', 'devops', 'refactor', 'performance', 'migration', 'test', 'qa'].includes(prefix ?? '')) return 'code';
+  if (['research', 'data', 'compare', 'decision', 'summarize'].includes(prefix ?? '')) return 'research';
+  return 'chat';
+};
+
 function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
   return (
     <div className='flex max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] p-1.5 pr-2.5'>
@@ -282,10 +292,18 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     })));
   };
 
-  const getRoutes = () => {
-    const live = conns.filter((c) => c.on && c.key && c.model && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
-    const ok = live.filter((c) => c.skipUntil <= Date.now());
-    return (ok.length ? ok : live).map((c) => ({ id: c.id, label: c.label, baseUrl: c.baseUrl, key: c.key, model: c.model }));
+  const getRoutes = (task = 'chat') => {
+    let preference: { connectionId?: string; modelId?: string } | undefined;
+    try { preference = JSON.parse(localStorage.getItem('nf-model-routing') || '{}')[task]; } catch { preference = undefined; }
+    const live = conns.filter((c) => c.on && c.key && !c.empty && c.models.some((m) => m.ok === true)).map((c) => {
+      const preferred = preference?.connectionId === c.id && c.models.some((m) => m.id === preference.modelId && m.ok === true);
+      const model = preferred ? preference?.modelId ?? c.model : c.model;
+      return { id: c.id, label: c.label, baseUrl: c.baseUrl, key: c.key, model, skipUntil: c.skipUntil };
+    }).filter((route) => route.model);
+    const available = live.filter((route) => route.skipUntil <= Date.now());
+    const ordered = available.length ? available : live;
+    const preferred = ordered.find((route) => route.id === preference?.connectionId && route.model === preference?.modelId);
+    return (preferred ? [preferred, ...ordered.filter((route) => route !== preferred)] : ordered).map(({ skipUntil: _skipUntil, ...route }) => route);
   };
 
   const buildSystem = (prefix?: string) => {
@@ -312,7 +330,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   });
 
   const body = (hist: Msg[], system: string, thinking: Level) => JSON.stringify({
-    routes: getRoutes(),
+    routes: getRoutes(taskForPrefix(hist[hist.length - 1]?.prefix)),
     thinking,
     system,
     maxOut: parseInt(prefs.maxOut, 10) || 0,
@@ -337,7 +355,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   const run = async (id: string, history: Msg[], existingJobId?: string) => {
     if (!signedIn) { window.location.assign('/login?next=%2Fdashboard'); return; }
-    if (getRoutes().length === 0) { setView('models'); toast(t('noConn')); return; }
+    if (getRoutes(taskForPrefix(history[history.length - 1]?.prefix)).length === 0) { setView('models'); toast(t('noConn')); return; }
     setChats((cs) => (cs.some((c) => c.id === id)
       ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
       : [{ id, title: titleOf(history), messages: history, ...(existingJobId ? { jobId: existingJobId, jobStatus: 'running' as const } : {}) }, ...cs]));
