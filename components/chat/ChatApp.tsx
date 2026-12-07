@@ -632,7 +632,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       <main className='relative z-10 flex min-w-0 flex-1 flex-col'>
         <header className='flex items-center gap-2 px-3 py-2.5 md:px-5'>
           <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
-          <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
+          <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : view === 'models' ? 'API & Models' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
           <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
             <div className='nf-header-model-stack'>
               {primaryConn ? (
