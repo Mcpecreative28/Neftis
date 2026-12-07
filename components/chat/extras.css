@@ -235,3 +235,33 @@
 .nf-api-key-input input{min-width:0}
 .nf-api-key-input>button{margin-left:-42px;z-index:1;color:var(--mute)!important}
 @media(max-width:520px){.nf-api-hero{align-items:flex-start;padding:14px}.nf-api-auto{display:none}.nf-api-key-input>button{margin-left:-40px}}
+
+
+/* AI task prefix selector */
+.nf-prefix-control{width:min(100%,280px);margin-top:9px}
+.nf-prefix-control .nf-select-trigger{width:100%;min-width:0;height:36px;padding-inline:10px;font-size:11px}
+.nf-ai-prefix-tag{display:inline-flex;align-items:center;gap:6px;margin:0 2px 5px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--acc);font-size:10px;font-weight:650}
+.nf-ai-prefix-tag svg{width:12px;height:12px}
+@media(max-width:520px){.nf-prefix-control{width:100%;max-width:none;margin-top:8px}.nf-prefix-control .nf-select-trigger{height:34px}}
+/* Reasoning activity timeline */
+.nf-think-panel{overflow:hidden;margin-bottom:12px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.nf-think-toggle{display:flex;width:100%;min-width:0;align-items:center;gap:11px;padding:11px 13px;text-align:left}
+.nf-think-mark{display:grid;width:31px;height:31px;flex:none;place-items:center;border-radius:10px;background:var(--panel2);color:var(--acc)}
+.nf-think-heading{display:grid;min-width:0;flex:1}
+.nf-think-heading strong{overflow:hidden;color:var(--fg);font-size:12px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.nf-think-heading small{margin-top:2px;color:var(--mute);font-size:10px}
+.nf-think-live{display:inline-flex;align-items:center;gap:5px;color:var(--acc);font-size:8px;font-weight:750;letter-spacing:.12em}
+.nf-think-chevron{width:15px;height:15px;flex:none;color:var(--mute);transition:transform .18s}
+.nf-think-chevron.is-open{transform:rotate(180deg)}
+.nf-think-timeline{display:grid;gap:0;margin:0;padding:2px 15px 12px 27px;border-top:1px solid var(--line);list-style:none}
+.nf-think-step{position:relative;display:flex;align-items:flex-start;gap:9px;min-width:0;padding:10px 0 7px}
+.nf-think-step-mark{display:grid;width:18px;height:18px;flex:none;place-items:center;border-radius:50%;background:var(--panel2);color:var(--mute)}
+.nf-think-step.is-run .nf-think-step-mark{color:var(--acc)}
+.nf-think-step.is-err .nf-think-step-mark{color:var(--acc3)}
+.nf-think-step-copy{display:grid;min-width:0;flex:1}
+.nf-think-step-copy strong{color:var(--fg);font-size:11px;font-weight:550;overflow-wrap:anywhere}
+.nf-think-step-copy small{margin-top:2px;color:var(--mute);font-size:10px;overflow-wrap:anywhere}
+.nf-think-step time{flex:none;color:var(--mute);font-size:9px;font-variant-numeric:tabular-nums}
+.nf-think-connector{position:absolute;top:29px;bottom:-9px;left:8px;width:1px;background:var(--line)}
+.nf-think-step:last-child .nf-think-connector{display:none}
+@media(prefers-reduced-motion:reduce){.nf-think-chevron{transition:none}}
