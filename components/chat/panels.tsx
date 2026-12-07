@@ -150,18 +150,18 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
 }
 
 export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[]; setMcps: (m: McpServer[]) => void; toast: (s: string) => void }) {
-  const [form, setForm] = useState({ name: '', url: '', token: '' });
+  const [form, setForm] = useState({ name: '', url: '', token: '', auth: 'bearer' as 'bearer' | 'x-api-key' | 'none' });
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState('');
   const connect = async () => {
     if (!form.url.trim()) return;
     setBusy('connect');
     try {
-      const result = await post<{ ok: boolean; error?: string; name?: string; tools?: McpTool[] }>('/api/mcp', { url: form.url.trim(), token: form.token.trim() });
+      const result = await post<{ ok: boolean; error?: string; name?: string; tools?: McpTool[] }>('/api/mcp', { url: form.url.trim(), token: form.token.trim(), auth: form.auth });
       if (!result.ok) { toast(result.error || 'Koneksi MCP gagal.'); return; }
-      const server: McpServer = { id: crypto.randomUUID(), name: form.name.trim() || result.name || hostOf(form.url), url: form.url.trim(), token: form.token.trim(), on: true, tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: true })) };
+      const server: McpServer = { id: crypto.randomUUID(), name: form.name.trim() || result.name || hostOf(form.url), url: form.url.trim(), token: form.token.trim(), auth: form.auth, on: true, tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: true })) };
       setMcps([...mcps, server]);
-      setForm({ name: '', url: '', token: '' });
+      setForm({ name: '', url: '', token: '', auth: 'bearer' });
       toast(server.tools.length + ' tools ditemukan.');
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Koneksi MCP gagal.');
@@ -170,7 +170,7 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
   const refresh = async (server: McpServer) => {
     setBusy(server.id);
     try {
-      const result = await post<{ ok: boolean; error?: string; name?: string; tools?: McpTool[] }>('/api/mcp', { url: server.url, token: server.token });
+      const result = await post<{ ok: boolean; error?: string; name?: string; tools?: McpTool[] }>('/api/mcp', { url: server.url, token: server.token, auth: server.auth ?? 'bearer' });
       if (!result.ok) { toast(result.error || 'Gagal memperbarui tools.'); return; }
       const previous = new Map(server.tools.map((tool) => [tool.name, tool.enabled !== false]));
       setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, name: item.name || result.name || '', tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: previous.get(tool.name) ?? true })) }));
@@ -180,7 +180,7 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
   };
   return (
     <Panel title='Connectors' sub='Connect external tool servers to Neftis. MCP servers expose capabilities that can be selected in Plugins.' active='connectors'>
-      <section className='nf-connector-hero'><div className='nf-connector-hero-icon'><Icon name='network' /></div><div><span className='nf-section-eyebrow'>SUPPORTED CONNECTION</span><h3>Model Context Protocol</h3><p>Streamable HTTP and Server-Sent Events. Authentication: optional Bearer token.</p></div><span className='nf-connector-protocol'>MCP</span></section>
+      <section className='nf-connector-hero'><div className='nf-connector-hero-icon'><Icon name='network' /></div><div><span className='nf-section-eyebrow'>SUPPORTED CONNECTION</span><h3>Model Context Protocol</h3><p>MCP over HTTPS with JSON or SSE responses. Bearer and X-API-Key authentication.</p></div><span className='nf-connector-protocol'>MCP</span></section>
       <div className='nf-connector-list-head'><div><h3>Connected servers</h3><p>{mcps.length} connections · {mcps.reduce((n, server) => n + server.tools.length, 0)} discovered tools</p></div></div>
       {mcps.length === 0 && <div className='nf-empty-state'><Icon name='network' /><strong>No connectors yet</strong><span>Add an MCP server endpoint to discover its available tools.</span></div>}
       <div className='nf-connector-list'>
@@ -190,10 +190,10 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
           {open === server.id && <div className='nf-connector-tools'>{server.tools.map((tool) => <div key={tool.name}><strong>{tool.name}</strong><small>{tool.description || 'No description provided.'}</small></div>)}</div>}
         </article>)}
       </div>
-      <section className='nf-connector-add'><div className='nf-connector-add-heading'><Icon name='plus' /><div><strong>Add MCP server</strong><small>Use the endpoint provided by your MCP server host.</small></div></div>
+      <section className='nf-connector-add'><div className='nf-connector-add-heading'><Icon name='plus' /><div><strong>Add MCP server</strong><small>Any service exposed through MCP. Endpoint must be publicly reachable over HTTPS.</small></div></div>
         <label>Server URL<input className={field} value={form.url} placeholder='https://your-server.example.com/mcp' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, url: e.target.value })} /></label>
         <label>Display name <span>Optional</span><input className={field} value={form.name} placeholder='e.g. GitHub tools' onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-        <label>Bearer token <span>Optional</span><input className={field} type='password' value={form.token} placeholder='Paste server access token' autoComplete='off' onChange={(e) => setForm({ ...form, token: e.target.value })} /></label>
+        <label>Authentication method<Dropdown value={form.auth} options={[{ value: 'bearer', label: 'Authorization: Bearer' }, { value: 'x-api-key', label: 'X-API-Key header' }, { value: 'none', label: 'No authentication' }]} onChange={(value) => setForm({ ...form, auth: value as 'bearer' | 'x-api-key' | 'none' })} label='Authentication method' fullWidth /></label>{form.auth !== 'none' && <label>{form.auth === 'bearer' ? 'Bearer token' : 'API key'} <span>Optional</span><input className={field} type='password' value={form.token} placeholder='Paste connection credential' autoComplete='off' onChange={(e) => setForm({ ...form, token: e.target.value })} /></label>}
         <button type='button' className={primary} disabled={busy === 'connect' || !form.url.trim()} onClick={() => void connect()}>{busy === 'connect' ? <Spinner /> : <Icon name='plug' />}Connect and discover tools</button>
       </section>
     </Panel>
