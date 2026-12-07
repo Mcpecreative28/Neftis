@@ -622,7 +622,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           {NAV.map((n) => (
             <button key={n.id} onClick={() => openView(n.id)} className={'flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ' + (view === n.id ? 'bg-[var(--panel2)] text-[var(--fg)]!' : 'text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!')}>
               <Icon name={n.icon} className={'size-[18px] ' + (view === n.id ? 'text-[var(--acc)]' : '')} />
-              {t(n.key)}
+              {n.id === 'models' ? 'API & Models' : t(n.key)}
             </button>
           ))}
         </nav>
