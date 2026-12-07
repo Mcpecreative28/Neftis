@@ -107,9 +107,9 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: () => v
   return (
     <button
       type='button' role='switch' aria-checked={on} aria-label={label} onClick={onChange}
-      className={'relative h-6 w-11 shrink-0 rounded-full border transition ' + (on ? 'nf-grad border-transparent' : 'border-[var(--line)] bg-[var(--panel2)]')}
+      className={'nf-switch relative h-6 w-11 shrink-0 rounded-full border transition ' + (on ? 'is-on border-transparent' : 'border-[var(--line)] bg-[var(--panel2)]')}
     >
-      <span className={'absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ' + (on ? 'left-[22px]' : 'left-0.5')} />
+      <span className={'nf-switch-thumb absolute top-0.5 size-5 rounded-full transition-all ' + (on ? 'left-[22px]' : 'left-0.5')} />
     </button>
   );
 }
@@ -139,31 +139,22 @@ export function ToastStack({ items, onClose }: { items: Toast[]; onClose: (id: s
 }
 
 type SetupStage = 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
-const SETUP_STAGES: { id: SetupStage; label: string; href: string }[] = [
-  { id: 'personality', label: 'Personality', href: '/personality' },
-  { id: 'connectors', label: 'Connectors', href: '/connectors' },
-  { id: 'skills', label: 'Skills', href: '/skills' },
-  { id: 'plugins', label: 'Plugins', href: '/plugins' },
-  { id: 'models', label: 'API & Models', href: '/models' },
+const SETUP_STAGES: { id: SetupStage; label: string; href: string; icon: string }[] = [
+  { id: 'personality', label: 'Personality', href: '/personality', icon: 'personality' },
+  { id: 'connectors', label: 'Connectors', href: '/connectors', icon: 'server' },
+  { id: 'skills', label: 'Skills', href: '/skills', icon: 'layers' },
+  { id: 'plugins', label: 'Plugins', href: '/plugins', icon: 'puzzle' },
+  { id: 'models', label: 'API & Models', href: '/models', icon: 'plug' },
 ];
 
 export function Panel({ title, sub, children, active }: { title: string; sub?: string; children: ReactNode; active?: SetupStage }) {
   return (
-    <div className='nf-rise mx-auto flex w-full max-w-2xl flex-col gap-5 overflow-y-auto px-4 py-6 sm:px-6'>
-      <div className='border-b border-[var(--line)] pb-4'>
-        <p className='text-[10px] font-semibold uppercase tracking-[.16em] text-[var(--mute)]'>Assistant setup</p>
-        <h2 className='mt-1 text-2xl font-semibold tracking-tight'>{title}</h2>
-        {sub && <p className='mt-1 max-w-xl text-sm text-[var(--mute)]'>{sub}</p>}
-        <nav aria-label='Assistant setup' className='mt-5 grid grid-cols-5 gap-1.5'>
-          {SETUP_STAGES.map((stage, index) => (
-            <a key={stage.id} href={stage.href} aria-current={active === stage.id ? 'step' : undefined} className={'min-w-0 rounded-xl border px-2 py-2 text-center transition ' + (active === stage.id ? 'border-[var(--acc)] bg-[var(--acc)]/10 text-[var(--fg)]' : 'border-[var(--line)] bg-[var(--panel)] text-[var(--mute)] hover:border-[var(--acc)]')}>
-              <span className='mx-auto grid size-5 place-items-center rounded-full text-[10px] font-semibold' style={{ background: active === stage.id ? 'var(--acc)' : 'var(--panel2)', color: active === stage.id ? 'var(--accfg)' : 'var(--mute)' }}>{index + 1}</span>
-              <span className='mt-1 block truncate text-[9px] font-medium sm:text-[11px]'>{stage.label}</span>
-            </a>
-          ))}
-        </nav>
-      </div>
-      {children}
+    <div className='nf-rise nf-settings-page'>
+      <nav className='nf-settings-nav' aria-label='Assistant settings'>
+        {SETUP_STAGES.map((stage) => <a key={stage.id} href={stage.href} aria-current={active === stage.id ? 'page' : undefined} className={active === stage.id ? 'active' : ''}><Icon name={stage.icon} /><span>{stage.label}</span></a>)}
+      </nav>
+      <header className='nf-settings-heading'><div><span className='nf-section-eyebrow'>NEFTIS / CONFIGURATION</span><h2>{title}</h2>{sub && <p>{sub}</p>}</div></header>
+      <div className='nf-settings-content'>{children}</div>
     </div>
   );
 }
