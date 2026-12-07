@@ -12,7 +12,7 @@ const json = (error: string, status = 400) => NextResponse.json({ ok: false, err
 function parseRepo(input: unknown) {
   if (typeof input !== 'string') throw new Error('Masukkan URL repository GitHub.');
   const url = new URL(input.trim());
-  if (url.hostname !== 'github.com' || url.protocol !== 'https:') throw new Error('Hanya repository publik github.com yang didukung.');
+  if (url.hostname !== 'github.com' || url.protocol !== 'https:' || url.port || url.username || url.password || url.search || url.hash) throw new Error('Hanya repository publik github.com yang didukung.');
   const parts = url.pathname.split('/').filter(Boolean);
   if (parts.length < 2 || !/^[A-Za-z0-9_.-]+$/.test(parts[0]) || !/^[A-Za-z0-9_.-]+$/.test(parts[1])) throw new Error('URL repository tidak valid.');
   const owner = parts[0];
