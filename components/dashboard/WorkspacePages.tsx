@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
@@ -25,7 +25,7 @@ function dateLabel(value?: string | number) {
   return Number.isNaN(date.getTime()) ? 'Waktu tidak tersedia' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: string; children: React.ReactNode }) {
+function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: string; children: ReactNode }) {
   const { data: session, isPending } = authClient.useSession();
 
   useEffect(() => {
