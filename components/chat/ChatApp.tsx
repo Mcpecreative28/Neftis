@@ -36,6 +36,39 @@ const AI_PREFIXES: Record<string, { label: string; instruction: string }> = {
   test: { label: 'Test design', instruction: 'Design tests from the expected behavior and independent acceptance criteria. Include positive, negative, boundary, and regression cases.' },
   architect: { label: 'Architecture', instruction: 'Think like a systems architect. Map boundaries, data flow, failure modes, security, scale, and reversibility before choosing a design.' },
   prompt: { label: 'Prompt design', instruction: 'Improve the prompt for clarity, constraints, context, output format, and testable success criteria without changing the author’s intent.' },
+  writing: { label: 'Writing', instruction: 'Write with a clear voice, strong structure and natural variation. Use Markdown formatting where it improves readability.' },
+  email: { label: 'Email', instruction: 'Draft a complete email with an appropriate subject, concise context, clear request and natural sign-off.' },
+  blog: { label: 'Blog', instruction: 'Create an original article with a strong opening, useful sections, examples and a meaningful conclusion.' },
+  document: { label: 'Document', instruction: 'Create a complete, polished standalone document. When suitable, return it as a downloadable Markdown artifact using a fenced file:filename.md block.' },
+  report: { label: 'Report', instruction: 'Write an evidence-led report with executive summary, methodology, findings, limitations and recommendations.' },
+  specification: { label: 'Specification', instruction: 'Produce an implementation-ready specification with scope, requirements, data contracts, edge cases and acceptance criteria.' },
+  api: { label: 'API design', instruction: 'Design an API contract with methods, paths, schemas, validation, errors, auth boundaries and examples.' },
+  database: { label: 'Database', instruction: 'Design and query relational data carefully. Explain schema constraints, indexes, transactions and migration safety.' },
+  data: { label: 'Data analysis', instruction: 'Analyze the supplied data, state assumptions, distinguish observations from inference and show reproducible calculations.' },
+  security: { label: 'Security audit', instruction: 'Review the system using threat modeling. Prioritize exploitable findings, trust boundaries, authorization and data exposure.' },
+  ux: { label: 'UX design', instruction: 'Design a coherent user journey with information architecture, interaction states, accessibility and responsive behavior.' },
+  accessibility: { label: 'Accessibility', instruction: 'Evaluate against WCAG principles. Cover semantics, keyboard flow, focus, contrast, labels, motion and assistive technology.' },
+  devops: { label: 'DevOps', instruction: 'Plan reliable delivery with CI, deployment strategy, observability, rollback, secrets and operational failure modes.' },
+  product: { label: 'Product strategy', instruction: 'Frame the user problem, product outcomes, constraints, priorities, risks and measurable success signals.' },
+  brainstorm: { label: 'Brainstorm', instruction: 'Generate distinct options with meaningful differences. Avoid near-duplicates and identify the most promising direction.' },
+  decision: { label: 'Decision memo', instruction: 'Compare alternatives, explicit criteria, trade-offs, reversibility and evidence. End with a clear decision or unresolved question.' },
+  meeting: { label: 'Meeting notes', instruction: 'Turn the input into decisions, discussion points, action items, owners and unresolved questions. Do not invent owners.' },
+  notes: { label: 'Organize notes', instruction: 'Restructure rough notes into a clear hierarchy while preserving all important details and uncertainty.' },
+  lesson: { label: 'Lesson', instruction: 'Create a progressive lesson with objectives, explanation, examples, practice and a short recap.' },
+  quiz: { label: 'Quiz', instruction: 'Create questions at varied difficulty with an answer key and concise explanations.' },
+  presentation: { label: 'Presentation', instruction: 'Create a slide-by-slide outline with concise titles, key points, speaker notes and suggested visuals.' },
+  imagePrompt: { label: 'Image prompt', instruction: 'Create a production-ready image-generation brief: subject, composition, camera, lighting, style, palette, aspect ratio and exclusions. Do not claim an image was generated.' },
+  video: { label: 'Video plan', instruction: 'Create a video production plan with concept, scene sequence, shot descriptions, timing, transitions, audio and aspect ratio. Do not claim a video was rendered.' },
+  storyboard: { label: 'Storyboard', instruction: 'Build a frame-by-frame storyboard with visual action, framing, movement, on-screen text and sound cues.' },
+  music: { label: 'Music brief', instruction: 'Create a music-generation brief covering genre, tempo, mood, instrumentation, structure, dynamics and production references. Do not claim audio was generated.' },
+  audio: { label: 'Audio script', instruction: 'Write an audio-ready script with spoken wording, pauses, emphasis, speaker labels and sound direction.' },
+  voiceover: { label: 'Voiceover', instruction: 'Write natural voiceover narration with pacing, pronunciation guidance, emphasis and timed scene alignment.' },
+  localization: { label: 'Localization', instruction: 'Localize for the target audience rather than translating literally. Preserve intent, units, cultural context and product terminology.' },
+  refactor: { label: 'Refactor', instruction: 'Improve structure without changing observable behavior. State invariants and include regression tests for risky changes.' },
+  performance: { label: 'Performance', instruction: 'Find measurable bottlenecks before optimizing. Consider complexity, memory, network, rendering and regression risk.' },
+  migration: { label: 'Migration', instruction: 'Plan a safe migration with compatibility, backfill, dual-read/write considerations, validation and rollback.' },
+  customerSupport: { label: 'Support', instruction: 'Respond empathetically and practically. Diagnose the issue, avoid unsupported promises and give the next useful action.' },
+  qa: { label: 'QA checklist', instruction: 'Create test scenarios with preconditions, steps, expected results, negative paths and device/browser coverage.' },
 };
 const STYLE: Record<string, string> = {
   default: '',
@@ -674,7 +707,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           {NAV.map((n) => (
             <button key={n.id} onClick={() => openView(n.id)} className={'flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ' + (view === n.id ? 'bg-[var(--panel2)] text-[var(--fg)]!' : 'text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!')}>
               <Icon name={n.icon} className={'size-[18px] ' + (view === n.id ? 'text-[var(--acc)]' : '')} />
-              {n.id === 'models' ? 'API & Models' : t(n.key)}
+              {n.id === 'models' ? 'API connections' : t(n.key)}
             </button>
           ))}
         </nav>
@@ -684,7 +717,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       <main className='relative z-10 flex min-w-0 flex-1 flex-col'>
         <header className='flex items-center gap-2 px-3 py-2.5 md:px-5'>
           <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
-          <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : view === 'models' ? 'API & Models' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
+          <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : view === 'models' ? 'API connections' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
           <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
             <div className='nf-header-model-stack'>
               {primaryConn ? (
