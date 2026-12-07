@@ -60,7 +60,7 @@ export default function DashboardApp() {
         <Link href='/ai' className='nd-brand'><Logo className='nd-logo' /><span>Neftis</span></Link>
         <div className='nd-top-actions'>
           <Link href='/ai' className='nd-top-link'><Icon name='plus' />Chat baru</Link>
-          <Link href='/settings' className='nd-icon-link' aria-label='Pengaturan'><Icon name='puzzle' /></Link>
+          <Link href='/settings' className='nd-icon-link' aria-label='Pengaturan'><Icon name='personality' /></Link>
           <span className='nd-avatar' title={name}>{initials}</span>
         </div>
       </header>
@@ -75,7 +75,7 @@ export default function DashboardApp() {
             <Link className='is-active' href='/dashboard'><Icon name='spark' />Ringkasan</Link>
             <Link href='/ai'><Icon name='chat' />AI Workspace</Link>
             <Link href='/models'><Icon name='plug' />API & model</Link>
-            <Link href='/settings'><Icon name='puzzle' />Pengaturan</Link>
+            <Link href='/settings'><Icon name='personality' />Pengaturan</Link>
           </nav>
           <div className='nd-sidebar-foot'><span className='nd-status-dot' />Workspace pribadi</div>
         </aside>
