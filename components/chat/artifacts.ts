@@ -384,6 +384,7 @@ export async function makeFile(name: string, content: string, onProgress?: (p: n
   if (ext === 'xlsx') return xlsx(content);
   if (ext === 'pdf') return pdf(content);
   if (ext === 'png') return svgToPng(content);
-  if (ext === 'webm') return svgToWebm(content, onProgress);\n  if (ext === 'wav') return wav(content);
+  if (ext === 'webm') return svgToWebm(content, onProgress);
+  if (ext === 'wav') return wav(content);
   return blob([content], (MIME[ext] ?? 'text/plain') + ';charset=utf-8');
 }
