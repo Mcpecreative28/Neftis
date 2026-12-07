@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Markdown from './Markdown';
 import { Think } from './think';
 import { Dropdown, IconBtn, ToastStack, field, primary, type Opt, type Toast } from './ui';
-import { Icon, Logo, Spinner } from './icons';
+import { AssistantOrb, Icon, Logo, Spinner } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT, type Key } from './i18n';
 import { McpPanel, ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
@@ -816,7 +816,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                     }
                     return (
                       <div key={i} className='nf-rise flex gap-3'>
-                        <Logo className='mt-1 size-7 shrink-0' spin={live} />
+                        <AssistantOrb active={live} className='mt-1 size-7 shrink-0' />
                         <div className='min-w-0 flex-1'>
                           {(m.steps?.length ?? 0) > 0 && <Think steps={m.steps ?? []} think={m.think ?? ''} live={live} elapsed={elapsed} t={t} />}
                           {m.content && <div className='nf-bubble'><Markdown text={m.content} copyLabel={t('copy')} copiedLabel={t('copied')} /></div>}
@@ -894,7 +894,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                     <input ref={docRef} type='file' accept='.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
                   </div>
 
-                  <button type='button' aria-label={t('dictate')} data-tip={t('dictate')} onClick={toggleMic} className={'grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
+                  {(listening || (!input.trim() && atts.length === 0)) && (
+                    <button type='button' aria-label={listening ? 'Stop voice input' : t('dictate')} data-tip={listening ? 'Stop voice input' : t('dictate')} onClick={toggleMic} className={'nf-voice-action grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
+                  )}
 
                   <div className='flex-1' />
                   {busy ? (
