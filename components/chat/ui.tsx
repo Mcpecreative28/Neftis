@@ -13,9 +13,9 @@ export const ghost = 'inline-flex items-center gap-2 rounded-xl border border-[v
 
 /** Custom select. Replaces the browser select so the list matches the app. */
 export function Dropdown({
-  value, options, onChange, label, icon, up = false, align = 'left', searchLabel = 'Search', variant = 'default',
+  value, options, onChange, label, icon, up = false, align = 'left', searchLabel = 'Search', variant = 'default', fullWidth = false,
 }: {
-  value: string; options: Opt[]; onChange: (v: string) => void; label: string; icon?: string; up?: boolean; align?: 'left' | 'right'; searchLabel?: string; variant?: 'default' | 'reasoning';
+  value: string; options: Opt[]; onChange: (v: string) => void; label: string; icon?: string; up?: boolean; align?: 'left' | 'right'; searchLabel?: string; variant?: 'default' | 'reasoning'; fullWidth?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -26,6 +26,17 @@ export function Dropdown({
 
   useEffect(() => {
     if (!open) return;
+    const sync = () => {
+      const r = triggerRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const width = Math.min(fullWidth ? r.width : 360, window.innerWidth - 24);
+      const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
+      const above = Math.max(0, r.top - 12);
+      const below = Math.max(0, window.innerHeight - r.bottom - 12);
+      const placeUp = up ? above >= Math.min(below, 240) : below < 240 && above > below;
+      const available = placeUp ? above : below;
+      setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight: Math.max(120, Math.min(window.innerHeight * 0.72, available)) });
+    };
     const onDown = (e: PointerEvent) => {
       const n = e.target as Node;
       if (!menuRef.current?.contains(n) && !triggerRef.current?.contains(n)) setOpen(false);
@@ -34,15 +45,21 @@ export function Dropdown({
     const onScroll = (e: Event) => {
       const target = e.target;
       if (target instanceof Node && menuRef.current?.contains(target)) return;
-      setOpen(false);
+      sync();
     };
-    const close = () => setOpen(false);
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
-    window.addEventListener('resize', close);
+    window.addEventListener('resize', sync);
     window.addEventListener('scroll', onScroll, true);
-    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', close); window.removeEventListener('scroll', onScroll, true); };
-  }, [open]);
+    window.visualViewport?.addEventListener('resize', sync);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('scroll', onScroll, true);
+      window.visualViewport?.removeEventListener('resize', sync);
+    };
+  }, [open, fullWidth, align, up]);
 
   const cur = options.find((o) => o.value === value);
   const shown = q ? options.filter((o) => (o.label + ' ' + (o.hint ?? '')).toLowerCase().includes(q.toLowerCase())) : options;
@@ -57,16 +74,16 @@ export function Dropdown({
           if (open) { setOpen(false); return; }
           const r = triggerRef.current?.getBoundingClientRect();
           if (!r) return;
-          const width = Math.min(320, window.innerWidth - 24);
+          const width = Math.min(fullWidth ? r.width : 360, window.innerWidth - 24);
           const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
-          const above = Math.max(0, r.top - 16);
-          const below = Math.max(0, window.innerHeight - r.bottom - 16);
+          const above = Math.max(0, r.top - 12);
+          const below = Math.max(0, window.innerHeight - r.bottom - 12);
           const placeUp = up ? above >= Math.min(below, 240) : below < 240 && above > below;
           const available = placeUp ? above : below;
-          setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight: Math.max(120, Math.min(window.innerHeight * 0.7, available)) });
+          setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight: Math.max(120, Math.min(window.innerHeight * 0.72, available)) });
           setQ(''); setOpen(true);
         }}
-        className={'nf-select-trigger flex max-w-full items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-left text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc)] ' + (variant === 'reasoning' ? 'h-11 min-w-[142px] sm:min-w-[164px]' : 'h-10')}
+        className={'nf-select-trigger flex max-w-full items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-left text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc)] ' + (variant === 'reasoning' ? 'h-11 min-w-[142px] sm:min-w-[164px]' : 'h-10') + (fullWidth ? ' w-full' : '')}
       >
         {icon && <Icon name={icon} className='size-4 shrink-0 text-[var(--acc)]' />}
         <span className='min-w-0 flex-1 truncate'>{cur?.label ?? '-'}</span>
@@ -77,7 +94,7 @@ export function Dropdown({
         <div ref={menuRef} style={{ position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight, transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 9999 }} className='nf-pop nf-select-menu rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 text-[var(--fg)] shadow-2xl shadow-black/20'>
           {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[11px] font-semibold uppercase tracking-[.12em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs text-[var(--mute)]'>{cur?.hint ?? ''}</div></div>}
           {options.length > 10 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel} aria-label={searchLabel} className='mb-1 w-full rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 py-2 text-sm text-[var(--fg)]' />}
-          <div role='listbox' className='max-h-64 overflow-auto'>
+          <div role='listbox' style={{ maxHeight: Math.max(96, pos.maxHeight - (variant === 'reasoning' ? 58 : 8) - (options.length > 10 ? 48 : 0)), overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
             {shown.map((o) => <button key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled} onClick={() => { onChange(o.value); setOpen(false); }} className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[var(--panel2)]' : '')}><span className='min-w-0'><span className='block truncate'>{o.label}</span>{o.hint && <span className='block truncate text-[11px] text-[var(--mute)]'>{o.hint}</span>}</span>{o.mark === 'lock' ? <Icon name='lock' className='size-4 shrink-0 text-[var(--mute)]' /> : o.value === value || o.mark === 'ok' ? <Icon name='check' className='size-4 shrink-0 text-[var(--acc2)]' /> : null}</button>)}
           </div>
         </div>, host
