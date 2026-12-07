@@ -295,9 +295,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const getRoutes = (task = 'chat') => {
     let preference: { connectionId?: string; modelId?: string } | undefined;
     try { preference = JSON.parse(localStorage.getItem('nf-model-routing') || '{}')[task]; } catch { preference = undefined; }
-    const live = conns.filter((c) => c.on && c.key && !c.empty && c.models.some((m) => m.ok === true)).map((c) => {
-      const preferred = preference?.connectionId === c.id && c.models.some((m) => m.id === preference.modelId && m.ok === true);
-      const model = preferred ? preference?.modelId ?? c.model : c.model;
+    const live = conns.filter((c) => c.on && c.key && !c.empty).map((c) => {
+      const verified = c.models.filter((model) => model.ok === true);
+      const preferred = preference?.connectionId === c.id && verified.some((model) => model.id === preference.modelId);
+      const selected = verified.some((model) => model.id === c.model) ? c.model : verified[0]?.id ?? '';
+      const model = preferred ? preference?.modelId ?? selected : selected;
       return { id: c.id, label: c.label, baseUrl: c.baseUrl, key: c.key, model, skipUntil: c.skipUntil };
     }).filter((route) => route.model);
     const available = live.filter((route) => route.skipUntil <= Date.now());
