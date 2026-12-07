@@ -810,7 +810,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         {view === 'connectors' && <McpPanel t={t} mcps={mcps} setMcps={setMcps} toast={toast} />}
         {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} onImportRepo={importSkillRepo} />}
         {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
-        {view === 'plugins' && <PluginsPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
+        {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} />}
 
         <ToastStack items={toasts} onClose={(id) => setToasts((ts) => ts.filter((x) => x.id !== id))} />
       </main>
