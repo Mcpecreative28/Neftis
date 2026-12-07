@@ -3,6 +3,7 @@ import { requireUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { appendTurn, buildHistory, buildRequest, errorOf, LEVELS, limitInfo, readRound, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
 import { runRoute, type McpIn, type Opts } from '../../../lib/ai/runner';
+import { getBuiltinPluginTools } from '../../../lib/ai/plugins';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -99,7 +100,10 @@ export async function POST(req: Request) {
     }),
   );
 
-  const opts: Opts = { messages, system, level, maxOut, mcp, tools, toolMap };
+  const builtinTools = getBuiltinPluginTools(Array.isArray(b.plugins) ? b.plugins.filter((value): value is string => typeof value === 'string') : []);
+  const builtinMap = new Map(builtinTools.map((tool) => [tool.name, tool.name.replace(/^neftis_/, '')]));
+  tools.push(...builtinTools);
+  const opts: Opts = { messages, system, level, maxOut, mcp, tools, toolMap, builtinMap };
   const enc = new TextEncoder();
   const ac = new AbortController();
   let timedOut = false;
