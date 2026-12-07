@@ -82,3 +82,11 @@ Owner language: Indonesian. Code and commits: English.
 
 - Additional defensive handling: API key input now accepts either the raw key or a pasted `Bearer <key>` prefix without generating a double-Bearer authorization header. Catalog parsing also accepts singular string capability metadata, common `result` wrappers, and alternate `model_id`/`slug` identifiers.
 - Latest code commit: `04a9333ca0d066637d34696dc82ae632fee57bf2`. Vercel preview status is pending; do not claim a successful build until the deployment completes.
+
+
+## Preserve the existing model-connection flow (user clarification, 2026-12-07)
+- Keep the current UI and user journey unchanged. Do not add extra setup screens, provider selection steps, or mandatory manual configuration.
+- The primary flow remains: user enters API base URL + API key -> app detects provider from the URL -> fetches that provider's model catalogue -> filters compatible chat models -> probes available models -> user selects a verified model.
+- Manual Model ID remains an optional fallback only when automatic discovery does not list the desired model; it must not replace or interrupt the normal catalogue flow.
+- Added discovery alternatives are defensive fallbacks only: they run when the primary catalogue is unavailable, unrecognized, or empty. They must not reorder or replace a successful primary result.
+- Scope of the current hardening remains backend AI model discovery/URL normalization. Keep existing chat UI, settings interaction, and other provider flows intact. Any future changes must preserve Gemini and Anthropic discovery semantics and generic OpenAI-compatible behavior.
