@@ -23,6 +23,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
   const [form, setForm] = useState({ base: '', key: '', model: '' });
   const [busy, setBusy] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
+  const [showKey, setShowKey] = useState(false);
   const patch = (id: string, p: Partial<Conn>) => setConns(conns.map((c) => (c.id === id ? { ...c, ...p } : c)));
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -98,15 +99,10 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
 
   return (
     <Panel title='API & Models' sub='Hubungkan provider AI, temukan model yang tersedia, lalu verifikasi model sebelum digunakan.' active='models'>
-      <div className='rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4'>
-        <div className='text-xs font-semibold text-[var(--fg)]'>Alur koneksi</div>
-        <ol className='mt-3 grid gap-2 text-xs text-[var(--mute)] sm:grid-cols-4'>
-          {['Masukkan Base URL dan API key', 'Provider dan katalog model dideteksi', 'Model kompatibel diverifikasi', 'Pilih model untuk chat'].map((x, i) => <li key={x} className='flex items-start gap-2'><span className='grid size-5 shrink-0 place-items-center rounded-full bg-[var(--acc)]/15 text-[var(--acc)]'>{i + 1}</span><span>{x}</span></li>)}
-        </ol>
-      </div>
+      <section className='nf-api-hero'><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Your models, your provider</h3><p>Provider detection and model discovery happen automatically after verification.</p></div><span className='nf-api-auto'>AUTO DETECT</span></section>
       {authRequired && <div role='alert' className='rounded-2xl border border-[var(--acc3)]/35 bg-[var(--acc3)]/8 p-4'><div className='text-sm font-semibold text-[var(--fg)]'>Masuk diperlukan</div><p className='mt-1 text-sm text-[var(--mute)]'>Sesi akun belum terdeteksi. Masuk kembali untuk menyimpan dan memverifikasi koneksi API.</p><a href='/login?next=%2Fai' className={primary + ' mt-3'}>Masuk ke Neftis</a></div>}
       {conns.map((c, i) => (
-        <div key={c.id} className='nf-rise rounded-2xl border border-[var(--line)] bg-[var(--panel)]/70 p-3.5'>
+        <div key={c.id} className='nf-rise nf-api-connection'>
           <div className='flex items-center gap-1.5'>
             <span className={'mr-1 size-2.5 shrink-0 rounded-full ' + (c.state === 'bad' || c.empty ? 'bg-[var(--acc3)]' : 'bg-[var(--acc2)]')} />
             <input value={c.label} aria-label={t('mName')} onChange={(e) => patch(c.id, { label: e.target.value })} className='min-w-0 flex-1 bg-transparent text-sm font-medium text-[var(--fg)]' />
@@ -133,11 +129,11 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
         </div>
       ))}
 
-      <div className='flex flex-col gap-2.5 rounded-2xl border border-dashed border-[var(--line)] p-3.5'>
-        <div className='text-sm font-medium'>{t('mAdd')}</div>
-        <input className={field} value={form.base} placeholder={t('mBase')} inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} />
-        <input className={field} type='password' value={form.key} placeholder={t('mKey')} autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} />
-        <input className={field} value={form.model} placeholder={t('mModelOpt')} autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} />
+      <div className='nf-api-add-form'>
+        <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>OpenAI-compatible, Anthropic, Gemini, and compatible gateways.</small></div></div>
+        <label className='nf-api-field'><span>Base URL</span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
+        <label className='nf-api-field'><span>API key</span><div className='nf-api-key-input'><input className={field} type={showKey ? 'text' : 'password'} value={form.key} placeholder='Paste your API key' autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} /><IconBtn label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}><Icon name={showKey ? 'eyeoff' : 'eye'} /></IconBtn></div></label>
+        <label className='nf-api-field'><span>Model ID <small>Optional fallback</small></span><input className={field} value={form.model} placeholder='Leave empty to discover models' autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} /></label>
         <div>
           <button className={primary} disabled={busy === 'add' || !form.base.trim() || !form.key.trim()} onClick={() => void add()}>
             {busy === 'add' ? <><Spinner />{t('mVerifying')}</> : <><Icon name='check' className='size-4' />{t('mVerify')}</>}
