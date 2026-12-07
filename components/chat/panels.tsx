@@ -155,65 +155,51 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
 
 export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[]; setMcps: (m: McpServer[]) => void; toast: (s: string) => void }) {
   const [form, setForm] = useState({ name: '', url: '', token: '' });
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
   const [open, setOpen] = useState('');
-
   const connect = async () => {
-    setBusy(true);
+    if (!form.url.trim()) return;
+    setBusy('connect');
     try {
-      const d = await post<{ ok: boolean; error?: string; name?: string; tools?: McpTool[] }>('/api/mcp', { url: form.url, token: form.token });
-      if (!d.ok) { toast(d.error || t('mBad')); return; }
-      setMcps([...mcps, { id: crypto.randomUUID(), name: form.name.trim() || d.name || hostOf(form.url), url: form.url.trim(), token: form.token.trim(), on: true, tools: d.tools ?? [] }]);
+      const result = await post<{ ok: boolean; error?: string; name?: string; tools?: McpTool[] }>('/api/mcp', { url: form.url.trim(), token: form.token.trim() });
+      if (!result.ok) { toast(result.error || 'Koneksi MCP gagal.'); return; }
+      const server: McpServer = { id: crypto.randomUUID(), name: form.name.trim() || result.name || hostOf(form.url), url: form.url.trim(), token: form.token.trim(), on: true, tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: true })) };
+      setMcps([...mcps, server]);
       setForm({ name: '', url: '', token: '' });
-      toast(t('cOk'));
-    } catch {
-      toast(t('mBad'));
-    } finally {
-      setBusy(false);
-    }
+      toast(server.tools.length + ' tools ditemukan.');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Koneksi MCP gagal.');
+    } finally { setBusy(''); }
   };
-
+  const refresh = async (server: McpServer) => {
+    setBusy(server.id);
+    try {
+      const result = await post<{ ok: boolean; error?: string; name?: string; tools?: McpTool[] }>('/api/mcp', { url: server.url, token: server.token });
+      if (!result.ok) { toast(result.error || 'Gagal memperbarui tools.'); return; }
+      const previous = new Map(server.tools.map((tool) => [tool.name, tool.enabled !== false]));
+      setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, name: item.name || result.name || '', tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: previous.get(tool.name) ?? true })) }));
+      toast('Daftar tools diperbarui.');
+    } catch (error) { toast(error instanceof Error ? error.message : 'Gagal memperbarui tools.'); }
+    finally { setBusy(''); }
+  };
   return (
-    <Panel title='Connectors' sub='Hubungkan server MCP agar Neftis dapat menggunakan tools yang disediakan layanan eksternal.' active='connectors'>
-      <div className='rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4 text-xs text-[var(--mute)]'>
-        <strong className='text-[var(--fg)]'>Cara kerja</strong>
-        <p className='mt-1'>Tambahkan endpoint MCP dan token akses, Neftis akan mengambil daftar tools. Periksa tools yang tersedia sebelum mengaktifkan konektor.</p>
+    <Panel title='Connectors' sub='Connect external tool servers to Neftis. MCP servers expose capabilities that can be selected in Plugins.' active='connectors'>
+      <section className='nf-connector-hero'><div className='nf-connector-hero-icon'><Icon name='network' /></div><div><span className='nf-section-eyebrow'>SUPPORTED CONNECTION</span><h3>Model Context Protocol</h3><p>Streamable HTTP and Server-Sent Events. Authentication: optional Bearer token.</p></div><span className='nf-connector-protocol'>MCP</span></section>
+      <div className='nf-connector-list-head'><div><h3>Connected servers</h3><p>{mcps.length} connections · {mcps.reduce((n, server) => n + server.tools.length, 0)} discovered tools</p></div></div>
+      {mcps.length === 0 && <div className='nf-empty-state'><Icon name='network' /><strong>No connectors yet</strong><span>Add an MCP server endpoint to discover its available tools.</span></div>}
+      <div className='nf-connector-list'>
+        {mcps.map((server) => <article className='nf-connector-card' key={server.id}>
+          <header><span className='nf-connector-server-icon'><Icon name='server' /></span><div><strong>{server.name}</strong><small>{hostOf(server.url)} · {server.tools.length} tools</small></div><Switch on={server.on} label={'Enable ' + server.name} onChange={() => setMcps(mcps.map((item) => item.id === server.id ? { ...item, on: !item.on } : item))} /><IconBtn label='Remove connector' onClick={() => setMcps(mcps.filter((item) => item.id !== server.id))}><Icon name='trash' /></IconBtn></header>
+          <footer><button type='button' onClick={() => setOpen(open === server.id ? '' : server.id)}><Icon name='list' />{open === server.id ? 'Hide tools' : 'View tools'}</button><button type='button' disabled={busy === server.id} onClick={() => void refresh(server)}>{busy === server.id ? <Spinner /> : <Icon name='refresh' />}Refresh discovery</button></footer>
+          {open === server.id && <div className='nf-connector-tools'>{server.tools.map((tool) => <div key={tool.name}><strong>{tool.name}</strong><small>{tool.description || 'No description provided.'}</small></div>)}</div>}
+        </article>)}
       </div>
-      {mcps.length === 0 && <p className='text-sm text-[var(--mute)]'>{t('cEmpty')}</p>}
-      {mcps.map((m) => (
-        <div key={m.id} className='nf-rise rounded-2xl border border-[var(--line)] bg-[var(--panel)]/70 p-3.5'>
-          <div className='flex items-center gap-2'>
-            <span className='grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--acc)]/15 text-[var(--acc)]'><Icon name='server' className='size-[18px]' /></span>
-            <div className='min-w-0 flex-1'>
-              <div className='truncate text-sm font-medium'>{m.name}</div>
-              <div className='truncate text-xs text-[var(--mute)]'>{hostOf(m.url)} / {t('cTools', { n: m.tools.length })}</div>
-            </div>
-            <IconBtn label={t('cTools', { n: m.tools.length })} onClick={() => setOpen(open === m.id ? '' : m.id)}><Icon name='chevron' className={'size-4 transition ' + (open === m.id ? 'rotate-180' : '')} /></IconBtn>
-            <Switch on={m.on} label={t('mEnabled')} onChange={() => setMcps(mcps.map((x) => (x.id === m.id ? { ...x, on: !x.on } : x)))} />
-            <IconBtn label={t('remove')} onClick={() => setMcps(mcps.filter((x) => x.id !== m.id))}><Icon name='trash' className='size-4' /></IconBtn>
-          </div>
-          {open === m.id && (
-            <ul className='nf-pop mt-3 flex max-h-60 flex-col gap-1.5 overflow-auto'>
-              {m.tools.map((x) => (
-                <li key={x.name} className='rounded-xl bg-[var(--panel2)] px-3 py-2 text-xs'>
-                  <span className='font-medium text-[var(--fg)]'>{x.name}</span>
-                  {x.description && <span className='mt-0.5 block text-[var(--mute)] [overflow-wrap:anywhere]'>{x.description.slice(0, 200)}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
-      <div className='flex flex-col gap-2.5 rounded-2xl border border-dashed border-[var(--line)] p-3.5'>
-        <input className={field} value={form.url} placeholder={t('cUrl')} inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, url: e.target.value })} />
-        <input className={field} value={form.name} placeholder={t('cName')} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <input className={field} type='password' value={form.token} placeholder={t('cToken')} autoComplete='off' onChange={(e) => setForm({ ...form, token: e.target.value })} />
-        <div>
-          <button className={primary} disabled={busy || !form.url.trim()} onClick={() => void connect()}>
-            {busy ? <><Spinner />{t('cConnecting')}</> : <><Icon name='plug' className='size-4' />{t('cConnect')}</>}
-          </button>
-        </div>
-      </div>
+      <section className='nf-connector-add'><div className='nf-connector-add-heading'><Icon name='plus' /><div><strong>Add MCP server</strong><small>Use the endpoint provided by your MCP server host.</small></div></div>
+        <label>Server URL<input className={field} value={form.url} placeholder='https://your-server.example.com/mcp' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, url: e.target.value })} /></label>
+        <label>Display name <span>Optional</span><input className={field} value={form.name} placeholder='e.g. GitHub tools' onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+        <label>Bearer token <span>Optional</span><input className={field} type='password' value={form.token} placeholder='Paste server access token' autoComplete='off' onChange={(e) => setForm({ ...form, token: e.target.value })} /></label>
+        <button type='button' className={primary} disabled={busy === 'connect' || !form.url.trim()} onClick={() => void connect()}>{busy === 'connect' ? <Spinner /> : <Icon name='plug' />}Connect and discover tools</button>
+      </section>
     </Panel>
   );
 }
