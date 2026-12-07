@@ -148,6 +148,14 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
   const [form, setForm] = useState({ name: '', url: '', token: '', auth: 'bearer' as 'bearer' | 'x-api-key' | 'none' });
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState('');
+  const suggestions = [
+    { id: 'github', name: 'GitHub', detail: 'Repositories, issues, pull requests and code search', url: 'https://api.githubcopilot.com/mcp/', auth: 'bearer' as const, credential: 'GitHub personal access token', docs: 'https://docs.github.com/en/copilot/how-tos/copilot-in-the-ide/extend-copilot-chat-with-mcp' },
+    { id: 'linear', name: 'Linear', detail: 'Issues, projects, comments and team workflows', url: 'https://mcp.linear.app/mcp', auth: 'bearer' as const, credential: 'Linear API key or bearer token', docs: 'https://linear.app/docs/mcp' },
+  ];
+  const useSuggestion = (item: typeof suggestions[number]) => {
+    setForm({ name: item.name, url: item.url, token: '', auth: item.auth });
+    document.querySelector('.nf-connector-add')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const connect = async () => {
     if (!form.url.trim()) return;
     setBusy('connect');
@@ -176,6 +184,16 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
   return (
     <Panel title='Connectors' sub='Connect external tool servers to Neftis. MCP servers expose capabilities that can be selected in Plugins.' active='connectors'>
       <section className='nf-connector-hero'><div className='nf-connector-hero-icon'><Icon name='network' /></div><div><span className='nf-section-eyebrow'>SUPPORTED CONNECTION</span><h3>Model Context Protocol</h3><p>MCP over HTTPS with JSON or SSE responses. Bearer and X-API-Key authentication.</p></div><span className='nf-connector-protocol'>MCP</span></section>
+      <section className='nf-connector-directory'>
+        <div className='nf-connector-directory-head'><div><span className='nf-section-eyebrow'>CONNECTOR DIRECTORY</span><h3>Recommended services</h3><p>Official remote MCP endpoints. Credentials stay in this browser profile.</p></div><span>{suggestions.length} verified endpoints</span></div>
+        <div className='nf-connector-suggestions'>
+          {suggestions.map((item) => <article key={item.id} className='nf-connector-suggestion'>
+            <div className='nf-connector-suggestion-icon'><Icon name={item.id === 'github' ? 'github' : 'layers'} /></div>
+            <div className='nf-connector-suggestion-copy'><strong>{item.name}</strong><small>{item.detail}</small><code>{item.url}</code><a href={item.docs} target='_blank' rel='noreferrer'>Setup documentation <Icon name='external-link' /></a></div>
+            <button type='button' onClick={() => useSuggestion(item)}>Use endpoint</button>
+          </article>)}
+        </div>
+      </section>
       <div className='nf-connector-list-head'><div><h3>Connected servers</h3><p>{mcps.length} connections · {mcps.reduce((n, server) => n + server.tools.length, 0)} discovered tools</p></div></div>
       {mcps.length === 0 && <div className='nf-empty-state'><Icon name='network' /><strong>No connectors yet</strong><span>Add an MCP server endpoint to discover its available tools.</span></div>}
       <div className='nf-connector-list'>
