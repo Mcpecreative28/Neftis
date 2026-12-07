@@ -101,3 +101,16 @@ export function ThinkOrb({ className = 'size-5' }: { className?: string }) {
     </svg>
   );
 }
+
+export function AssistantOrb({ active = false, className = 'size-7' }: { active?: boolean; className?: string }) {
+  return (
+    <svg viewBox='0 0 40 40' className={'nf-ai-orb ' + (active ? 'is-active ' : '') + className} aria-hidden='true'>
+      <circle cx='20' cy='20' r='18' fill='var(--panel2)' />
+      <ellipse className='nf-ai-orb-a' cx='15' cy='16' rx='8' ry='10' fill='var(--acc)' />
+      <ellipse className='nf-ai-orb-b' cx='25' cy='23' rx='8' ry='7' fill='var(--acc2)' />
+      <circle className='nf-ai-orb-c' cx='19' cy='27' r='4.5' fill='var(--acc3)' />
+      <circle cx='20' cy='20' r='18' fill='none' stroke='var(--line)' strokeWidth='1' />
+      <path d='M12 10c4-3 11-4 16 0' fill='none' stroke='white' strokeOpacity='.5' strokeWidth='1.4' strokeLinecap='round' />
+    </svg>
+  );
+}
