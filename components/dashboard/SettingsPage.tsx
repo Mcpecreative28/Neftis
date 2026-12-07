@@ -13,7 +13,7 @@ const areas = [
   { href: '/plugins', icon: 'puzzle', title: 'Plugins', detail: 'Atur perilaku bawaan asisten Neftis.' },
   { href: '/providers', icon: 'key', title: 'API connections', detail: 'Hubungkan provider dan verifikasi akses.' },
   { href: '/models', icon: 'network', title: 'Model Library', detail: 'Pilih model aktif dan lihat model terverifikasi.' },
-  { href: '/memory', icon: 'brain', title: 'Memory network', detail: 'Lihat relasi dari percakapan, proyek, dan skills.' },
+  { href: '/memory', icon: 'network', title: 'Memory network', detail: 'Lihat relasi dari percakapan, proyek, dan skills.' },
 ] as const;
 
 export default function SettingsPage() {
