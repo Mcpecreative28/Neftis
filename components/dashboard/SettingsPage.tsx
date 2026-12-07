@@ -144,8 +144,8 @@ export default function SettingsPage() {
             <div className='ns-section-heading'><div><h2>Manage capabilities</h2><p>Open the existing workspace tools.</p></div></div>
             <div className='ns-links'>
               <Link href='/models'><span><Icon name='plug' /><span><strong>API & models</strong><small>Connections, model catalog and verification</small></span></span><Icon name='chevron' /></Link>
-              <Link href='/ai'><span><Icon name='spark' /><span><strong>Skills</strong><small>Manage reusable assistant instructions</small></span></span><Icon name='chevron' /></Link>
-              <Link href='/ai'><span><Icon name='server' /><span><strong>Connectors</strong><small>Manage connected MCP servers</small></span></span><Icon name='chevron' /></Link>
+              <Link href='/skills'><span><Icon name='spark' /><span><strong>Skills</strong><small>Manage reusable assistant instructions</small></span></span><Icon name='chevron' /></Link>
+              <Link href='/connectors'><span><Icon name='server' /><span><strong>Connectors</strong><small>Manage connected MCP servers</small></span></span><Icon name='chevron' /></Link>
             </div>
           </section>
           <p className='ns-footnote'>Preferences are stored in this browser and shared with the AI Workspace on this device.</p>
