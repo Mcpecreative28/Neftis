@@ -139,3 +139,5 @@ Owner language: Indonesian. Code and commits: English.
 - API & Models now has a visible four-step connection explanation while preserving the existing Base URL + API key → provider/model discovery → verification → model selection implementation. Manual model ID remains optional.
 - Added dedicated `/personality` and `/plugins` routes. Updated Settings capability links and workspace labels.
 - UI changes are committed on `product/neftis-experience-platform`; no merge performed. Build, browser/mobile interaction QA, auth behavior and runtime connector/API verification remain NOT VERIFIED pending a fresh Vercel build and browser QA capacity.
+
+- Follow-up: simplified `/settings` into a single setup hub linking to Personality, Connectors, Skills, Plugins, and API & Models. Removed duplicated Personality and assistant-behavior controls from Settings so each configuration has one canonical screen. Existing preference storage remains owned by ChatApp's `nf-prefs` / `nf-think` contract.
