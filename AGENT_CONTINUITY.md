@@ -1,30 +1,35 @@
 # AGENT_CONTINUITY
 
-Branch: `fix/neftis-model-dropdown-and-discovery` (created from `main` at `3c8db1b89b57eedbf4cd18d0fb52fbb0e7d03711`). Keep this work isolated until checks pass; target `main`.
+Branch: `feat/neftis-workspace-layout-dashboard` (created from merged PR #53 commit `3e9effac379533575a0959cf98f5b7b54ab18f89`). Target: `main`. Keep this work isolated until preview build and review pass.
 Owner language: Indonesian. Code and commits: English.
 
 ## Current state
-- Main includes the AI workspace, durable Vercel Workflow chat jobs, Neon Auth, custom select controls, local chat history, provider connections, MCP server panel, skills, personality, and file artifacts.
-- Latest model selector bug traced to `components/chat/ui.tsx`: a capture-phase window scroll listener closed the dropdown on every scroll event, including scrolling the dropdown's own options list. The outside-click handler also used mouse-only events.
-- Fixed the dropdown to use pointer events for outside interaction and ignore scroll events originating inside its own menu.
-- Model discovery in `components/chat/panels.tsx` previously discarded every untested model when saving a newly verified connection. The verify API returns the full provider model list but only probes the first eight by default. Retaining the full list lets the existing retest action progressively probe the next batch of up to twelve; the chat model selector continues to show only models with a successful probe.
-- Changes in this branch so far:
-  - `components/chat/ui.tsx`: preserve an open menu while its options list scrolls.
-  - `components/chat/panels.tsx`: retain discovered model IDs, preserving progressive verification.
-  
+- PR #53 was squash-merged to main; its dropdown scroll dismissal and model discovery fixes are now included.
+- This branch moves model and reasoning controls into a two-column composer toolbar, instead of squeezing the model selector into the mobile page header.
+- Dropdowns stay open during internal list scrolling and recalculate position on viewport resize/scroll rather than closing when Android's keyboard changes the viewport.
+- The API/model selector in ModelsPanel is full width and the panel has a wider content column.
+- `/dashboard` is now a dedicated account overview using the signed-in session and actual local chat/model data. Counts are explicitly derived from browser-local chat history; no fake server-side analytics are shown.
+- Added `/models` as a dedicated route for API connections and model verification.
+- Dashboard recent chat links pass the chat ID; ChatApp restores that selected chat from the URL.
+
+## Changed files
+- `components/chat/ui.tsx`: anchored dropdown positioning, pointer outside-close, viewport-aware repositioning, full-width mode, scrollable option list.
+- `components/chat/ChatApp.tsx`: composer control relocation and dashboard deep-link hydration.
+- `components/chat/chat.css`: composer toolbar layout.
+- `components/chat/panels.tsx`: wider model panel and full-width per-connection model selector.
+- `components/dashboard/DashboardApp.tsx`, `components/dashboard/dashboard.css`: dedicated responsive user dashboard.
+- `app/dashboard/page.tsx`: dashboard route.
+- `app/models/page.tsx`: dedicated API/model route.
+
 ## Verification
-- Branch-scoped preview variables `NEON_AUTH_BASE_URL` and a newly generated `NEON_AUTH_COOKIE_SECRET` are configured. No production secret was copied.
-- Redeployment `dpl_3weummA1ptdjMS1eBEp8zpGruRMY` is still BUILDING; Vercel check is pending.
-- Screenshot URL supplied on 2026-12-07 was not reachable by the available fetch tools; no claim of visual screenshot inspection.
-- Browser visual QA remains unavailable due earlier Browser Use credit exhaustion.
-- Chat job runtime requires branch-scoped `NEFTIS_JOBS_DATABASE_URL` and `NEFTIS_JOB_ENCRYPTION_KEY`; do not copy production secrets.
+- PR #53 Vercel deployment was READY and its Vercel commit status was success before merge.
+- New branch build and runtime verification: pending.
+- Browser visual QA: NOT RUN; do not claim the mobile layout has been visually inspected.
+- Chat history, token totals and model counts on dashboard come from localStorage; cross-device/account-synced analytics do not exist yet.
 
-## Remaining implementation
-1. Activity page/view backed by real run/job usage data, not fabricated counters.
-2. Projects page/view with project-scoped chats, files, and personality.
-3. Provider image generation via supported `/images/generations` endpoints; distinguish actual provider capability from text-model availability.
-4. Video generation only through providers that expose a compatible video API; do not claim universal support.
-5. Revisit auth screens and mobile visual QA after the current model-selector regression is verified.
-
-## Session log
-- 2026-12-07: created `fix/neftis-model-dropdown-and-discovery` from latest `main`; fixed menu scroll dismissal, removed search autofocus that triggered the Android keyboard/resize dismissal, and preserved the complete provider model catalog for progressive verification. Configured unique branch-scoped Neon Auth preview variables and triggered a fresh build.
+## Next actions
+1. Check Vercel preview build and fix any type/build errors.
+2. Verify `/dashboard`, `/models`, `/ai` on mobile and desktop.
+3. Confirm model and reasoning dropdowns remain open while scrolling options and while the Android keyboard changes viewport dimensions.
+4. Check that the account dashboard is only visible to authenticated users.
+5. Open PR to main after checks pass; merge only when preview and CI are green.
