@@ -73,6 +73,8 @@ export default function DashboardApp() {
           </div>
           <nav className='nd-nav'>
             <Link className='is-active' href='/dashboard'><Icon name='spark' />Ringkasan</Link>
+            <Link href='/activity'><Icon name='chat' />Activity</Link>
+            <Link href='/projects'><Icon name='doc' />Projects</Link>
             <Link href='/ai'><Icon name='chat' />AI Workspace</Link>
             <Link href='/models'><Icon name='plug' />API & model</Link>
             <Link href='/settings'><Icon name='personality' />Pengaturan</Link>
