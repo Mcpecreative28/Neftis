@@ -4,7 +4,12 @@ export function normalizeBaseUrl(raw: string): string {
   const u = new URL(raw.trim());
   u.search = '';
   u.hash = '';
-  u.pathname = u.pathname.replace(/\/+$/, '').replace(/\/(chat\/completions|messages)$/i, '');
+  let path = u.pathname.replace(/\/+$/, '').replace(/\/(chat\/completions|messages)$/i, '');
+  if (u.hostname.toLowerCase() === 'api.aimlapi.com') {
+    path = path.replace(/\/models$/i, '');
+    if (!path || path === '/') path = '/v1';
+  }
+  u.pathname = path;
   return u.toString().replace(/\/$/, '');
 }
 
