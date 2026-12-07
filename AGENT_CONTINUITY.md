@@ -12,7 +12,7 @@
 - Files added/changed in this slice: `components/dashboard/SettingsPage.tsx`, `components/dashboard/settings-page.css`, `app/settings/page.tsx`, `app/skills/page.tsx`, `app/connectors/page.tsx`, `components/dashboard/DashboardApp.tsx`.
 - Verification status: source inspection only. Build, lint, browser/mobile QA, OAuth flow, and route interaction tests are NOT RUN. Do not claim these routes are production-verified or merge-ready. Check the current CI/Vercel state after the latest commit.
 
-Branch: `feat/neftis-workspace-layout-dashboard` (created from merged PR #53 commit `3e9effac379533575a0959cf98f5b7b54ab18f89`). Target: `main`. Keep this work isolated until preview build and review pass.
+Historical workstream: `feat/neftis-workspace-layout-dashboard` (created from merged PR #53 commit `3e9effac379533575a0959cf98f5b7b54ab18f89`). Current active branch is recorded at the top of this file. Target: `main`.
 Owner language: Indonesian. Code and commits: English.
 
 ## Current state
