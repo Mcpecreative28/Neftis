@@ -76,7 +76,7 @@ function prepare(payload: Record<string, unknown>) {
   const builtinMap = new Map(builtinTools.map((tool) => [tool.name, tool.name.replace(/^neftis_/, '')]));
   tools.push(...builtinTools);
 
-  const level: Level = LEVELS.includes(String(payload.thinking)) ? payload.thinking as Level : 'off';
+  const level: Level = LEVELS.includes(String(payload.thinking)) ? payload.thinking as Level : 'auto';
   const maxOut = Math.max(0, Math.min(200000, Math.floor(Number(payload.maxOut) || 0)));
   return {
     routes,
