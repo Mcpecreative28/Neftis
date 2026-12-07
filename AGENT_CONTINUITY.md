@@ -90,3 +90,12 @@ Owner language: Indonesian. Code and commits: English.
 - Manual Model ID remains an optional fallback only when automatic discovery does not list the desired model; it must not replace or interrupt the normal catalogue flow.
 - Added discovery alternatives are defensive fallbacks only: they run when the primary catalogue is unavailable, unrecognized, or empty. They must not reorder or replace a successful primary result.
 - Scope of the current hardening remains backend AI model discovery/URL normalization. Keep existing chat UI, settings interaction, and other provider flows intact. Any future changes must preserve Gemini and Anthropic discovery semantics and generic OpenAI-compatible behavior.
+
+
+## AI/ML API catalog evolution tolerance (2026-12-07)
+- Extended the existing metadata parser without changing the connection UI or primary discovery order.
+- Model-list arrays now tolerate either object records or string model IDs; model identifiers accept additional common aliases (modelId, model_name).
+- Chat classification accepts explicit is_chat_model: true, camel-case chatCompletion type labels, and singular endpoint/capability/task metadata in addition to the documented type, features, and endpoints fields.
+- This remains bounded parsing, not a guarantee against arbitrary future API/authentication changes. Unknown or unusable public-catalog formats still fall through to authenticated model-list discovery and optional manual Model ID.
+- No dedicated test script exists in package.json; automated build/lint and live authenticated probe remain NOT VERIFIED. Preserve the no-merge gate until Vercel build and runtime verification succeed.
+- Latest implementation commit: 598643ab77d34b35f840aaa8b960fccf144f4aba.
