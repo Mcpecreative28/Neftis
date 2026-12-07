@@ -8,22 +8,22 @@ const definitions: Record<string, Tool> = {
     schema: { type: 'object', properties: { expression: { type: 'string', description: 'A mathematical expression, e.g. (125 * 1.11) / 3' } }, required: ['expression'], additionalProperties: false },
   },
   datetime: {
-    name: 'neftis_current_time',
+    name: 'neftis_datetime',
     description: 'Get the current date and time, optionally formatted for an IANA time zone.',
     schema: { type: 'object', properties: { timeZone: { type: 'string', description: 'Optional IANA time zone, e.g. Asia/Jakarta' } }, additionalProperties: false },
   },
   json: {
-    name: 'neftis_json_format',
+    name: 'neftis_json',
     description: 'Validate and pretty-print a JSON document.',
     schema: { type: 'object', properties: { json: { type: 'string', description: 'JSON text to validate and format' }, indent: { type: 'integer', enum: [2, 4], description: 'Indentation spaces' } }, required: ['json'], additionalProperties: false },
   },
   text: {
-    name: 'neftis_text_stats',
+    name: 'neftis_text',
     description: 'Count words, characters, lines and sentences in a text.',
     schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false },
   },
   unit: {
-    name: 'neftis_unit_convert',
+    name: 'neftis_unit',
     description: 'Convert common length, mass, and temperature units.',
     schema: { type: 'object', properties: { value: { type: 'number' }, from: { type: 'string' }, to: { type: 'string' } }, required: ['value', 'from', 'to'], additionalProperties: false },
   },
@@ -33,17 +33,17 @@ const definitions: Record<string, Tool> = {
     schema: { type: 'object', properties: { operation: { type: 'string', enum: ['encode', 'decode'] }, text: { type: 'string' } }, required: ['operation', 'text'], additionalProperties: false },
   },
   url: {
-    name: 'neftis_url_inspect',
+    name: 'neftis_url',
     description: 'Parse and inspect a URL without making a network request.',
     schema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'], additionalProperties: false },
   },
   hash: {
-    name: 'neftis_sha256',
+    name: 'neftis_hash',
     description: 'Calculate a SHA-256 digest for supplied UTF-8 text.',
     schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false },
   },
   color: {
-    name: 'neftis_color_inspect',
+    name: 'neftis_color',
     description: 'Convert a six-digit hexadecimal color into RGB and HSL values.',
     schema: { type: 'object', properties: { hex: { type: 'string' } }, required: ['hex'], additionalProperties: false },
   },
