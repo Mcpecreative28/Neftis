@@ -249,13 +249,13 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     thinking,
     system,
     maxOut: parseInt(prefs.maxOut, 10) || 0,
-    mcp: mcps.filter((m) => m.on && m.tools.length).map((m) => ({ name: m.name, url: m.url, token: m.token, tools: m.tools })),
+    mcp: mcps.filter((m) => m.on && m.tools.some((tool) => tool.enabled !== false)).map((m) => ({ name: m.name, url: m.url, token: m.token, tools: m.tools.filter((tool) => tool.enabled !== false) })),
     messages: toPayload(hist),
   });
 
-  const ask = async (system: string, user: string) => {
+  const ask = async (system: string, user: string, files: Att[] = []) => {
     if (getRoutes().length === 0) throw new Error(t('noConn'));
-    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body([{ role: 'user', content: user }], system, 'off') });
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body([{ role: 'user', content: user, ...(files.length ? { files } : {}) }], system, 'off') });
     if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
     let text = '';
     let err = '';
@@ -458,9 +458,23 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     void run(chat.id, chat.messages, chat.jobId);
   }, [ready, activeId, chat?.jobId, chat?.jobStatus, busy, pausedJobId]);
 
+  const importSkillRepo = async (url: string) => {
+    const response = await fetch('/api/skills/import', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+    const result = await response.json() as { ok?: boolean; error?: string; skills?: Skill[]; count?: number };
+    if (!response.ok || !result.ok || !result.skills?.length) throw new Error(result.error || 'Impor skill gagal.');
+    const incoming = result.skills;
+    setSkills((current) => {
+      const keys = new Set(current.map((skill) => skill.name.toLowerCase()));
+      return [...current, ...incoming.filter((skill) => !keys.has(skill.name.toLowerCase()))];
+    });
+    toast((result.count ?? incoming.length) + ' skill ditemukan dari GitHub.');
+  };
+
   const submit = () => {
     const text = input.trim();
     if ((!text && atts.length === 0) || busy || reading) return;
+    const repoCmd = /^(?:\/skills?\s+install|(?:install|import|tambahkan|pasang)\s+(?:skills?|skill pack)\s+(?:from|dari))\s+(https:\/\/github\.com\/\S+)$/i.exec(text);
+    if (repoCmd) { setInput(''); void importSkillRepo(repoCmd[1]).catch((error) => toast(error instanceof Error ? error.message : 'Impor skill gagal.')); return; }
     const cmd = /^\/skill\s+([^:]{1,40}):\s*([\s\S]+)$/.exec(text);
     if (cmd) { addSkill(cmd[1].trim(), cmd[2].trim()); setInput(''); return; }
     const id = activeId ?? crypto.randomUUID();
@@ -794,7 +808,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
         {view === 'models' && <ModelsPanel t={t} conns={conns} setConns={setConns} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
         {view === 'connectors' && <McpPanel t={t} mcps={mcps} setMcps={setMcps} toast={toast} />}
-        {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} />}
+        {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} onImportRepo={importSkillRepo} />}
         {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
         {view === 'plugins' && <PluginsPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
 
