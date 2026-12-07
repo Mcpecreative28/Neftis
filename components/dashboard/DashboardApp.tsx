@@ -75,7 +75,7 @@ export default function DashboardApp() {
             <Link className='is-active' href='/dashboard'><Icon name='spark' />Ringkasan</Link>
             <Link href='/ai'><Icon name='chat' />AI Workspace</Link>
             <Link href='/models'><Icon name='plug' />API & model</Link>
-            <Link href='/settings'><Icon name='settings' />Pengaturan</Link>
+            <Link href='/settings'><Icon name='puzzle' />Pengaturan</Link>
           </nav>
           <div className='nd-sidebar-foot'><span className='nd-status-dot' />Workspace pribadi</div>
         </aside>
@@ -99,14 +99,14 @@ export default function DashboardApp() {
               {recent.length ? <div className='nd-chat-list'>{recent.map((chat) => {
                 const last = chat.messages?.[chat.messages.length - 1];
                 return <Link href={'/ai?chat=' + encodeURIComponent(chat.id)} key={chat.id} className='nd-chat-row'><span className='nd-chat-mark'><Icon name='chat' /></span><span className='nd-chat-copy'><strong>{chat.title || 'Percakapan'}</strong><small>{(last?.content || 'Belum ada pesan').slice(0, 92)}</small></span><Icon name='chevron' /></Link>;
-              })}</div> : <div className='nd-empty'><span className='nd-empty-mark'><Icon name='chat' /></span><strong>Belum ada percakapan</strong><p>Mulai chat pertamamu di Neftis.</p><Link href='/ai'>Buka AI Workspace <Icon name='arrow-up-right' /></Link></div>}
+              })}</div> : <div className='nd-empty'><span className='nd-empty-mark'><Icon name='chat' /></span><strong>Belum ada percakapan</strong><p>Mulai chat pertamamu di Neftis.</p><Link href='/ai'>Buka AI Workspace <Icon name='chevron' /></Link></div>}
             </section>
 
             <section className='nd-panel nd-shortcuts'>
               <div className='nd-panel-head'><div><h2>Akses cepat</h2><p>Kelola workspace.</p></div></div>
-              <Link href='/models' className='nd-shortcut'><span><Icon name='plug' /></span><div><strong>API dan model</strong><small>Atur koneksi, model, dan fallback.</small></div><Icon name='arrow-up-right' /></Link>
-              <Link href='/settings' className='nd-shortcut'><span><Icon name='user' /></span><div><strong>Personality</strong><small>Atur gaya dan instruksi AI.</small></div><Icon name='arrow-up-right' /></Link>
-              <Link href='/ai' className='nd-shortcut'><span><Icon name='spark' /></span><div><strong>Skills & connectors</strong><small>Tambahkan kemampuan dan MCP.</small></div><Icon name='arrow-up-right' /></Link>
+              <Link href='/models' className='nd-shortcut'><span><Icon name='plug' /></span><div><strong>API dan model</strong><small>Atur koneksi, model, dan fallback.</small></div><Icon name='chevron' /></Link>
+              <Link href='/settings' className='nd-shortcut'><span><Icon name='user' /></span><div><strong>Personality</strong><small>Atur gaya dan instruksi AI.</small></div><Icon name='chevron' /></Link>
+              <Link href='/ai' className='nd-shortcut'><span><Icon name='spark' /></span><div><strong>Skills & connectors</strong><small>Tambahkan kemampuan dan MCP.</small></div><Icon name='chevron' /></Link>
             </section>
           </div>
           <p className='nd-footnote'>Statistik percakapan dan token dihitung dari riwayat lokal yang tersedia di browser ini.</p>
