@@ -473,7 +473,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const submit = () => {
     const text = input.trim();
     if ((!text && atts.length === 0) || busy || reading) return;
-    const repoCmd = /^(?:\/skills?\s+install|(?:install|import|tambahkan|pasang)\s+(?:skills?|skill pack)\s+(?:from|dari))\s+(https:\/\/github\.com\/\S+)$/i.exec(text);
+    const repoCmd = /^(?:\/skills?\s+install|(?:install|import|tambahkan|pasang)\s+(?:skills?|skill pack)(?:\s+(?:from|dari|repo|repository|github|ini|this))*)\s+(https:\/\/github\.com\/\S+)$/i.exec(text);
     if (repoCmd) { setInput(''); void importSkillRepo(repoCmd[1]).catch((error) => toast(error instanceof Error ? error.message : 'Impor skill gagal.')); return; }
     const cmd = /^\/skill\s+([^:]{1,40}):\s*([\s\S]+)$/.exec(text);
     if (cmd) { addSkill(cmd[1].trim(), cmd[2].trim()); setInput(''); return; }
