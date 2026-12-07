@@ -100,6 +100,7 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
       body: JSON.stringify({
         ...(o.system ? { systemInstruction: { parts: [{ text: o.system }] } } : {}),
         ...(Object.keys(gen).length ? { generationConfig: gen } : {}),
+        ...(o.tools.length ? { tools: [{ functionDeclarations: o.tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.schema })) }], toolConfig: { functionCallingConfig: { mode: 'AUTO' } } } : {}),
         contents: o.history,
       }),
     };
@@ -169,13 +170,13 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
       if (j.error) throw new Error(String((j.error as { message?: string }).message ?? 'Provider error'));
       const cand = (j.candidates as { content?: { parts?: { text?: string; thought?: boolean }[] } }[] | undefined)?.[0];
       for (const p of cand?.content?.parts ?? []) {
-        if (!p.text) continue;
-        if (p.thought) {
-          emit({ t: 'think', d: p.text });
-        } else {
-          r.text += p.text;
-          emit({ t: 'text', d: p.text });
+        if (p.functionCall && typeof p.functionCall.name === 'string') {
+          r.calls.push({ id: 'gemini_' + r.calls.length, name: p.functionCall.name, args: JSON.stringify(p.functionCall.args ?? {}) });
+          continue;
         }
+        if (!p.text) continue;
+        if (p.thought) emit({ t: 'think', d: p.text });
+        else { r.text += p.text; emit({ t: 'text', d: p.text }); }
       }
       const um = j.usageMetadata as { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } | undefined;
       if (um) {
@@ -264,6 +265,11 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
 }
 
 export function appendTurn(kind: Kind, history: unknown[], rd: Round, results: { id: string; name: string; text: string; error: boolean }[]) {
+  if (kind === 'gemini') {
+    history.push({ role: 'model', parts: rd.calls.map((call) => ({ functionCall: { name: call.name, args: JSON.parse(call.args || '{}') as Record<string, unknown> } })) });
+    history.push({ role: 'user', parts: results.map((result) => ({ functionResponse: { name: result.name, response: { content: result.text, error: result.error } } })) });
+    return;
+  }
   if (kind === 'anthropic') {
     history.push({ role: 'assistant', content: rd.blocks });
     history.push({ role: 'user', content: results.map((x) => ({ type: 'tool_result', tool_use_id: x.id, content: x.text, ...(x.error ? { is_error: true } : {}) })) });
