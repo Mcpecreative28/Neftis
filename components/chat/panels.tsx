@@ -115,7 +115,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
           {(c.empty || c.note) && <p className='mt-1 text-xs text-[var(--acc3)] [overflow-wrap:anywhere]'>{c.empty ? t('mEmpty') : c.note}</p>}
           <div className='mt-3 grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto]'>
             <div className='min-w-0'>
-              <Dropdown value={c.model} options={opts(c)} onChange={(v) => patch(c.id, { model: v })} label={t('mModel')} icon='spark' searchLabel={t('search')} fullWidth />
+              <Dropdown value={c.model} options={opts(c)} onChange={(v) => patch(c.id, { model: v })} label={t('mModel')} icon='spark' fullWidth />
             </div>
             <button className={ghost + ' justify-center py-2!'} disabled={busy === c.id} onClick={() => void retest(c)}>
               {busy === c.id ? <Spinner /> : <Icon name='refresh' className='size-4' />}
