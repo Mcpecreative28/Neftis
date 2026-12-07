@@ -67,3 +67,35 @@ Owner language: Indonesian. Code and commits: English.
 - User's actual API key was not provided to the assistant; authenticated probe against their account has NOT been run.
 - PR #56 was merged with the initial incorrect filter before this correction was added to the branch. Correction commit is on `fix/aimlapi-model-discovery` at `ef6e158f1dee90075df8642fae7d13f53192bb9a`; open a follow-up PR against main.
 - The first Vercel preview build compiled and passed TypeScript, then failed during page-data collection because preview environment lacks `NEON_AUTH_BASE_URL`. This is an environment configuration failure, not an AI engine compile error. No successful runtime verification yet.
+
+## AI/ML API discovery hardening (2026-12-07)
+- Branch: `fix/aimlapi-discovery-fallbacks`, based on current `main`.
+- Confirmed additional failure mode: a bare AI/ML API host URL was normalized without adding the required `/v1` prefix. Model probes and chat requests could therefore target `/chat/completions` instead of `/v1/chat/completions`. `normalizeBaseUrl` now canonicalizes the bare host, `/models`, and pasted full chat-completion URLs to the `/v1` base.
+- `buildRequest` and the dedicated AI/ML API probe also canonicalize legacy saved connections whose base URL is still the bare host.
+- AI/ML API catalogue parsing now accepts raw arrays and common wrapped shapes (`data`, `models`, `items`, `results`), flexible ID fields, string/object endpoint metadata, explicit chat-completion type aliases, and endpoint/feature capability hints.
+- If the public catalogue is unavailable, malformed, or yields no recognized chat models, discovery falls back to authenticated OpenAI-compatible `/v1/models` and `/models` endpoints. The API key is never sent to the public catalogue request.
+- The existing minimal AI/ML API probe remains non-streaming and uses only `model` and `messages`.
+- Files changed: `lib/ai/engine.ts`, `lib/ai/meta.ts`.
+- Vercel preview deployment for the code branch is still pending/queued; the latest code commit is recorded below. Build logs and successful build are NOT YET VERIFIED.
+- Authenticated probe with the user's real API key is NOT RUN. Do not claim the target model is verified until the user tests it or supplies a redacted status/body result.
+- Next: verify deployment/build; inspect exact HTTP status and redacted error from the user's provider key if the exact manual model ID still fails; only merge after CI/build is green.
+
+- Additional defensive handling: API key input now accepts either the raw key or a pasted `Bearer <key>` prefix without generating a double-Bearer authorization header. Catalog parsing also accepts singular string capability metadata, common `result` wrappers, and alternate `model_id`/`slug` identifiers.
+- Latest code commit: `04a9333ca0d066637d34696dc82ae632fee57bf2`. Vercel preview status is pending; do not claim a successful build until the deployment completes.
+
+
+## Preserve the existing model-connection flow (user clarification, 2026-12-07)
+- Keep the current UI and user journey unchanged. Do not add extra setup screens, provider selection steps, or mandatory manual configuration.
+- The primary flow remains: user enters API base URL + API key -> app detects provider from the URL -> fetches that provider's model catalogue -> filters compatible chat models -> probes available models -> user selects a verified model.
+- Manual Model ID remains an optional fallback only when automatic discovery does not list the desired model; it must not replace or interrupt the normal catalogue flow.
+- Added discovery alternatives are defensive fallbacks only: they run when the primary catalogue is unavailable, unrecognized, or empty. They must not reorder or replace a successful primary result.
+- Scope of the current hardening remains backend AI model discovery/URL normalization. Keep existing chat UI, settings interaction, and other provider flows intact. Any future changes must preserve Gemini and Anthropic discovery semantics and generic OpenAI-compatible behavior.
+
+
+## AI/ML API catalog evolution tolerance (2026-12-07)
+- Extended the existing metadata parser without changing the connection UI or primary discovery order.
+- Model-list arrays, including arrays nested under common response wrappers, now tolerate either object records or string model IDs; model identifiers accept additional common aliases (modelId, model_name).
+- Chat classification accepts explicit is_chat_model: true, camel-case chatCompletion type labels, and singular endpoint/capability/task metadata in addition to the documented type, features, and endpoints fields.
+- This remains bounded parsing, not a guarantee against arbitrary future API/authentication changes. Unknown or unusable public-catalog formats still fall through to authenticated model-list discovery and optional manual Model ID.
+- No dedicated test script exists in package.json; automated build/lint and live authenticated probe remain NOT VERIFIED. Preserve the no-merge gate until Vercel build and runtime verification succeed.
+- Latest implementation commit: 5821f4d4e466f9ac086bc33be37144ea1c5d4dad.
