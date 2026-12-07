@@ -69,7 +69,13 @@ export function buildHistory(kind: Kind, msgs: Msg[]): unknown[] {
 }
 
 export function buildRequest(kind: Kind, r: Route, o: { system: string; history: unknown[]; tools: Tool[]; level: Level; maxOut: number }) {
-  const base = trim(r.baseUrl);
+  const rawBase = trim(r.baseUrl);
+  const providerHost = hostOf(rawBase);
+  // AI/ML API's canonical Chat Completions endpoint is always under /v1.
+  // Normalize legacy connections that were saved with the bare host.
+  const base = providerHost === 'api.aimlapi.com' && !/\/v\d+$/i.test(rawBase)
+    ? rawBase + '/v1'
+    : rawBase;
   const headers = authHeaders(kind, r.key);
   if (kind === 'anthropic') {
     const budget = ANTH[o.level];
@@ -104,7 +110,7 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
       }),
     };
   }
-  const host = hostOf(r.baseUrl);
+  const host = providerHost;
   const official = host === 'api.openai.com';
   const native = official && /^(o\d|gpt-5)/.test(r.model);
   const sys = [o.system, native ? '' : NUDGE[o.level]].filter(Boolean).join('\n\n');
@@ -300,34 +306,138 @@ export async function errorOf(resp: Response): Promise<string> {
   return txt.slice(0, 200) || 'HTTP ' + resp.status;
 }
 
+type ModelRecord = {
+  id?: unknown;
+  model?: unknown;
+  name?: unknown;
+  type?: unknown;
+  endpoints?: unknown;
+  features?: unknown;
+  supportedGenerationMethods?: unknown;
+  [key: string]: unknown;
+};
+
+function modelRows(payload: unknown, depth = 0): ModelRecord[] {
+  if (Array.isArray(payload)) return payload.filter((x): x is ModelRecord => Boolean(x && typeof x === 'object'));
+  if (!payload || typeof payload !== 'object' || depth > 3) return [];
+  const obj = payload as Record<string, unknown>;
+  for (const key of ['data', 'models', 'items', 'results']) {
+    const value = obj[key];
+    if (Array.isArray(value)) return value.filter((x): x is ModelRecord => Boolean(x && typeof x === 'object'));
+    if (value && typeof value === 'object') {
+      const nested = modelRows(value, depth + 1);
+      if (nested.length) return nested;
+    }
+  }
+  return [];
+}
+
+function modelStrings(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (typeof item === 'string') return [item.toLowerCase()];
+    if (!item || typeof item !== 'object') return [];
+    const obj = item as Record<string, unknown>;
+    return [obj.path, obj.url, obj.id, obj.name, obj.type]
+      .filter((x): x is string => typeof x === 'string')
+      .map((x) => x.toLowerCase());
+  });
+}
+
+function isAimlChatModel(model: ModelRecord): boolean {
+  const type = typeof model.type === 'string' ? model.type.toLowerCase().replace(/_/g, '-') : '';
+  const endpoints = modelStrings(model.endpoints);
+  const features = modelStrings(model.features);
+  const hasChatEndpoint = [...endpoints, ...features].some((x) =>
+    /chat[-/]completions?|openai\/chat-completion/.test(x)
+  );
+  const explicitChatType = /(^|[/.-])chat[-/]?completion(s)?($|[/.-])/.test(type) ||
+    type === 'openai/chat-completion' ||
+    type === 'openai/chat-completions';
+  const explicitlyNonChat = /embedding|image|audio|speech|transcri|moderation|rerank|response-api/.test(type);
+  if (explicitlyNonChat && !hasChatEndpoint) return false;
+  // The catalog's chat-completion type is itself sufficient. Some catalog
+  // revisions omit endpoint/features, while others expose either capability.
+  return explicitChatType || hasChatEndpoint;
+}
+
+function modelIds(payload: unknown, aimlApi: boolean, kind: Kind): string[] {
+  const rows = modelRows(payload);
+  const eligible = aimlApi
+    ? rows.filter(isAimlChatModel)
+    : rows.filter((model) => kind !== 'gemini' ||
+        (Array.isArray(model.supportedGenerationMethods) &&
+          model.supportedGenerationMethods.includes('generateContent')));
+  const ids = [...new Set(eligible
+    .map((model) => {
+      const value = model.id ?? model.model ?? model.name;
+      return typeof value === 'string' ? value.replace(/^models\//, '').trim() : '';
+    })
+    .filter(Boolean))];
+  return kind === 'openai' ? ids.filter((id) => !SKIP.test(id)) : ids;
+}
+
 export async function listModels(kind: Kind, base: string, key: string): Promise<string[]> {
   const b = trim(base);
   const aimlApi = kind === 'openai' && hostOf(b) === 'api.aimlapi.com';
-  const url = aimlApi
-    ? 'https://api.aimlapi.com/models'
-    : kind === 'gemini' ? b + '/models?pageSize=1000' : kind === 'anthropic' ? b + '/models?limit=1000' : b + '/models';
-  const res = await safeFetch(url, { method: 'GET', headers: aimlApi ? {} : authHeaders(kind, key), timeoutMs: 20000 });
-  if (!res.ok) throw new RouteError(res.status === 401 ? 'The key was rejected (401)' : await errorOf(res), res.status, false);
-  const j = await res.json().catch(() => ({})) as unknown;
-  const arr = (Array.isArray(j) ? j : ((j as Record<string, unknown>).data ?? (j as Record<string, unknown>).models ?? [])) as {
-    id?: string;
-    name?: string;
-    type?: string;
-    endpoints?: string[];
-    features?: string[];
-    supportedGenerationMethods?: string[];
-  }[];
-  const eligible = aimlApi
-    ? arr.filter((m) =>
-        m.type === 'chat-completion' &&
-        ((m.endpoints ?? []).includes('/v1/chat/completions') ||
-          (m.features ?? []).includes('openai/chat-completion'))
-      )
-    : arr.filter((m) => kind !== 'gemini' || (m.supportedGenerationMethods ?? []).includes('generateContent'));
-  const ids = [...new Set(eligible
-    .map((m) => m.id ?? (m.name ?? '').replace(/^models\//, ''))
-    .filter(Boolean))];
-  return kind === 'openai' ? ids.filter((id) => !SKIP.test(id)) : ids;
+
+  if (!aimlApi) {
+    const url = kind === 'gemini' ? b + '/models?pageSize=1000' : kind === 'anthropic' ? b + '/models?limit=1000' : b + '/models';
+    const res = await safeFetch(url, { method: 'GET', headers: authHeaders(kind, key), timeoutMs: 20000 });
+    if (!res.ok) throw new RouteError(res.status === 401 ? 'The key was rejected (401)' : await errorOf(res), res.status, false);
+    return modelIds(await res.json().catch(() => ({})), false, kind);
+  }
+
+  // AI/ML API exposes a public catalog at /models. Do not send the user's
+  // secret to this endpoint. Catalogs can change shape, so parse arrays and
+  // common wrapped response forms without depending on a single envelope.
+  const catalogErrors: string[] = [];
+  try {
+    const catalog = await safeFetch('https://api.aimlapi.com/models', {
+      method: 'GET', headers: { Accept: 'application/json' }, timeoutMs: 20000,
+    });
+    if (catalog.ok) {
+      const ids = modelIds(await catalog.json().catch(() => null), true, kind);
+      if (ids.length) return ids;
+      catalogErrors.push('Public catalog returned no recognizable chat models');
+    } else {
+      catalogErrors.push('Public catalog HTTP ' + catalog.status);
+      await catalog.body?.cancel().catch(() => {});
+    }
+  } catch (error) {
+    catalogErrors.push(error instanceof Error ? error.message : 'Public catalog unavailable');
+  }
+
+  // Fallbacks: some account keys expose a filtered OpenAI-compatible model
+  // list even when the public catalog is unavailable or has changed schema.
+  const origin = 'https://api.aimlapi.com';
+  const candidates = [...new Set([b + '/models', origin + '/v1/models', origin + '/models'])];
+  const fallbackErrors: string[] = [];
+  for (const url of candidates) {
+    try {
+      const res = await safeFetch(url, {
+        method: 'GET',
+        headers: { ...authHeaders('openai', key), Accept: 'application/json' },
+        timeoutMs: 15000,
+      });
+      if (!res.ok) {
+        fallbackErrors.push(url.replace(origin, '') + ' HTTP ' + res.status);
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const ids = modelIds(await res.json().catch(() => null), false, kind);
+      if (ids.length) return ids;
+      fallbackErrors.push(url.replace(origin, '') + ' returned no model IDs');
+    } catch (error) {
+      fallbackErrors.push(error instanceof Error ? error.message : 'Request failed');
+    }
+  }
+
+  throw new RouteError(
+    'Could not discover AI/ML API models. ' + [...catalogErrors, ...fallbackErrors].join('; ').slice(0, 280),
+    502,
+    false,
+  );
 }
 
 /** Sends a tiny real request to find out whether this key may use the model. */
