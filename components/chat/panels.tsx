@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { fromDoc } from './files';
 import { hostOf, normalizeBaseUrl } from '../../lib/ai/meta';
 import { Icon, Spinner } from './icons';
-import { Dropdown, IconBtn, Panel, Switch, field, ghost, primary, type Opt } from './ui';
+import { Dropdown, IconBtn, Panel, Switch, field, ghost, primary } from './ui';
 import type { Key, T } from './i18n';
 import type { Conn, McpServer, McpTool, ModelInfo, Prefs, Skill } from './types';
 
