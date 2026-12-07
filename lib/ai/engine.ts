@@ -448,7 +448,8 @@ export async function probe(kind: Kind, base: string, key: string, model: string
       // Match the provider's documented minimal Chat Completions request.
       // Avoid stream/max_tokens parameters during verification: model-specific
       // parameter differences must not hide an otherwise usable model.
-      const res = await safeFetch(trim(base) + '/chat/completions', {
+      const apiBase = /\\/v\\d+$/i.test(trim(base)) ? trim(base) : trim(base) + '/v1';
+      const res = await safeFetch(apiBase + '/chat/completions', {
         method: 'POST',
         headers: { ...authHeaders(kind, key), 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Hello' }] }),
