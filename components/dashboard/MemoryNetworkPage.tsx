@@ -51,7 +51,8 @@ export default function MemoryNetworkPage() {
       for (const other of points) {
         if (other.id === point.id || other.kind === 'chat') continue;
         const shared = point.terms.filter((term) => other.terms.includes(term));
-        if (shared.length >= 2) edges.push({ from: point.id, to: other.id, weight: shared.length });
+        const linked = point.links?.includes(other.id) || other.links?.includes(point.id);
+        if (linked || shared.length >= 2) edges.push({ from: point.id, to: other.id, weight: linked ? Math.max(2, shared.length) : shared.length });
       }
     }
     return { points, edges };
