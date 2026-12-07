@@ -143,7 +143,9 @@ export default function SettingsPage() {
           <section className='ns-section'>
             <div className='ns-section-heading'><div><h2>Manage capabilities</h2><p>Open the existing workspace tools.</p></div></div>
             <div className='ns-links'>
-              <Link href='/models'><span><Icon name='plug' /><span><strong>API & models</strong><small>Connections, model catalog and verification</small></span></span><Icon name='chevron' /></Link>
+              <Link href='/personality'><span><Icon name='personality' /><span><strong>Personality</strong><small>Response style and custom instructions</small></span></span><Icon name='chevron' /></Link>
+              <Link href='/plugins'><span><Icon name='puzzle' /><span><strong>Plugins</strong><small>Built-in assistant behaviors</small></span></span><Icon name='chevron' /></Link>
+              <Link href='/models'><span><Icon name='plug' /><span><strong>API & Models</strong><small>Provider connections and verified models</small></span></span><Icon name='chevron' /></Link>
               <Link href='/skills'><span><Icon name='spark' /><span><strong>Skills</strong><small>Manage reusable assistant instructions</small></span></span><Icon name='chevron' /></Link>
               <Link href='/connectors'><span><Icon name='server' /><span><strong>Connectors</strong><small>Manage connected MCP servers</small></span></span><Icon name='chevron' /></Link>
             </div>
