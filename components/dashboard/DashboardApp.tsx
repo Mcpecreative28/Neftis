@@ -6,13 +6,12 @@ import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
 import './dashboard.css';
 
-type LocalMessage = {
-  role?: string;
-  content?: string;
-  stats?: { inTok?: number; outTok?: number; ms?: number; via?: string };
-};
-type LocalChat = { id: string; title: string; messages?: LocalMessage[]; jobStatus?: string };
-type LocalConnection = { on?: boolean; models?: Array<{ ok?: boolean | null }> };
+type LocalMessage = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
+type LocalChat = { id: string; title: string; messages?: LocalMessage[]; updatedAt?: number | string };
+type LocalConnection = { on?: boolean; model?: string; models?: Array<{ ok?: boolean | null }> };
+type LocalMcp = { on?: boolean; tools?: Array<{ enabled?: boolean }> };
+type LocalSkill = { on?: boolean };
+type LocalPrefs = { preset?: string; builtinPlugins?: string[] };
 
 function readLocal<T>(key: string, fallback: T): T {
   try {
@@ -23,15 +22,31 @@ function readLocal<T>(key: string, fallback: T): T {
   }
 }
 
+const sections = [
+  { href: '/personality', icon: 'personality', title: 'Personality', detail: 'Voice, instructions and AI response style' },
+  { href: '/skills', icon: 'spark', title: 'Skills', detail: 'Reusable knowledge and task workflows' },
+  { href: '/connectors', icon: 'server', title: 'Connectors', detail: 'External services and MCP servers' },
+  { href: '/plugins', icon: 'puzzle', title: 'Plugins', detail: 'Tools available to your assistant' },
+  { href: '/models', icon: 'plug', title: 'API & models', detail: 'Providers, model discovery and verification' },
+] as const;
+
 export default function DashboardApp() {
   const { data: session, isPending } = authClient.useSession();
   const [chats, setChats] = useState<LocalChat[]>([]);
   const [connections, setConnections] = useState<LocalConnection[]>([]);
+  const [mcps, setMcps] = useState<LocalMcp[]>([]);
+  const [skills, setSkills] = useState<LocalSkill[]>([]);
+  const [prefs, setPrefs] = useState<LocalPrefs>({});
+  const [thinking, setThinking] = useState('auto');
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setChats(readLocal<LocalChat[]>('nf-chats', []));
     setConnections(readLocal<LocalConnection[]>('nf-conns', []));
+    setMcps(readLocal<LocalMcp[]>('nf-mcps', []));
+    setSkills(readLocal<LocalSkill[]>('nf-skills', []));
+    setPrefs(readLocal<LocalPrefs>('nf-prefs', {}));
+    setThinking(readLocal<string>('nf-think', 'auto'));
     setLoaded(true);
   }, []);
 
@@ -42,76 +57,101 @@ export default function DashboardApp() {
   const metrics = useMemo(() => {
     const messages = chats.flatMap((chat) => chat.messages ?? []);
     const tokens = messages.reduce((total, message) => total + (message.stats?.inTok ?? 0) + (message.stats?.outTok ?? 0), 0);
-    const activeConnections = connections.filter((connection) => connection.on && connection.models?.some((model) => model.ok === true)).length;
-    return { chats: chats.length, messages: messages.length, tokens, activeConnections };
-  }, [chats, connections]);
+    const models = connections.filter((connection) => connection.on && connection.models?.some((model) => model.ok === true)).length;
+    const tools = mcps.reduce((total, server) => total + (server.on ? (server.tools ?? []).filter((tool) => tool.enabled !== false).length : 0), 0);
+    return {
+      conversations: chats.length,
+      messages: messages.length,
+      tokens,
+      models,
+      skills: skills.filter((skill) => skill.on).length,
+      tools: tools + (prefs.builtinPlugins?.length ?? 0),
+    };
+  }, [chats, connections, mcps, skills, prefs]);
 
   if (isPending || !session?.user) {
     return <main className='nd-loading'><span className='nd-loader' />Neftis</main>;
   }
 
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';
-  const initials = name.trim().slice(0, 1).toUpperCase();
   const recent = chats.slice(0, 5);
+  const connected = connections.find((connection) => connection.on && connection.models?.some((model) => model.ok === true));
+  const thinkingLabel = thinking === 'auto' ? 'Adaptive' : thinking.charAt(0).toUpperCase() + thinking.slice(1);
 
   return (
     <main className='nd-shell'>
       <header className='nd-topbar'>
         <Link href='/ai' className='nd-brand'><Logo className='nd-logo' /><span>Neftis</span></Link>
         <div className='nd-top-actions'>
-          <Link href='/ai' className='nd-top-link'><Icon name='plus' />Chat baru</Link>
-          <Link href='/settings' className='nd-icon-link' aria-label='Pengaturan'><Icon name='personality' /></Link>
-          <span className='nd-avatar' title={name}>{initials}</span>
+          <Link href='/ai' className='nd-top-link'><Icon name='plus' />New chat</Link>
+          <Link href='/settings' className='nd-icon-link' aria-label='Settings'><Icon name='settings' /></Link>
+          <span className='nd-avatar' title={name}>{name.trim().slice(0, 1).toUpperCase()}</span>
         </div>
       </header>
 
       <div className='nd-layout'>
         <aside className='nd-sidebar'>
           <div className='nd-user-card'>
-            <span className='nd-avatar nd-avatar-large'>{initials}</span>
+            <span className='nd-avatar nd-avatar-large'>{name.trim().slice(0, 1).toUpperCase()}</span>
             <div className='nd-user-meta'><strong>{name}</strong><span>{session.user.email}</span></div>
           </div>
-          <nav className='nd-nav'>
-            <Link className='is-active' href='/dashboard'><Icon name='spark' />Ringkasan</Link>
+          <nav className='nd-nav' aria-label='Main navigation'>
+            <Link className='is-active' href='/dashboard'><Icon name='dashboard' />Overview</Link>
             <Link href='/activity'><Icon name='chat' />Activity</Link>
             <Link href='/projects'><Icon name='doc' />Projects</Link>
-            <Link href='/ai'><Icon name='chat' />AI Workspace</Link>
-            <Link href='/models'><Icon name='plug' />API & model</Link>
-            <Link href='/settings'><Icon name='personality' />Pengaturan</Link>
+            <Link href='/ai'><Icon name='spark' />AI workspace</Link>
           </nav>
-          <div className='nd-sidebar-foot'><span className='nd-status-dot' />Workspace pribadi</div>
+          <div className='nd-nav-divider' />
+          <p className='nd-nav-label'>ASSISTANT</p>
+          <nav className='nd-nav'>
+            {sections.map((section) => <Link key={section.href} href={section.href}><Icon name={section.icon} />{section.title}</Link>)}
+          </nav>
+          <div className='nd-sidebar-foot'><span className='nd-status-dot' />Personal workspace</div>
         </aside>
 
         <section className='nd-content'>
           <div className='nd-heading'>
-            <div><p className='nd-eyebrow'>NEFTIS / ACCOUNT</p><h1>Selamat datang, {name.split(' ')[0]}.</h1><p>Aktivitas dan koneksi AI dalam satu tempat.</p></div>
-            <Link href='/ai' className='nd-primary'><Icon name='plus' />Mulai percakapan</Link>
+            <div><p className='nd-eyebrow'>WORKSPACE / OVERVIEW</p><h1>Welcome back, {name.split(' ')[0]}.</h1><p>Your AI setup, recent work and connected tools.</p></div>
+            <Link href='/ai' className='nd-primary'><Icon name='plus' />Start a conversation</Link>
           </div>
 
+          <section className='nd-status-card'>
+            <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connected ? 'AI provider ready' : 'Connect an AI provider'}</strong><small>{connected ? 'A verified model is available in your workspace.' : 'Add an API key to start using your preferred models.'}</small></div></div>
+            <Link href='/models'>{connected ? 'Manage models' : 'Connect provider'} <Icon name='chevron' /></Link>
+          </section>
+
           <div className='nd-metrics'>
-            <article className='nd-metric'><span>Percakapan</span><strong>{loaded ? metrics.chats : '—'}</strong><small>Riwayat di perangkat ini</small></article>
-            <article className='nd-metric'><span>Pesan</span><strong>{loaded ? metrics.messages : '—'}</strong><small>Total pesan tersimpan</small></article>
-            <article className='nd-metric'><span>Token tercatat</span><strong>{loaded ? metrics.tokens.toLocaleString() : '—'}</strong><small>Dari respons yang menyertakan statistik</small></article>
-            <article className='nd-metric'><span>Koneksi aktif</span><strong>{loaded ? metrics.activeConnections : '—'}</strong><small>Provider dengan model terverifikasi</small></article>
+            <article className='nd-metric'><span>Conversations</span><strong>{loaded ? metrics.conversations : '—'}</strong><small>Saved on this device</small></article>
+            <article className='nd-metric'><span>Messages</span><strong>{loaded ? metrics.messages : '—'}</strong><small>Across saved conversations</small></article>
+            <article className='nd-metric'><span>Tokens recorded</span><strong>{loaded ? metrics.tokens.toLocaleString() : '—'}</strong><small>Provider-reported usage</small></article>
+            <article className='nd-metric'><span>Verified providers</span><strong>{loaded ? metrics.models : '—'}</strong><small>With an available selected model</small></article>
           </div>
 
           <div className='nd-columns'>
             <section className='nd-panel nd-recent'>
-              <div className='nd-panel-head'><div><h2>Percakapan terbaru</h2><p>Lanjutkan pekerjaan terakhir.</p></div><Link href='/ai'>Lihat semua <Icon name='chevron' /></Link></div>
+              <div className='nd-panel-head'><div><h2>Recent conversations</h2><p>Pick up where you left off.</p></div><Link href='/activity'>All activity <Icon name='chevron' /></Link></div>
               {recent.length ? <div className='nd-chat-list'>{recent.map((chat) => {
                 const last = chat.messages?.[chat.messages.length - 1];
-                return <Link href={'/ai?chat=' + encodeURIComponent(chat.id)} key={chat.id} className='nd-chat-row'><span className='nd-chat-mark'><Icon name='chat' /></span><span className='nd-chat-copy'><strong>{chat.title || 'Percakapan'}</strong><small>{(last?.content || 'Belum ada pesan').slice(0, 92)}</small></span><Icon name='chevron' /></Link>;
-              })}</div> : <div className='nd-empty'><span className='nd-empty-mark'><Icon name='chat' /></span><strong>Belum ada percakapan</strong><p>Mulai chat pertamamu di Neftis.</p><Link href='/ai'>Buka AI Workspace <Icon name='chevron' /></Link></div>}
+                return <Link href={'/ai?chat=' + encodeURIComponent(chat.id)} key={chat.id} className='nd-chat-row'><span className='nd-chat-mark'><Icon name='chat' /></span><span className='nd-chat-copy'><strong>{chat.title || 'Untitled conversation'}</strong><small>{(last?.content || 'No messages yet').slice(0, 100)}</small></span><Icon name='chevron' /></Link>;
+              })}</div> : <div className='nd-empty'><span className='nd-empty-mark'><Icon name='chat' /></span><strong>No conversations yet</strong><p>Your recent chats will appear here.</p><Link href='/ai'>Open AI workspace <Icon name='chevron' /></Link></div>}
             </section>
 
-            <section className='nd-panel nd-shortcuts'>
-              <div className='nd-panel-head'><div><h2>Akses cepat</h2><p>Kelola workspace.</p></div></div>
-              <Link href='/models' className='nd-shortcut'><span><Icon name='plug' /></span><div><strong>API dan model</strong><small>Atur koneksi, model, dan fallback.</small></div><Icon name='chevron' /></Link>
-              <Link href='/settings' className='nd-shortcut'><span><Icon name='user' /></span><div><strong>AI preferences</strong><small>Atur gaya respons dan perilaku assistant.</small></div><Icon name='chevron' /></Link>
-              <Link href='/skills' className='nd-shortcut'><span><Icon name='spark' /></span><div><strong>Skills</strong><small>Kelola instruksi AI yang dapat digunakan ulang.</small></div><Icon name='chevron' /></Link>\n              <Link href='/connectors' className='nd-shortcut'><span><Icon name='server' /></span><div><strong>Connectors</strong><small>Kelola server MCP yang terhubung.</small></div><Icon name='chevron' /></Link>
+            <section className='nd-panel nd-assistant-panel'>
+              <div className='nd-panel-head'><div><h2>Assistant setup</h2><p>Your current configuration.</p></div><Link href='/settings'>Settings <Icon name='chevron' /></Link></div>
+              <div className='nd-setup-summary'>
+                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>Personality</strong><small>{prefs.preset || 'Balanced'} response style</small></span><Link href='/personality' aria-label='Configure personality'><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='bulb' /></span><span><strong>Thinking</strong><small>{thinkingLabel} reasoning mode</small></span><Link href='/ai' aria-label='Change thinking level'><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='spark' /></span><span><strong>Active skills</strong><small>{loaded ? metrics.skills : '—'} enabled</small></span><Link href='/skills' aria-label='Manage skills'><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>Available tools</strong><small>{loaded ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label='Manage plugins'><Icon name='chevron' /></Link></div>
+              </div>
             </section>
           </div>
-          <p className='nd-footnote'>Statistik percakapan dan token dihitung dari riwayat lokal yang tersedia di browser ini.</p>
+
+          <section className='nd-tools-section'>
+            <div className='nd-panel-head'><div><h2>Configure your workspace</h2><p>Connect services and shape how Neftis works.</p></div></div>
+            <div className='nd-section-grid'>{sections.map((section) => <Link href={section.href} key={section.href} className='nd-section-card'><span><Icon name={section.icon} /></span><div><strong>{section.title}</strong><small>{section.detail}</small></div><Icon name='chevron' /></Link>)}</div>
+          </section>
+          <p className='nd-footnote'>Conversation history, skills and connection settings shown here are stored in this browser. Token totals include only usage reported by providers.</p>
         </section>
       </div>
     </main>
