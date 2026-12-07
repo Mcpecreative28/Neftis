@@ -188,3 +188,11 @@ Owner language: Indonesian. Code and commits: English.
 - Fixed Dashboard's `LocalConnection.models[].id` type after the first preview build exposed TS2339 at lines 60 and 78. The failing deployment was for the earlier commit `cb824086`; this correction is included in later commits.
 - Verification: Vercel deployment `dpl_G1hXUmtgUQM5EUR2HSg1JqXMiqPi` compiled successfully but failed TypeScript on the older dashboard model type. The type was fixed afterward. Latest branch status for commit `6257a30` reported Vercel failure with a build-rate-limit upgrade URL; no new successful deployment has verified the subsequent changes. GitHub Actions push runs for that commit returned none. Browser/mobile QA and runtime tests remain NOT VERIFIED.
 - Branch remains `product/neftis-experience-platform`; do not merge or report deployed until a fresh build, route checks, media artifact checks, model-routing checks, and mobile/desktop browser QA pass.
+
+## Final static review — 2026-12-08
+
+- Latest code/documentation branch head before this continuity update: `3748a7a55fec77d3bd0c890fe0f9808242d77141`.
+- Follow-up fixes after the first Vercel failure: corrected Dashboard model typing; corrected WAV renderer line separation; corrected file-guide and workspace navigation markup; aligned all nine built-in tool names with `builtinMap` dispatch IDs; and connected explicit project-chat and chat-model usage links in the Memory Network.
+- Static consistency checks: 49 unique prefix keys all match the slash-command character set; no duplicate prefix or Personality style keys; all icons in the new dashboard/model/memory pages are registered; built-in tool IDs match their runtime dispatch names; no unknown icon names were introduced by the new work.
+- Build evidence remains unchanged: the only available deployment is the older failed build for commit `cb824086` (Dashboard model type error, now corrected). For latest commit `3748a7a`, Vercel status still reports the team's `build-rate-limit` failure URL and no deployment was found. GitHub Actions push runs returned none. Local build was NOT RUN because the execution environment could not resolve github.com; browser/mobile QA remains NOT VERIFIED.
+- No PR created and no merge performed. Keep branch isolated until a fresh successful Vercel build and runtime/browser verification are available.
