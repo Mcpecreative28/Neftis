@@ -61,7 +61,7 @@ function prepare(payload: Record<string, unknown>) {
       delete schema.$schema;
       tools.push({ name, description: clip(tool.description, 1000), schema });
     }
-    mcp.push({ name: clip(item.name, 60) || 'server', url, token: clip(item.token, 800).trim(), tools });
+    mcp.push({ name: clip(item.name, 60) || 'server', url, token: clip(item.token, 800).trim(), auth: item.auth === 'x-api-key' || item.auth === 'none' ? item.auth : 'bearer', tools });
   }
 
   const toolMap = new Map<string, { s: number; name: string }>();
