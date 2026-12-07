@@ -199,7 +199,7 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
     const d = ch?.delta;
     if (!d) return;
     const reason = d.reasoning_content ?? d.reasoning;
-    if (typeof reason === 'string' && reason) emit({ t: 'think', d: reason });
+    if (typeof reason === 'string' && reason) emit({ t: 'think' });
     if (typeof d.content === 'string' && d.content) {
       r.text += d.content;
       emit({ t: 'text', d: d.content });
