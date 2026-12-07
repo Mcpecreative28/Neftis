@@ -67,3 +67,18 @@ Owner language: Indonesian. Code and commits: English.
 - User's actual API key was not provided to the assistant; authenticated probe against their account has NOT been run.
 - PR #56 was merged with the initial incorrect filter before this correction was added to the branch. Correction commit is on `fix/aimlapi-model-discovery` at `ef6e158f1dee90075df8642fae7d13f53192bb9a`; open a follow-up PR against main.
 - The first Vercel preview build compiled and passed TypeScript, then failed during page-data collection because preview environment lacks `NEON_AUTH_BASE_URL`. This is an environment configuration failure, not an AI engine compile error. No successful runtime verification yet.
+
+
+## Neftis product experience workstream (2026-12-07)
+- Dedicated branch: product/neftis-experience-platform.
+- Branch was created directly from the current default main ref (base SHA: 6e633f7754bb072d14b2577351664f62c3bc0829). It is not based on numbered/legacy rebuild branches, PR #49, PR #58, or another feature branch.
+- Target for eventual review/merge: main. Keep this work isolated and open a dedicated PR only after implementation and checks; do not merge automatically.
+- Scope: complete UI/UX and SVG/icon consistency audit; repair nonfunctional buttons, broken navigation, layout/responsive/accessibility issues; dedicated login/register, dashboard, activity, projects, and settings experiences; product performance and reliability; Skills/agent capabilities; plugin and connector architecture; multimodal creation workflows for image, video, and documents/files; and a Cognee-inspired memory graph with per-memory topic-linked SVG visualizations.
+- Preserve Neftis' established editorial/product direction: solid surfaces, considered typography, clear hierarchy, tactile custom controls, responsive mobile-first layout; avoid generic gradients, glassmorphism, decorative AI slop, and fake metrics.
+- Keep existing model-connection UX intact: Base URL + API Key -> provider detection -> catalog -> compatibility filter -> probe -> select. Do not introduce extra provider setup steps.
+- Multimodal generation must be capability-routed through explicit provider/model support and honest unavailable states. Do not claim arbitrary formats or image/video generation unless a connected provider/tool actually supports the requested output. Documents should use format-specific render/export paths and validate generated artifacts.
+- Memory graph design must represent real stored memory entities and relationships, not random decorative nodes. SVG visualizations should be generated per memory/topic graph and remain navigable/accessibly labeled.
+- Avoid overlapping lib/ai/engine.ts changes with the separate AI/ML API discovery PR #58; coordinate or rebase/cherry-pick only after that PR is reviewed/merged. This branch starts from main to keep review history clean.
+- Initial repository audit: main already contains /dashboard and /settings routes plus components/dashboard; the current task is to inspect whether these are complete, authenticated, and independently designed—not assume they are absent. Login/register route groups already exist under app/(auth).
+- Verification gates: run lint/build and targeted route/component tests where available; test mobile and desktop layouts and every visible action; inspect SVG rendering; verify auth gating and data persistence; verify provider capabilities with actual supported integrations. Do not merge if CI/build, auth, or critical interaction checks fail.
+- Owner language: Indonesian. Source code, commit messages, and technical docs: English.
