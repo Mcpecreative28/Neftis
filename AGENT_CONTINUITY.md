@@ -94,8 +94,8 @@ Owner language: Indonesian. Code and commits: English.
 
 ## AI/ML API catalog evolution tolerance (2026-12-07)
 - Extended the existing metadata parser without changing the connection UI or primary discovery order.
-- Model-list arrays now tolerate either object records or string model IDs; model identifiers accept additional common aliases (modelId, model_name).
+- Model-list arrays, including arrays nested under common response wrappers, now tolerate either object records or string model IDs; model identifiers accept additional common aliases (modelId, model_name).
 - Chat classification accepts explicit is_chat_model: true, camel-case chatCompletion type labels, and singular endpoint/capability/task metadata in addition to the documented type, features, and endpoints fields.
 - This remains bounded parsing, not a guarantee against arbitrary future API/authentication changes. Unknown or unusable public-catalog formats still fall through to authenticated model-list discovery and optional manual Model ID.
 - No dedicated test script exists in package.json; automated build/lint and live authenticated probe remain NOT VERIFIED. Preserve the no-merge gate until Vercel build and runtime verification succeed.
-- Latest implementation commit: 598643ab77d34b35f840aaa8b960fccf144f4aba.
+- Latest implementation commit: 5821f4d4e466f9ac086bc33be37144ea1c5d4dad.
