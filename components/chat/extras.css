@@ -44,7 +44,7 @@
 
 /* Personality studio */
 .nf-personality-layout{display:grid;grid-template-columns:minmax(210px,.75fr) minmax(0,1.5fr);gap:14px;align-items:start}
-.nf-personality-presets,.nf-personality-detail,.nf-prompt-builder,.nf-personality-advanced,.nf-skill-import,.nf-skill-create,.nf-connector-add,.nf-connector-card,.nf-plugin-server{border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.nf-personality-presets,.nf-personality-detail,.nf-prompt-builder,.nf-personality-advanced,.nf-skill-import,.nf-skill-create,.nf-connector-add,.nf-connector-card,.nf-plugin-group{border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 .nf-personality-presets{padding:13px;display:flex;flex-direction:column;gap:4px}
 .nf-personality-presets>.nf-section-eyebrow{padding:5px 8px 9px}
 .nf-personality-presets>button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px;border:1px solid transparent;border-radius:10px;color:var(--mute);transition:.15s}
