@@ -69,3 +69,12 @@
 .nw-project-links input{accent-color:var(--nw-accent)}
 @media(max-width:700px){.nm-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.nm-selected{flex-wrap:wrap}.nm-selected>a{margin-left:43px}.nmem-canvas>svg{min-width:620px}.nmem-canvas{overflow-x:auto}}
 @media(max-width:380px){.nm-provider-head{gap:7px}.nm-state{font-size:8px}}
+
+.nm-model-entry{border-bottom:1px solid var(--nw-line)}
+.nm-model-entry:last-child{border-bottom:0}
+.nm-model-entry .nm-model-row{width:100%;border-bottom:0}
+.nm-route-menu{padding:0 13px 10px 31px}
+.nm-route-menu summary{display:inline-flex;cursor:pointer;color:var(--nw-accent);font-size:9px}
+.nm-route-menu>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.nm-route-menu button{padding:5px 8px;border:1px solid var(--nw-line);border-radius:7px;background:var(--nw-bg);font-size:9px;color:var(--nw-muted)}
+.nm-route-menu button:hover{border-color:var(--nw-accent);color:var(--nw-text)}
