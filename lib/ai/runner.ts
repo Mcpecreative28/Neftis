@@ -53,8 +53,8 @@ export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSigna
           } else {
             if (!map) throw new Error('Unknown tool');
             const m = o.mcp[map.s];
-            if (!sessions.has(map.s)) sessions.set(map.s, await mcpOpen(m.url, m.token));
-            const out = await mcpCall(m.url, m.token, sessions.get(map.s) ?? null, map.name, args);
+            if (!sessions.has(map.s)) sessions.set(map.s, await mcpOpen(m.url, m.token, m.auth));
+            const out = await mcpCall(m.url, m.token, sessions.get(map.s) ?? null, map.name, args, m.auth);
             em({ t: 'tool', id: c.id, state: out.error ? 'err' : 'done', name: label, out: out.text.slice(0, 1500), ms: Date.now() - t1 });
             results.push({ id: c.id, name: c.name, text: out.text, error: out.error });
           }
