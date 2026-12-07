@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Tool } from './engine';
 
 const definitions: Record<string, Tool> = {
@@ -20,6 +21,31 @@ const definitions: Record<string, Tool> = {
     name: 'neftis_text_stats',
     description: 'Count words, characters, lines and sentences in a text.',
     schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false },
+  },
+  unit: {
+    name: 'neftis_unit_convert',
+    description: 'Convert common length, mass, and temperature units.',
+    schema: { type: 'object', properties: { value: { type: 'number' }, from: { type: 'string' }, to: { type: 'string' } }, required: ['value', 'from', 'to'], additionalProperties: false },
+  },
+  base64: {
+    name: 'neftis_base64',
+    description: 'Encode or decode UTF-8 text using Base64.',
+    schema: { type: 'object', properties: { operation: { type: 'string', enum: ['encode', 'decode'] }, text: { type: 'string' } }, required: ['operation', 'text'], additionalProperties: false },
+  },
+  url: {
+    name: 'neftis_url_inspect',
+    description: 'Parse and inspect a URL without making a network request.',
+    schema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'], additionalProperties: false },
+  },
+  hash: {
+    name: 'neftis_sha256',
+    description: 'Calculate a SHA-256 digest for supplied UTF-8 text.',
+    schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false },
+  },
+  color: {
+    name: 'neftis_color_inspect',
+    description: 'Convert a six-digit hexadecimal color into RGB and HSL values.',
+    schema: { type: 'object', properties: { hex: { type: 'string' } }, required: ['hex'], additionalProperties: false },
   },
 };
 
@@ -108,5 +134,64 @@ export function executeBuiltinPlugin(id: string, args: Record<string, unknown>):
     const source = typeof args.text === 'string' ? args.text.slice(0, 100000) : '';
     return JSON.stringify({ characters: source.length, charactersWithoutSpaces: source.replace(/\s/g, '').length, words: source.trim() ? source.trim().split(/\s+/).length : 0, lines: source ? source.split(/\r?\n/).length : 0, sentences: (source.match(/[.!?]+(?=\s|$)/g) ?? []).length });
   }
+
+  if (id === 'unit') {
+    const value = typeof args.value === 'number' ? args.value : NaN;
+    const from = String(args.from ?? '').toLowerCase();
+    const to = String(args.to ?? '').toLowerCase();
+    const units: Record<string, { group: string; factor: number }> = {
+      m: { group: 'length', factor: 1 }, km: { group: 'length', factor: 1000 }, cm: { group: 'length', factor: .01 }, mm: { group: 'length', factor: .001 }, mi: { group: 'length', factor: 1609.344 }, ft: { group: 'length', factor: .3048 }, in: { group: 'length', factor: .0254 },
+      kg: { group: 'mass', factor: 1 }, g: { group: 'mass', factor: .001 }, mg: { group: 'mass', factor: .000001 }, lb: { group: 'mass', factor: .45359237 }, oz: { group: 'mass', factor: .028349523125 },
+    };
+    if (!Number.isFinite(value)) throw new Error('Value must be a finite number.');
+    let result: number;
+    if (['c', 'celsius', 'f', 'fahrenheit'].includes(from) && ['c', 'celsius', 'f', 'fahrenheit'].includes(to)) {
+      const c = from === 'f' || from === 'fahrenheit' ? (value - 32) * 5 / 9 : value;
+      result = to === 'f' || to === 'fahrenheit' ? c * 9 / 5 + 32 : c;
+    } else {
+      const a = units[from], b = units[to];
+      if (!a || !b || a.group !== b.group) throw new Error('Unsupported or incompatible units.');
+      result = value * a.factor / b.factor;
+    }
+    return JSON.stringify({ value, from, result, to });
+  }
+  if (id === 'base64') {
+    const text = typeof args.text === 'string' ? args.text : '';
+    if (text.length > 100000) throw new Error('Input is too large.');
+    if (args.operation === 'encode') return Buffer.from(text, 'utf8').toString('base64');
+    if (args.operation === 'decode') {
+      if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(text)) throw new Error('Invalid Base64 input.');
+      return Buffer.from(text, 'base64').toString('utf8');
+    }
+    throw new Error('Choose encode or decode.');
+  }
+  if (id === 'url') {
+    const raw = typeof args.url === 'string' ? args.url.slice(0, 2048) : '';
+    const parsed = new URL(raw);
+    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Only HTTP and HTTPS URLs are supported.');
+    return JSON.stringify({ href: parsed.href, protocol: parsed.protocol, hostname: parsed.hostname, port: parsed.port, pathname: parsed.pathname, queryParameters: [...parsed.searchParams.entries()] });
+  }
+  if (id === 'hash') {
+    const text = typeof args.text === 'string' ? args.text.slice(0, 1000000) : '';
+    return createHash('sha256').update(text, 'utf8').digest('hex');
+  }
+  if (id === 'color') {
+    const hex = String(args.hex ?? '').replace(/^#/, '');
+    if (!/^[0-9a-f]{6}$/i.test(hex)) throw new Error('Enter a six-digit hexadecimal color.');
+    const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+    const rn = r / 255, gn = g / 255, bn = b / 255, max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+    const delta = max - min, l = (max + min) / 2;
+    let h = 0, sat = 0;
+    if (delta) {
+      sat = delta / (1 - Math.abs(2 * l - 1));
+      if (max === rn) h = ((gn - bn) / delta) % 6;
+      else if (max === gn) h = (bn - rn) / delta + 2;
+      else h = (rn - gn) / delta + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+    return JSON.stringify({ hex: '#' + hex.toUpperCase(), rgb: { r, g, b }, hsl: { h: Math.round(h), s: Math.round(sat * 100), l: Math.round(l * 100) } });
+  }
+
   throw new Error('Plugin is not available.');
 }
