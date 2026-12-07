@@ -623,7 +623,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     { value: 'max', label: t('tMax'), hint: t('hMax') },
   ];
 
-  const prefixOpts: Opt[] = [{ value: '', label: 'General AI', hint: 'No extra task instruction' }, ...Object.entries(AI_PREFIXES).map(([value, item]) => ({ value, label: item.label, hint: item.instruction }))];
+  const prefixOpts: Opt[] = [{ value: '', label: 'General AI', hint: 'No extra task instruction' }, ...Object.entries(AI_PREFIXES).map(([value, item]) => ({ value, label: item.label, hint: item.label + ' focused response' }))];
 
   const primaryConn = conns.find((c) => c.on && c.key && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
   const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: m.id, hint: c.label })));
@@ -831,8 +831,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   </div>
 
                   <button type='button' aria-label={t('dictate')} data-tip={t('dictate')} onClick={toggleMic} className={'grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
-
-                  <div className='flex-1' />
 
                   <div className='flex-1' />
                   {busy ? (
