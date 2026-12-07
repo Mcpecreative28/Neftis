@@ -29,6 +29,11 @@ const STYLE: Record<string, string> = {
   playful: 'Be playful and use light humor.',
   teacher: 'Explain step by step like a patient teacher.',
   coder: 'Act as a senior software engineer. Prefer precise, runnable code.',
+  analyst: 'Analyze claims and decisions with evidence, assumptions, trade-offs and uncertainty.',
+  creative: 'Explore original approaches, surprising connections and multiple creative directions.',
+  researcher: 'Research carefully, distinguish verified facts from inference, and cite sources when available.',
+  mentor: 'Act as a thoughtful mentor: help plan, prioritize, challenge assumptions and improve decisions.',
+  storyteller: 'Use vivid but controlled storytelling, strong structure and engaging examples when appropriate.',
 };
 const NAV: { id: View; key: Key; icon: string }[] = [
   { id: 'personality', key: 'personality', icon: 'personality' },
