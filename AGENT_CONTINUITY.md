@@ -57,3 +57,13 @@ Owner language: Indonesian. Code and commits: English.
 - The catalogue request does not send the user's API key; the key is still used for the actual per-model probe and chat requests.
 - Evidence: official live catalogue response inspected; API docs identify `https://api.aimlapi.com/v1/chat/completions` as the text/chat endpoint.
 - Build, automated tests, and authenticated model probes: NOT RUN. Vercel deployment remains subject to the account's deployment-rate limit.
+
+
+## AI/ML API follow-up correction (2026-12-07)
+- The initial AI/ML API filter was incorrect: the documented catalogue item `type` is `chat-completion`, NOT `openai/chat-completions`. The API capability is represented by `features: ["openai/chat-completion", ...]` and/or `endpoints: ["/v1/chat/completions", ...]`.
+- Corrected `listModels` to include entries with `type === "chat-completion"` and a Chat Completions endpoint/feature, excluding Responses-only and non-chat model types.
+- Corrected the AI/ML API model probe to use the documented minimal non-streaming request (`model` + `messages`) without `max_tokens` or streaming parameters. This avoids marking a working model unavailable because of optional parameter incompatibility.
+- User-provided known-good test shape: POST `https://api.aimlapi.com/v1/chat/completions`, Bearer key, JSON `{"model":"aimlapi/qwen4-35b-a3-uncensored","messages":[{"role":"user","content":"Hello"}]}`.
+- User's actual API key was not provided to the assistant; authenticated probe against their account has NOT been run.
+- PR #56 was merged with the initial incorrect filter before this correction was added to the branch. Correction commit is on `fix/aimlapi-model-discovery` at `ef6e158f1dee90075df8642fae7d13f53192bb9a`; open a follow-up PR against main.
+- The first Vercel preview build compiled and passed TypeScript, then failed during page-data collection because preview environment lacks `NEON_AUTH_BASE_URL`. This is an environment configuration failure, not an AI engine compile error. No successful runtime verification yet.
