@@ -15,6 +15,8 @@ const P: Record<string, ReactNode> = {
   puzzle: <path d='M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4V4Z' />,
   server: <><rect x='4' y='4' width='16' height='6.5' rx='2' /><rect x='4' y='13.5' width='16' height='6.5' rx='2' /><path d='M8 7.2h.01M8 16.8h.01' /></>,
   user: <><circle cx='12' cy='8' r='3.5' /><path d='M5 20a7 7 0 0 1 14 0' /></>,
+  personality: <><circle cx='12' cy='8' r='3.2' /><path d='M5.5 20a6.5 6.5 0 0 1 13 0M19 4v4m-2-2h4' /></>,
+  dashboard: <><rect x='3.5' y='3.5' width='7' height='7' rx='1.5' /><rect x='13.5' y='3.5' width='7' height='4' rx='1.5' /><rect x='13.5' y='11.5' width='7' height='9' rx='1.5' /><rect x='3.5' y='13.5' width='7' height='7' rx='1.5' /></>,
   chevron: <path d='m6 9 6 6 6-6' />,
   check: <path d='m5 12.5 4.5 4.5L19 7.5' />,
   x: <path d='M6 6l12 12M18 6 6 18' />,

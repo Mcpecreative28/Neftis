@@ -173,3 +173,51 @@
 @media(prefers-reduced-motion:reduce){
   .nf .nf-rise,.nf .nf-pop{animation:none}
 }
+
+
+/* Composer controls are grouped above the message field for a stable mobile layout. */
+.nf-composer-selects{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.nf-composer-selects>div{min-width:0}
+.nf-composer-selects .nf-select-trigger{width:100%;max-width:100%;min-width:0;height:42px;padding-inline:11px}
+.nf .nf-safe-b .nf-composer-selects .nf-select-trigger{max-width:100%;min-width:0}
+.nf-model-connect{height:42px;min-width:0;padding-inline:10px;white-space:nowrap}
+.nf-composer-controls{width:100%;min-width:0}
+.nf-composer-controls>.flex-1{min-width:8px}
+@media(max-width:420px){
+ .nf-composer-selects{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+ .nf-composer-selects .nf-select-trigger{gap:6px;padding-inline:8px;font-size:11px}
+ .nf-model-connect{gap:6px;font-size:12px}
+}
+
+
+/* Viewport-level dropdown portal: menu owns theme tokens without inheriting workspace clipping. */
+.nf-select-menu{isolation:isolate;contain:layout paint;overscroll-behavior:contain}
+.nf-select-menu [role=listbox]{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.nf-model-select{display:flex;justify-content:flex-start;min-width:0}
+.nf-model-select>.relative{width:min(100%,280px)}
+.nf-composer-controls>.nf-select-trigger{height:40px}
+@media(max-width:520px){
+ .nf-model-select>.relative{width:min(100%,240px)}
+ .nf-composer-controls{gap:7px}
+ .nf-composer-controls>.nf-select-trigger{min-width:0;max-width:48vw;height:40px;padding-inline:9px}
+}
+
+
+/* Header model and reasoning controls */
+.nf-header-model-stack{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0;width:min(220px,42vw)}
+.nf-header-model-stack>.relative{width:100%;min-width:0}
+.nf-header-model-stack .nf-select-trigger{width:100%;max-width:100%;min-width:0;height:36px;padding-inline:10px}
+.nf-header-model-stack .nf-model-connect{width:100%;justify-content:center;height:36px}
+.nf-header-actions{align-items:center}
+@media(max-width:640px){
+  .nf main>header{min-height:58px;align-items:center}
+  .nf-header-actions{flex:1 1 auto;width:auto;max-width:none;gap:8px}
+  .nf-header-model-stack{width:min(190px,calc(100vw - 112px));gap:4px}
+  .nf-header-model-stack .nf-select-trigger{height:34px;font-size:12px}
+  .nf-header-model-stack .nf-model-connect{height:34px;font-size:12px}
+  .nf-account-link{width:38px;height:38px;padding:0;font-size:0}
+  .nf-account-link svg{width:17px;height:17px}
+}
+@media(max-width:380px){
+  .nf-header-model-stack{width:calc(100vw - 112px)}
+}
