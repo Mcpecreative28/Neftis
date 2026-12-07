@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   }
   if (routes.length === 0) return fail('No usable connection');
 
-  const level: Level = LEVELS.includes(String(b.thinking)) ? (b.thinking as Level) : 'off';
+  const level: Level = LEVELS.includes(String(b.thinking)) ? (b.thinking as Level) : 'auto';
   const maxOut = Math.max(0, Math.min(200000, Math.floor(Number(b.maxOut) || 0)));
   const system = clip(b.system, 200000);
 
