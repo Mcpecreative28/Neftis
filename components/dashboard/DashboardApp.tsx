@@ -29,7 +29,7 @@ const sections = [
   { href: '/plugins', icon: 'puzzle', title: 'Plugins', detail: 'Tools available to your assistant' },
   { href: '/providers', icon: 'key', title: 'API connections', detail: 'Provider credentials and verification' },
   { href: '/models', icon: 'network', title: 'Model Library', detail: 'Verified models and active selection' },
-  { href: '/memory', icon: 'brain', title: 'Memory network', detail: 'Connections across saved work' },
+  { href: '/memory', icon: 'network', title: 'Memory network', detail: 'Connections across saved work' },
 ] as const;
 
 export default function DashboardApp() {
@@ -102,7 +102,7 @@ export default function DashboardApp() {
             <Link href='/activity'><Icon name='chat' />Activity</Link>
             <Link href='/projects'><Icon name='doc' />Projects</Link>
             <Link href='/models'><Icon name='network' />Model Library</Link>
-            <Link href='/memory'><Icon name='brain' />Memory network</Link>
+            <Link href='/memory'><Icon name='network' />Memory network</Link>
             <Link href='/ai'><Icon name='spark' />AI workspace</Link>
           </nav>
           <div className='nd-nav-divider' />
