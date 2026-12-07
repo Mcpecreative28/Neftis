@@ -303,7 +303,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     const available = live.filter((route) => route.skipUntil <= Date.now());
     const ordered = available.length ? available : live;
     const preferred = ordered.find((route) => route.id === preference?.connectionId && route.model === preference?.modelId);
-    return (preferred ? [preferred, ...ordered.filter((route) => route !== preferred)] : ordered).map(({ skipUntil: _skipUntil, ...route }) => route);
+    return (preferred ? [preferred, ...ordered.filter((route) => route !== preferred)] : ordered).map((route) => ({ id: route.id, label: route.label, baseUrl: route.baseUrl, key: route.key, model: route.model }));
   };
 
   const buildSystem = (prefix?: string) => {
