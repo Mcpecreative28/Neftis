@@ -338,7 +338,7 @@ function wav(content: string): Blob {
   if (!notes.length) throw new Error('Music score needs at least one note.');
   const semitones: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const events = notes.map((note) => {
-    const match = /^([A-G])([#b]?)(-?\\d)$/.exec(String(note.pitch ?? ''));
+    const match = /^([A-G])([#b]?)(-?\d)$/.exec(String(note.pitch ?? ''));
     if (!match) throw new Error('Use note names such as C4, F#3, or Bb4.');
     const accidental = match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0;
     const midi = (Number(match[3]) + 1) * 12 + semitones[match[1]] + accidental;
