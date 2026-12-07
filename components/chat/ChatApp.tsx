@@ -31,7 +31,7 @@ const STYLE: Record<string, string> = {
   coder: 'Act as a senior software engineer. Prefer precise, runnable code.',
 };
 const NAV: { id: View; key: Key; icon: string }[] = [
-  { id: 'personality', key: 'personality', icon: 'user' },
+  { id: 'personality', key: 'personality', icon: 'personality' },
   { id: 'connectors', key: 'connectors', icon: 'server' },
   { id: 'skills', key: 'skills', icon: 'spark' },
   { id: 'plugins', key: 'plugins', icon: 'puzzle' },
@@ -617,7 +617,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         </div>
         <nav className='flex flex-col gap-0.5 border-t border-[var(--line)] pt-2'>
           <a href='/dashboard' className='flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-[var(--mute)]! transition hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!'>
-            <Icon name='user' className='size-[18px]' />Dashboard
+            <Icon name='dashboard' className='size-[18px]' />Dashboard
           </a>
           {NAV.map((n) => (
             <button key={n.id} onClick={() => openView(n.id)} className={'flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ' + (view === n.id ? 'bg-[var(--panel2)] text-[var(--fg)]!' : 'text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!')}>
@@ -737,17 +737,12 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                     {attErr && <span className='text-xs text-[var(--acc3)]'>{attErr}</span>}
                   </div>
                 )}
-                <div className='nf-composer-selects'>
-                  <div className='nf-model-select'>
-                    {primaryConn ? (
-                      <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='left' searchLabel={t('search')} fullWidth />
-                    ) : (
-                      <button onClick={() => openView('models')} className={primary + ' nf-model-connect w-full justify-center'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>
-                    )}
-                  </div>
-                  <div className='nf-reasoning-select'>
-                    <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='right' variant='reasoning' fullWidth />
-                  </div>
+                <div className='nf-model-select mb-2'>
+                  {primaryConn ? (
+                    <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='left' up fullWidth />
+                  ) : (
+                    <button onClick={() => openView('models')} className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>
+                  )}
                 </div>
                 <textarea
                   ref={taRef} value={input} rows={1} placeholder={t('placeholder')}
@@ -784,6 +779,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
                   <div className='flex-1' />
 
+                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='right' up variant='reasoning' />
+                  <div className='flex-1' />
                   {busy ? (
                     <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => { if (chat?.jobId) setPausedJobId(chat.jobId); abortRef.current?.abort(); }} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
                   ) : (
