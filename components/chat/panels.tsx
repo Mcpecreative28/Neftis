@@ -277,10 +277,20 @@ export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: 
       setBusy('');
     }
   };
+  const installOmni = async () => {
+    setBusy('omni');
+    try {
+      await onImportRepo('https://github.com/Mcpecreative28/OMNI-Intelligence-X');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Impor OMNI gagal.');
+    } finally {
+      setBusy('');
+    }
+  };
   return (
     <Panel title='Skills library' sub='Kumpulan kemampuan yang dapat dipakai ulang oleh asisten.' active='skills'>
       <section className='nf-skill-import'>
-        <div className='nf-skill-import-head'><span className='nf-skill-import-icon'><Icon name='github' /></span><div><strong>Import dari GitHub</strong><small>Ambil file SKILL.md dari repository publik.</small></div></div>
+        <div className='nf-skill-import-head'><span className='nf-skill-import-icon'><Icon name='github' /></span><div><strong>Import dari GitHub</strong><small>Ambil skill, Master Skill, dan domain playbook Markdown dari repository publik.</small></div><button type='button' className={ghost} disabled={busy === 'omni'} onClick={() => void installOmni()}>{busy === 'omni' ? <Spinner /> : <Icon name='download' />}Install OMNI pack</button></div>
         <div className='nf-skill-import-row'><input className={field} value={repoUrl} placeholder='https://github.com/owner/repository' inputMode='url' onChange={(e) => setRepoUrl(e.target.value)} /><button type='button' className={primary} disabled={busy === 'repo' || !repoUrl.trim()} onClick={() => void install()}>{busy === 'repo' ? <Spinner /> : <Icon name='download' />}Import</button></div>
         <div className='nf-skill-source-actions'><button type='button' className={ghost} disabled={busy === 'file'} onClick={() => fileRef.current?.click()}>{busy === 'file' ? <Spinner /> : <Icon name='file-up' />}Import dokumen</button><span>Markdown, TXT, PDF, JSON, YAML, CSV, dan teks</span><input ref={fileRef} type='file' hidden accept='.md,.mdx,.txt,.pdf,.json,.yaml,.yml,.csv,.toml,.xml,.html,.js,.ts,.py,.sh' onChange={(e) => void addFile(e.target.files?.[0])} /></div>
         <p className='nf-skill-command'>Via chat: <code>/skills install https://github.com/owner/repository</code></p>
