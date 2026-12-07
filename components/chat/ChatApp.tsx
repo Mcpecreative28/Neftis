@@ -290,6 +290,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   const buildSystem = (prefix?: string) => {
     const parts = [
+      'Use natural Markdown formatting when it improves readability: bold important terms sparingly, use headings for multi-part answers, lists for steps, tables for real comparisons, and fenced code for code. Vary the structure to fit the task; do not force a template or write one dense wall of text.',
       STYLE[prefs.preset],
       prefs.about && 'About the user: ' + prefs.about,
       prefs.custom,
