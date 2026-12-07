@@ -1,0 +1,87 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { authClient } from '@/lib/auth/client';
+import { Icon, Logo } from '@/components/chat/icons';
+
+type MemoryNode = { id: string; label: string; kind: 'chat' | 'project' | 'skill' | 'model'; detail: string; source: string; terms: string[] };
+type Edge = { from: string; to: string; weight: number };
+type Point = MemoryNode & { x: number; y: number };
+
+const words = (value: string) => new Set(value.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter((word) => word.length > 3).slice(0, 80));
+
+export default function MemoryNetworkPage() {
+  const { data: session, isPending } = authClient.useSession();
+  const [nodes, setNodes] = useState<MemoryNode[]>([]);
+  const [selected, setSelected] = useState<string>('');
+
+  useEffect(() => {
+    try {
+      const chats = JSON.parse(localStorage.getItem('nf-chats') || '[]') as Array<{ id: string; title?: string; messages?: Array<{ role?: string; content?: string; stats?: { via?: string } }> }>;
+      const projects = JSON.parse(localStorage.getItem('nf-projects') || '[]') as Array<{ id: string; name: string; description?: string }>;
+      const skills = JSON.parse(localStorage.getItem('nf-skills') || '[]') as Array<{ id: string; name: string; text?: string; on?: boolean }>;
+      const connections = JSON.parse(localStorage.getItem('nf-conns') || '[]') as Array<{ id: string; label: string; model?: string; models?: Array<{ id: string; ok?: boolean }> }>;
+      const next: MemoryNode[] = [
+        ...chats.slice(0, 18).map((chat) => ({ id: 'chat:' + chat.id, label: chat.title || 'Conversation', kind: 'chat' as const, detail: (chat.messages ?? []).filter((message) => message.role === 'user').map((message) => message.content ?? '').join(' ').slice(0, 700), source: 'Conversation history', terms: [...words([chat.title, ...(chat.messages ?? []).map((message) => message.content ?? '')].join(' '))] })),
+        ...projects.slice(0, 12).map((project) => ({ id: 'project:' + project.id, label: project.name, kind: 'project' as const, detail: project.description || 'No project description', source: 'Project workspace', terms: [...words(project.name + ' ' + project.description)] })),
+        ...skills.filter((skill) => skill.on).slice(0, 12).map((skill) => ({ id: 'skill:' + skill.id, label: skill.name, kind: 'skill' as const, detail: (skill.text || '').slice(0, 700), source: 'Enabled skill', terms: [...words(skill.name + ' ' + skill.text)] })),
+        ...connections.filter((connection) => connection.on && connection.model).slice(0, 10).map((connection) => ({ id: 'model:' + connection.id, label: connection.model || 'Model', kind: 'model' as const, detail: connection.label, source: 'Selected verified chat model', terms: [...words(connection.model + ' ' + connection.label)] })),
+      ];
+      setNodes(next);
+      setSelected(next[0]?.id ?? '');
+    } catch {
+      setNodes([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isPending && !session?.user) window.location.replace('/login?next=%2Fmemory');
+  }, [isPending, session]);
+
+  const graph = useMemo(() => {
+    const cx = 420, cy = 265, rx = 350, ry = 205;
+    const points: Point[] = nodes.map((node, index) => {
+      const angle = (Math.PI * 2 * index) / Math.max(nodes.length, 1) - Math.PI / 2;
+      return { ...node, x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry };
+    });
+    const edges: Edge[] = [];
+    for (const point of points) {
+      if (point.kind !== 'chat') continue;
+      for (const other of points) {
+        if (other.id === point.id || other.kind === 'chat') continue;
+        const shared = point.terms.filter((term) => other.terms.includes(term));
+        if (shared.length >= 2) edges.push({ from: point.id, to: other.id, weight: shared.length });
+      }
+    }
+    return { points, edges };
+  }, [nodes]);
+
+  const active = graph.points.find((point) => point.id === selected);
+  const counts = { chat: nodes.filter((node) => node.kind === 'chat').length, project: nodes.filter((node) => node.kind === 'project').length, skill: nodes.filter((node) => node.kind === 'skill').length, model: nodes.filter((node) => node.kind === 'model').length };
+
+  if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
+
+  return (
+    <main className='nw-shell'>
+      <header className='nw-topbar'><Link href='/dashboard' className='nw-brand'><Logo className='nw-logo' /><span>Neftis</span></Link><div className='nw-top-actions'><span className='nw-user'>{session.user.name || session.user.email}</span><Link href='/settings' className='nw-icon-link' aria-label='Settings'><Icon name='personality' /></Link></div></header>
+      <div className='nw-layout'>
+        <aside className='nw-sidebar'><div className='nw-side-label'>WORKSPACE</div><nav>
+          <Link href='/dashboard'><Icon name='dashboard' />Overview</Link><Link href='/activity'><Icon name='chat' />Activity</Link><Link href='/projects'><Icon name='doc' />Projects</Link><Link href='/ai'><Icon name='spark' />AI Workspace</Link><Link href='/models'><Icon name='network' />Model Library</Link><Link href='/memory' className='active'><Icon name='brain' />Memory network</Link><Link href='/settings'><Icon name='personality' />Settings</Link>
+        </nav><div className='nw-side-foot'><span />{session.user.email}</div></aside>
+        <section className='nw-content'>
+          <div className='nw-heading'><div><p>AI SYSTEM / CONTEXT GRAPH</p><h1>Memory network</h1><span>Relasi yang dibangun dari percakapan, proyek, skills, dan model tersimpan.</span></div></div>
+          <div className='nm-overview'><article><span>Conversations</span><strong>{counts.chat}</strong></article><article><span>Projects</span><strong>{counts.project}</strong></article><article><span>Skills</span><strong>{counts.skill}</strong></article><article><span>Models</span><strong>{counts.model}</strong></article></div>
+          <section className='nw-panel nmem-panel'>
+            <div className='nw-panel-head'><div><h2>Workspace graph</h2><p>Garis menghubungkan catatan yang memiliki istilah relevan yang sama.</p></div><span className='nw-count'>{graph.edges.length}</span></div>
+            {nodes.length ? <div className='nmem-canvas'><svg viewBox='0 0 840 530' role='img' aria-label='Memory network graph'>{graph.edges.map((edge) => { const a = graph.points.find((point) => point.id === edge.from); const b = graph.points.find((point) => point.id === edge.to); return a && b ? <line key={edge.from + edge.to} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke='var(--line)' strokeWidth={Math.min(1 + edge.weight * .25, 3)} /> : null; })}{graph.points.map((point) => <g key={point.id}><circle cx={point.x} cy={point.y} r={point.kind === 'chat' ? 7 : 9} fill={point.kind === 'chat' ? 'var(--acc)' : point.kind === 'project' ? 'var(--acc2)' : point.kind === 'skill' ? 'var(--fg)' : 'var(--acc3)'} opacity={selected === point.id ? 1 : .72} /><text x={point.x} y={point.y + 23} textAnchor='middle' fill='var(--fg)' fontSize='10'>{point.label.slice(0, 17)}</text></g>)}</svg>
+              <div className='nmem-node-list'>{graph.points.map((point) => <button type='button' key={point.id} onClick={() => setSelected(point.id)} aria-pressed={selected === point.id} className={'nmem-node nmem-' + point.kind + (selected === point.id ? ' is-selected' : '')}><span />{point.label}</button>)}</div>
+            </div> : <div className='nw-empty'><Icon name='brain' /><strong>Memory graph is empty</strong><p>Mulai percakapan, buat proyek, atau aktifkan skill untuk membangun jaringan konteks.</p><Link href='/ai'>Open AI workspace <Icon name='chevron' /></Link></div>}
+          </section>
+          {active && <section className='nw-panel nmem-detail'><div><small>{active.source}</small><h2>{active.label}</h2><p>{active.detail || 'No additional detail stored.'}</p></div><span className={'nmem-kind nmem-' + active.kind}>{active.kind}</span></section>}
+          <p className='nw-footnote'>Data dibaca dari penyimpanan browser ini. Relasi dihitung dari kata yang sama; ini belum merupakan semantic memory atau sinkronisasi lintas perangkat.</p>
+        </section>
+      </div>
+    </main>
+  );
+}
