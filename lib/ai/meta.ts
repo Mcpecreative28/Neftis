@@ -1,5 +1,13 @@
 export type Kind = 'openai' | 'anthropic' | 'gemini';
 
+export function normalizeBaseUrl(raw: string): string {
+  const u = new URL(raw.trim());
+  u.search = '';
+  u.hash = '';
+  u.pathname = u.pathname.replace(/\/+$/, '').replace(/\/(chat\/completions|messages)$/i, '');
+  return u.toString().replace(/\/$/, '');
+}
+
 export function hostOf(u: string): string {
   try {
     return new URL(u).hostname;
@@ -11,7 +19,7 @@ export function hostOf(u: string): string {
 /** The API style is detected from the base URL, so the user only enters a URL and a key. */
 export function hostKind(baseUrl: string): Kind {
   const h = hostOf(baseUrl);
-  if (h.endsWith('anthropic.com')) return 'anthropic';
+  if (h === 'anthropic.com' || h.endsWith('.anthropic.com')) return 'anthropic';
   if (h === 'generativelanguage.googleapis.com') return 'gemini';
   return 'openai';
 }

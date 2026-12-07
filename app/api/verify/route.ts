@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { balanceOf, listModels, probe } from '../../../lib/ai/engine';
-import { hostKind } from '../../../lib/ai/meta';
+import { hostKind, normalizeBaseUrl } from '../../../lib/ai/meta';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -15,7 +15,13 @@ export async function POST(req: Request) {
   if (unauthorized) return unauthorized;
 
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-  const baseUrl = typeof b?.baseUrl === 'string' ? b.baseUrl.trim().slice(0, 300) : '';
+  const rawBaseUrl = typeof b?.baseUrl === 'string' ? b.baseUrl.trim().slice(0, 300) : '';
+  let baseUrl = rawBaseUrl;
+  try {
+    baseUrl = normalizeBaseUrl(rawBaseUrl);
+  } catch {
+    return bad('Enter a valid HTTPS API URL');
+  }
   const key = typeof b?.key === 'string' ? b.key.trim().slice(0, 500) : '';
   const manual = typeof b?.model === 'string' ? b.model.trim() : '';
   const test = b?.test;

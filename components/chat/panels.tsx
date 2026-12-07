@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { hostOf } from '../../lib/ai/meta';
+import { hostOf, normalizeBaseUrl } from '../../lib/ai/meta';
 import { Icon, Spinner } from './icons';
 import { Dropdown, IconBtn, Panel, Switch, field, ghost, primary, type Opt } from './ui';
 import type { Key, T } from './i18n';
@@ -19,7 +19,7 @@ const pick = (models: ModelInfo[], want: string) =>
 export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void;
 }) {
-  const [form, setForm] = useState({ base: '', key: '' });
+  const [form, setForm] = useState({ base: '', key: '', model: '' });
   const [busy, setBusy] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
   const patch = (id: string, p: Partial<Conn>) => setConns(conns.map((c) => (c.id === id ? { ...c, ...p } : c)));
@@ -35,20 +35,21 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
     if (!form.base.trim() || !form.key.trim()) return;
     setBusy('add');
     try {
-      const d = await post<VerifyRes>('/api/verify', { baseUrl: form.base.trim(), key: form.key.trim() });
+      const baseUrl = normalizeBaseUrl(form.base);
+      const d = await post<VerifyRes>('/api/verify', { baseUrl, key: form.key.trim(), model: form.model.trim() });
       if (d._status === 401) { setAuthRequired(true); return; }
       if (!d.ok) { toast(d.error || t('mBad')); return; }
       const models = d.models ?? [];
       if (models.length === 0) { toast(t('mNoUnlocked')); return; }
-      const base = hostOf(form.base);
+      const base = hostOf(baseUrl);
       const n = conns.filter((c) => c.label.startsWith(base)).length;
       setConns([...conns, {
-        id: crypto.randomUUID(), label: n ? base + ' ' + (n + 1) : base, baseUrl: form.base.trim(), key: form.key.trim(),
+        id: crypto.randomUUID(), label: n ? base + ' ' + (n + 1) : base, baseUrl, key: form.key.trim(),
         model: pick(models, ''), models, on: true, state: models.some((m) => m.ok === true) ? 'ok' : 'new',
         note: models.some((m) => m.ok === true) ? '' : t('mNoUnlocked'),
         balance: d.balance ?? '', empty: Boolean(d.empty), limits: '', skipUntil: 0,
       }]);
-      setForm({ ...form, key: '' });
+      setForm({ ...form, key: '', model: '' });
       toast(t('mOk'));
     } catch {
       toast(t('mBad'));
@@ -129,6 +130,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
         <div className='text-sm font-medium'>{t('mAdd')}</div>
         <input className={field} value={form.base} placeholder={t('mBase')} inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} />
         <input className={field} type='password' value={form.key} placeholder={t('mKey')} autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} />
+        <input className={field} value={form.model} placeholder={t('mModelOpt')} autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} />
         <div>
           <button className={primary} disabled={busy === 'add' || !form.base.trim() || !form.key.trim()} onClick={() => void add()}>
             {busy === 'add' ? <><Spinner />{t('mVerifying')}</> : <><Icon name='check' className='size-4' />{t('mVerify')}</>}

@@ -38,3 +38,13 @@ Owner language: Indonesian. Code and commits: English.
 3. Confirm model and reasoning dropdowns remain open while scrolling options and while the Android keyboard changes viewport dimensions; verify header stack at narrow mobile widths.
 4. Check that the account dashboard is only visible to authenticated users.
 5. Open PR to main after checks pass; merge only when preview and CI are green.
+
+
+## Model connection flow (2026-12-07)
+- New branch `feat/model-connection-flow` from the latest `main` merge commit `90acaae10f5ea6d5b020cddf594dfb4c2ecc84df`.
+- `lib/ai/meta.ts` normalizes pasted OpenAI-compatible `/chat/completions` and Anthropic `/messages` endpoint URLs to their API base before discovery and chat routing. It does not rewrite unsupported `/responses` endpoints.
+- `app/api/verify/route.ts` normalizes and validates endpoint URLs, and accepts a manual model ID when `/models` discovery is unavailable.
+- `components/chat/panels.tsx` adds an optional Model ID field. A supplied ID is probed directly and retained as a selectable model; stored connection URLs are normalized so chat requests do not duplicate `/chat/completions`.
+- `components/chat/i18n.ts` clarifies that users may paste a base URL or full chat endpoint and optionally supply a Model ID.
+- Existing SSRF URL checks, authenticated verification, API-key handling, and per-model probe gating remain in place.
+- Verification for this branch: NOT RUN yet. Next: inspect diff, run Vercel preview build, then validate auto-discovery and manual-ID flows against real compatible endpoints before merge.
