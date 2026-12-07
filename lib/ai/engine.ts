@@ -313,15 +313,14 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
     id?: string;
     name?: string;
     type?: string;
-    endpoints?: string[];
     supportedGenerationMethods?: string[];
   }[];
   const eligible = aimlApi
-    ? arr.filter((m) => m.type === 'chat-completion' && (m.endpoints ?? []).includes('/v1/chat/completions'))
+    ? arr.filter((m) => m.type === 'openai/chat-completions')
     : arr.filter((m) => kind !== 'gemini' || (m.supportedGenerationMethods ?? []).includes('generateContent'));
-  const ids = eligible
+  const ids = [...new Set(eligible
     .map((m) => m.id ?? (m.name ?? '').replace(/^models\//, ''))
-    .filter(Boolean);
+    .filter(Boolean))];
   return kind === 'openai' ? ids.filter((id) => !SKIP.test(id)) : ids;
 }
 
