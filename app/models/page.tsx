@@ -1,5 +1,5 @@
-import ChatApp from '@/components/chat/ChatApp';
+import ModelLibraryPage from '@/components/dashboard/ModelLibraryPage';
 
 export default function ModelsPage() {
-  return <ChatApp initialView='models' />;
+  return <ModelLibraryPage />;
 }
