@@ -112,7 +112,7 @@
 .nf-skill-card-actions svg{width:12px;height:12px}
 .nf-skill-editor{margin-top:12px;min-height:180px;font-size:11px;line-height:1.6}
 .nf-skill-suggestion{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
-.nf-skill-suggestion pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.6 inherit;max-height:220px;overflow:auto}
+.nf-skill-suggestion pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.6;max-height:220px;overflow:auto}
 .nf-skill-suggestion>div{display:flex;gap:12px;margin-top:8px}
 .nf-skill-suggestion button{font-size:11px;color:var(--acc)}
 .nf-skill-create{padding:14px 16px}
@@ -210,3 +210,28 @@
  .nf-connector-protocol{display:none}
  .nf-skill-card-actions{margin-left:0}
 }
+
+
+/* API and model workspace */
+.nf-api-hero{display:flex;align-items:center;gap:13px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.nf-api-hero-mark{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:12px;background:var(--panel2);color:var(--acc)}
+.nf-api-hero-mark svg{width:21px;height:21px}
+.nf-api-hero>div:nth-child(2){flex:1;min-width:0}
+.nf-api-hero h3{margin:4px 0;font-size:15px;letter-spacing:-.02em}
+.nf-api-hero p{margin:0;font-size:11px;color:var(--mute)}
+.nf-api-auto{padding:5px 8px;border:1px solid var(--line);border-radius:7px;color:var(--mute);font-size:8px;letter-spacing:.12em;white-space:nowrap}
+.nf-api-connection{padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.nf-api-connection>div:first-child{min-width:0}
+.nf-api-connection>p{font-size:10px;color:var(--mute)}
+.nf-api-connection input{font-size:12px}
+.nf-api-add-form{display:grid;gap:12px;padding:17px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.nf-api-form-heading{display:flex;align-items:center;justify-content:space-between}
+.nf-api-form-heading strong,.nf-api-form-heading small{display:block}
+.nf-api-form-heading strong{font-size:13px}
+.nf-api-form-heading small{font-size:10px;color:var(--mute);margin-top:2px}
+.nf-api-field{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:650}
+.nf-api-field>span>small{margin-left:6px;color:var(--mute);font-size:10px;font-weight:400}
+.nf-api-key-input{display:flex;align-items:center;gap:4px}
+.nf-api-key-input input{min-width:0}
+.nf-api-key-input>button{margin-left:-42px;z-index:1;color:var(--mute)!important}
+@media(max-width:520px){.nf-api-hero{align-items:flex-start;padding:14px}.nf-api-auto{display:none}.nf-api-key-input>button{margin-left:-40px}}
