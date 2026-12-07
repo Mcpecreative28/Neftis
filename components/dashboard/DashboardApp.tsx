@@ -57,7 +57,7 @@ export default function DashboardApp() {
   const metrics = useMemo(() => {
     const messages = chats.flatMap((chat) => chat.messages ?? []);
     const tokens = messages.reduce((total, message) => total + (message.stats?.inTok ?? 0) + (message.stats?.outTok ?? 0), 0);
-    const models = connections.filter((connection) => connection.on && connection.models?.some((model) => model.ok === true)).length;
+    const models = connections.filter((connection) => connection.on && connection.model && connection.models?.some((model) => model.id === connection.model && model.ok === true)).length;
     const tools = mcps.reduce((total, server) => total + (server.on ? (server.tools ?? []).filter((tool) => tool.enabled !== false).length : 0), 0);
     return {
       conversations: chats.length,
@@ -75,7 +75,7 @@ export default function DashboardApp() {
 
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';
   const recent = chats.slice(0, 5);
-  const connected = connections.find((connection) => connection.on && connection.models?.some((model) => model.ok === true));
+  const connected = connections.find((connection) => connection.on && connection.model && connection.models?.some((model) => model.id === connection.model && model.ok === true));
   const thinkingLabel = thinking === 'auto' ? 'Adaptive' : thinking.charAt(0).toUpperCase() + thinking.slice(1);
 
   return (
@@ -114,6 +114,8 @@ export default function DashboardApp() {
             <div><p className='nd-eyebrow'>WORKSPACE / OVERVIEW</p><h1>Welcome back, {name.split(' ')[0]}.</h1><p>Your AI setup, recent work and connected tools.</p></div>
             <Link href='/ai' className='nd-primary'><Icon name='plus' />Start a conversation</Link>
           </div>
+
+          <nav className='nd-mobile-nav' aria-label='Workspace navigation'><Link className='is-active' href='/dashboard'>Overview</Link><Link href='/activity'>Activity</Link><Link href='/projects'>Projects</Link><Link href='/ai'>AI workspace</Link></nav>
 
           <section className='nd-status-card'>
             <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connected ? 'AI provider ready' : 'Connect an AI provider'}</strong><small>{connected ? 'A verified model is available in your workspace.' : 'Add an API key to start using your preferred models.'}</small></div></div>
