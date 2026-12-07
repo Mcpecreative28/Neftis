@@ -353,7 +353,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         case 'think': {
           const l = steps[steps.length - 1];
           if (!(l && l.kind === 'think' && l.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
-          think += s(e.d);
+          think = 'available';
           writing = false;
           break;
         }
@@ -438,9 +438,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           if (snapshot.text.length > text.length && !writing) { close(); writing = true; push({ kind: 'write', text: t('sWrite') }); }
           text = snapshot.text;
         }
-        if (typeof snapshot.thinking === 'string' && snapshot.thinking.length >= think.length) {
-          if (snapshot.thinking.length > think.length && !(steps[steps.length - 1]?.kind === 'think' && steps[steps.length - 1]?.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
-          think = snapshot.thinking;
+        if (snapshot.thinking) {
+          if (!(steps[steps.length - 1]?.kind === 'think' && steps[steps.length - 1]?.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
+          think = 'available';
           writing = false;
         }
         if (snapshot.stats) stats = snapshot.stats;
@@ -501,7 +501,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     if (repoCmd) { setInput(''); void importSkillRepo(repoCmd[1]).catch((error) => toast(error instanceof Error ? error.message : 'Impor skill gagal.')); return; }
     const cmd = /^\/skill\s+([^:]{1,40}):\s*([\s\S]+)$/.exec(text);
     if (cmd) { addSkill(cmd[1].trim(), cmd[2].trim()); setInput(''); return; }
-    const prefixMatch = /^\\/([a-z-]+)(?:\\s+|$)([\\s\\S]*)$/i.exec(text);
+    const prefixMatch = /^\/([a-z-]+)(?:\s+|$)([\s\S]*)$/i.exec(text);
     const commandPrefix = prefixMatch && AI_PREFIXES[prefixMatch[1].toLowerCase()] ? prefixMatch[1].toLowerCase() : '';
     const prefix = commandPrefix || selectedPrefix;
     const content = commandPrefix ? prefixMatch?.[2]?.trim() ?? '' : text;
