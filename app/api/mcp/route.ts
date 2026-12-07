@@ -12,8 +12,9 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const url = typeof b?.url === 'string' ? b.url.trim().slice(0, 400) : '';
   const token = typeof b?.token === 'string' ? b.token.trim().slice(0, 800) : '';
+  const auth = b?.auth === 'x-api-key' || b?.auth === 'none' ? b.auth : 'bearer';
   try {
-    const r = await mcpConnect(url, token);
+    const r = await mcpConnect(url, token, auth);
     return NextResponse.json({ ok: true, name: r.name, tools: r.tools });
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Could not connect' });
