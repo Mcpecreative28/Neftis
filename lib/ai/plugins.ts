@@ -198,12 +198,12 @@ export function executeBuiltinPlugin(id: string, args: Record<string, unknown>):
   if (id === 'uuid') return randomUUID();
   if (id === 'slug') {
     const text = typeof args.text === 'string' ? args.text.slice(0, 1000) : '';
-    const slug = text.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const slug = text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     return slug;
   }
   if (id === 'timestamp') {
     const raw = String(args.value ?? '').slice(0, 80);
-    const numeric = /^-?\\d+(?:\\.\\d+)?$/.test(raw) ? Number(raw) : NaN;
+    const numeric = /^-?\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : NaN;
     const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(raw);
     if (!Number.isFinite(date.getTime())) throw new Error('Enter a valid ISO date or Unix timestamp.');
     return JSON.stringify({ iso: date.toISOString(), unixSeconds: Math.floor(date.getTime() / 1000), unixMilliseconds: date.getTime() });
