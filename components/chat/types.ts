@@ -1,6 +1,6 @@
 import type { Att } from './files';
 
-export type Level = 'off' | 'low' | 'medium' | 'high' | 'max';
+export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max';
 
 export type Step = {
   id: string;
@@ -15,7 +15,7 @@ export type Step = {
 
 export type Stats = { ms: number; via: string; inTok: number; outTok: number };
 
-export type Msg = { role: 'user' | 'assistant'; content: string; files?: Att[]; think?: string; steps?: Step[]; stats?: Stats };
+export type Msg = { role: 'user' | 'assistant'; content: string; prefix?: string; files?: Att[]; think?: string; steps?: Step[]; stats?: Stats };
 
 export type Chat = { id: string; title: string; messages: Msg[]; err?: string; jobId?: string; jobStatus?: 'queued' | 'running' | 'completed' | 'failed' };
 
