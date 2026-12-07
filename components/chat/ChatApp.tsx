@@ -895,7 +895,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   </div>
 
                   {(listening || (!input.trim() && atts.length === 0)) && (
-                    <button type='button' aria-label={listening ? 'Stop voice input' : t('dictate')} data-tip={listening ? 'Stop voice input' : t('dictate')} onClick={toggleMic} className={'nf-voice-action grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
+                    <button type='button' aria-label={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} data-tip={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} onClick={toggleMic} className={'nf-voice-action grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
                   )}
 
                   <div className='flex-1' />
