@@ -188,3 +188,16 @@
  .nf-composer-selects .nf-select-trigger{gap:6px;padding-inline:8px;font-size:11px}
  .nf-model-connect{gap:6px;font-size:12px}
 }
+
+
+/* Viewport-level dropdown portal: menu owns theme tokens without inheriting workspace clipping. */
+.nf-select-menu{isolation:isolate;contain:layout paint;overscroll-behavior:contain}
+.nf-select-menu [role=listbox]{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.nf-model-select{display:flex;justify-content:flex-start;min-width:0}
+.nf-model-select>.relative{width:min(100%,280px)}
+.nf-composer-controls>.nf-select-trigger{height:40px}
+@media(max-width:520px){
+ .nf-model-select>.relative{width:min(100%,240px)}
+ .nf-composer-controls{gap:7px}
+ .nf-composer-controls>.nf-select-trigger{min-width:0;max-width:48vw;height:40px;padding-inline:9px}
+}
