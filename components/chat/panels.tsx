@@ -368,14 +368,14 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
     { id: 'hash', name: 'SHA-256', detail: 'Create a cryptographic digest', icon: 'lock', category: 'Developer' },
     { id: 'color', name: 'Color inspector', detail: 'Convert HEX, RGB and HSL values', icon: 'palette', category: 'Utility' },
     { id: 'uuid', name: 'UUID generator', detail: 'Generate secure UUID v4 identifiers', icon: 'key', category: 'Developer' },
-    { id: 'slug', name: 'Slug generator', detail: 'Create URL-friendly text identifiers', icon: 'link', category: 'Developer' },
+    { id: 'slug', name: 'Slug generator', detail: 'Create URL-friendly text identifiers', icon: 'external-link', category: 'Developer' },
     { id: 'timestamp', name: 'Timestamp converter', detail: 'Convert ISO dates and Unix timestamps', icon: 'clock', category: 'Utility' },
     { id: 'random', name: 'Secure random integer', detail: 'Generate an unbiased integer in a range', icon: 'spark', category: 'Utility' },
   ];
   const enabled = prefs.builtinPlugins ?? [];
   const externalCount = mcps.reduce((count, server) => count + server.tools.length, 0);
   const total = builtins.length + externalCount;
-  const active = enabled.length + mcps.reduce((count, server) => count + (server.on ? server.tools.filter((tool) => tool.enabled !== false).length : 0), 0);
+  const active = builtins.filter((plugin) => enabled.includes(plugin.id)).length + mcps.reduce((count, server) => count + (server.on ? server.tools.filter((tool) => tool.enabled !== false).length : 0), 0);
   const normalized = query.trim().toLowerCase();
   const visibleBuiltins = builtins.filter((plugin) =>
     (category === 'All' || category === plugin.category) &&
@@ -422,12 +422,12 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
             {server.tools.map((tool) => <article className='nf-plugin-card' key={tool.name}>
               <span className='nf-plugin-tool-icon'><Icon name='terminal' /></span>
               <div className='nf-plugin-card-copy'><strong>{tool.name}</strong><small>{tool.description || 'No description provided by the server.'}</small><span>{server.name}</span></div>
-              <Switch on={server.on && tool.enabled !== false} label={'Enable ' + tool.name} onChange={() => setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, tools: item.tools.map((entry) => entry.name === tool.name ? { ...entry, enabled: entry.enabled === false } : entry) }))} />
+              <Switch on={tool.enabled !== false} label={'Enable ' + tool.name} onChange={() => setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, tools: item.tools.map((entry) => entry.name === tool.name ? { ...entry, enabled: entry.enabled === false } : entry) }))} />
             </article>)}
           </div>
         </section>
       ))}
-      {visibleBuiltins.length === 0 && visibleServers.length === 0 && <div className='nf-empty-state'><Icon name='search' /><strong>No matching tools</strong><span>Try another search or category.</span></div>}
+      {visibleBuiltins.length === 0 && visibleServers.length === 0 && !(mcps.length === 0 && category === 'Connected') && <div className='nf-empty-state'><Icon name='search' /><strong>No matching tools</strong><span>Try another search or category.</span></div>}
       {mcps.length === 0 && category === 'Connected' && <div className='nf-empty-state'><Icon name='network' /><strong>No connected tools yet</strong><span>Add a service from the connector directory.</span><a href='/connectors'>Browse connectors <Icon name='arrow-right' /></a></div>}
     </Panel>
   );
