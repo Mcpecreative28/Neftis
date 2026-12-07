@@ -334,14 +334,23 @@ export function PersonalityPanel({ t, prefs, setPrefs }: { t: T; prefs: Prefs; s
     </Panel>
   );
 }
-export function PluginsPanel({ mcps, setMcps }: { mcps: McpServer[]; setMcps: (m: McpServer[]) => void }) {
-  const total = mcps.reduce((count, server) => count + server.tools.length, 0);
-  const active = mcps.reduce((count, server) => count + server.tools.filter((tool) => tool.enabled !== false).length, 0);
+export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServer[]; setMcps: (m: McpServer[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void }) {
+  const builtins = [
+    { id: 'calculator', name: 'Calculator', detail: 'Safe arithmetic and percentage calculations', icon: 'calculator' },
+    { id: 'datetime', name: 'Date & time', detail: 'Current time and IANA timezone conversion', icon: 'clock' },
+    { id: 'json', name: 'JSON formatter', detail: 'Validate and format JSON documents', icon: 'braces' },
+    { id: 'text', name: 'Text statistics', detail: 'Count words, characters, lines and sentences', icon: 'align-left' },
+  ];
+  const enabled = prefs.builtinPlugins ?? [];
+  const total = builtins.length + mcps.reduce((count, server) => count + server.tools.length, 0);
+  const active = enabled.length + mcps.reduce((count, server) => count + server.tools.filter((tool) => tool.enabled !== false).length, 0);
+  const toggleBuiltin = (id: string) => setPrefs({ ...prefs, builtinPlugins: enabled.includes(id) ? enabled.filter((item) => item !== id) : [...enabled, id] });
   return (
-    <Panel title='Plugins & tools' sub='Tools discovered from your connected MCP servers.' active='plugins'>
-      <div className='nf-plugin-overview'><div><span>AVAILABLE TOOLS</span><strong>{total}</strong></div><div><span>ENABLED</span><strong>{active}</strong></div><a href='/connectors'><Icon name='plus' />Add connector</a></div>
-      {mcps.length === 0 && <div className='nf-empty-state'><Icon name='puzzle' /><strong>No tools connected</strong><span>Connect an MCP server to discover its tools.</span><a href='/connectors'>Browse connectors <Icon name='arrow-right' /></a></div>}
-      {mcps.map((server) => <section className='nf-plugin-server' key={server.id}><header><div><strong>{server.name}</strong><small>{server.tools.length} tools · {server.on ? 'Server enabled' : 'Server disabled'}</small></div><a href='/connectors'>Manage connection</a></header>{server.tools.map((tool) => <div className='nf-plugin-tool' key={tool.name}><span className='nf-plugin-tool-icon'><Icon name='terminal' /></span><div><strong>{tool.name}</strong><small>{tool.description || 'No description provided by the server.'}</small></div><Switch on={tool.enabled !== false} label={'Enable ' + tool.name} onChange={() => setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, tools: item.tools.map((entry) => entry.name === tool.name ? { ...entry, enabled: entry.enabled === false } : entry) }))} /></div>)}</section>)}
+    <Panel title='Plugins & tools' sub='Enable the tools your assistant can call while working.' active='plugins'>
+      <div className='nf-plugin-overview'><div><span>AVAILABLE</span><strong>{total}</strong></div><div><span>ENABLED</span><strong>{active}</strong></div><a href='/connectors'><Icon name='plus' />Connect tools</a></div>
+      <section className='nf-plugin-group'><header><div><strong>Neftis built-ins</strong><small>Run locally in the Neftis tool runtime. No external API key required.</small></div><span>BUILT-IN</span></header>{builtins.map((plugin) => <div className='nf-plugin-tool' key={plugin.id}><span className='nf-plugin-tool-icon'><Icon name={plugin.icon} /></span><div><strong>{plugin.name}</strong><small>{plugin.detail}</small></div><Switch on={enabled.includes(plugin.id)} label={'Enable ' + plugin.name} onChange={() => toggleBuiltin(plugin.id)} /></div>)}</section>
+      {mcps.length === 0 && <div className='nf-empty-state'><Icon name='puzzle' /><strong>No external tools</strong><span>Connect an MCP server to discover and enable its tools.</span><a href='/connectors'>Open connectors <Icon name='arrow-right' /></a></div>}
+      {mcps.map((server) => <section className='nf-plugin-group' key={server.id}><header><div><strong>{server.name}</strong><small>{server.tools.length} discovered tools · {server.on ? 'Connection active' : 'Connection paused'}</small></div><a href='/connectors'>Manage</a></header>{server.tools.map((tool) => <div className='nf-plugin-tool' key={tool.name}><span className='nf-plugin-tool-icon'><Icon name='terminal' /></span><div><strong>{tool.name}</strong><small>{tool.description || 'No description provided by the server.'}</small></div><Switch on={tool.enabled !== false && server.on} label={'Enable ' + tool.name} onChange={() => setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, tools: item.tools.map((entry) => entry.name === tool.name ? { ...entry, enabled: entry.enabled === false } : entry) }))} /></div>)}</section>)}
     </Panel>
   );
 }
