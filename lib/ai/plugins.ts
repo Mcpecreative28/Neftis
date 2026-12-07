@@ -3,7 +3,7 @@ import type { Tool } from './engine';
 const definitions: Record<string, Tool> = {
   calculator: {
     name: 'neftis_calculator',
-    description: 'Evaluate a mathematical expression using arithmetic, parentheses, percentages and powers. No code execution or variables.',
+    description: 'Evaluate a mathematical expression using arithmetic, parentheses, modulo and powers. No code execution or variables.',
     schema: { type: 'object', properties: { expression: { type: 'string', description: 'A mathematical expression, e.g. (125 * 1.11) / 3' } }, required: ['expression'], additionalProperties: false },
   },
   datetime: {
