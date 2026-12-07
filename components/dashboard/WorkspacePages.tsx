@@ -51,7 +51,9 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
             <Link href='/activity' className={title === 'Activity' ? 'active' : ''}><Icon name='chat' />Activity</Link>
             <Link href='/projects' className={title === 'Projects' ? 'active' : ''}><Icon name='doc' />Projects</Link>
             <Link href='/ai'><Icon name='spark' />AI Workspace</Link>
-            <Link href='/providers'><Icon name='key' />API connections</Link>\n            <Link href='/models'><Icon name='network' />Model Library</Link>\n            <Link href='/memory'><Icon name='network' />Memory network</Link>
+            <Link href='/providers'><Icon name='key' />API connections</Link>
+            <Link href='/models'><Icon name='network' />Model Library</Link>
+            <Link href='/memory'><Icon name='network' />Memory network</Link>
             <Link href='/settings'><Icon name='personality' />Settings</Link>
           </nav>
           <div className='nw-side-foot'><span />{session.user.email}</div>
