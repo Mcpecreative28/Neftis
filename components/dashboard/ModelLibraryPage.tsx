@@ -22,6 +22,8 @@ export default function ModelLibraryPage() {
   const [connections, setConnections] = useState<Conn[]>([]);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<{ connection: string; model: string } | null>(null);
+  const [routing, setRouting] = useState<Record<string, { connectionId: string; modelId: string }>>({});
+  const tasks = [{ id: 'chat', label: 'General chat' }, { id: 'code', label: 'Code & engineering' }, { id: 'research', label: 'Research & analysis' }, { id: 'image', label: 'Image' }, { id: 'video', label: 'Video' }, { id: 'music', label: 'Music' }, { id: 'document', label: 'Documents' }];
 
   useEffect(() => {
     const saved = readConnections();
@@ -41,6 +43,12 @@ export default function ModelLibraryPage() {
 
   const verified = models.filter((model) => model.ok === true);
   const pending = models.filter((model) => model.ok !== true);
+
+  const assignTask = (task: string, connectionId: string, modelId: string) => {
+    const next = { ...routing, [task]: { connectionId, modelId } };
+    setRouting(next);
+    try { localStorage.setItem('nf-model-routing', JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+  };
 
   const choose = (connectionId: string, modelId: string) => {
     const next = connections.map((item) => item.id === connectionId ? { ...item, model: modelId, on: true } : item);
@@ -71,7 +79,11 @@ export default function ModelLibraryPage() {
                 <div className='nm-provider-head'><span className='nm-provider-icon'><Icon name='server' /></span><div><strong>{connection.label}</strong><small>{hostOf(connection.baseUrl)} · {connection.models.filter((model) => model.ok === true).length} verified</small></div><span className={connection.on ? 'nm-state is-on' : 'nm-state'}>{connection.on ? 'Enabled' : 'Paused'}</span></div>
                 <div className='nm-model-list'>{connection.models.filter((model) => model.ok === true && model.id.toLowerCase().includes(query.toLowerCase())).map((model) => {
                   const active = connection.id === selected?.connection && model.id === selected.model;
-                  return <button type='button' key={model.id} aria-pressed={active} className={'nm-model-row' + (active ? ' is-selected' : '')} onClick={() => choose(connection.id, model.id)}><span className='nm-model-dot' /><span><strong>{model.id}</strong><small>Chat completion · probe passed</small></span>{active ? <span className='nm-active-label'>Active</span> : <span className='nm-use-label'>Use model</span>}</button>;
+                  const assigned = tasks.filter((task) => routing[task.id]?.connectionId === connection.id && routing[task.id]?.modelId === model.id);
+                  return <div className='nm-model-entry' key={model.id}>
+                    <button type='button' aria-pressed={active} className={'nm-model-row' + (active ? ' is-selected' : '')} onClick={() => choose(connection.id, model.id)}><span className='nm-model-dot' /><span><strong>{model.id}</strong><small>Chat completion · probe passed{assigned.length ? ' · ' + assigned.length + ' task defaults' : ''}</small></span>{active ? <span className='nm-active-label'>Active</span> : <span className='nm-use-label'>Use model</span>}</button>
+                    <details className='nm-route-menu'><summary>Assign task</summary><div>{tasks.map((task) => <button type='button' key={task.id} onClick={() => assignTask(task.id, connection.id, model.id)}>{task.label}{routing[task.id]?.connectionId === connection.id && routing[task.id]?.modelId === model.id ? ' · Default' : ''}</button>)}</div></details>
+                  </div>;
                 })}</div>
               </section>
             ))}
