@@ -8,6 +8,10 @@ Owner language: Indonesian. Code and commits: English.
 - This branch moves model and reasoning controls into a two-column composer toolbar, instead of squeezing the model selector into the mobile page header.
 - Dropdowns stay open during internal list scrolling and recalculate position on viewport resize/scroll rather than closing when Android's keyboard changes the viewport.
 - The API/model selector in ModelsPanel is full width and the panel has a wider content column.
+- Dropdown menus now portal to `document.body` rather than inside the clipped `.nf` workspace root; theme CSS tokens are copied from the active workspace root onto the menu. This fixes the fixed-position menu being clipped/offset by the full-screen workspace container.
+- The chat model selector stays above the message field and opens upward where space allows. The reasoning selector is in the lower action row beside the composer actions.
+- Model dropdown search has been removed; scrolling the option list does not dismiss it, selecting a model or tapping the trigger closes it.
+- Added dedicated `personality` and `dashboard` SVG symbols instead of reusing the generic user/puzzle icon.
 - `/dashboard` is now a dedicated account overview using the signed-in session and actual local chat/model data. Counts are explicitly derived from browser-local chat history; no fake server-side analytics are shown.
 - Added `/models` as a dedicated route for API connections and model verification.
 - Dashboard recent chat links pass the chat ID; ChatApp restores that selected chat from the URL.
@@ -15,7 +19,8 @@ Owner language: Indonesian. Code and commits: English.
 ## Changed files
 - `components/chat/ui.tsx`: anchored dropdown positioning, pointer outside-close, viewport-aware repositioning, full-width mode, scrollable option list.
 - `components/chat/ChatApp.tsx`: composer control relocation and dashboard deep-link hydration.
-- `components/chat/chat.css`: composer toolbar layout.
+- `components/chat/chat.css`: composer toolbar layout and viewport dropdown constraints.
+- `components/chat/icons.tsx`: separate dashboard/personality symbols.
 - `components/chat/panels.tsx`: wider model panel and full-width per-connection model selector.
 - `components/dashboard/DashboardApp.tsx`, `components/dashboard/dashboard.css`: dedicated responsive user dashboard.
 - `app/dashboard/page.tsx`: dashboard route.
@@ -23,7 +28,7 @@ Owner language: Indonesian. Code and commits: English.
 
 ## Verification
 - PR #53 Vercel deployment was READY and its Vercel commit status was success before merge.
-- New branch build and runtime verification: pending.
+- New branch build and runtime verification: pending for latest dropdown portal/layout commit.
 - Browser visual QA: NOT RUN; do not claim the mobile layout has been visually inspected.
 - Chat history, token totals and model counts on dashboard come from localStorage; cross-device/account-synced analytics do not exist yet.
 
