@@ -634,13 +634,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                 {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Dashboard' : 'Dashboard') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
               </a>
             )}
-            <div className='nf-model-control min-w-0'>
-              {primaryConn ? (
-                <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='right' searchLabel={t('search')} />
-              ) : (
-                <button onClick={() => openView('models')} className={primary + ' nf-connect-button h-9! shrink-0 py-1.5!'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>
-              )}
-            </div>
           </div>
         </header>
 
@@ -738,6 +731,18 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                     {attErr && <span className='text-xs text-[var(--acc3)]'>{attErr}</span>}
                   </div>
                 )}
+                <div className='nf-composer-selects'>
+                  <div className='nf-model-select'>
+                    {primaryConn ? (
+                      <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='left' searchLabel={t('search')} fullWidth />
+                    ) : (
+                      <button onClick={() => openView('models')} className={primary + ' nf-model-connect w-full justify-center'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>
+                    )}
+                  </div>
+                  <div className='nf-reasoning-select'>
+                    <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='right' variant='reasoning' fullWidth />
+                  </div>
+                </div>
                 <textarea
                   ref={taRef} value={input} rows={1} placeholder={t('placeholder')}
                   onChange={(e) => setInput(e.target.value)}
@@ -747,7 +752,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   }}
                   className='block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
                 />
-                <div className='nf-composer-controls mt-2 grid grid-cols-[40px_40px_minmax(0,1fr)_40px] items-center gap-2'>
+                <div className='nf-composer-controls mt-2 flex items-center gap-2'>
                   <div ref={attachRef} className='relative'>
                     <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => setAttachOpen((o) => !o)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
                     {attachOpen && (
@@ -771,7 +776,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
                   <button type='button' aria-label={t('dictate')} data-tip={t('dictate')} onClick={toggleMic} className={'grid size-10 place-items-center rounded-xl border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' /></button>
 
-                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' up align='right' variant='reasoning' />
+                  <div className='flex-1' />
 
                   {busy ? (
                     <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => { if (chat?.jobId) setPausedJobId(chat.jobId); abortRef.current?.abort(); }} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
