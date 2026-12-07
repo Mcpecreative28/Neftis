@@ -634,10 +634,18 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
           <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
           <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
+            <div className='nf-header-model-stack'>
+              {primaryConn ? (
+                <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='right' up />
+              ) : (
+                <button onClick={() => openView('models')} className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>
+              )}
+              <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='right' up variant='reasoning' />
+            </div>
             {!authPending && (
               <a aria-label={signedIn ? 'Dashboard' : 'Masuk atau daftar'} title={signedIn ? 'Dashboard' : 'Masuk / Daftar'} href={signedIn ? '/dashboard' : '/login?next=%2Fdashboard'} className='nf-account-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
                 <Icon name={signedIn ? 'user' : 'log-in'} className='size-4' />
-                {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Dashboard' : 'Dashboard') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
+                {signedIn ? 'Dashboard' : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
               </a>
             )}
           </div>
@@ -737,13 +745,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                     {attErr && <span className='text-xs text-[var(--acc3)]'>{attErr}</span>}
                   </div>
                 )}
-                <div className='nf-model-select mb-2'>
-                  {primaryConn ? (
-                    <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='left' up fullWidth />
-                  ) : (
-                    <button onClick={() => openView('models')} className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>
-                  )}
-                </div>
                 <textarea
                   ref={taRef} value={input} rows={1} placeholder={t('placeholder')}
                   onChange={(e) => setInput(e.target.value)}
@@ -779,7 +780,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
                   <div className='flex-1' />
 
-                  <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='right' up variant='reasoning' />
                   <div className='flex-1' />
                   {busy ? (
                     <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => { if (chat?.jobId) setPausedJobId(chat.jobId); abortRef.current?.abort(); }} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
