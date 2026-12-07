@@ -210,7 +210,7 @@ export function executeBuiltinPlugin(id: string, args: Record<string, unknown>):
   }
   if (id === 'random') {
     const min = Number(args.min), max = Number(args.max);
-    if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min > max || max - min > 1_000_000_000) throw new Error('Enter a valid integer range no wider than one billion.');
+    if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || Math.abs(min) > 2 ** 48 || Math.abs(max) > 2 ** 48 || min > max || max - min > 1_000_000_000 throw new Error('Enter a valid integer range no wider than one billion.');
     return String(randomInt(min, max + 1));
   }
   if (id === 'color') {
