@@ -40,4 +40,4 @@ export type Conn = {
 export type McpTool = { name: string; description: string; schema: Record<string, unknown>; enabled?: boolean };
 export type McpServer = { id: string; name: string; url: string; token: string; on: boolean; tools: McpTool[] };
 export type Skill = { id: string; name: string; text: string; on: boolean; source?: string; file?: string };
-export type Prefs = { preset: string; about: string; custom: string; plugins: { time: boolean; lang: boolean; brief: boolean }; maxOut: string };
+export type Prefs = { preset: string; about: string; custom: string; plugins: { time: boolean; lang: boolean; brief: boolean }; builtinPlugins: string[]; maxOut: string };
