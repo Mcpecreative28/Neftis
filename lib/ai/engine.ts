@@ -340,7 +340,7 @@ function modelRows(payload: unknown, depth = 0): ModelRecord[] {
   const obj = payload as Record<string, unknown>;
   for (const key of ['data', 'models', 'items', 'results', 'result']) {
     const value = obj[key];
-    if (Array.isArray(value)) return value.filter((x): x is ModelRecord => Boolean(x && typeof x === 'object'));
+    if (Array.isArray(value)) return modelRows(value, depth + 1);
     if (value && typeof value === 'object') {
       const nested = modelRows(value, depth + 1);
       if (nested.length) return nested;
