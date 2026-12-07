@@ -8,7 +8,7 @@ import './dashboard.css';
 
 type LocalMessage = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
 type LocalChat = { id: string; title: string; messages?: LocalMessage[]; updatedAt?: number | string };
-type LocalConnection = { on?: boolean; model?: string; models?: Array<{ ok?: boolean | null }> };
+type LocalConnection = { on?: boolean; model?: string; models?: Array<{ id?: string; ok?: boolean | null }> };
 type LocalMcp = { on?: boolean; tools?: Array<{ enabled?: boolean }> };
 type LocalSkill = { on?: boolean };
 type LocalPrefs = { preset?: string; builtinPlugins?: string[] };
@@ -27,7 +27,9 @@ const sections = [
   { href: '/skills', icon: 'spark', title: 'Skills', detail: 'Reusable knowledge and task workflows' },
   { href: '/connectors', icon: 'server', title: 'Connectors', detail: 'External services and MCP servers' },
   { href: '/plugins', icon: 'puzzle', title: 'Plugins', detail: 'Tools available to your assistant' },
-  { href: '/models', icon: 'plug', title: 'API & models', detail: 'Providers, model discovery and verification' },
+  { href: '/providers', icon: 'key', title: 'API connections', detail: 'Provider credentials and verification' },
+  { href: '/providers', icon: 'network', title: 'Model Library', detail: 'Verified models and active selection' },
+  { href: '/memory', icon: 'brain', title: 'Memory network', detail: 'Connections across saved work' },
 ] as const;
 
 export default function DashboardApp() {
@@ -99,6 +101,8 @@ export default function DashboardApp() {
             <Link className='is-active' href='/dashboard'><Icon name='dashboard' />Overview</Link>
             <Link href='/activity'><Icon name='chat' />Activity</Link>
             <Link href='/projects'><Icon name='doc' />Projects</Link>
+            <Link href='/models'><Icon name='network' />Model Library</Link>
+            <Link href='/memory'><Icon name='brain' />Memory network</Link>
             <Link href='/ai'><Icon name='spark' />AI workspace</Link>
           </nav>
           <div className='nd-nav-divider' />
@@ -119,7 +123,7 @@ export default function DashboardApp() {
 
           <section className='nd-status-card'>
             <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connected ? 'AI provider ready' : 'Connect an AI provider'}</strong><small>{connected ? 'A verified model is available in your workspace.' : 'Add an API key to start using your preferred models.'}</small></div></div>
-            <Link href='/models'>{connected ? 'Manage models' : 'Connect provider'} <Icon name='chevron' /></Link>
+            <Link href='/providers'>{connected ? 'Manage providers' : 'Connect provider'} <Icon name='chevron' /></Link>
           </section>
 
           <div className='nd-metrics'>
