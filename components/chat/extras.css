@@ -21,3 +21,192 @@
 .nf-table th,.nf-table td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}
 .nf-table th{background:var(--panel2);font-weight:600}
 .nf-table tr:last-child td{border-bottom:0}
+
+
+/* Settings workspace */
+.nf-settings-page{width:100%;max-width:1040px;margin:0 auto;padding:20px clamp(16px,3vw,34px) 48px;overflow:auto;min-height:0}
+.nf-settings-nav{display:flex;align-items:center;gap:5px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow-x:auto;scrollbar-width:none}
+.nf-settings-nav::-webkit-scrollbar{display:none}
+.nf-settings-nav a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:39px;padding:0 13px;border-radius:10px;color:var(--mute);font-size:12px;white-space:nowrap;transition:background .16s,color .16s}
+.nf-settings-nav a svg{width:16px;height:16px}
+.nf-settings-nav a:hover{background:var(--panel2);color:var(--fg)}
+.nf-settings-nav a.active{background:var(--fg);color:var(--bg)}
+.nf-settings-heading{display:flex;align-items:end;justify-content:space-between;padding:32px 2px 20px}
+.nf-section-eyebrow{font-size:9px;letter-spacing:.16em;font-weight:750;color:var(--mute)}
+.nf-settings-heading h2{margin:7px 0 3px;font-size:clamp(27px,4vw,38px);font-weight:650;letter-spacing:-.045em;line-height:1.1}
+.nf-settings-heading p{margin:7px 0 0;color:var(--mute);font-size:13px}
+.nf-settings-content{display:flex;flex-direction:column;gap:16px}
+.nf-switch{box-shadow:none!important}
+.nf-switch.is-on{background:var(--acc)!important}
+.nf-switch:not(.is-on){background:var(--panel2)!important}
+.nf-switch-thumb{background:var(--panel)!important;box-shadow:0 1px 3px #0003}
+.nf-settings-page button:focus-visible,.nf-settings-page a:focus-visible,.nf-settings-page input:focus-visible,.nf-settings-page textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* Personality studio */
+.nf-personality-layout{display:grid;grid-template-columns:minmax(210px,.75fr) minmax(0,1.5fr);gap:14px;align-items:start}
+.nf-personality-presets,.nf-personality-detail,.nf-prompt-builder,.nf-personality-advanced,.nf-skill-import,.nf-skill-create,.nf-connector-add,.nf-connector-card,.nf-plugin-server{border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.nf-personality-presets{padding:13px;display:flex;flex-direction:column;gap:4px}
+.nf-personality-presets>.nf-section-eyebrow{padding:5px 8px 9px}
+.nf-personality-presets>button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px;border:1px solid transparent;border-radius:10px;color:var(--mute);transition:.15s}
+.nf-personality-presets>button>svg:first-child{width:17px;height:17px;flex:none}
+.nf-personality-presets>button>span{min-width:0;flex:1}
+.nf-personality-presets>button strong,.nf-personality-presets>button small{display:block}
+.nf-personality-presets>button strong{font-size:12px;color:var(--fg);font-weight:600}
+.nf-personality-presets>button small{font-size:10px;color:var(--mute);margin-top:1px}
+.nf-personality-presets>button>svg:last-child{width:15px;height:15px;color:var(--acc)}
+.nf-personality-presets>button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 11%,var(--panel));border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
+.nf-personality-detail{padding:clamp(16px,2.4vw,24px)}
+.nf-personality-detail h3{font-size:23px;letter-spacing:-.035em;margin:8px 0 0}
+.nf-personality-detail>p{font-size:12px;color:var(--mute);margin:3px 0 21px}
+.nf-personality-detail label{display:flex;flex-direction:column;gap:6px;margin-top:15px}
+.nf-personality-detail label>span{font-size:12px;font-weight:650}
+.nf-personality-detail label>small{font-size:11px;color:var(--mute)}
+.nf-personality-detail textarea{min-height:78px;resize:vertical;font-size:12px;line-height:1.6}
+.nf-personality-detail .nf-personality-prompt{min-height:150px}
+.nf-prompt-builder,.nf-personality-advanced{padding:14px 16px}
+.nf-prompt-builder summary,.nf-personality-advanced summary,.nf-skill-create summary{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:13px;font-weight:650;list-style:none}
+.nf-prompt-builder summary::-webkit-details-marker,.nf-personality-advanced summary::-webkit-details-marker,.nf-skill-create summary::-webkit-details-marker{display:none}
+.nf-prompt-builder summary svg,.nf-skill-create summary svg{width:17px;height:17px;color:var(--acc)}
+.nf-prompt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:16px}
+.nf-prompt-grid label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:600}
+.nf-prompt-grid input,.nf-prompt-grid textarea{font-size:12px;font-weight:400}
+.nf-prompt-wide{grid-column:1/-1}
+.nf-prompt-grid textarea{min-height:75px}
+.nf-personality-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:14px}
+.nf-personality-toggles>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.nf-personality-toggles strong,.nf-personality-toggles small{display:block}
+.nf-personality-toggles strong{font-size:11px}
+.nf-personality-toggles small{font-size:10px;color:var(--mute);margin-top:3px}
+
+/* Skills library */
+.nf-skill-import{padding:17px}
+.nf-skill-import-head,.nf-skill-add-heading{display:flex;align-items:center;gap:11px}
+.nf-skill-import-icon,.nf-skill-symbol,.nf-connector-hero-icon,.nf-connector-server-icon,.nf-plugin-tool-icon{display:grid;place-items:center;flex:none;border-radius:11px;background:var(--panel2);color:var(--fg)}
+.nf-skill-import-icon{width:39px;height:39px}
+.nf-skill-import-icon svg{width:19px;height:19px}
+.nf-skill-import-head strong,.nf-skill-import-head small{display:block}
+.nf-skill-import-head strong{font-size:13px}
+.nf-skill-import-head small{font-size:11px;color:var(--mute);margin-top:2px}
+.nf-skill-import-row{display:flex;gap:8px;margin-top:14px}
+.nf-skill-import-row input{min-width:0;font-size:12px}
+.nf-skill-import-row button{flex:none}
+.nf-skill-source-actions{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.nf-skill-source-actions>span{font-size:10px;color:var(--mute)}
+.nf-skill-command{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:10px;color:var(--mute)}
+.nf-skill-command code{font-size:10px;color:var(--fg);overflow-wrap:anywhere}
+.nf-skill-section-head,.nf-connector-list-head{display:flex;align-items:center;justify-content:space-between;padding:7px 2px 0}
+.nf-skill-section-head h3,.nf-connector-list-head h3{margin:0;font-size:16px;letter-spacing:-.02em}
+.nf-skill-section-head p,.nf-connector-list-head p{margin:3px 0 0;font-size:11px;color:var(--mute)}
+.nf-skill-count{font-size:24px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.nf-skill-list{display:grid;gap:9px}
+.nf-skill-card{padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.nf-skill-card-top{display:flex;align-items:center;gap:10px;min-width:0}
+.nf-skill-symbol{width:35px;height:35px;color:var(--acc)}
+.nf-skill-symbol svg{width:17px;height:17px}
+.nf-skill-card-title{flex:1;min-width:0}
+.nf-skill-card-title input{width:100%;background:transparent;font-size:13px;font-weight:650}
+.nf-skill-card-title small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:10px;margin-top:2px}
+.nf-skill-card-actions{display:flex;align-items:center;gap:15px;margin:10px 0 0 45px}
+.nf-skill-card-actions button,.nf-skill-card-actions a{display:inline-flex;align-items:center;gap:5px;color:var(--mute);font-size:10px}
+.nf-skill-card-actions button:hover,.nf-skill-card-actions a:hover{color:var(--acc)}
+.nf-skill-card-actions svg{width:12px;height:12px}
+.nf-skill-editor{margin-top:12px;min-height:180px;font-size:11px;line-height:1.6}
+.nf-skill-suggestion{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.nf-skill-suggestion pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.6 inherit;max-height:220px;overflow:auto}
+.nf-skill-suggestion>div{display:flex;gap:12px;margin-top:8px}
+.nf-skill-suggestion button{font-size:11px;color:var(--acc)}
+.nf-skill-create{padding:14px 16px}
+.nf-empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:32px 16px;border:1px dashed var(--line);border-radius:15px;text-align:center;color:var(--mute)}
+.nf-empty-state>svg{width:25px;height:25px;color:var(--acc);margin-bottom:4px}
+.nf-empty-state strong{font-size:13px;color:var(--fg)}
+.nf-empty-state span{font-size:11px;max-width:300px}
+.nf-empty-state a{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--acc)}
+.nf-empty-state a svg{width:14px;height:14px}
+
+/* Connector hub */
+.nf-connector-hero{display:flex;align-items:center;gap:13px;padding:17px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.nf-connector-hero-icon{width:44px;height:44px;color:var(--acc)}
+.nf-connector-hero-icon svg{width:21px;height:21px}
+.nf-connector-hero>div:nth-child(2){flex:1;min-width:0}
+.nf-connector-hero h3{font-size:15px;margin:3px 0}
+.nf-connector-hero p{font-size:11px;color:var(--mute);margin:0}
+.nf-connector-protocol{font-size:10px;letter-spacing:.12em;border:1px solid var(--line);border-radius:7px;padding:5px 8px;color:var(--mute)}
+.nf-connector-list{display:grid;gap:9px}
+.nf-connector-card{padding:13px}
+.nf-connector-card>header{display:flex;align-items:center;gap:10px;min-height:40px;background:transparent!important;border:0!important}
+.nf-connector-server-icon{width:35px;height:35px}
+.nf-connector-server-icon svg{width:17px;height:17px}
+.nf-connector-card>header>div{flex:1;min-width:0}
+.nf-connector-card>header strong,.nf-connector-card>header small{display:block}
+.nf-connector-card>header strong{font-size:12px}
+.nf-connector-card>header small{font-size:10px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nf-connector-card>footer{display:flex;gap:14px;margin:10px 0 0 45px}
+.nf-connector-card>footer button{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:10px}
+.nf-connector-card>footer button:hover{color:var(--acc)}
+.nf-connector-card>footer svg{width:13px;height:13px}
+.nf-connector-tools{display:grid;gap:6px;margin:12px 0 0 45px;padding-top:10px;border-top:1px solid var(--line)}
+.nf-connector-tools>div{padding:8px 10px;border-radius:9px;background:var(--panel2)}
+.nf-connector-tools strong,.nf-connector-tools small{display:block}
+.nf-connector-tools strong{font-size:11px}
+.nf-connector-tools small{font-size:10px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.nf-connector-add{display:grid;gap:12px;padding:17px}
+.nf-connector-add-heading{display:flex;align-items:center;gap:10px;padding-bottom:3px}
+.nf-connector-add-heading>svg{width:19px;height:19px;color:var(--acc)}
+.nf-connector-add-heading strong,.nf-connector-add-heading small{display:block}
+.nf-connector-add-heading strong{font-size:13px}
+.nf-connector-add-heading small{font-size:10px;color:var(--mute);margin-top:2px}
+.nf-connector-add>label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:600}
+.nf-connector-add>label>span{font-size:10px;color:var(--mute);font-weight:400}
+.nf-connector-add input{font-size:12px}
+.nf-connector-add>button{justify-self:start}
+
+/* Plugin catalog is populated from real connector tool discovery. */
+.nf-plugin-overview{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.nf-plugin-overview>div{display:flex;flex-direction:column;gap:3px;padding-right:18px;border-right:1px solid var(--line)}
+.nf-plugin-overview>div span{font-size:8px;letter-spacing:.12em;color:var(--mute)}
+.nf-plugin-overview>div strong{font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}
+.nf-plugin-overview>a{display:flex;align-items:center;gap:7px;margin-left:auto;color:var(--acc);font-size:11px}
+.nf-plugin-overview>a svg{width:15px;height:15px}
+.nf-plugin-server{overflow:hidden}
+.nf-plugin-server>header{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--line);background:transparent!important}
+.nf-plugin-server>header strong,.nf-plugin-server>header small{display:block}
+.nf-plugin-server>header strong{font-size:12px}
+.nf-plugin-server>header small{font-size:10px;color:var(--mute);margin-top:2px}
+.nf-plugin-server>header a{font-size:10px;color:var(--acc)}
+.nf-plugin-tool{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.nf-plugin-tool:last-child{border-bottom:0}
+.nf-plugin-tool-icon{width:31px;height:31px}
+.nf-plugin-tool-icon svg{width:15px;height:15px}
+.nf-plugin-tool>div{flex:1;min-width:0}
+.nf-plugin-tool strong,.nf-plugin-tool small{display:block}
+.nf-plugin-tool strong{font-size:11px}
+.nf-plugin-tool small{font-size:10px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:700px){
+ .nf-settings-page{padding:12px 12px 30px}
+ .nf-settings-nav{justify-content:flex-start}
+ .nf-settings-nav a{padding:0 11px;min-height:38px}
+ .nf-settings-nav a span{font-size:11px}
+ .nf-settings-heading{padding:25px 2px 16px}
+ .nf-personality-layout{grid-template-columns:1fr}
+ .nf-personality-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nf-personality-presets>.nf-section-eyebrow{grid-column:1/-1}
+ .nf-personality-presets>button{padding:8px;gap:7px}
+ .nf-personality-presets>button small{font-size:9px}
+ .nf-personality-toggles{grid-template-columns:1fr}
+ .nf-prompt-grid{grid-template-columns:1fr}
+ .nf-prompt-wide{grid-column:auto}
+ .nf-skill-import-row{flex-direction:column}
+ .nf-skill-import-row button{justify-content:center}
+ .nf-skill-card-top{gap:7px}
+ .nf-skill-card-actions{margin-left:42px;gap:11px;flex-wrap:wrap}
+ .nf-connector-hero{align-items:flex-start}
+ .nf-connector-hero p{max-width:240px}
+ .nf-connector-card>header{gap:6px}
+ .nf-connector-card>footer,.nf-connector-tools{margin-left:0}
+ .nf-plugin-tool{padding-inline:10px}
+}
+@media(max-width:380px){
+ .nf-personality-presets{grid-template-columns:1fr}
+ .nf-connector-protocol{display:none}
+ .nf-skill-card-actions{margin-left:0}
+}
