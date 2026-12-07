@@ -343,7 +343,7 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
     { id: 'text', name: 'Text statistics', detail: 'Count words, characters, lines and sentences', icon: 'list' },
     { id: 'unit', name: 'Unit converter', detail: 'Convert length, mass and temperature', icon: 'calculator' },
     { id: 'base64', name: 'Base64', detail: 'Encode and decode UTF-8 text', icon: 'code' },
-    { id: 'url', name: 'URL inspector', detail: 'Parse URLs without network requests', icon: 'link' },
+    { id: 'url', name: 'URL inspector', detail: 'Parse URLs without network requests', icon: 'network' },
     { id: 'hash', name: 'SHA-256', detail: 'Create cryptographic text digests', icon: 'lock' },
     { id: 'color', name: 'Color inspector', detail: 'Convert HEX colors to RGB and HSL', icon: 'palette' },
   ];
