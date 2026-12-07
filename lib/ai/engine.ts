@@ -302,15 +302,25 @@ export async function errorOf(resp: Response): Promise<string> {
 
 export async function listModels(kind: Kind, base: string, key: string): Promise<string[]> {
   const b = trim(base);
-  const url = kind === 'gemini' ? b + '/models?pageSize=1000' : kind === 'anthropic' ? b + '/models?limit=1000' : b + '/models';
-  const res = await safeFetch(url, { method: 'GET', headers: authHeaders(kind, key), timeoutMs: 20000 });
+  const aimlApi = kind === 'openai' && hostOf(b) === 'api.aimlapi.com';
+  const url = aimlApi
+    ? 'https://api.aimlapi.com/models'
+    : kind === 'gemini' ? b + '/models?pageSize=1000' : kind === 'anthropic' ? b + '/models?limit=1000' : b + '/models';
+  const res = await safeFetch(url, { method: 'GET', headers: aimlApi ? {} : authHeaders(kind, key), timeoutMs: 20000 });
   if (!res.ok) throw new RouteError(res.status === 401 ? 'The key was rejected (401)' : await errorOf(res), res.status, false);
-  const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  const arr = (Array.isArray(j) ? j : j.data ?? j.models ?? []) as { id?: string; name?: string; supportedGenerationMethods?: string[] }[];
-  const ids = arr
-    .filter((m) => kind !== 'gemini' || (m.supportedGenerationMethods ?? []).includes('generateContent'))
+  const j = await res.json().catch(() => ({})) as unknown;
+  const arr = (Array.isArray(j) ? j : ((j as Record<string, unknown>).data ?? (j as Record<string, unknown>).models ?? [])) as {
+    id?: string;
+    name?: string;
+    type?: string;
+    supportedGenerationMethods?: string[];
+  }[];
+  const eligible = aimlApi
+    ? arr.filter((m) => m.type === 'openai/chat-completions')
+    : arr.filter((m) => kind !== 'gemini' || (m.supportedGenerationMethods ?? []).includes('generateContent'));
+  const ids = [...new Set(eligible
     .map((m) => m.id ?? (m.name ?? '').replace(/^models\//, ''))
-    .filter(Boolean);
+    .filter(Boolean))];
   return kind === 'openai' ? ids.filter((id) => !SKIP.test(id)) : ids;
 }
 

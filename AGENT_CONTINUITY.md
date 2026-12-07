@@ -48,3 +48,12 @@ Owner language: Indonesian. Code and commits: English.
 - `components/chat/i18n.ts` clarifies that users may paste a base URL or full chat endpoint and optionally supply a Model ID.
 - Existing SSRF URL checks, authenticated verification, API-key handling, and per-model probe gating remain in place.
 - Verification for this branch: NOT RUN yet. Next: inspect diff, run Vercel preview build, then validate auto-discovery and manual-ID flows against real compatible endpoints before merge.
+
+
+## AI/ML API model discovery fix (2026-12-07)
+- Branch: `fix/aimlapi-model-discovery`.
+- `lib/ai/engine.ts` now detects the official `api.aimlapi.com` host and reads its public catalogue from `https://api.aimlapi.com/models`, rather than assuming the OpenAI-compatible `/v1/models` path.
+- AI/ML API catalogue responses are wrapped as `{ object: "list", data: [...] }`; only records whose `type` is `openai/chat-completions` are offered, avoiding duplicate Responses API entries and non-chat models.
+- The catalogue request does not send the user's API key; the key is still used for the actual per-model probe and chat requests.
+- Evidence: official live catalogue response inspected; API docs identify `https://api.aimlapi.com/v1/chat/completions` as the text/chat endpoint.
+- Build, automated tests, and authenticated model probes: NOT RUN. Vercel deployment remains subject to the account's deployment-rate limit.
