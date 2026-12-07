@@ -88,7 +88,7 @@ export async function POST(req: Request) {
       delete schema.$schema;
       tools.push({ name, description: clip(to.description, 1000), schema });
     }
-    mcp.push({ name: clip(o.name, 60) || 'server', url, token: clip(o.token, 800).trim(), tools });
+    mcp.push({ name: clip(o.name, 60) || 'server', url, token: clip(o.token, 800).trim(), auth: o.auth === 'x-api-key' || o.auth === 'none' ? o.auth : 'bearer', tools });
   }
   const toolMap = new Map<string, { s: number; name: string }>();
   const tools: Tool[] = [];
