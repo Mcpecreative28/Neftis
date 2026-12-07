@@ -19,7 +19,7 @@ export function Think({ steps, think, live, elapsed, t }: { steps: Step[]; think
   return (
     <section className='nf-think-panel'>
       <button type='button' aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className='nf-think-toggle'>
-        <span className='nf-think-mark'>{live ? <ThinkOrb className='size-5' /> : failed ? <Icon name='alert' className='size-4' /> : <Icon name='check' className='size-4' />}</span>
+        <span className='nf-think-mark'>{live ? <ThinkOrb className='size-5' /> : failed ? <Icon name='x' className='size-4' /> : <Icon name='check' className='size-4' />}</span>
         <span className='nf-think-heading'><strong>{heading}</strong><small>{completed} completed{errors ? ' · ' + errors + ' failed' : ''} · {seconds}s</small></span>
         {live && <span className='nf-think-live'><Spinner className='size-3' />LIVE</span>}
         <Icon name='chevron' className={'nf-think-chevron ' + (isOpen ? 'is-open' : '')} />
