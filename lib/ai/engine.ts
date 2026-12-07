@@ -168,7 +168,7 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
     }
     if (kind === 'gemini') {
       if (j.error) throw new Error(String((j.error as { message?: string }).message ?? 'Provider error'));
-      const cand = (j.candidates as { content?: { parts?: { text?: string; thought?: boolean }[] } }[] | undefined)?.[0];
+      const cand = (j.candidates as { content?: { parts?: { text?: string; thought?: boolean; functionCall?: { name?: string; args?: Record<string, unknown> } }[] } }[] | undefined)?.[0];
       for (const p of cand?.content?.parts ?? []) {
         if (p.functionCall && typeof p.functionCall.name === 'string') {
           r.calls.push({ id: 'gemini_' + r.calls.length, name: p.functionCall.name, args: JSON.stringify(p.functionCall.args ?? {}) });
