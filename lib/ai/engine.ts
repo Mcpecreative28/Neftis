@@ -34,9 +34,11 @@ const SKIP = /embed|whisper|tts|dall-e|moderation|image|audio|realtime|transcrib
 const trim = (s: string) => s.replace(/\/+$/, '');
 
 export function authHeaders(kind: Kind, key: string): Record<string, string> {
-  if (kind === 'anthropic') return { 'x-api-key': key, 'anthropic-version': '2023-06-01' };
-  if (kind === 'gemini') return { 'x-goog-api-key': key };
-  return { Authorization: 'Bearer ' + key };
+  // Accept either a raw API key or a pasted "Bearer <key>" value.
+  const token = key.trim().replace(/^Bearer\\s+/i, '');
+  if (kind === 'anthropic') return { 'x-api-key': token, 'anthropic-version': '2023-06-01' };
+  if (kind === 'gemini') return { 'x-goog-api-key': token };
+  return { Authorization: 'Bearer ' + token };
 }
 
 const fileText = (f: F) => 'File ' + f.name + ':\n' + f.data;
@@ -309,10 +311,14 @@ export async function errorOf(resp: Response): Promise<string> {
 type ModelRecord = {
   id?: unknown;
   model?: unknown;
+  model_id?: unknown;
+  slug?: unknown;
   name?: unknown;
   type?: unknown;
   endpoints?: unknown;
   features?: unknown;
+  capabilities?: unknown;
+  supported_endpoints?: unknown;
   supportedGenerationMethods?: unknown;
   [key: string]: unknown;
 };
@@ -321,7 +327,7 @@ function modelRows(payload: unknown, depth = 0): ModelRecord[] {
   if (Array.isArray(payload)) return payload.filter((x): x is ModelRecord => Boolean(x && typeof x === 'object'));
   if (!payload || typeof payload !== 'object' || depth > 3) return [];
   const obj = payload as Record<string, unknown>;
-  for (const key of ['data', 'models', 'items', 'results']) {
+  for (const key of ['data', 'models', 'items', 'results', 'result']) {
     const value = obj[key];
     if (Array.isArray(value)) return value.filter((x): x is ModelRecord => Boolean(x && typeof x === 'object'));
     if (value && typeof value === 'object') {
@@ -333,6 +339,7 @@ function modelRows(payload: unknown, depth = 0): ModelRecord[] {
 }
 
 function modelStrings(value: unknown): string[] {
+  if (typeof value === 'string') return [value.toLowerCase()];
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
     if (typeof item === 'string') return [item.toLowerCase()];
@@ -347,11 +354,15 @@ function modelStrings(value: unknown): string[] {
 function isAimlChatModel(model: ModelRecord): boolean {
   const type = typeof model.type === 'string' ? model.type.toLowerCase().replace(/_/g, '-') : '';
   const endpoints = modelStrings(model.endpoints);
-  const features = modelStrings(model.features);
+  const features = [
+    ...modelStrings(model.features),
+    ...modelStrings(model.capabilities),
+    ...modelStrings(model.supported_endpoints),
+  ];
   const hasChatEndpoint = [...endpoints, ...features].some((x) =>
     /chat[-/]completions?|openai\/chat-completion/.test(x)
   );
-  const explicitChatType = /(^|[/.-])chat[-/]?completion(s)?($|[/.-])/.test(type) ||
+  const explicitChatType = type === 'chat' || /(^|[/.-])chat[-/]?completion(s)?($|[/.-])/.test(type) ||
     type === 'openai/chat-completion' ||
     type === 'openai/chat-completions';
   const explicitlyNonChat = /embedding|image|audio|speech|transcri|moderation|rerank|response-api/.test(type);
@@ -370,7 +381,7 @@ function modelIds(payload: unknown, aimlApi: boolean, kind: Kind): string[] {
           model.supportedGenerationMethods.includes('generateContent')));
   const ids = [...new Set(eligible
     .map((model) => {
-      const value = model.id ?? model.model ?? model.name;
+      const value = model.id ?? model.model ?? model.model_id ?? model.slug ?? model.name;
       return typeof value === 'string' ? value.replace(/^models\//, '').trim() : '';
     })
     .filter(Boolean))];
