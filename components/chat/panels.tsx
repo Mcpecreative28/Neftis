@@ -337,27 +337,80 @@ export function PersonalityPanel({ t, prefs, setPrefs }: { t: T; prefs: Prefs; s
   );
 }
 export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServer[]; setMcps: (m: McpServer[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void }) {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('All');
   const builtins = [
-    { id: 'calculator', name: 'Calculator', detail: 'Safe arithmetic and percentage calculations', icon: 'calculator' },
-    { id: 'datetime', name: 'Date & time', detail: 'Current time and IANA timezone conversion', icon: 'clock' },
-    { id: 'json', name: 'JSON formatter', detail: 'Validate and format JSON documents', icon: 'braces' },
-    { id: 'text', name: 'Text statistics', detail: 'Count words, characters, lines and sentences', icon: 'list' },
-    { id: 'unit', name: 'Unit converter', detail: 'Convert length, mass and temperature', icon: 'calculator' },
-    { id: 'base64', name: 'Base64', detail: 'Encode and decode UTF-8 text', icon: 'code' },
-    { id: 'url', name: 'URL inspector', detail: 'Parse URLs without network requests', icon: 'network' },
-    { id: 'hash', name: 'SHA-256', detail: 'Create cryptographic text digests', icon: 'lock' },
-    { id: 'color', name: 'Color inspector', detail: 'Convert HEX colors to RGB and HSL', icon: 'palette' },
+    { id: 'calculator', name: 'Calculator', detail: 'Arithmetic, percentages and powers', icon: 'calculator', category: 'Utility' },
+    { id: 'datetime', name: 'Date & time', detail: 'Current time and timezone conversion', icon: 'clock', category: 'Utility' },
+    { id: 'json', name: 'JSON formatter', detail: 'Validate and format JSON data', icon: 'braces', category: 'Developer' },
+    { id: 'text', name: 'Text statistics', detail: 'Words, characters, lines and sentences', icon: 'list', category: 'Utility' },
+    { id: 'unit', name: 'Unit converter', detail: 'Length, mass and temperature', icon: 'calculator', category: 'Utility' },
+    { id: 'base64', name: 'Base64', detail: 'Encode and decode UTF-8 text', icon: 'code', category: 'Developer' },
+    { id: 'url', name: 'URL inspector', detail: 'Inspect URL parts without a network request', icon: 'network', category: 'Developer' },
+    { id: 'hash', name: 'SHA-256', detail: 'Create a cryptographic digest', icon: 'lock', category: 'Developer' },
+    { id: 'color', name: 'Color inspector', detail: 'Convert HEX, RGB and HSL values', icon: 'palette', category: 'Utility' },
+    { id: 'uuid', name: 'UUID generator', detail: 'Generate secure UUID v4 identifiers', icon: 'key', category: 'Developer' },
+    { id: 'slug', name: 'Slug generator', detail: 'Create URL-friendly text identifiers', icon: 'link', category: 'Developer' },
+    { id: 'timestamp', name: 'Timestamp converter', detail: 'Convert ISO dates and Unix timestamps', icon: 'clock', category: 'Utility' },
+    { id: 'random', name: 'Secure random integer', detail: 'Generate an unbiased integer in a range', icon: 'spark', category: 'Utility' },
   ];
   const enabled = prefs.builtinPlugins ?? [];
-  const total = builtins.length + mcps.reduce((count, server) => count + server.tools.length, 0);
+  const externalCount = mcps.reduce((count, server) => count + server.tools.length, 0);
+  const total = builtins.length + externalCount;
   const active = enabled.length + mcps.reduce((count, server) => count + (server.on ? server.tools.filter((tool) => tool.enabled !== false).length : 0), 0);
+  const normalized = query.trim().toLowerCase();
+  const visibleBuiltins = builtins.filter((plugin) =>
+    (category === 'All' || category === plugin.category) &&
+    (!normalized || (plugin.name + ' ' + plugin.detail).toLowerCase().includes(normalized)));
+  const visibleServers = mcps.map((server) => ({
+    ...server,
+    tools: server.tools.filter((tool) => (category === 'All' || category === 'Connected') &&
+      (!normalized || (tool.name + ' ' + tool.description + ' ' + server.name).toLowerCase().includes(normalized))),
+  })).filter((server) => server.tools.length > 0);
   const toggleBuiltin = (id: string) => setPrefs({ ...prefs, builtinPlugins: enabled.includes(id) ? enabled.filter((item) => item !== id) : [...enabled, id] });
+  const filters = ['All', 'Utility', 'Developer', 'Connected'];
   return (
-    <Panel title='Plugins & tools' sub='Enable the tools your assistant can call while working.' active='plugins'>
-      <div className='nf-plugin-overview'><div><span>AVAILABLE</span><strong>{total}</strong></div><div><span>ENABLED</span><strong>{active}</strong></div><a href='/connectors'><Icon name='plus' />Connect tools</a></div>
-      <section className='nf-plugin-group'><header><div><strong>Neftis built-ins</strong><small>Run locally in the Neftis tool runtime. No external API key required.</small></div><span>BUILT-IN</span></header>{builtins.map((plugin) => <div className='nf-plugin-tool' key={plugin.id}><span className='nf-plugin-tool-icon'><Icon name={plugin.icon} /></span><div><strong>{plugin.name}</strong><small>{plugin.detail}</small></div><Switch on={enabled.includes(plugin.id)} label={'Enable ' + plugin.name} onChange={() => toggleBuiltin(plugin.id)} /></div>)}</section>
-      {mcps.length === 0 && <div className='nf-empty-state'><Icon name='puzzle' /><strong>No external tools</strong><span>Connect an MCP server to discover and enable its tools.</span><a href='/connectors'>Open connectors <Icon name='arrow-right' /></a></div>}
-      {mcps.map((server) => <section className='nf-plugin-group' key={server.id}><header><div><strong>{server.name}</strong><small>{server.tools.length} discovered tools · {server.on ? 'Connection active' : 'Connection paused'}</small></div><a href='/connectors'>Manage</a></header>{server.tools.map((tool) => <div className='nf-plugin-tool' key={tool.name}><span className='nf-plugin-tool-icon'><Icon name='terminal' /></span><div><strong>{tool.name}</strong><small>{tool.description || 'No description provided by the server.'}</small></div><Switch on={tool.enabled !== false} label={'Enable ' + tool.name} onChange={() => setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, tools: item.tools.map((entry) => entry.name === tool.name ? { ...entry, enabled: entry.enabled === false } : entry) }))} /></div>)}</section>)}
+    <Panel title='Plugins' sub='Tools available to the assistant during a conversation.' active='plugins'>
+      <section className='nf-plugin-hero'>
+        <div className='nf-plugin-hero-mark'><Icon name='puzzle' /></div>
+        <div><span className='nf-section-eyebrow'>TOOL WORKSPACE</span><h3>Extend what Neftis can do</h3><p>Enable built-ins or connect services to expose their tools.</p></div>
+        <a href='/connectors' className='nf-plugin-add-link'><Icon name='plus' />Connect</a>
+      </section>
+      <div className='nf-plugin-metrics'>
+        <div><strong>{total}</strong><span>Available</span></div>
+        <div><strong>{active}</strong><span>Enabled</span></div>
+        <div><strong>{mcps.filter((server) => server.on).length}</strong><span>Connected</span></div>
+      </div>
+      <label className='nf-plugin-search'><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Search tools and plugins' aria-label='Search tools and plugins' /><kbd>/</kbd></label>
+      <div className='nf-plugin-filters' role='group' aria-label='Filter plugins'>
+        {filters.map((filter) => <button type='button' key={filter} aria-pressed={category === filter} onClick={() => setCategory(filter)}>{filter}</button>)}
+      </div>
+      {(category === 'All' || category === 'Utility' || category === 'Developer') && visibleBuiltins.length > 0 && (
+        <section className='nf-plugin-group'>
+          <header><div><strong>Neftis tools</strong><small>{visibleBuiltins.length} tools · Run in the Neftis runtime</small></div><span className='nf-plugin-source-tag'>BUILT-IN</span></header>
+          <div className='nf-plugin-grid'>
+            {visibleBuiltins.map((plugin) => <article className='nf-plugin-card' key={plugin.id}>
+              <span className='nf-plugin-tool-icon'><Icon name={plugin.icon} /></span>
+              <div className='nf-plugin-card-copy'><strong>{plugin.name}</strong><small>{plugin.detail}</small><span>{plugin.category}</span></div>
+              <Switch on={enabled.includes(plugin.id)} label={'Enable ' + plugin.name} onChange={() => toggleBuiltin(plugin.id)} />
+            </article>)}
+          </div>
+        </section>
+      )}
+      {(category === 'All' || category === 'Connected') && visibleServers.map((server) => (
+        <section className='nf-plugin-group' key={server.id}>
+          <header><div><strong>{server.name}</strong><small>{server.tools.length} tools · {server.on ? 'Connected' : 'Paused'}</small></div><a href='/connectors'>Manage</a></header>
+          <div className='nf-plugin-grid'>
+            {server.tools.map((tool) => <article className='nf-plugin-card' key={tool.name}>
+              <span className='nf-plugin-tool-icon'><Icon name='terminal' /></span>
+              <div className='nf-plugin-card-copy'><strong>{tool.name}</strong><small>{tool.description || 'No description provided by the server.'}</small><span>{server.name}</span></div>
+              <Switch on={server.on && tool.enabled !== false} label={'Enable ' + tool.name} onChange={() => setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, tools: item.tools.map((entry) => entry.name === tool.name ? { ...entry, enabled: entry.enabled === false } : entry) }))} />
+            </article>)}
+          </div>
+        </section>
+      ))}
+      {visibleBuiltins.length === 0 && visibleServers.length === 0 && <div className='nf-empty-state'><Icon name='search' /><strong>No matching tools</strong><span>Try another search or category.</span></div>}
+      {mcps.length === 0 && category === 'Connected' && <div className='nf-empty-state'><Icon name='network' /><strong>No connected tools yet</strong><span>Add a service from the connector directory.</span><a href='/connectors'>Browse connectors <Icon name='arrow-right' /></a></div>}
     </Panel>
   );
 }
