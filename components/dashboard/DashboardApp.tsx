@@ -28,7 +28,7 @@ const sections = [
   { href: '/connectors', icon: 'server', title: 'Connectors', detail: 'External services and MCP servers' },
   { href: '/plugins', icon: 'puzzle', title: 'Plugins', detail: 'Tools available to your assistant' },
   { href: '/providers', icon: 'key', title: 'API connections', detail: 'Provider credentials and verification' },
-  { href: '/providers', icon: 'network', title: 'Model Library', detail: 'Verified models and active selection' },
+  { href: '/models', icon: 'network', title: 'Model Library', detail: 'Verified models and active selection' },
   { href: '/memory', icon: 'brain', title: 'Memory network', detail: 'Connections across saved work' },
 ] as const;
 
