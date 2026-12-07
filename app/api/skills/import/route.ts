@@ -73,12 +73,12 @@ export async function POST(request: Request) {
         const fileRes = await fetch(rawUrl, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
         if (!fileRes.ok) return null;
         const text = (await fileRes.text()).slice(0, 24000).trim();
-        if (!text || text.includes('\\u0000')) return null;
+        if (!text || text.includes('\u0000')) return null;
         const parts = path.split('/');
-        const filename = parts[parts.length - 1].replace(/\\.md$/i, '');
+        const filename = parts[parts.length - 1].replace(/\.md$/i, '');
         const folder = parts.length > 2 ? parts[parts.length - 2] : parsed.repo;
         const label = path.startsWith('PLAYBOOKS/') ? filename : path === 'MASTER/SKILL.md' ? 'KAVETH Master Orchestrator' : folder;
-        const name = label.replace(/[-_]/g, ' ').replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+        const name = label.replace(/[-_]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
         return { id: crypto.randomUUID(), name, text, on: true, source: parsed.source + '/blob/' + ref + '/' + path, file: path };
       }));
       for (const item of results) {
