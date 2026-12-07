@@ -147,7 +147,10 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       setSkills(read('nf-skills', []));
       setPrefs({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>('nf-prefs', {}) });
       setLevel(read<Level>('nf-think', 'off'));
-      setChats(read('nf-chats', []));
+      const savedChats = read<Chat[]>('nf-chats', []);
+      setChats(savedChats);
+      const requestedChat = new URLSearchParams(window.location.search).get('chat');
+      if (requestedChat && savedChats.some((item) => item.id === requestedChat)) setActiveId(requestedChat);
       setReady(true);
     }, 0);
     return () => clearTimeout(tm);
