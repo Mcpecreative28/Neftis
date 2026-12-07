@@ -159,3 +159,5 @@ Owner language: Indonesian. Code and commits: English.
 - Latest reviewed branch head before this note: `68b1b83421110c072992ff91d37c21ce1710c381`. Branch remains `product/neftis-experience-platform`, ahead of `main`; no PR/merge.
 
 - Correction to the preceding note: the actual code head before this continuity-only commit was `4c3a8a0c6c79b3f00f20f21747f426ce2738dab3` (not `68b1b834...`). This code head includes the MCP Bearer / X-API-Key / no-auth selector propagated through connection discovery and runtime tool execution. Current branch HEAD is `05af89b8a20ac54f512a44032f17bcd8d53f3980` (docs-only continuity update).
+
+- Deployment/status clarification: GitHub's combined commit status for the configuration code head `4c3a8a0...` reports Vercel failure with target URL containing `upgradeToPro=build-rate-limit`. The deployment card also says `npm run build` exited with 1, but the Vercel event/log API returns 403, so the actual compiler output cannot be inspected. Treat this as a Vercel build-rate-limit/access blocker, not a confirmed TypeScript failure. Latest preview remains an older deployment; current HEAD is not deployed.
