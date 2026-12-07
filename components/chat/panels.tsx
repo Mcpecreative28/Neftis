@@ -341,6 +341,11 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
     { id: 'datetime', name: 'Date & time', detail: 'Current time and IANA timezone conversion', icon: 'clock' },
     { id: 'json', name: 'JSON formatter', detail: 'Validate and format JSON documents', icon: 'braces' },
     { id: 'text', name: 'Text statistics', detail: 'Count words, characters, lines and sentences', icon: 'list' },
+    { id: 'unit', name: 'Unit converter', detail: 'Convert length, mass and temperature', icon: 'calculator' },
+    { id: 'base64', name: 'Base64', detail: 'Encode and decode UTF-8 text', icon: 'code' },
+    { id: 'url', name: 'URL inspector', detail: 'Parse URLs without network requests', icon: 'link' },
+    { id: 'hash', name: 'SHA-256', detail: 'Create cryptographic text digests', icon: 'lock' },
+    { id: 'color', name: 'Color inspector', detail: 'Convert HEX colors to RGB and HSL', icon: 'palette' },
   ];
   const enabled = prefs.builtinPlugins ?? [];
   const total = builtins.length + mcps.reduce((count, server) => count + server.tools.length, 0);
