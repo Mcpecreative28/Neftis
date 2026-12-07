@@ -8,7 +8,7 @@ import './workspace-pages.css';
 
 type Message = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
 type Chat = { id: string; title?: string; messages?: Message[]; createdAt?: string | number; updatedAt?: string | number };
-type Project = { id: string; name: string; description: string; createdAt: number };
+type Project = { id: string; name: string; description: string; createdAt: number; chatIds?: string[] };
 
 function readLocal<T>(key: string, fallback: T): T {
   try {
@@ -92,11 +92,12 @@ export function ActivityPage() {
 
 export function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [chats, setChats] = useState<Chat[]>([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => setProjects(readLocal<Project[]>('nf-projects', [])), []);
+  useEffect(() => { setProjects(readLocal<Project[]>('nf-projects', [])); setChats(readLocal<Chat[]>('nf-chats', [])); }, []);
 
   function persist(next: Project[]) {
     setProjects(next);
@@ -122,7 +123,7 @@ export function ProjectsPage() {
         <div className='nw-form-actions'><button type='button' className='nw-secondary' onClick={() => setCreating(false)}>Batal</button><button type='submit' className='nw-primary' disabled={!name.trim()}>Buat proyek</button></div>
       </form>}
       {projects.length ? <div className='nw-project-grid'>{projects.map((project) => <article className='nw-project-card' key={project.id}>
-        <div className='nw-project-icon'><Icon name='doc' /></div><div className='nw-project-title'><h3>{project.name}</h3><p>{project.description || 'Belum ada deskripsi.'}</p></div><div className='nw-project-foot'><time>{dateLabel(project.createdAt)}</time><button aria-label={'Hapus proyek ' + project.name} onClick={() => persist(projects.filter((item) => item.id !== project.id))}><Icon name='trash' /></button></div>
+        <div className='nw-project-icon'><Icon name='doc' /></div><div className='nw-project-title'><h3>{project.name}</h3><p>{project.description || 'Belum ada deskripsi.'}</p></div><details className='nw-project-links'><summary>{(project.chatIds ?? []).length} conversations linked</summary><div>{chats.slice(0, 20).map((chat) => <label key={chat.id}><input type='checkbox' checked={(project.chatIds ?? []).includes(chat.id)} onChange={(event) => persist(projects.map((item) => item.id !== project.id ? item : { ...item, chatIds: event.target.checked ? [...(item.chatIds ?? []), chat.id] : (item.chatIds ?? []).filter((id) => id !== chat.id) }))} /><span>{chat.title || 'Untitled conversation'}</span></label>)}</div></details><div className='nw-project-foot'><time>{dateLabel(project.createdAt)}</time><button aria-label={'Hapus proyek ' + project.name} onClick={() => persist(projects.filter((item) => item.id !== project.id))}><Icon name='trash' /></button></div>
       </article>)}</div> : <div className='nw-empty'><Icon name='doc' /><strong>Belum ada proyek</strong><p>Buat ruang pertama untuk mengatur pekerjaanmu.</p><button className='nw-text-button' onClick={() => setCreating(true)}>Buat proyek <Icon name='chevron' /></button></div>}
     </section>
   </WorkspaceFrame>;
