@@ -76,6 +76,9 @@ Owner language: Indonesian. Code and commits: English.
 - If the public catalogue is unavailable, malformed, or yields no recognized chat models, discovery falls back to authenticated OpenAI-compatible `/v1/models` and `/models` endpoints. The API key is never sent to the public catalogue request.
 - The existing minimal AI/ML API probe remains non-streaming and uses only `model` and `messages`.
 - Files changed: `lib/ai/engine.ts`, `lib/ai/meta.ts`.
-- Vercel preview deployment created for commit `a81161382b54c44f0ef15ca86f482ceba781254b`; deployment is currently QUEUED. Build logs and successful build are NOT YET VERIFIED.
+- Vercel preview deployment for the code branch is still pending/queued; the latest code commit is recorded below. Build logs and successful build are NOT YET VERIFIED.
 - Authenticated probe with the user's real API key is NOT RUN. Do not claim the target model is verified until the user tests it or supplies a redacted status/body result.
 - Next: verify deployment/build; inspect exact HTTP status and redacted error from the user's provider key if the exact manual model ID still fails; only merge after CI/build is green.
+
+- Additional defensive handling: API key input now accepts either the raw key or a pasted `Bearer <key>` prefix without generating a double-Bearer authorization header. Catalog parsing also accepts singular string capability metadata, common `result` wrappers, and alternate `model_id`/`slug` identifiers.
+- Latest code commit: `04a9333ca0d066637d34696dc82ae632fee57bf2`. Vercel preview status is pending; do not claim a successful build until the deployment completes.
