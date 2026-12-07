@@ -3,9 +3,10 @@ import { hostKind } from './meta';
 import { appendTurn, buildHistory, buildRequest, errorOf, limitInfo, readRound, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from './engine';
 import { FILE_GUIDE } from './file-guide';
 import { mcpCall, mcpOpen } from './mcp';
+import { executeBuiltinPlugin } from './plugins';
 
 export type McpIn = { name: string; url: string; token: string; tools: Tool[] };
-export type Opts = { messages: Msg[]; system: string; level: Level; maxOut: number; mcp: McpIn[]; tools: Tool[]; toolMap: Map<string, { s: number; name: string }> };
+export type Opts = { messages: Msg[]; system: string; level: Level; maxOut: number; mcp: McpIn[]; tools: Tool[]; toolMap: Map<string, { s: number; name: string }>; builtinMap: Map<string, string> };
 
 export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSignal): Promise<{ inTok: number; outTok: number }> {
   let started = false;
@@ -39,22 +40,25 @@ export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSigna
       const results: { id: string; name: string; text: string; error: boolean }[] = [];
       for (const c of rd.calls) {
         const map = o.toolMap.get(c.name);
-        const label = map ? o.mcp[map.s].name + ' / ' + map.name : c.name;
+        const builtin = o.builtinMap.get(c.name);
+        const label = map ? o.mcp[map.s].name + ' / ' + map.name : builtin ? 'Neftis / ' + builtin : c.name;
         em({ t: 'tool', id: c.id, state: 'run', name: label, args: c.args.slice(0, 400) });
         const t1 = Date.now();
         try {
-          if (!map) throw new Error('Unknown tool');
-          const m = o.mcp[map.s];
-          if (!sessions.has(map.s)) sessions.set(map.s, await mcpOpen(m.url, m.token));
           let args: Record<string, unknown> = {};
-          try {
-            args = c.args ? (JSON.parse(c.args) as Record<string, unknown>) : {};
-          } catch {
-            /* keep empty */
+          try { args = c.args ? JSON.parse(c.args) as Record<string, unknown> : {}; } catch { throw new Error('Tool arguments are not valid JSON.'); }
+          if (builtin) {
+            const output = executeBuiltinPlugin(builtin, args);
+            em({ t: 'tool', id: c.id, state: 'done', name: label, out: output.slice(0, 1500), ms: Date.now() - t1 });
+            results.push({ id: c.id, name: c.name, text: output, error: false });
+          } else {
+            if (!map) throw new Error('Unknown tool');
+            const m = o.mcp[map.s];
+            if (!sessions.has(map.s)) sessions.set(map.s, await mcpOpen(m.url, m.token));
+            const out = await mcpCall(m.url, m.token, sessions.get(map.s) ?? null, map.name, args);
+            em({ t: 'tool', id: c.id, state: out.error ? 'err' : 'done', name: label, out: out.text.slice(0, 1500), ms: Date.now() - t1 });
+            results.push({ id: c.id, name: c.name, text: out.text, error: out.error });
           }
-          const out = await mcpCall(m.url, m.token, sessions.get(map.s) ?? null, map.name, args);
-          em({ t: 'tool', id: c.id, state: out.error ? 'err' : 'done', name: label, out: out.text.slice(0, 1500), ms: Date.now() - t1 });
-          results.push({ id: c.id, name: c.name, text: out.text, error: out.error });
         } catch (e) {
           const msg = e instanceof Error ? e.message : 'Tool failed';
           em({ t: 'tool', id: c.id, state: 'err', name: label, out: msg, ms: Date.now() - t1 });
