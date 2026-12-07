@@ -1,5 +1,16 @@
 # AGENT_CONTINUITY
 
+# Deployment and skill integration verification — 2026-12-08
+
+- Latest branch deployment: `dpl_781x4tvQhiKN3hrMoRvzs9yztuCa`, state `READY`, URL `https://neftis-cf4d41xs5-ryoga9753-1916s-projects.vercel.app`, commit `7da94cf8852a57877852eb584c46ab642ee56b26`.
+- Build logs confirm Next.js compile, TypeScript completion, static page generation (24/24), and route output including `/activity`, `/projects`, `/settings`, `/skills`, and `/connectors`. No build error observed. This verifies build/deployment only, not browser interaction or authentication runtime.
+- Browser visual/interaction QA was attempted through the public browser runner but could not start because the Browser Use project has insufficient credits. Public web open also could not access the Vercel preview URL. Therefore visual QA, redirect behavior, and live route interaction remain NOT VERIFIED.
+- GitHub combined status for commit `7da94cf` was checked after deployment; record the returned state alongside the build result.
+- Skill installation: eight portable KAVETH skills copied to `.agents/skills/`; root `AGENTS.md` added as the agent entrypoint; master skill, quality standard, MIT license, and attribution/pinned upstream commit are in `docs/ai-operations/`; root README links to the workflow.
+- The complete upstream 30 playbooks / 1,000 specialist catalogue was not copied into the app repository; Neftis vendors the eight portable skills and core operating standards, and links back to the source for progressive loading.
+- External Cognee, Superpowers, and Ponytail services/tools were not installed. Their files are adapters/instructions only and must be connected and runtime-tested separately.
+- Branch remains isolated from `main`; do not merge until browser/mobile QA, auth checks, and relevant interaction tests pass. Browser QA is currently blocked by insufficient Browser Use credits.
+
 # Latest continuation — 2026-12-08
 
 - Retried Vercel deployment successfully after the earlier daily deployment quota block. Deployment ID: `dpl_211r3Fy7vSFp46ZtpxPLBgF8m7PK`; branch: `product/neftis-experience-platform`; deployed commit at trigger time: `46a577c4bdd2501c90817ca7ce4f695402637ed7`. It progressed from QUEUED to BUILDING. Final result is pending; this deployment predates the OMNI/KAVETH skills commits and README/AGENTS entrypoint additions.
