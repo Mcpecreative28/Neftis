@@ -149,7 +149,7 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState('');
   const suggestions = [
-    { id: 'github', name: 'GitHub', detail: 'Repositories, issues, pull requests and code search', url: 'https://api.githubcopilot.com/mcp/', auth: 'bearer' as const, credential: 'GitHub personal access token', docs: 'https://docs.github.com/en/copilot/how-tos/copilot-in-the-ide/extend-copilot-chat-with-mcp' },
+    { id: 'github', name: 'GitHub', detail: 'Repositories, issues, pull requests and code search', url: 'https://api.githubcopilot.com/mcp/', auth: 'bearer' as const, credential: 'GitHub personal access token', docs: 'https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/set-up-the-github-mcp-server' },
     { id: 'linear', name: 'Linear', detail: 'Issues, projects, comments and team workflows', url: 'https://mcp.linear.app/mcp', auth: 'bearer' as const, credential: 'Linear API key or bearer token', docs: 'https://linear.app/docs/mcp' },
   ];
   const useSuggestion = (item: typeof suggestions[number]) => {
@@ -203,11 +203,11 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
           {open === server.id && <div className='nf-connector-tools'>{server.tools.map((tool) => <div key={tool.name}><strong>{tool.name}</strong><small>{tool.description || 'No description provided.'}</small></div>)}</div>}
         </article>)}
       </div>
-      <section className='nf-connector-add'><div className='nf-connector-add-heading'><Icon name='plus' /><div><strong>Add MCP server</strong><small>Any service exposed through MCP. Endpoint must be publicly reachable over HTTPS.</small></div></div>
+      <section className='nf-connector-add'><div className='nf-connector-add-heading'><Icon name='plus' /><div><strong>Add MCP server</strong><small>Remote MCP over HTTPS. Neftis currently supports Bearer and X-API-Key headers.</small></div></div>
         <label>Server URL<input className={field} value={form.url} placeholder='https://your-server.example.com/mcp' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, url: e.target.value })} /></label>
         <label>Display name <span>Optional</span><input className={field} value={form.name} placeholder='e.g. GitHub tools' onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-        <label>Authentication method<Dropdown value={form.auth} options={[{ value: 'bearer', label: 'Authorization: Bearer' }, { value: 'x-api-key', label: 'X-API-Key header' }, { value: 'none', label: 'No authentication' }]} onChange={(value) => setForm({ ...form, auth: value as 'bearer' | 'x-api-key' | 'none' })} label='Authentication method' fullWidth /></label>{form.auth !== 'none' && <label>{form.auth === 'bearer' ? 'Bearer token' : 'API key'} <span>Optional</span><input className={field} type='password' value={form.token} placeholder='Paste connection credential' autoComplete='off' onChange={(e) => setForm({ ...form, token: e.target.value })} /></label>}
-        <button type='button' className={primary} disabled={busy === 'connect' || !form.url.trim()} onClick={() => void connect()}>{busy === 'connect' ? <Spinner /> : <Icon name='plug' />}Connect and discover tools</button>
+        <label>Authentication method<Dropdown value={form.auth} options={[{ value: 'bearer', label: 'Authorization: Bearer' }, { value: 'x-api-key', label: 'X-API-Key header' }, { value: 'none', label: 'No authentication' }]} onChange={(value) => setForm({ ...form, auth: value as 'bearer' | 'x-api-key' | 'none' })} label='Authentication method' fullWidth /></label>{form.auth !== 'none' && <label>{form.auth === 'bearer' ? 'Bearer token' : 'API key'} <span>Required for this connection</span><input className={field} type='password' value={form.token} placeholder='Paste connection credential' autoComplete='off' onChange={(e) => setForm({ ...form, token: e.target.value })} /></label>}
+        <button type='button' className={primary} disabled={busy === 'connect' || !form.url.trim() || (form.auth !== 'none' && !form.token.trim())} onClick={() => void connect()}>{busy === 'connect' ? <Spinner /> : <Icon name='plug' />}Connect and discover tools</button>
       </section>
     </Panel>
   );
