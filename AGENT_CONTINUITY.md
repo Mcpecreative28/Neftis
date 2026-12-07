@@ -127,3 +127,15 @@ Owner language: Indonesian. Code and commits: English.
 - Added responsive shared workspace frame with mobile navigation for the new routes.
 - Files: components/dashboard/WorkspacePages.tsx, components/dashboard/workspace-pages.css, app/activity/page.tsx, app/projects/page.tsx, components/dashboard/DashboardApp.tsx.
 - Verification: no local build/lint/browser test has been run through the current GitHub editing workflow. Treat TypeScript/build, auth redirects, mobile layout, and localStorage behavior as NOT VERIFIED until CI/preview checks run.
+
+
+# Assistant setup UX refresh — 2026-12-08
+
+- Reworked the shared setup panel into a five-stage navigation flow: Personality → Connectors → Skills → Plugins → API & Models. The active stage is identified accessibly and each stage links to its dedicated route.
+- Personality now uses clearly described response-style presets plus separate user-context and custom-instruction fields. It continues to persist through the existing `nf-prefs` contract consumed by ChatApp.
+- Connectors now explains the MCP endpoint/token → tool discovery flow before the existing connect/manage interface. Existing connector behavior and state contract are preserved.
+- Skills now explains that enabled skills are added to the assistant context. Existing create/edit/enable/delete and AI-assisted instruction sharpening behavior is preserved.
+- Plugins now explicitly distinguishes the three existing built-in assistant context behaviors from third-party plugins; it does not falsely present them as an external plugin marketplace. External MCP integrations remain under Connectors.
+- API & Models now has a visible four-step connection explanation while preserving the existing Base URL + API key → provider/model discovery → verification → model selection implementation. Manual model ID remains optional.
+- Added dedicated `/personality` and `/plugins` routes. Updated Settings capability links and workspace labels.
+- UI changes are committed on `product/neftis-experience-platform`; no merge performed. Build, browser/mobile interaction QA, auth behavior and runtime connector/API verification remain NOT VERIFIED pending a fresh Vercel build and browser QA capacity.
