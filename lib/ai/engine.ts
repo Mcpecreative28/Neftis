@@ -313,10 +313,16 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
     id?: string;
     name?: string;
     type?: string;
+    endpoints?: string[];
+    features?: string[];
     supportedGenerationMethods?: string[];
   }[];
   const eligible = aimlApi
-    ? arr.filter((m) => m.type === 'openai/chat-completions')
+    ? arr.filter((m) =>
+        m.type === 'chat-completion' &&
+        ((m.endpoints ?? []).includes('/v1/chat/completions') ||
+          (m.features ?? []).includes('openai/chat-completion'))
+      )
     : arr.filter((m) => kind !== 'gemini' || (m.supportedGenerationMethods ?? []).includes('generateContent'));
   const ids = [...new Set(eligible
     .map((m) => m.id ?? (m.name ?? '').replace(/^models\//, ''))
@@ -327,6 +333,28 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
 /** Sends a tiny real request to find out whether this key may use the model. */
 export async function probe(kind: Kind, base: string, key: string, model: string): Promise<{ ok: boolean | null; note: string }> {
   try {
+    const aimlApi = kind === 'openai' && hostOf(base) === 'api.aimlapi.com';
+    if (aimlApi) {
+      // Match the provider's documented minimal Chat Completions request.
+      // Avoid stream/max_tokens parameters during verification: model-specific
+      // parameter differences must not hide an otherwise usable model.
+      const res = await safeFetch(trim(base) + '/chat/completions', {
+        method: 'POST',
+        headers: { ...authHeaders(kind, key), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Hello' }] }),
+        timeoutMs: 25000,
+      });
+      if (res.ok) {
+        await res.body?.cancel().catch(() => {});
+        return { ok: true, note: '' };
+      }
+      const msg = await errorOf(res);
+      if (res.status === 401) return { ok: false, note: 'Key rejected' };
+      if (res.status === 402) return { ok: false, note: 'No credit' };
+      if (res.status === 403 || res.status === 404) return { ok: false, note: msg.slice(0, 100) };
+      if (res.status === 429) return { ok: null, note: 'Rate limited' };
+      return { ok: null, note: msg.slice(0, 100) };
+    }
     const r: Route = { id: '', label: '', baseUrl: base, key, model };
     const history = buildHistory(kind, [{ role: 'user', content: 'hi', files: [] }]);
     const req = buildRequest(kind, r, { system: '', history, tools: [], level: 'off', maxOut: 16 });
