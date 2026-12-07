@@ -20,7 +20,7 @@ type Rec = {
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null;
 };
 
-const DEFAULT_PREFS: Prefs = { preset: 'default', about: '', custom: '', plugins: { time: true, lang: true, brief: false }, maxOut: '' };
+const DEFAULT_PREFS: Prefs = { preset: 'default', about: '', custom: '', plugins: { time: true, lang: true, brief: false }, builtinPlugins: ['calculator', 'datetime', 'json', 'text'], maxOut: '' };
 const STYLE: Record<string, string> = {
   default: '',
   friendly: 'Be warm, kind and encouraging.',
@@ -255,6 +255,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     system,
     maxOut: parseInt(prefs.maxOut, 10) || 0,
     mcp: mcps.filter((m) => m.on && m.tools.some((tool) => tool.enabled !== false)).map((m) => ({ name: m.name, url: m.url, token: m.token, tools: m.tools.filter((tool) => tool.enabled !== false) })),
+    plugins: prefs.builtinPlugins ?? [],
     messages: toPayload(hist),
   });
 
@@ -815,7 +816,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         {view === 'connectors' && <McpPanel t={t} mcps={mcps} setMcps={setMcps} toast={toast} />}
         {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} onImportRepo={importSkillRepo} />}
         {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
-        {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} />}
+        {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} />}
 
         <ToastStack items={toasts} onClose={(id) => setToasts((ts) => ts.filter((x) => x.id !== id))} />
       </main>
