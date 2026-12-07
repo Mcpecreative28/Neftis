@@ -28,7 +28,7 @@ export default function ModelLibraryPage() {
   useEffect(() => {
     const saved = readConnections();
     setConnections(saved);
-    const active = saved.find((item) => item.on && item.model);
+    const active = saved.find((item) => item.on && item.models.some((model) => model.id === item.model && model.ok === true));
     if (active) setSelected({ connection: active.id, model: active.model });
   }, []);
 
