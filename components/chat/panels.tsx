@@ -339,7 +339,7 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
     { id: 'calculator', name: 'Calculator', detail: 'Safe arithmetic and percentage calculations', icon: 'calculator' },
     { id: 'datetime', name: 'Date & time', detail: 'Current time and IANA timezone conversion', icon: 'clock' },
     { id: 'json', name: 'JSON formatter', detail: 'Validate and format JSON documents', icon: 'braces' },
-    { id: 'text', name: 'Text statistics', detail: 'Count words, characters, lines and sentences', icon: 'align-left' },
+    { id: 'text', name: 'Text statistics', detail: 'Count words, characters, lines and sentences', icon: 'list' },
   ];
   const enabled = prefs.builtinPlugins ?? [];
   const total = builtins.length + mcps.reduce((count, server) => count + server.tools.length, 0);
