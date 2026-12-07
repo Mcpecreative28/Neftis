@@ -11,7 +11,9 @@ const areas = [
   { href: '/connectors', icon: 'server', title: 'Connectors', detail: 'Hubungkan server MCP dan kelola tools eksternal.' },
   { href: '/skills', icon: 'spark', title: 'Skills', detail: 'Buat dan aktifkan instruksi modular untuk AI.' },
   { href: '/plugins', icon: 'puzzle', title: 'Plugins', detail: 'Atur perilaku bawaan asisten Neftis.' },
-  { href: '/models', icon: 'plug', title: 'API & Models', detail: 'Hubungkan provider, temukan model, dan verifikasi akses.' },
+  { href: '/providers', icon: 'key', title: 'API connections', detail: 'Hubungkan provider dan verifikasi akses.' },
+  { href: '/models', icon: 'network', title: 'Model Library', detail: 'Pilih model aktif dan lihat model terverifikasi.' },
+  { href: '/memory', icon: 'brain', title: 'Memory network', detail: 'Lihat relasi dari percakapan, proyek, dan skills.' },
 ] as const;
 
 export default function SettingsPage() {
