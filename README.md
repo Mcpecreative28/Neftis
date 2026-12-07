@@ -51,6 +51,10 @@ Open `.env.local` and fill in `DATABASE_URL` and `NEON_AUTH_COOKIE_SECRET` (at l
 
 Before sending a pull request, run `npm run lint` and `npm run build`.
 
+## AI agent workflow
+
+The repository includes portable KAVETH operating instructions adapted from [OMNI-Intelligence-X](https://github.com/Mcpecreative28/OMNI-Intelligence-X). Start with [AGENTS.md](AGENTS.md), then read the [AI operations guide](docs/ai-operations/README.md) and load only the relevant skill from [`.agents/skills/`](.agents/skills/). These instructions improve workflow consistency; they do not add model capabilities, credentials, tools, or external runtimes by themselves.
+
 ## Contributing
 
 Help is welcome, especially testing on real low-end phones. See [CONTRIBUTING.md](CONTRIBUTING.md) and the open issues.
