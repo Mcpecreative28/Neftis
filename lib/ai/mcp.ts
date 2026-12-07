@@ -52,9 +52,9 @@ export async function mcpOpen(url: string, token: string, auth: 'bearer' | 'x-ap
 
 export async function mcpConnect(url: string, token: string, auth: 'bearer' | 'x-api-key' | 'none' = 'bearer'): Promise<{ name: string; tools: McpTool[] }> {
   assertSafeUrl(url);
-  const init = await rpc(url, token, null, 'initialize', INIT, 1);
+  const init = await rpc(url, token, null, 'initialize', INIT, 1, auth);
   const name = (init.msg?.result as { serverInfo?: { name?: string } } | undefined)?.serverInfo?.name ?? '';
-  await rpc(url, token, init.sid, 'notifications/initialized');
+  await rpc(url, token, init.sid, 'notifications/initialized', undefined, undefined, auth);
   const list = await rpc(url, token, init.sid, 'tools/list', {}, 2, auth);
   const arr = ((list.msg?.result as { tools?: { name: string; description?: string; inputSchema?: Record<string, unknown> }[] } | undefined)?.tools ?? []).slice(0, 80);
   return {
