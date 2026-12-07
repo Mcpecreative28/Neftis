@@ -153,7 +153,7 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
           emit({ t: 'text', d: d.text });
         } else if (d.type === 'thinking_delta') {
           b.thinking = String(b.thinking ?? '') + d.thinking;
-          emit({ t: 'think', d: d.thinking });
+          emit({ t: 'think' });
         } else if (d.type === 'signature_delta') {
           b.signature = d.signature;
         } else if (d.type === 'input_json_delta') {
@@ -176,7 +176,7 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
           continue;
         }
         if (!p.text) continue;
-        if (p.thought) emit({ t: 'think', d: p.text });
+        if (p.thought) emit({ t: 'think' });
         else { r.text += p.text; emit({ t: 'text', d: p.text }); }
       }
       const um = j.usageMetadata as { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } | undefined;
