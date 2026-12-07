@@ -1,7 +1,7 @@
 import { safeFetch } from '../security/safe-fetch';
 import { hostOf, type Kind } from './meta';
 
-export type Level = 'off' | 'low' | 'medium' | 'high' | 'max';
+export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max';
 export type F = { kind: 'image' | 'pdf' | 'text'; name: string; mime: string; data: string };
 export type Msg = { role: 'user' | 'assistant'; content: string; files: F[] };
 export type Tool = { name: string; description: string; schema: Record<string, unknown> };
@@ -20,10 +20,11 @@ export class RouteError extends Error {
   }
 }
 
-export const LEVELS: readonly string[] = ['off', 'low', 'medium', 'high', 'max'];
-const ANTH: Record<Level, number> = { off: 0, low: 1024, medium: 4096, high: 10000, max: 24000 };
-const GEM: Record<Level, number> = { off: 0, low: 1024, medium: 4096, high: 12288, max: 24576 };
+export const LEVELS: readonly string[] = ['auto', 'off', 'low', 'medium', 'high', 'max'];
+const ANTH: Record<Level, number> = { auto: 0, off: 0, low: 1024, medium: 4096, high: 10000, max: 24000 };
+const GEM: Record<Level, number> = { auto: -1, off: 0, low: 1024, medium: 4096, high: 12288, max: 24576 };
 const NUDGE: Record<Level, string> = {
+  auto: 'Choose reasoning depth based on the complexity of the task. Keep the final response focused.',
   off: '',
   low: '',
   medium: 'Think the problem through step by step before you answer.',
@@ -118,7 +119,7 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
       stream: true,
       ...(known ? { stream_options: { include_usage: true } } : {}),
       ...(o.maxOut ? (official ? { max_completion_tokens: o.maxOut } : { max_tokens: o.maxOut }) : {}),
-      ...(native && o.level !== 'off' ? { reasoning_effort: o.level === 'max' ? 'high' : o.level } : {}),
+      ...(native && o.level !== 'off' && o.level !== 'auto' ? { reasoning_effort: o.level === 'max' ? 'high' : o.level } : {}),
       ...(o.tools.length ? { tools: o.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema } })) } : {}),
       messages: [...(sys ? [{ role: 'system', content: sys }] : []), ...o.history],
     }),
