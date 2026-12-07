@@ -47,7 +47,7 @@ export default function DashboardApp() {
   }, [chats, connections]);
 
   if (isPending || !session?.user) {
-    return <main className='nd-loading'><span className='nd-loader' />Ne ftis</main>;
+    return <main className='nd-loading'><span className='nd-loader' />Neftis</main>;
   }
 
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';
@@ -60,7 +60,7 @@ export default function DashboardApp() {
         <Link href='/ai' className='nd-brand'><Logo className='nd-logo' /><span>Neftis</span></Link>
         <div className='nd-top-actions'>
           <Link href='/ai' className='nd-top-link'><Icon name='plus' />Chat baru</Link>
-          <Link href='/settings' className='nd-icon-link' aria-label='Pengaturan'><Icon name='settings' /></Link>
+          <Link href='/settings' className='nd-icon-link' aria-label='Pengaturan'><Icon name='puzzle' /></Link>
           <span className='nd-avatar' title={name}>{initials}</span>
         </div>
       </header>
@@ -72,7 +72,7 @@ export default function DashboardApp() {
             <div className='nd-user-meta'><strong>{name}</strong><span>{session.user.email}</span></div>
           </div>
           <nav className='nd-nav'>
-            <Link className='is-active' href='/dashboard'><Icon name='grid' />Ringkasan</Link>
+            <Link className='is-active' href='/dashboard'><Icon name='spark' />Ringkasan</Link>
             <Link href='/ai'><Icon name='chat' />AI Workspace</Link>
             <Link href='/models'><Icon name='plug' />API & model</Link>
             <Link href='/settings'><Icon name='settings' />Pengaturan</Link>
@@ -95,10 +95,10 @@ export default function DashboardApp() {
 
           <div className='nd-columns'>
             <section className='nd-panel nd-recent'>
-              <div className='nd-panel-head'><div><h2>Percakapan terbaru</h2><p>Lanjutkan pekerjaan terakhir.</p></div><Link href='/ai'>Lihat semua <Icon name='arrow-up-right' /></Link></div>
+              <div className='nd-panel-head'><div><h2>Percakapan terbaru</h2><p>Lanjutkan pekerjaan terakhir.</p></div><Link href='/ai'>Lihat semua <Icon name='chevron' /></Link></div>
               {recent.length ? <div className='nd-chat-list'>{recent.map((chat) => {
                 const last = chat.messages?.[chat.messages.length - 1];
-                return <Link href='/ai' key={chat.id} className='nd-chat-row'><span className='nd-chat-mark'><Icon name='chat' /></span><span className='nd-chat-copy'><strong>{chat.title || 'Percakapan'}</strong><small>{(last?.content || 'Belum ada pesan').slice(0, 92)}</small></span><Icon name='chevron' /></Link>;
+                return <Link href={'/ai?chat=' + encodeURIComponent(chat.id)} key={chat.id} className='nd-chat-row'><span className='nd-chat-mark'><Icon name='chat' /></span><span className='nd-chat-copy'><strong>{chat.title || 'Percakapan'}</strong><small>{(last?.content || 'Belum ada pesan').slice(0, 92)}</small></span><Icon name='chevron' /></Link>;
               })}</div> : <div className='nd-empty'><span className='nd-empty-mark'><Icon name='chat' /></span><strong>Belum ada percakapan</strong><p>Mulai chat pertamamu di Neftis.</p><Link href='/ai'>Buka AI Workspace <Icon name='arrow-up-right' /></Link></div>}
             </section>
 
