@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import type { Tool } from './engine';
 
 const definitions: Record<string, Tool> = {
@@ -46,6 +46,26 @@ const definitions: Record<string, Tool> = {
     name: 'neftis_color',
     description: 'Convert a six-digit hexadecimal color into RGB and HSL values.',
     schema: { type: 'object', properties: { hex: { type: 'string' } }, required: ['hex'], additionalProperties: false },
+  },
+  uuid: {
+    name: 'neftis_uuid',
+    description: 'Generate a cryptographically random UUID v4.',
+    schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  slug: {
+    name: 'neftis_slug',
+    description: 'Create a URL-friendly slug from a title or phrase.',
+    schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false },
+  },
+  timestamp: {
+    name: 'neftis_timestamp',
+    description: 'Convert an ISO date or Unix timestamp into ISO, Unix seconds and milliseconds.',
+    schema: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'], additionalProperties: false },
+  },
+  random: {
+    name: 'neftis_random_integer',
+    description: 'Generate a cryptographically secure random integer within an inclusive range.',
+    schema: { type: 'object', properties: { min: { type: 'integer' }, max: { type: 'integer' } }, required: ['min', 'max'], additionalProperties: false },
   },
 };
 
@@ -174,6 +194,24 @@ export function executeBuiltinPlugin(id: string, args: Record<string, unknown>):
   if (id === 'hash') {
     const text = typeof args.text === 'string' ? args.text.slice(0, 1000000) : '';
     return createHash('sha256').update(text, 'utf8').digest('hex');
+  }
+  if (id === 'uuid') return randomUUID();
+  if (id === 'slug') {
+    const text = typeof args.text === 'string' ? args.text.slice(0, 1000) : '';
+    const slug = text.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return slug;
+  }
+  if (id === 'timestamp') {
+    const raw = String(args.value ?? '').slice(0, 80);
+    const numeric = /^-?\\d+(?:\\.\\d+)?$/.test(raw) ? Number(raw) : NaN;
+    const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(raw);
+    if (!Number.isFinite(date.getTime())) throw new Error('Enter a valid ISO date or Unix timestamp.');
+    return JSON.stringify({ iso: date.toISOString(), unixSeconds: Math.floor(date.getTime() / 1000), unixMilliseconds: date.getTime() });
+  }
+  if (id === 'random') {
+    const min = Number(args.min), max = Number(args.max);
+    if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min > max || max - min > 1_000_000_000) throw new Error('Enter a valid integer range no wider than one billion.');
+    return String(randomInt(min, max + 1));
   }
   if (id === 'color') {
     const hex = String(args.hex ?? '').replace(/^#/, '');
