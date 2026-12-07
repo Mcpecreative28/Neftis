@@ -33,7 +33,7 @@ function calculate(source: string): number {
   let index = 0;
   let depth = 0;
   const skip = () => { while (/\s/.test(source[index] ?? '')) index++; };
-  const primary = (): number => {
+  let expression: () => number;\n  const primary = (): number => {
     skip();
     if (source[index] === '+' || source[index] === '-') {
       const sign = source[index++] === '-' ? -1 : 1;
@@ -70,7 +70,7 @@ function calculate(source: string): number {
       value = op === '*' ? value * right : op === '/' ? value / right : value % right;
     }
   };
-  const expression = (): number => {
+  expression = (): number => {
     let value = term();
     for (;;) {
       skip();
