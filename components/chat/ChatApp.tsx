@@ -616,6 +616,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           {ready && chats.length === 0 && <p className='px-3 text-sm text-[var(--mute)]'>{t('noChats')}</p>}
         </div>
         <nav className='flex flex-col gap-0.5 border-t border-[var(--line)] pt-2'>
+          <a href='/dashboard' className='flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-[var(--mute)]! transition hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!'>
+            <Icon name='user' className='size-[18px]' />Dashboard
+          </a>
           {NAV.map((n) => (
             <button key={n.id} onClick={() => openView(n.id)} className={'flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ' + (view === n.id ? 'bg-[var(--panel2)] text-[var(--fg)]!' : 'text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!')}>
               <Icon name={n.icon} className={'size-[18px] ' + (view === n.id ? 'text-[var(--acc)]' : '')} />
