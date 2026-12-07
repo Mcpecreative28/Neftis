@@ -5,7 +5,7 @@ import { FILE_GUIDE } from './file-guide';
 import { mcpCall, mcpOpen } from './mcp';
 import { executeBuiltinPlugin } from './plugins';
 
-export type McpIn = { name: string; url: string; token: string; tools: Tool[] };
+export type McpIn = { name: string; url: string; token: string; auth: 'bearer' | 'x-api-key' | 'none'; tools: Tool[] };
 export type Opts = { messages: Msg[]; system: string; level: Level; maxOut: number; mcp: McpIn[]; tools: Tool[]; toolMap: Map<string, { s: number; name: string }>; builtinMap: Map<string, string> };
 
 export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSignal): Promise<{ inTok: number; outTok: number }> {
