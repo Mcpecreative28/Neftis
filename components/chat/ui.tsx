@@ -61,7 +61,7 @@ export function Dropdown({
   }, [open, fullWidth, align, up]);
 
   const cur = options.find((o) => o.value === value);
-  // The menu must live inside the workspace root, because the colour variables are defined there.
+  // Portal to the viewport and copy the active workspace theme tokens onto the menu.
   const host = typeof document !== 'undefined' ? document.body : null;
   const themeRoot = triggerRef.current?.closest('.nf');
   const themeVars = themeRoot && typeof window !== 'undefined' ? Object.fromEntries(['--bg','--panel','--panel2','--line','--fg','--mute','--acc','--acc2','--acc3','--accfg'].map((key) => [key, getComputedStyle(themeRoot).getPropertyValue(key).trim()])) : {};
