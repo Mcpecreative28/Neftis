@@ -67,3 +67,15 @@ Owner language: Indonesian. Code and commits: English.
 - User's actual API key was not provided to the assistant; authenticated probe against their account has NOT been run.
 - PR #56 was merged with the initial incorrect filter before this correction was added to the branch. Correction commit is on `fix/aimlapi-model-discovery` at `ef6e158f1dee90075df8642fae7d13f53192bb9a`; open a follow-up PR against main.
 - The first Vercel preview build compiled and passed TypeScript, then failed during page-data collection because preview environment lacks `NEON_AUTH_BASE_URL`. This is an environment configuration failure, not an AI engine compile error. No successful runtime verification yet.
+
+## AI/ML API discovery hardening (2026-12-07)
+- Branch: `fix/aimlapi-discovery-fallbacks`, based on current `main`.
+- Confirmed additional failure mode: a bare AI/ML API host URL was normalized without adding the required `/v1` prefix. Model probes and chat requests could therefore target `/chat/completions` instead of `/v1/chat/completions`. `normalizeBaseUrl` now canonicalizes the bare host, `/models`, and pasted full chat-completion URLs to the `/v1` base.
+- `buildRequest` and the dedicated AI/ML API probe also canonicalize legacy saved connections whose base URL is still the bare host.
+- AI/ML API catalogue parsing now accepts raw arrays and common wrapped shapes (`data`, `models`, `items`, `results`), flexible ID fields, string/object endpoint metadata, explicit chat-completion type aliases, and endpoint/feature capability hints.
+- If the public catalogue is unavailable, malformed, or yields no recognized chat models, discovery falls back to authenticated OpenAI-compatible `/v1/models` and `/models` endpoints. The API key is never sent to the public catalogue request.
+- The existing minimal AI/ML API probe remains non-streaming and uses only `model` and `messages`.
+- Files changed: `lib/ai/engine.ts`, `lib/ai/meta.ts`.
+- Vercel preview deployment created for commit `a81161382b54c44f0ef15ca86f482ceba781254b`; deployment is currently QUEUED. Build logs and successful build are NOT YET VERIFIED.
+- Authenticated probe with the user's real API key is NOT RUN. Do not claim the target model is verified until the user tests it or supplies a redacted status/body result.
+- Next: verify deployment/build; inspect exact HTTP status and redacted error from the user's provider key if the exact manual model ID still fails; only merge after CI/build is green.
