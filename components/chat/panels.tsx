@@ -96,7 +96,13 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
   };
 
   return (
-    <Panel title={t('models')} sub={t('mOrder')}>
+    <Panel title='API & Models' sub='Hubungkan provider AI, temukan model yang tersedia, lalu verifikasi model sebelum digunakan.' active='models'>
+      <div className='rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4'>
+        <div className='text-xs font-semibold text-[var(--fg)]'>Alur koneksi</div>
+        <ol className='mt-3 grid gap-2 text-xs text-[var(--mute)] sm:grid-cols-4'>
+          {['Masukkan Base URL dan API key', 'Provider dan katalog model dideteksi', 'Model kompatibel diverifikasi', 'Pilih model untuk chat'].map((x, i) => <li key={x} className='flex items-start gap-2'><span className='grid size-5 shrink-0 place-items-center rounded-full bg-[var(--acc)]/15 text-[var(--acc)]'>{i + 1}</span><span>{x}</span></li>)}
+        </ol>
+      </div>
       {authRequired && <div role='alert' className='rounded-2xl border border-[var(--acc3)]/35 bg-[var(--acc3)]/8 p-4'><div className='text-sm font-semibold text-[var(--fg)]'>Masuk diperlukan</div><p className='mt-1 text-sm text-[var(--mute)]'>Sesi akun belum terdeteksi. Masuk kembali untuk menyimpan dan memverifikasi koneksi API.</p><a href='/login?next=%2Fai' className={primary + ' mt-3'}>Masuk ke Neftis</a></div>}
       {conns.map((c, i) => (
         <div key={c.id} className='nf-rise rounded-2xl border border-[var(--line)] bg-[var(--panel)]/70 p-3.5'>
@@ -167,7 +173,11 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
   };
 
   return (
-    <Panel title={t('connectors')}>
+    <Panel title='Connectors' sub='Hubungkan server MCP agar Neftis dapat menggunakan tools yang disediakan layanan eksternal.' active='connectors'>
+      <div className='rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4 text-xs text-[var(--mute)]'>
+        <strong className='text-[var(--fg)]'>Cara kerja</strong>
+        <p className='mt-1'>Tambahkan endpoint MCP dan token akses, Neftis akan mengambil daftar tools. Periksa tools yang tersedia sebelum mengaktifkan konektor.</p>
+      </div>
       {mcps.length === 0 && <p className='text-sm text-[var(--mute)]'>{t('cEmpty')}</p>}
       {mcps.map((m) => (
         <div key={m.id} className='nf-rise rounded-2xl border border-[var(--line)] bg-[var(--panel)]/70 p-3.5'>
@@ -235,7 +245,7 @@ export function SkillsPanel({ t, skills, setSkills, ask, toast }: {
   };
 
   return (
-    <Panel title={t('skills')} sub={t('kHint')}>
+    <Panel title='Skills' sub='Buat instruksi modular untuk tugas tertentu. Skill aktif akan ditambahkan ke konteks AI saat percakapan berlangsung.' active='skills'>
       {skills.length === 0 && <p className='text-sm text-[var(--mute)]'>{t('kEmpty')}</p>}
       {skills.map((s) => (
         <div key={s.id} className='nf-rise flex flex-col gap-2.5 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/70 p-3.5'>
@@ -277,46 +287,66 @@ const STYLE_KEYS: [string, Key][] = [
 ];
 
 export function PersonalityPanel({ t, prefs, setPrefs }: { t: T; prefs: Prefs; setPrefs: (p: Prefs) => void }) {
+  const styles: { id: string; name: string; detail: string }[] = [
+    { id: 'default', name: 'Default', detail: 'Seimbang untuk penggunaan sehari-hari.' },
+    { id: 'friendly', name: 'Friendly', detail: 'Hangat, suportif, dan mudah diajak berdiskusi.' },
+    { id: 'concise', name: 'Concise', detail: 'Jawaban langsung ke inti tanpa banyak pengantar.' },
+    { id: 'formal', name: 'Professional', detail: 'Rapi, objektif, dan profesional.' },
+    { id: 'playful', name: 'Playful', detail: 'Santai dengan humor seperlunya.' },
+    { id: 'teacher', name: 'Tutor', detail: 'Penjelasan bertahap dengan contoh.' },
+    { id: 'coder', name: 'Coding partner', detail: 'Fokus pada solusi teknis dan kode yang dapat dijalankan.' },
+  ];
   return (
-    <Panel title={t('personality')}>
-      <div className='flex flex-col gap-2'>
-        <span className='text-xs text-[var(--mute)]'>{t('pStyle')}</span>
-        <div className='flex flex-wrap gap-2'>
-          {STYLE_KEYS.map(([id, key]) => (
-            <button key={id} onClick={() => setPrefs({ ...prefs, preset: id })} className={'rounded-full border px-3.5 py-1.5 text-sm transition ' + (prefs.preset === id ? 'nf-grad border-transparent text-[var(--accfg)]!' : 'border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! hover:border-[var(--acc)]')}>{t(key)}</button>
+    <>
+      <section className='rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4'>
+        <div className='text-sm font-semibold'>Gaya respons</div>
+        <p className='mt-1 text-xs text-[var(--mute)]'>Pilih preset sebagai dasar. Instruksi khusus tetap dapat mengubah hasilnya.</p>
+        <div className='mt-3 grid gap-2 sm:grid-cols-2'>
+          {styles.map((style) => (
+            <button key={style.id} type='button' aria-pressed={prefs.preset === style.id} onClick={() => setPrefs({ ...prefs, preset: style.id })} className={'rounded-xl border p-3 text-left transition ' + (prefs.preset === style.id ? 'border-[var(--acc)] bg-[var(--acc)]/10' : 'border-[var(--line)] bg-[var(--panel2)] hover:border-[var(--acc)]')}>
+              <span className='flex items-center justify-between gap-2 text-sm font-semibold'>{style.name}{prefs.preset === style.id && <Icon name='check' className='size-4 text-[var(--acc)]' />}</span>
+              <span className='mt-1 block text-xs text-[var(--mute)]'>{style.detail}</span>
+            </button>
           ))}
         </div>
-      </div>
-      <label className='flex flex-col gap-1.5'>
-        <span className='text-xs text-[var(--mute)]'>{t('pAbout')}</span>
-        <textarea className={field + ' min-h-24 resize-y'} value={prefs.about} placeholder={t('pAboutPh')} onChange={(e) => setPrefs({ ...prefs, about: e.target.value })} />
+      </section>
+      <label className='flex flex-col gap-1.5 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4'>
+        <span className='text-sm font-semibold'>Tentang kamu</span>
+        <span className='text-xs text-[var(--mute)]'>Informasi yang membantu AI menyesuaikan contoh dan tingkat penjelasan.</span>
+        <textarea className={field + ' mt-2 min-h-24 resize-y'} maxLength={1200} value={prefs.about} placeholder='Contoh: Saya sedang belajar web development dan lebih nyaman dengan panduan bertahap.' onChange={(e) => setPrefs({ ...prefs, about: e.target.value })} />
       </label>
-      <label className='flex flex-col gap-1.5'>
-        <span className='text-xs text-[var(--mute)]'>{t('pCustom')}</span>
-        <textarea className={field + ' min-h-32 resize-y'} value={prefs.custom} placeholder={t('pCustomPh')} onChange={(e) => setPrefs({ ...prefs, custom: e.target.value })} />
+      <label className='flex flex-col gap-1.5 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4'>
+        <span className='text-sm font-semibold'>Instruksi khusus</span>
+        <span className='text-xs text-[var(--mute)]'>Aturan respons yang ingin selalu diikuti selama percakapan.</span>
+        <textarea className={field + ' mt-2 min-h-32 resize-y'} maxLength={3000} value={prefs.custom} placeholder='Contoh: Gunakan bahasa Indonesia, jelaskan istilah teknis, dan jangan mengarang hasil pengujian.' onChange={(e) => setPrefs({ ...prefs, custom: e.target.value })} />
       </label>
-    </Panel>
+    </>
   );
 }
 
 export function PluginsPanel({ t, prefs, setPrefs }: { t: T; prefs: Prefs; setPrefs: (p: Prefs) => void }) {
-  const rows: { id: 'time' | 'lang' | 'brief'; name: Key; desc: Key; icon: string }[] = [
-    { id: 'time', name: 'plTime', desc: 'plTimeD', icon: 'refresh' },
-    { id: 'lang', name: 'plLang', desc: 'plLangD', icon: 'speaker' },
-    { id: 'brief', name: 'plBrief', desc: 'plBriefD', icon: 'format' },
+  const rows: { id: 'time' | 'lang' | 'brief'; name: Key; desc: Key; icon: string; detail: string }[] = [
+    { id: 'time', name: 'plTime', desc: 'plTimeD', icon: 'clock', detail: 'Menyertakan waktu lokal dan zona waktu dalam konteks permintaan.' },
+    { id: 'lang', name: 'plLang', desc: 'plLangD', icon: 'languages', detail: 'Mengikuti bahasa perangkat kecuali kamu menggunakan bahasa lain.' },
+    { id: 'brief', name: 'plBrief', desc: 'plBriefD', icon: 'align-left', detail: 'Mengutamakan jawaban yang ringkas.' },
   ];
   return (
-    <Panel title={t('plugins')}>
+    <Panel title='Plugins' sub='Kelola perilaku bawaan yang dapat membantu AI. Integrasi layanan eksternal dikelola terpisah di Connectors.' active='plugins'>
+      <div className='rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4'>
+        <div className='text-sm font-semibold'>Perilaku bawaan Neftis</div>
+        <p className='mt-1 text-xs text-[var(--mute)]'>Ini adalah opsi konteks asisten, bukan plugin pihak ketiga yang terpasang.</p>
+      </div>
       {rows.map((r) => (
-        <div key={r.id} className='nf-rise flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/70 p-3.5'>
+        <div key={r.id} className='nf-rise flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4'>
           <span className='grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--acc)]/15 text-[var(--acc)]'><Icon name={r.icon} /></span>
           <div className='min-w-0 flex-1'>
-            <div className='text-sm font-medium'>{t(r.name)}</div>
-            <div className='text-xs text-[var(--mute)]'>{t(r.desc)}</div>
+            <div className='text-sm font-semibold'>{t(r.name)}</div>
+            <div className='mt-0.5 text-xs text-[var(--mute)]'>{r.detail}</div>
           </div>
           <Switch on={prefs.plugins[r.id]} label={t(r.name)} onChange={() => setPrefs({ ...prefs, plugins: { ...prefs.plugins, [r.id]: !prefs.plugins[r.id] } })} />
         </div>
       ))}
+      <a href='/connectors' className={ghost + ' justify-center'}><Icon name='server' className='size-4' />Kelola konektor eksternal</a>
     </Panel>
   );
 }
