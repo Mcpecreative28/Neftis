@@ -1,5 +1,15 @@
 # AGENT_CONTINUITY
 
+# Latest continuation — 2026-12-08
+
+- Retried Vercel deployment successfully after the earlier daily deployment quota block. Deployment ID: `dpl_211r3Fy7vSFp46ZtpxPLBgF8m7PK`; branch: `product/neftis-experience-platform`; deployed commit at trigger time: `46a577c4bdd2501c90817ca7ce4f695402637ed7`. It progressed from QUEUED to BUILDING. Final result is pending; this deployment predates the OMNI/KAVETH skills commits and README/AGENTS entrypoint additions.
+- Integrated selected portable KAVETH skills from `Mcpecreative28/OMNI-Intelligence-X` into `.agents/skills/`: agent-interop, agent-orchestration, anti-slop-ponytail, cognee-memory, command-router, prompt-crawler, reverse-engineering, superpowers-interop.
+- Added `AGENTS.md` as the Neftis agent bootstrap/guardrail entrypoint. It routes agents to `docs/ai-operations/MASTER-SKILL.md` and the minimal relevant skill.
+- Added `docs/ai-operations/MASTER-SKILL.md`, `QUALITY-STANDARD.md`, and the upstream MIT license. `docs/ai-operations/README.md` records attribution and pins upstream OMNI commit `732576497aa04edba07554f1994644b76c8511ad`.
+- Updated root README with an AI agent workflow section. No external runtime such as Cognee, Superpowers, or Ponytail was installed; their adapters remain instruction-only and must be connected/tested separately.
+- The full 30 playbooks and 1,000-specialist catalogue were not copied into Neftis app bundle; only the portable skills and operating standards were installed to keep the repository focused and avoid loading the entire catalogue.
+- Latest Vercel deployment result and a deployment for the final skill-integrated commit remain pending. Do not report READY or merge until the deployment is READY and tests/route QA pass.
+
 # Current active workstream — 2026-12-07
 
 - Active branch: `product/neftis-experience-platform`, created directly from `main` at base SHA `6e633f7754bb072d14b2577351664f62c3bc0829`. Target remains `main`; do not merge until verification passes.
