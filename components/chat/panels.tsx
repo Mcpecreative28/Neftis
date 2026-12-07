@@ -399,7 +399,7 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
         <div><strong>{active}</strong><span>Enabled</span></div>
         <div><strong>{mcps.filter((server) => server.on).length}</strong><span>Connected</span></div>
       </div>
-      <label className='nf-plugin-search'><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Search tools and plugins' aria-label='Search tools and plugins' /><kbd>/</kbd></label>
+      <label className='nf-plugin-search'><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Search tools and plugins' aria-label='Search tools and plugins' /></label>
       <div className='nf-plugin-filters' role='group' aria-label='Filter plugins'>
         {filters.map((filter) => <button type='button' key={filter} aria-pressed={category === filter} onClick={() => setCategory(filter)}>{filter}</button>)}
       </div>
