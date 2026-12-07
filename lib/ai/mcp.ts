@@ -3,10 +3,11 @@ import { assertSafeUrl, safeFetch } from '../security/safe-fetch';
 export type McpTool = { name: string; description: string; schema: Record<string, unknown> };
 type Rpc = { id?: number; result?: unknown; error?: { message?: string } };
 
-async function rpc(url: string, token: string, sid: string | null, method: string, params?: unknown, id?: number) {
+async function rpc(url: string, token: string, sid: string | null, method: string, params?: unknown, id?: number, auth: 'bearer' | 'x-api-key' | 'none' = 'bearer') {
   const body = JSON.stringify({ jsonrpc: '2.0', ...(id ? { id } : {}), method, ...(params ? { params } : {}) });
   const headers: Record<string, string> = { Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-03-26' };
-  if (token) headers.Authorization = /^bearer /i.test(token) ? token : 'Bearer ' + token;
+  if (token && auth === 'bearer') headers.Authorization = /^bearer /i.test(token) ? token : 'Bearer ' + token;
+  if (token && auth === 'x-api-key') headers['x-api-key'] = token;
   if (sid) headers['Mcp-Session-Id'] = sid;
   const res = await safeFetch(url, { headers, body, timeoutMs: 30000 });
   const newSid = res.headers.get('mcp-session-id');
@@ -42,19 +43,19 @@ async function rpc(url: string, token: string, sid: string | null, method: strin
 const INIT = { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'neftis', version: '0.1.0' } };
 
 /** Opens a session and returns its id (null when the server is stateless). */
-export async function mcpOpen(url: string, token: string): Promise<string | null> {
+export async function mcpOpen(url: string, token: string, auth: 'bearer' | 'x-api-key' | 'none' = 'bearer'): Promise<string | null> {
   assertSafeUrl(url);
-  const init = await rpc(url, token, null, 'initialize', INIT, 1);
-  await rpc(url, token, init.sid, 'notifications/initialized');
+  const init = await rpc(url, token, null, 'initialize', INIT, 1, auth);
+  await rpc(url, token, init.sid, 'notifications/initialized', undefined, undefined, auth);
   return init.sid;
 }
 
-export async function mcpConnect(url: string, token: string): Promise<{ name: string; tools: McpTool[] }> {
+export async function mcpConnect(url: string, token: string, auth: 'bearer' | 'x-api-key' | 'none' = 'bearer'): Promise<{ name: string; tools: McpTool[] }> {
   assertSafeUrl(url);
   const init = await rpc(url, token, null, 'initialize', INIT, 1);
   const name = (init.msg?.result as { serverInfo?: { name?: string } } | undefined)?.serverInfo?.name ?? '';
   await rpc(url, token, init.sid, 'notifications/initialized');
-  const list = await rpc(url, token, init.sid, 'tools/list', {}, 2);
+  const list = await rpc(url, token, init.sid, 'tools/list', {}, 2, auth);
   const arr = ((list.msg?.result as { tools?: { name: string; description?: string; inputSchema?: Record<string, unknown> }[] } | undefined)?.tools ?? []).slice(0, 80);
   return {
     name,
@@ -62,8 +63,8 @@ export async function mcpConnect(url: string, token: string): Promise<{ name: st
   };
 }
 
-export async function mcpCall(url: string, token: string, sid: string | null, name: string, args: Record<string, unknown>) {
-  const r = await rpc(url, token, sid, 'tools/call', { name, arguments: args }, 3);
+export async function mcpCall(url: string, token: string, sid: string | null, name: string, args: Record<string, unknown>, auth: 'bearer' | 'x-api-key' | 'none' = 'bearer') {
+  const r = await rpc(url, token, sid, 'tools/call', { name, arguments: args }, 3, auth);
   const res = r.msg?.result as { content?: { type: string; text?: string }[]; isError?: boolean } | undefined;
   const text = (res?.content ?? []).map((c) => (c.type === 'text' ? c.text ?? '' : '[' + c.type + ']')).join('\n').slice(0, 60000);
   return { text: text || '(empty result)', error: Boolean(res?.isError) };
