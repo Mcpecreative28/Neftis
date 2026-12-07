@@ -310,6 +310,13 @@ export function PersonalityPanel({ t, prefs, setPrefs }: { t: T; prefs: Prefs; s
     ['researcher', 'Researcher', 'Source-led and critical', 'search'],
     ['mentor', 'Mentor', 'Strategic and constructive', 'compass'],
     ['storyteller', 'Storyteller', 'Narrative and vivid language', 'book'],
+    ['architect', 'Architect', 'Systems, boundaries and trade-offs', 'network'],
+    ['security', 'Security', 'Threats, privacy and least privilege', 'lock'],
+    ['editor', 'Editor', 'Clarity, rhythm and precision', 'pen'],
+    ['strategist', 'Strategist', 'Long-term goals and sequencing', 'compass'],
+    ['scientist', 'Scientist', 'Evidence and reproducibility', 'search'],
+    ['coach', 'Coach', 'Practice and constructive feedback', 'heart'],
+    ['minimalist', 'Minimalist', 'Only the essential details', 'list'],
   ] as const;
   const build = () => {
     const lines = [
