@@ -107,8 +107,8 @@ export default function DashboardApp() {
             <section className='nd-panel nd-shortcuts'>
               <div className='nd-panel-head'><div><h2>Akses cepat</h2><p>Kelola workspace.</p></div></div>
               <Link href='/models' className='nd-shortcut'><span><Icon name='plug' /></span><div><strong>API dan model</strong><small>Atur koneksi, model, dan fallback.</small></div><Icon name='chevron' /></Link>
-              <Link href='/settings' className='nd-shortcut'><span><Icon name='user' /></span><div><strong>Personality</strong><small>Atur gaya dan instruksi AI.</small></div><Icon name='chevron' /></Link>
-              <Link href='/ai' className='nd-shortcut'><span><Icon name='spark' /></span><div><strong>Skills & connectors</strong><small>Tambahkan kemampuan dan MCP.</small></div><Icon name='chevron' /></Link>
+              <Link href='/settings' className='nd-shortcut'><span><Icon name='user' /></span><div><strong>AI preferences</strong><small>Atur gaya respons dan perilaku assistant.</small></div><Icon name='chevron' /></Link>
+              <Link href='/skills' className='nd-shortcut'><span><Icon name='spark' /></span><div><strong>Skills</strong><small>Kelola instruksi AI yang dapat digunakan ulang.</small></div><Icon name='chevron' /></Link>\n              <Link href='/connectors' className='nd-shortcut'><span><Icon name='server' /></span><div><strong>Connectors</strong><small>Kelola server MCP yang terhubung.</small></div><Icon name='chevron' /></Link>
             </section>
           </div>
           <p className='nd-footnote'>Statistik percakapan dan token dihitung dari riwayat lokal yang tersedia di browser ini.</p>
