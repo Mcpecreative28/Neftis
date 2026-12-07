@@ -21,6 +21,22 @@ type Rec = {
 };
 
 const DEFAULT_PREFS: Prefs = { preset: 'default', about: '', custom: '', plugins: { time: true, lang: true, brief: false }, builtinPlugins: ['calculator', 'datetime', 'json', 'text'], maxOut: '' };
+const AI_PREFIXES: Record<string, { label: string; instruction: string }> = {
+  explain: { label: 'Explain', instruction: 'Explain the topic clearly from first principles. Define unfamiliar terms and use a concrete example.' },
+  code: { label: 'Code', instruction: 'Work as a careful software engineer. Provide runnable code, explain important decisions, and include relevant tests or verification.' },
+  research: { label: 'Research', instruction: 'Research the question systematically. Separate verified facts from assumptions, note uncertainty, and cite sources when available.' },
+  debug: { label: 'Debug', instruction: 'Diagnose the root cause before proposing a fix. Trace evidence, identify reproduction steps, and verify the proposed correction.' },
+  review: { label: 'Code review', instruction: 'Review critically for correctness, regressions, security, maintainability, and edge cases. Prioritize findings by severity.' },
+  plan: { label: 'Plan', instruction: 'Create an actionable plan with milestones, dependencies, risks, and a clear definition of done.' },
+  summarize: { label: 'Summarize', instruction: 'Produce a faithful, structured summary. Preserve important details, decisions, caveats, and action items.' },
+  translate: { label: 'Translate', instruction: 'Translate naturally while preserving meaning, tone, formatting, names, and technical terminology.' },
+  creative: { label: 'Creative', instruction: 'Explore distinctive, original directions. Avoid generic patterns and explain the strongest concept.' },
+  tutor: { label: 'Tutor', instruction: 'Teach interactively at an appropriate level. Break difficult ideas into steps and check understanding with examples.' },
+  compare: { label: 'Compare', instruction: 'Compare options against explicit criteria. Show meaningful trade-offs and recommend only when evidence supports it.' },
+  test: { label: 'Test design', instruction: 'Design tests from the expected behavior and independent acceptance criteria. Include positive, negative, boundary, and regression cases.' },
+  architect: { label: 'Architecture', instruction: 'Think like a systems architect. Map boundaries, data flow, failure modes, security, scale, and reversibility before choosing a design.' },
+  prompt: { label: 'Prompt design', instruction: 'Improve the prompt for clarity, constraints, context, output format, and testable success criteria without changing the author’s intent.' },
+};
 const STYLE: Record<string, string> = {
   default: '',
   friendly: 'Be warm, kind and encouraging.',
@@ -118,10 +134,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [mcps, setMcps] = useState<McpServer[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
-  const [level, setLevel] = useState<Level>('off');
+  const [level, setLevel] = useState<Level>('auto');
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState('');
+  const [selectedPrefix, setSelectedPrefix] = useState('');
   const [atts, setAtts] = useState<Att[]>([]);
   const [attErr, setAttErr] = useState('');
   const [reading, setReading] = useState(false);
@@ -151,7 +168,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       setMcps(read('nf-mcps', []));
       setSkills(read('nf-skills', []));
       setPrefs({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>('nf-prefs', {}) });
-      setLevel(read<Level>('nf-think', 'off'));
+      setLevel(read<Level>('nf-think', 'auto'));
       const savedChats = read<Chat[]>('nf-chats', []);
       setChats(savedChats);
       const requestedChat = new URLSearchParams(window.location.search).get('chat');
@@ -228,11 +245,12 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     return (ok.length ? ok : live).map((c) => ({ id: c.id, label: c.label, baseUrl: c.baseUrl, key: c.key, model: c.model }));
   };
 
-  const buildSystem = () => {
+  const buildSystem = (prefix?: string) => {
     const parts = [
       STYLE[prefs.preset],
       prefs.about && 'About the user: ' + prefs.about,
       prefs.custom,
+      prefix && AI_PREFIXES[prefix]?.instruction,
       prefs.plugins.time && 'Current date and time: ' + new Date().toString() + ' (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ').',
       prefs.plugins.lang && 'Reply in the language of the user device (' + navigator.language + ') unless the user writes in another language.',
       prefs.plugins.brief && 'Prefer short answers.',
@@ -387,7 +405,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: ctl.signal,
-          body: body(history, buildSystem(), level),
+          body: body(history, buildSystem(history[history.length - 1]?.prefix), level),
         });
         if (!queued.ok) {
           const data = (await queued.json().catch(() => ({}))) as { error?: string };
@@ -483,10 +501,21 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     if (repoCmd) { setInput(''); void importSkillRepo(repoCmd[1]).catch((error) => toast(error instanceof Error ? error.message : 'Impor skill gagal.')); return; }
     const cmd = /^\/skill\s+([^:]{1,40}):\s*([\s\S]+)$/.exec(text);
     if (cmd) { addSkill(cmd[1].trim(), cmd[2].trim()); setInput(''); return; }
+    const prefixMatch = /^\\/([a-z-]+)(?:\\s+|$)([\\s\\S]*)$/i.exec(text);
+    const commandPrefix = prefixMatch && AI_PREFIXES[prefixMatch[1].toLowerCase()] ? prefixMatch[1].toLowerCase() : '';
+    const prefix = commandPrefix || selectedPrefix;
+    const content = commandPrefix ? prefixMatch?.[2]?.trim() ?? '' : text;
+    if (commandPrefix && !content && atts.length === 0) {
+      setSelectedPrefix(commandPrefix);
+      setInput('');
+      toast('AI mode: ' + AI_PREFIXES[commandPrefix].label);
+      return;
+    }
     const id = activeId ?? crypto.randomUUID();
     const prior = chats.find((c) => c.id === id)?.messages ?? [];
-    const userMsg: Msg = { role: 'user', content: text || '...', ...(atts.length ? { files: atts } : {}) };
+    const userMsg: Msg = { role: 'user', content: content || '...', ...(prefix ? { prefix } : {}), ...(atts.length ? { files: atts } : {}) };
     setInput('');
+    setSelectedPrefix('');
     setAtts([]);
     setAttErr('');
     void run(id, [...prior, userMsg]);
@@ -586,12 +615,15 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   };
 
   const thinkOpts: Opt[] = [
+    { value: 'auto', label: t('tAuto'), hint: t('hAuto') },
     { value: 'off', label: t('tOff'), hint: t('hOff') },
     { value: 'low', label: t('tLow'), hint: t('hLow') },
     { value: 'medium', label: t('tMed'), hint: t('hMed') },
     { value: 'high', label: t('tHigh'), hint: t('hHigh') },
     { value: 'max', label: t('tMax'), hint: t('hMax') },
   ];
+
+  const prefixOpts: Opt[] = [{ value: '', label: 'General AI', hint: 'No extra task instruction' }, ...Object.entries(AI_PREFIXES).map(([value, item]) => ({ value, label: item.label, hint: item.instruction }))];
 
   const primaryConn = conns.find((c) => c.on && c.key && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
   const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: m.id, hint: c.label })));
@@ -706,6 +738,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                             </div>
                           ) : (
                             <>
+                              {m.prefix && AI_PREFIXES[m.prefix] && <span className='nf-ai-prefix-tag'><Icon name='spark' />{AI_PREFIXES[m.prefix].label}</span>}
                               <div className='rounded-2xl rounded-br-md border border-[var(--acc)]/30 bg-[var(--acc)]/12 px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]'>{m.content}</div>
                               <div className='flex'>
                                 {!busy && <IconBtn label={t('edit')} onClick={() => setEditing({ i, text: m.content })}><Icon name='pen' className='size-4' /></IconBtn>}
@@ -774,6 +807,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   }}
                   className='block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
                 />
+                <div className='nf-prefix-control'><Dropdown value={selectedPrefix} options={prefixOpts} onChange={setSelectedPrefix} label='AI mode' icon='spark' fullWidth /></div>
                 <div className='nf-composer-controls mt-2 flex items-center gap-2'>
                   <div ref={attachRef} className='relative'>
                     <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => setAttachOpen((o) => !o)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
