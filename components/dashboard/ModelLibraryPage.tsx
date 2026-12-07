@@ -6,6 +6,8 @@ import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
 import type { Conn } from '@/components/chat/types';
 
+function hostOf(value: string) { try { return new URL(value).hostname; } catch { return value; } }
+
 function readConnections(): Conn[] {
   try {
     const value = localStorage.getItem('nf-conns');
@@ -66,7 +68,7 @@ export default function ModelLibraryPage() {
             <div className='nw-panel-head'><div><h2>Verified model tree</h2><p>Model yang lolos probe dan dapat dipilih untuk chat.</p></div><span className='nw-count'>{verified.length}</span></div>
             {connections.filter((connection) => connection.models.some((model) => model.ok === true && (model.id.toLowerCase().includes(query.toLowerCase()) || connection.label.toLowerCase().includes(query.toLowerCase())))).map((connection) => (
               <section className='nm-provider' key={connection.id}>
-                <div className='nm-provider-head'><span className='nm-provider-icon'><Icon name='server' /></span><div><strong>{connection.label}</strong><small>{new URL(connection.baseUrl).hostname} · {connection.models.filter((model) => model.ok === true).length} verified</small></div><span className={connection.on ? 'nm-state is-on' : 'nm-state'}>{connection.on ? 'Enabled' : 'Paused'}</span></div>
+                <div className='nm-provider-head'><span className='nm-provider-icon'><Icon name='server' /></span><div><strong>{connection.label}</strong><small>{hostOf(connection.baseUrl)} · {connection.models.filter((model) => model.ok === true).length} verified</small></div><span className={connection.on ? 'nm-state is-on' : 'nm-state'}>{connection.on ? 'Enabled' : 'Paused'}</span></div>
                 <div className='nm-model-list'>{connection.models.filter((model) => model.ok === true && model.id.toLowerCase().includes(query.toLowerCase())).map((model) => {
                   const active = connection.id === selected?.connection && model.id === selected.model;
                   return <button type='button' key={model.id} aria-pressed={active} className={'nm-model-row' + (active ? ' is-selected' : '')} onClick={() => choose(connection.id, model.id)}><span className='nm-model-dot' /><span><strong>{model.id}</strong><small>Chat completion · probe passed</small></span>{active ? <span className='nm-active-label'>Active</span> : <span className='nm-use-label'>Use model</span>}</button>;
