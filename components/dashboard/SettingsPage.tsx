@@ -135,9 +135,9 @@ export default function SettingsPage() {
 
           <section className='ns-section'>
             <div className='ns-section-heading'><div><h2>Assistant behavior</h2><p>Context helpers included in AI requests.</p></div></div>
-            <div className='ns-toggle-row'><div><strong>Current date and time</strong><small>Include local time and timezone in the assistant context.</small></div><button type='button' role='switch' aria-checked={prefs.plugins.time} className={'ns-switch ' + (prefs.plugins.time ? 'on' : '')} onClick={() => updatePlugin('time')}><span /></button></div>
-            <div className='ns-toggle-row'><div><strong>Device language</strong><small>Ask the assistant to follow your device language unless you write in another language.</small></div><button type='button' role='switch' aria-checked={prefs.plugins.lang} className={'ns-switch ' + (prefs.plugins.lang ? 'on' : '')} onClick={() => updatePlugin('lang')}><span /></button></div>
-            <div className='ns-toggle-row'><div><strong>Concise answers</strong><small>Prefer shorter responses by default.</small></div><button type='button' role='switch' aria-checked={prefs.plugins.brief} className={'ns-switch ' + (prefs.plugins.brief ? 'on' : '')} onClick={() => updatePlugin('brief')}><span /></button></div>
+            <div className='ns-toggle-row'><div><strong>Current date and time</strong><small>Include local time and timezone in the assistant context.</small></div><button type='button' role='switch' aria-label='Current date and time' aria-checked={prefs.plugins.time} className={'ns-switch ' + (prefs.plugins.time ? 'on' : '')} onClick={() => updatePlugin('time')}><span /></button></div>
+            <div className='ns-toggle-row'><div><strong>Device language</strong><small>Ask the assistant to follow your device language unless you write in another language.</small></div><button type='button' role='switch' aria-label='Device language' aria-checked={prefs.plugins.lang} className={'ns-switch ' + (prefs.plugins.lang ? 'on' : '')} onClick={() => updatePlugin('lang')}><span /></button></div>
+            <div className='ns-toggle-row'><div><strong>Concise answers</strong><small>Prefer shorter responses by default.</small></div><button type='button' role='switch' aria-label='Concise answers' aria-checked={prefs.plugins.brief} className={'ns-switch ' + (prefs.plugins.brief ? 'on' : '')} onClick={() => updatePlugin('brief')}><span /></button></div>
           </section>
 
           <section className='ns-section'>
