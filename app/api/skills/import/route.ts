@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth/require-user';
 
 export const runtime = 'nodejs';
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 type TreeEntry = { path?: string; type?: string; size?: number; sha?: string };
 type ImportedSkill = { id: string; name: string; text: string; on: boolean; source: string; file: string };
@@ -50,31 +50,44 @@ export async function POST(request: Request) {
     const entries = (tree.tree ?? []).filter((entry) => {
       const path = entry.path ?? '';
       const inSkills = path.startsWith('skills/') || path.startsWith('.agents/skills/') || path.startsWith('.claude/skills/');
-      return entry.type === 'blob' && inSkills && /(^|\/)SKILL\.md$/i.test(path) && (!parsed.prefix || path.startsWith(parsed.prefix + '/')) && (entry.size ?? 0) > 0 && (entry.size ?? 0) <= 24000;
+      const inPlaybooks = path.startsWith('PLAYBOOKS/') && path.endsWith('.md') && !path.endsWith('/README.md');
+      const isMaster = path === 'MASTER/SKILL.md';
+      const supported = (inSkills && /(^|\/)SKILL\.md$/i.test(path)) || inPlaybooks || isMaster;
+      return entry.type === 'blob' && supported && (!parsed.prefix || path.startsWith(parsed.prefix + '/')) && (entry.size ?? 0) > 0 && (entry.size ?? 0) <= 24000;
     });
     const seen = new Set<string>();
     const selected = entries.filter((entry) => {
       if (!entry.sha || seen.has(entry.sha)) return false;
       seen.add(entry.sha);
       return true;
-    }).slice(0, 30);
-    if (!selected.length) return json('Tidak menemukan file SKILL.md pada folder skills repository ini.');
+    }).slice(0, 48);
+    if (!selected.length) return json('Tidak menemukan SKILL.md atau domain playbook Markdown yang didukung.');
 
     const imported: ImportedSkill[] = [];
     let total = 0;
-    for (const entry of selected) {
-      const path = entry.path ?? '';
-      const rawUrl = 'https://raw.githubusercontent.com/' + parsed.owner + '/' + parsed.repo + '/' + encodeURIComponent(ref) + '/' + path.split('/').map(encodeURIComponent).join('/');
-      const fileRes = await fetch(rawUrl, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-      if (!fileRes.ok) continue;
-      const text = (await fileRes.text()).slice(0, 24000).trim();
-      if (!text || text.includes('\u0000')) continue;
-      total += text.length;
-      if (total > 360000) break;
-      const parts = path.split('/');
-      const folder = parts.length > 2 ? parts[parts.length - 2] : parsed.repo;
-      const name = folder.replace(/[-_]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-      imported.push({ id: crypto.randomUUID(), name, text, on: true, source: parsed.source + '/blob/' + ref + '/' + path, file: path });
+    for (let offset = 0; offset < selected.length; offset += 6) {
+      const batch = selected.slice(offset, offset + 6);
+      const results = await Promise.all(batch.map(async (entry) => {
+        const path = entry.path ?? '';
+        const rawUrl = 'https://raw.githubusercontent.com/' + parsed.owner + '/' + parsed.repo + '/' + encodeURIComponent(ref) + '/' + path.split('/').map(encodeURIComponent).join('/');
+        const fileRes = await fetch(rawUrl, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+        if (!fileRes.ok) return null;
+        const text = (await fileRes.text()).slice(0, 24000).trim();
+        if (!text || text.includes('\\u0000')) return null;
+        const parts = path.split('/');
+        const filename = parts[parts.length - 1].replace(/\\.md$/i, '');
+        const folder = parts.length > 2 ? parts[parts.length - 2] : parsed.repo;
+        const label = path.startsWith('PLAYBOOKS/') ? filename : path === 'MASTER/SKILL.md' ? 'KAVETH Master Orchestrator' : folder;
+        const name = label.replace(/[-_]/g, ' ').replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+        return { id: crypto.randomUUID(), name, text, on: true, source: parsed.source + '/blob/' + ref + '/' + path, file: path };
+      }));
+      for (const item of results) {
+        if (!item) continue;
+        if (total + item.text.length > 360000) break;
+        total += item.text.length;
+        imported.push(item);
+      }
+      if (total >= 360000) break;
     }
     if (!imported.length) return json('File skill ditemukan, tetapi tidak ada yang dapat diunduh.');
     return NextResponse.json({ ok: true, repository: parsed.source, ref, count: imported.length, skills: imported });
