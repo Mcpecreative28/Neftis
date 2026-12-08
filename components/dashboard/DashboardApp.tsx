@@ -43,20 +43,21 @@ export default function DashboardApp() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setChats(readLocal<LocalChat[]>('nf-chats', []));
-    localStorage.removeItem('nf-conns');
-    localStorage.removeItem('nf-mcps');
-    setConnections([]);
-    setMcps([]);
-    setSkills(readLocal<LocalSkill[]>('nf-skills', []));
-    setPrefs(readLocal<LocalPrefs>('nf-prefs', {}));
-    setThinking(readLocal<string>('nf-think', 'auto'));
-    setLoaded(true);
+    const timer = window.setTimeout(() => {
+      setChats(readLocal<LocalChat[]>('nf-chats', []));
+      localStorage.removeItem('nf-conns');
+      localStorage.removeItem('nf-mcps');
+      setSkills(readLocal<LocalSkill[]>('nf-skills', []));
+      setPrefs(readLocal<LocalPrefs>('nf-prefs', {}));
+      setThinking(readLocal<string>('nf-think', 'auto'));
+      setLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fdashboard');
-  }, [isPending, session]);
+  }, [isPending, session?.user?.id]);
 
   useEffect(() => {
     if (isPending || !session?.user) return;
