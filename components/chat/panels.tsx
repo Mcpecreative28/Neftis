@@ -63,7 +63,10 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
         completed = [...completed, legacyId];
         localStorage.setItem('nf-conns-migration-v1', JSON.stringify(completed));
       }
-      setConns([...conns, ...imported]);
+      const latest = await fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' });
+      if (!latest.ok) throw new Error('API key sudah dipindahkan sebagian, tetapi daftar akun belum dapat dimuat. Data browser tetap disimpan.');
+      const accountData = await latest.json() as { connections?: Conn[] };
+      setConns(Array.isArray(accountData.connections) ? accountData.connections : [...conns, ...imported]);
       localStorage.removeItem('nf-conns');
       localStorage.removeItem('nf-conns-migration-v1');
       setLegacyCount(0);
