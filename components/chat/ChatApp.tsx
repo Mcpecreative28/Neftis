@@ -809,7 +809,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
             </div>
             {!authPending && (
               <a aria-label={signedIn ? 'Dashboard' : 'Masuk atau daftar'} title={signedIn ? 'Dashboard' : 'Masuk / Daftar'} href={signedIn ? '/dashboard' : '/login?next=%2Fdashboard'} className='nf-account-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
-                <Icon name={signedIn ? 'user' : 'log-in'} className='size-4' />
+                <Icon name={signedIn ? 'dashboard' : 'log-in'} className='size-4' />
                 {signedIn ? 'Dashboard' : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
               </a>
             )}
