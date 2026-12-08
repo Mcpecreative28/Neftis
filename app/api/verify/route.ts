@@ -5,7 +5,7 @@ import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { balanceOf, listModels, probe } from '../../../lib/ai/engine';
 import { hostKind, normalizeBaseUrl } from '../../../lib/ai/meta';
 import {
-  createUserAiConnection, deleteUserAiConnection, getUserAiConnection,
+  createUserAiConnection, getUserAiConnection,
   listUserAiConnections, updateUserAiConnection,
   type StoredModel,
 } from '../../../lib/ai/credential-vault';
