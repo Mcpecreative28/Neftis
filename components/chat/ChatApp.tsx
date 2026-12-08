@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Markdown from './Markdown';
 import { Think } from './think';
 import { Dropdown, IconBtn, ToastStack, field, primary, type Opt, type Toast } from './ui';
@@ -286,7 +287,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   const chat = chats.find((c) => c.id === activeId);
   const messages = chat?.messages ?? [];
-  const connected = signedIn && conns.some((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
   const last = messages[messages.length - 1];
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [messages.length, last?.content.length, last?.steps?.length, busy]);
@@ -389,7 +389,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   };
 
   const run = async (id: string, history: Msg[], existingJobId?: string) => {
-    if (!signedIn) { window.location.assign('/login?next=%2Fdashboard'); return; }
+    if (!signedIn) { router.push('/login?next=%2Fdashboard'); return; }
     if (getRoutes(taskForPrefix(history[history.length - 1]?.prefix)).length === 0) { setView('models'); toast(t('noConn')); return; }
     setChats((cs) => (cs.some((c) => c.id === id)
       ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
@@ -407,7 +407,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     let text = '';
     let stats: Stats | undefined;
     let failed = '';
-    let doneReceived = false;
     let curId = '';
     let writing = false;
     const s = String;
@@ -478,7 +477,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           text += s(e.d);
           break;
         case 'done':
-          doneReceived = true;
           close();
           stats = { ms: Number(e.ms), via: s(e.via), inTok: Number(e.in) || 0, outTok: Number(e.out) || 0 };
           break;
