@@ -375,3 +375,15 @@ Owner language: Indonesian. Code and commits: English.
 - Workspace navigation now includes Artifacts; credential label is consistently “API keys”. The `/artifacts` page and project instructions were added in the preceding commits.
 - Existing warm neutral palette and terracotta accent are retained; spacing and component radii are normalized rather than introducing an unrelated visual theme.
 - Verification: GitHub Actions run 48048376159 completed successfully (lint + production build). Vercel Preview deployment `dpl_A7NBFGFaYH6rffSUfzmwfgQ13tcB` is READY for commit `525d04fb45bf2ef1dac84bcb43da2ae7e54a5bfe`. Interactive browser/mobile QA could not run because Browser Use reported insufficient credits. Do not merge to main until phone QA and remaining security release gates are completed.
+
+
+## Whole-workspace responsive consistency pass — 2026-12-08
+
+- Dashboard mobile navigation no longer renders a horizontal row of page-switch tabs inside the page. It now uses one top-bar menu matching the shared Projects/Artifacts workspace menu.
+- Dashboard palette tokens now match the Neftis warm-neutral workspace palette (same background, surface, muted surface, border, text and terracotta accent as ChatApp) instead of inheriting the unrelated dark global palette. Removed OS dark-mode overrides from Projects/Artifacts and Settings so these pages do not silently switch to a different palette from the app's selected theme.
+- Added the same accessible mobile workspace menu to Settings and Model Library. API credentials are consistently called “API keys” across Dashboard, Settings and Model Library.
+- Added keyboard focus-visible rings, touch-action handling and consistent card/button radii to Dashboard, Settings, Projects, Artifacts and Model Library. Refined mobile project/artifact controls to avoid overflow and cramped actions.
+- Existing ChatApp and ConnectorHub responsive passes remain in place; connector cards have explicit tap/hover/focus states. Configuration Panel no longer embeds a duplicate page navigation strip.
+- Project instructions are already incorporated into the server request's context-only project preamble; they remain user-provided context and do not override higher-priority policy.
+- Artifact library currently stores saved text/file outputs in browser localStorage. It is not yet a cross-device durable artifact store or a full interactive code/preview sandbox.
+- Verification for this pass: GitHub Actions and Vercel checks must be rerun on the new head. Browser Use interactive QA is still blocked by insufficient credits; visual mobile acceptance remains pending. No production deployment was made.
