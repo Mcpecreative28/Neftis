@@ -74,7 +74,8 @@ export function buildHistory(kind: Kind, msgs: Msg[]): unknown[] {
 export function buildRequest(kind: Kind, r: Route, o: { system: string; history: unknown[]; tools: Tool[]; level: Level; maxOut: number }) {
   const rawBase = trim(r.baseUrl);
   const providerHost = hostOf(rawBase);
-  const base = providerHost === 'api.aimlapi.com' && !/\/v\d+$/i.test(rawBase) ? rawBase + '/v1' : rawBase;
+  const canonicalBase = providerHost === 'api.aimlapi.com' ? rawBase.replace(/\/models$/i, '') : rawBase;
+  const base = providerHost === 'api.aimlapi.com' && !/\/v\d+$/i.test(canonicalBase) ? canonicalBase + '/v1' : canonicalBase;
   const headers = authHeaders(kind, r.key);
   if (kind === 'anthropic') {
     const budget = ANTH[o.level];
