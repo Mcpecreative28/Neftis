@@ -28,7 +28,7 @@ export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSigna
     for (let round = 0; round < 8; round++) {
       const req = buildRequest(kind, r, { system, history, tools, level: o.level, maxOut: o.maxOut });
       const t0 = Date.now();
-      const res = await safeFetch(req.url, { headers: req.headers, body: req.body, signal, timeoutMs: 280000 });
+      const res = await safeFetch(req.url, { headers: req.headers, body: req.body, signal, timeoutMs: 280000, maxResponseBytes: 12_000_000 });
       if (!res.ok || !res.body) throw new RouteError(await errorOf(res), res.status, started);
       if (round === 0) em({ t: 'connected', ms: Date.now() - t0, status: res.status, limits: limitInfo(res.headers) });
       const rd = await readRound(kind, res.body, em);
