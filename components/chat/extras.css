@@ -341,3 +341,31 @@
 .nf-voice-action.is-listening{animation:nf-voice-pulse 1.4s ease-in-out infinite}
 @keyframes nf-voice-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc3) 22%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc3) 0%,transparent)}}
 @media(prefers-reduced-motion:reduce){.nf-ai-orb-a,.nf-ai-orb-b,.nf-ai-orb-c,.nf-voice-action.is-listening{animation:none}}
+
+
+/* Responsive configuration and composer corrections */
+.nf-settings-page{max-width:1080px;padding:18px clamp(14px,3vw,30px) 44px}
+.nf-settings-heading{padding:22px 2px 18px}
+.nf-settings-content{gap:13px}
+.nf-personality-layout{grid-template-columns:minmax(0,1fr)}
+.nf-personality-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.nf-personality-presets>.nf-section-eyebrow{grid-column:1/-1}
+.nf-personality-presets>button{min-width:0;min-height:64px;padding:10px}
+.nf-personality-detail{min-width:0}
+.nf-skill-import-head{align-items:flex-start;flex-wrap:wrap}
+.nf-skill-import-head>div{min-width:0;flex:1}
+.nf-skill-import-head>button{max-width:100%;white-space:nowrap}
+.nf-skill-import-row{flex-wrap:wrap}
+.nf-skill-import-row input{flex:1 1 220px}
+.nf-skill-import-row button{flex:1 1 100%}
+.nf-personality-toggles{grid-template-columns:1fr}
+.nf-prompt-grid{grid-template-columns:1fr}
+.nf-prompt-wide{grid-column:auto}
+.nf-plugin-hero{grid-template-columns:auto minmax(0,1fr)}
+.nf-plugin-add-link{grid-column:2;justify-self:start}
+.nf-account-link{min-width:40px;padding-inline:10px}
+.nf-composer-controls{min-height:44px;align-items:center}
+.nf-composer-action{width:44px;height:44px;flex:0 0 44px}
+.nf-prefix-control{display:none}
+@media(min-width:760px){.nf-personality-layout{grid-template-columns:minmax(240px,.8fr) minmax(0,1.6fr)}.nf-personality-presets{display:flex}.nf-personality-toggles{grid-template-columns:1fr}.nf-prompt-grid{grid-template-columns:1fr 1fr}.nf-prompt-wide{grid-column:1/-1}}
+@media(max-width:420px){.nf-personality-presets{grid-template-columns:1fr}.nf-skill-import{padding:13px}.nf-skill-import-head>button{width:100%;justify-content:center}.nf-plugin-metrics{gap:7px}.nf-plugin-metrics>div{min-width:0;padding:12px}.nf-settings-heading h2{font-size:29px}.nf-settings-heading p{font-size:12px;line-height:1.55}}
