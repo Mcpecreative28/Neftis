@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl } from '../../../lib/security/safe-fetch';
+import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { createUserMcpConnection, listUserMcpConnections, type McpAuth } from '../../../lib/mcp/vault';
 
 export const runtime = 'nodejs';
@@ -22,9 +23,10 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-  const length = Number(req.headers.get('content-length') ?? 0);
-  if (length > 16_384) return NextResponse.json({ error: 'Request is too large.' }, { status: 413 });
-  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+  if (!isSameOriginMutation(req)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).byteLength > 16_384) return NextResponse.json({ error: 'Request is too large.' }, { status: 413 });
+  const body = (() => { try { return JSON.parse(raw) as Record<string, unknown>; } catch { return null; } })();
   const url = typeof body?.url === 'string' ? body.url.trim().slice(0, 400) : '';
   const token = typeof body?.token === 'string' ? body.token.trim().slice(0, 800) : '';
   const auth = AUTH.has(String(body?.auth)) ? body?.auth as McpAuth : 'bearer';
