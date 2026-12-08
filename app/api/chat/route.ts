@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { resolveMcpConnectionsForChat } from '../../../lib/mcp/vault';
 import { resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
+import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { LEVELS, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
 import { runRoute, type McpIn, type Opts } from '../../../lib/ai/runner';
 import { getBuiltinPluginTools } from '../../../lib/ai/plugins';
@@ -30,8 +31,11 @@ function parseFile(f: unknown): F | null {
 export async function POST(req: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return fail('Authentication required', 401);
+  if (!isSameOriginMutation(req)) return fail('Cross-origin request rejected.', 403);
 
-  const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).byteLength > 5_500_000) return fail('Request body is too large.', 413);
+  const b = (() => { try { return JSON.parse(raw) as Record<string, unknown>; } catch { return null; } })();
   if (!b) return fail('Invalid request');
 
   const requestedRoutes = Array.isArray(b.routes) ? b.routes.slice(0, 8).flatMap((value) => {
