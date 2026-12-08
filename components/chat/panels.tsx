@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { fromDoc } from './files';
 import { hostOf, normalizeBaseUrl } from '../../lib/ai/meta';
@@ -17,6 +17,18 @@ async function post<R>(url: string, body: unknown): Promise<R> {
 type VerifyRes = { ok: boolean; error?: string; connection?: Conn; _status?: number };
 type LegacyAiConnection = { id?: unknown; baseUrl?: unknown; key?: unknown; model?: unknown };
 
+function getLegacyConnectionCount(): number {
+  try {
+    const raw = localStorage.getItem('nf-conns');
+    const saved = raw ? JSON.parse(raw) as LegacyAiConnection[] : [];
+    return Array.isArray(saved) ? saved.filter((item) => typeof item?.baseUrl === 'string' && typeof item?.key === 'string' && item.key.length >= 8).length : 0;
+  } catch { return 0; }
+}
+function subscribeLegacyConnections(callback: () => void) {
+  window.addEventListener('storage', callback);
+  return () => window.removeEventListener('storage', callback);
+}
+
 export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadError }: {
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void; loadError?: string;
 }) {
@@ -24,15 +36,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
   const [busy, setBusy] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
   const [showKey, setShowKey] = useState(false);
-  const [legacyCount, setLegacyCount] = useState(0);
+  const legacyCount = useSyncExternalStore(subscribeLegacyConnections, getLegacyConnectionCount, () => 0);
   const [legacyBusy, setLegacyBusy] = useState(false);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem('nf-conns');
-      const saved = raw ? JSON.parse(raw) as LegacyAiConnection[] : [];
-      setLegacyCount(Array.isArray(saved) ? saved.filter((item) => typeof item?.baseUrl === 'string' && typeof item?.key === 'string' && item.key.length >= 8).length : 0);
-    } catch { setLegacyCount(0); }
-  }, []);
   const recoverLegacy = async () => {
     if (legacyBusy || !legacyCount) return;
     setLegacyBusy(true);
@@ -69,15 +74,13 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
       setConns(Array.isArray(accountData.connections) ? accountData.connections : [...conns, ...imported]);
       localStorage.removeItem('nf-conns');
       localStorage.removeItem('nf-conns-migration-v1');
-      setLegacyCount(0);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'nf-conns' }));
       toast(imported.length ? imported.length + ' API key berhasil dipindahkan ke akun.' : 'API key lama sudah pernah dipindahkan.');
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Pemindahan API key gagal. Data browser tetap disimpan.');
       try {
-        const raw = localStorage.getItem('nf-conns');
-        const saved = raw ? JSON.parse(raw) as LegacyAiConnection[] : [];
-        setLegacyCount(Array.isArray(saved) ? saved.length : 0);
-      } catch { setLegacyCount(0); }
+        window.dispatchEvent(new StorageEvent('storage', { key: 'nf-conns' }));
+      } catch { /* The original browser record remains available for another attempt. */ }
     } finally { setLegacyBusy(false); }
   };
   const patch = (id: string, p: Partial<Conn>) => setConns(conns.map((c) => (c.id === id ? { ...c, ...p } : c)));
