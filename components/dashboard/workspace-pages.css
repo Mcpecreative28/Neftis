@@ -78,3 +78,10 @@
 .nm-route-menu>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .nm-route-menu button{padding:5px 8px;border:1px solid var(--nw-line);border-radius:7px;background:var(--nw-bg);font-size:9px;color:var(--nw-muted)}
 .nm-route-menu button:hover{border-color:var(--nw-accent);color:var(--nw-text)}
+
+.nw-project-instructions{display:block;margin-top:8px;padding:9px 10px;border-radius:9px;background:var(--nw-soft);color:var(--nw-muted);font-size:10px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.nw-artifact-search{width:100%;margin:0 0 12px;padding:11px 12px;border:1px solid var(--nw-line);border-radius:10px;background:var(--nw-bg);color:var(--nw-text);font:inherit;font-size:12px}
+.nw-artifact-download,.nw-artifact-remove{flex:none;border:1px solid var(--nw-line);border-radius:8px;padding:7px 9px;color:var(--nw-accent);font-size:10px}
+.nw-artifact-remove{display:grid;place-items:center;padding:7px;color:var(--nw-muted)}
+.nw-artifact-remove svg{width:14px;height:14px}
+@media(max-width:640px){.nw-row{flex-wrap:wrap}.nw-row-copy{flex-basis:calc(100% - 52px)}.nw-artifact-download{margin-left:48px}}
