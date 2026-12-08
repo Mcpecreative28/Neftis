@@ -18,6 +18,9 @@ function key(): Buffer {
   if (value.length !== 32) throw new Error('NEFTIS_CREDENTIAL_ENCRYPTION_KEY must decode to exactly 32 bytes.');
   return value;
 }
+export function assertCredentialVaultConfigured(): void {
+  key();
+}
 function aad(userId: string, id: string) { return Buffer.from(`neftis:ai:${KEY_VERSION}:${userId}:${id}`); }
 function encrypt(userId: string, id: string, secret: string) {
   const iv = randomBytes(12);

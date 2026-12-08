@@ -398,8 +398,8 @@ function modelIds(payload: unknown, aimlApi: boolean, kind: Kind): string[] {
   const eligible = aimlApi
     ? rows.filter(isAimlChatModel)
     : rows.filter((model) => kind !== 'gemini' ||
-        (Array.isArray(model.supportedGenerationMethods) &&
-          model.supportedGenerationMethods.includes('generateContent')));
+        !Array.isArray(model.supportedGenerationMethods) ||
+        model.supportedGenerationMethods.includes('generateContent'));
   const ids = [...new Set(eligible
     .map((model) => {
       const value = model.id ?? model.modelId ?? model.model_id ?? model.model ?? model.slug ?? model.name ?? model.model_name;
@@ -476,45 +476,48 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
 /** Sends a tiny real request to find out whether this key may use the model. */
 export async function probe(kind: Kind, base: string, key: string, model: string): Promise<{ ok: boolean | null; note: string }> {
   try {
-    const aimlApi = kind === 'openai' && hostOf(base) === 'api.aimlapi.com';
-    if (aimlApi) {
-      // Match the provider's documented minimal Chat Completions request.
-      // Avoid stream/max_tokens parameters during verification: model-specific
-      // parameter differences must not hide an otherwise usable model.
-      const res = await safeFetch(trim(base) + '/chat/completions', {
-        method: 'POST',
-        headers: { ...authHeaders(kind, key), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Hello' }] }),
-        timeoutMs: 25000,
-        maxResponseBytes: 100_000,
-      });
-      if (res.ok) {
-        await res.body?.cancel().catch(() => {});
-        return { ok: true, note: '' };
-      }
-      const msg = await errorOf(res);
-      if (res.status === 401) return { ok: false, note: 'Key rejected' };
-      if (res.status === 402) return { ok: false, note: 'No credit' };
-      if (res.status === 403 || res.status === 404) return { ok: false, note: msg.slice(0, 100) };
-      if (res.status === 429) return { ok: null, note: 'Rate limited' };
-      return { ok: null, note: msg.slice(0, 100) };
+    const headers = { ...authHeaders(kind, key), 'Content-Type': 'application/json' };
+    let url = trim(base) + '/chat/completions';
+    let body: Record<string, unknown> = {
+      model,
+      messages: [{ role: 'user', content: 'Reply with OK.' }],
+    };
+
+    if (kind === 'anthropic') {
+      url = trim(base) + '/messages';
+      body = {
+        model,
+        max_tokens: 8,
+        messages: [{ role: 'user', content: 'Reply with OK.' }],
+      };
+    } else if (kind === 'gemini') {
+      url = trim(base) + '/models/' + encodeURIComponent(model) + ':generateContent';
+      body = {
+        contents: [{ role: 'user', parts: [{ text: 'Reply with OK.' }] }],
+        generationConfig: { maxOutputTokens: 8 },
+      };
     }
-    const r: Route = { id: '', label: '', baseUrl: base, key, model };
-    const history = buildHistory(kind, [{ role: 'user', content: 'hi', files: [] }]);
-    const req = buildRequest(kind, r, { system: '', history, tools: [], level: 'off', maxOut: 16 });
-    const res = await safeFetch(req.url, { headers: req.headers, body: req.body, timeoutMs: 20000, maxResponseBytes: 100_000 });
+
+    const res = await safeFetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      timeoutMs: 20000,
+      maxResponseBytes: 100_000,
+    });
     if (res.ok) {
       await res.body?.cancel().catch(() => {});
       return { ok: true, note: '' };
     }
-    const msg = await errorOf(res);
-    if (res.status === 401) return { ok: false, note: 'Key rejected' };
-    if (res.status === 402) return { ok: false, note: 'No credit' };
-    if (res.status === 403 || res.status === 404) return { ok: false, note: msg.slice(0, 100) };
-    if (res.status === 429) return { ok: null, note: 'Rate limited' };
-    return { ok: null, note: msg.slice(0, 100) };
-  } catch (e) {
-    return { ok: null, note: e instanceof Error ? e.message.slice(0, 100) : 'Not reachable' };
+    const message = await errorOf(res);
+    if (res.status === 401) return { ok: false, note: 'API key ditolak (401). Periksa key dan project akun provider.' };
+    if (res.status === 402) return { ok: false, note: 'Kredit atau saldo provider tidak mencukupi.' };
+    if (res.status === 403) return { ok: false, note: ('Akses model ditolak: ' + message).slice(0, 100) };
+    if (res.status === 404) return { ok: false, note: ('Model atau endpoint tidak ditemukan: ' + message).slice(0, 100) };
+    if (res.status === 429) return { ok: null, note: 'Provider membatasi permintaan (429). Coba lagi sebentar.' };
+    return { ok: null, note: ('Provider HTTP ' + res.status + ': ' + message).slice(0, 100) };
+  } catch (error) {
+    return { ok: null, note: error instanceof Error ? error.message.slice(0, 100) : 'Provider tidak dapat dijangkau.' };
   }
 }
 
