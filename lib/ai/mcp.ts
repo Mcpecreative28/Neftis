@@ -61,7 +61,7 @@ export async function mcpConnect(url: string, token: string, auth: 'bearer' | 'x
   const tools = arr.flatMap((tool) => {
     if (typeof tool.name !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(tool.name)) return [];
     const schema = tool.inputSchema ?? { type: 'object', properties: {} };
-    try { if (JSON.stringify(schema).length > 24_000) return []; } catch { return []; }
+    try { const serialized = JSON.stringify(schema); if (!serialized || serialized.length > 24_000) return []; } catch { return []; }
     return [{ name: tool.name, description: (tool.description ?? '').slice(0, 1000), schema }];
   });
   return { name: name.slice(0, 100), tools };
