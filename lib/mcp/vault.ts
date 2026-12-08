@@ -94,11 +94,12 @@ export async function deleteUserMcpConnection(userId: string, id: string) {
 }
 
 export async function resolveMcpConnectionsForChat(userId: string, requested: { id: string; tools: string[] }[]) {
-  const ids = [...new Set(requested.map((item) => item.id))].slice(0, 6);
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const ids = [...new Set(requested.map((item) => item.id).filter((id) => uuid.test(id)))].slice(0, 6);
   if (!ids.length) return [];
   const rows = await db.select().from(mcpConnections).where(and(eq(mcpConnections.userId, userId), inArray(mcpConnections.id, ids)));
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return requested.flatMap((item) => {
+  return requested.filter((item) => uuid.test(item.id)).flatMap((item) => {
     const record = byId.get(item.id);
     if (!record || !record.enabled) return [];
     const allowed = new Set(record.enabledTools);
