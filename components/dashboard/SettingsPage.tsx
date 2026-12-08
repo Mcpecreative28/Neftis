@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
@@ -11,13 +11,14 @@ const areas = [
   { href: '/connectors', icon: 'server', title: 'Connectors', detail: 'Hubungkan server MCP dan kelola tools eksternal.' },
   { href: '/skills', icon: 'spark', title: 'Skills', detail: 'Buat dan aktifkan instruksi modular untuk AI.' },
   { href: '/plugins', icon: 'puzzle', title: 'Plugins', detail: 'Atur perilaku bawaan asisten Neftis.' },
-  { href: '/providers', icon: 'key', title: 'API connections', detail: 'Hubungkan provider dan verifikasi akses.' },
+  { href: '/providers', icon: 'key', title: 'API keys', detail: 'Hubungkan provider dan verifikasi akses.' },
   { href: '/models', icon: 'network', title: 'Model Library', detail: 'Pilih model aktif dan lihat model terverifikasi.' },
   { href: '/memory', icon: 'network', title: 'Memory network', detail: 'Lihat relasi dari percakapan, proyek, dan skills.' },
 ] as const;
 
 export default function SettingsPage() {
   const { data: session, isPending } = authClient.useSession();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fsettings');
@@ -33,8 +34,9 @@ export default function SettingsPage() {
     <main className='ns-shell'>
       <header className='ns-topbar'>
         <Link href='/dashboard' className='ns-brand'><Logo className='ns-logo' />Neftis</Link>
-        <div className='ns-top-right'><span>{name}</span><Link href='/dashboard' aria-label='Dashboard'><Icon name='dashboard' /></Link></div>
+        <div className='ns-top-right'><span>{name}</span><Link href='/dashboard' aria-label='Dashboard'><Icon name='dashboard' /></Link><button type='button' className='ns-menu-trigger' aria-label='Open workspace navigation' aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button></div>
       </header>
+      {mobileMenuOpen && <nav className='ns-mobile-menu' aria-label='Workspace navigation'><Link href='/dashboard'>Overview</Link><Link href='/activity'>Activity</Link><Link href='/projects'>Projects</Link><Link href='/artifacts'>Artifacts</Link><Link href='/ai'>AI workspace</Link><Link href='/providers'>API keys</Link><Link href='/models'>Model Library</Link><Link href='/personality'>Personality</Link><Link href='/connectors'>Connectors</Link><Link href='/skills'>Skills</Link><Link href='/plugins'>Plugins</Link><Link href='/memory'>Memory network</Link></nav>}
       <div className='ns-layout'>
         <aside className='ns-sidebar'>
           <p>ACCOUNT</p>
