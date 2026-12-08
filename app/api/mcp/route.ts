@@ -52,6 +52,6 @@ export async function POST(req: Request) {
     const message = error instanceof Error && /vault is not configured|encryption key/i.test(error.message)
       ? error.message
       : 'Could not securely connect to this MCP server. Check the endpoint and credential.';
-    return NextResponse.json({ ok: false, error: message }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ ok: false, error: message }, { status: /connection limit reached/i.test(message) ? 429 : 400, headers: { 'Cache-Control': 'no-store' } });
   }
 }
