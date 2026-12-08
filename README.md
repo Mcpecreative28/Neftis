@@ -15,15 +15,15 @@ The main ideas:
 - Light pages that stay usable on low-spec phones
 - Bring your own key, with no lock-in to one provider
 - Tools, games, learning and community in one place
-- MCP credentials stored with authenticated, account-scoped encryption at rest (implementation in progress; requires a database migration and server key)
+- AI provider and MCP credentials stored in an authenticated, account-scoped encrypted vault (implementation in progress; requires database migrations and a server key)
 
 ## Where it stands
 
-The current integration work is in PR [#59](https://github.com/Mcpecreative28/Neftis/pull/59) on `product/neftis-experience-platform`. Authentication and Neon database foundations exist. The MCP credential vault is implemented in this branch but is not production-ready until its SQL migration is applied, its encryption key is configured, and the branch passes fresh build/runtime checks.
+The current integration work is in PR [#59](https://github.com/Mcpecreative28/Neftis/pull/59) on `product/neftis-experience-platform`. Authentication and Neon database foundations exist. The AI provider and MCP credential vaults are implemented in this branch but are not production-ready until both SQL migrations are applied, the encryption key is configured, and the branch passes fresh build/runtime checks.
 
 Still outstanding:
 
-- encrypted server-side storage for BYOK AI provider keys (they are still browser-local and included in chat requests)
+- key rotation tooling, distributed rate limits and quota enforcement
 - verified per-user quotas and abuse controls
 - private file uploads and camera capture
 - live integration and mobile/desktop interaction QA
@@ -47,7 +47,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open `.env.local` and fill in `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_COOKIE_SECRET` (at least 32 characters). For the MCP vault, generate a 32-byte key with `openssl rand -base64 32` and set it as `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`. Apply [`migrations/0002_mcp_credential_vault.sql`](migrations/0002_mcp_credential_vault.sql) to the Neon database before enabling MCP connections. Never commit the generated key. See [the MCP vault security guide](docs/security/mcp-credential-vault.md).
+Open `.env.local` and fill in `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_COOKIE_SECRET` (at least 32 characters). For the MCP vault, generate a 32-byte key with `openssl rand -base64 32` and set it as `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`. Apply [`migrations/0002_mcp_credential_vault.sql`](migrations/0002_mcp_credential_vault.sql) and [`migrations/0003_ai_credential_vault.sql`](migrations/0003_ai_credential_vault.sql) to the Neon database before enabling saved AI or MCP connections. Never commit the generated key. See [the MCP vault security guide](docs/security/mcp-credential-vault.md).
 
 Before sending a pull request, run `npm run lint` and `npm run build`.
 
