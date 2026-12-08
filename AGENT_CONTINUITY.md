@@ -230,3 +230,14 @@ Owner language: Indonesian. Code and commits: English.
 - Official endpoint/auth references reviewed: Neon API-key hosted MCP (https://github.com/neondatabase/mcp-server-neon), Firecrawl hosted keyless/API-key MCP (https://github.com/firecrawl/firecrawl-mcp-server), Google Maps Experience agent tools (https://developers.google.com/maps/ai/maps-experience-agent-tools).
 - OAuth-only Figma, Cloudflare, Sentry and Atlassian interactive flows remain out of the connectable directory until Neftis implements MCP OAuth authorization; do not claim they are supported by static Bearer headers.
 - Branch remains `product/neftis-experience-platform`; PR #59 remains open and unmerged. The Vercel status was previously blocked by the deployment-rate limit; re-check before merge.
+
+
+## Connector directory and individual integration pages — 2026-12-08
+
+- Replaced the /connectors route's legacy embedded settings panel with a dedicated responsive integration workspace in components/connectors/ConnectorHub.tsx and components/connectors/connectors.css.
+- Added a curated catalogue in lib/connectors/catalog.ts: exactly 100 unique entries (9 with official remote MCP endpoint/auth presets; 91 directory-only entries). Directory-only entries are explicitly labeled and do not claim verified MCP support or fabricate endpoints. Each entry includes a category, concise description and official website; the nine ready entries also include endpoint, auth mode, credential guidance, docs link and safety note.
+- Added /connectors/[slug] detail pages. Each service detail view shows integration status, category, description, website/docs links, connection type/authentication, endpoint where verified, saved instances and discovered tool counts.
+- Hub now includes searchable/category-filtered cards, directory/ready/connected/tool counters, connected instance management, pause/enable, refresh discovery, disconnect, and per-tool enablement. Detail pages expose the matching connection instances and tools.
+- Existing nf-mcps localStorage format remains compatible. Saved MCP credentials and connection records are still device-local; they are not yet stored in a secure cross-device account vault. /api/mcp remains authenticated; the new UI handles 401 responses with a sign-in message.
+- Static catalogue check: 100 total entries, 100 unique IDs, 9 ready templates, 91 directory entries. Source-level review performed for route wiring, dynamic params handling, template-to-connect flow, refresh, per-tool toggles and legacy localStorage compatibility.
+- Build, TypeScript, live MCP handshakes and browser/mobile QA are NOT RUN. Vercel build-rate-limit has previously blocked fresh previews; re-check current status before merge. PR #59 remains open and unmerged. Keep unmerged until build and browser/mobile QA pass and PR #58 overlap is reconciled.
