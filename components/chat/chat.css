@@ -1,9 +1,7 @@
 /* Neftis AI workspace — mixed editorial system */
 .nf{
-  --bg:#101116;
-  --panel:var(--surface-2, #17191f);
+  --panel:var(--surface, #17191f);
   --panel2:color-mix(in srgb,var(--surface-2, #1d2028) 78%,white 4%);
-  --line:#2b2e38;
   --fg:var(--text, #f0f0ec);
   --mute:var(--muted, #999da9);
   --acc:var(--accent, #d4f36a);
@@ -32,7 +30,7 @@
 .nf-float{animation:nf-float 2.6s ease-in-out infinite}
 .nf-spin{animation:nf-spin .9s linear infinite}
 .nf-grad,.nf-gradtext{background:none!important;background-image:none!important;color:var(--fg)!important;-webkit-text-fill-color:currentColor!important}
-.nf-grad{background:var(--acc)!important;color:#fffaf2!important;-webkit-text-fill-color:#fffaf2!important}
+.nf-grad{background:var(--acc)!important;color:var(--accfg)!important;-webkit-text-fill-color:var(--accfg)!important}
 .nf-gradtext{font-weight:700!important;letter-spacing:-.035em}
 .nf-glass{background:var(--panel)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .nf-safe-b{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
