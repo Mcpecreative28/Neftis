@@ -69,3 +69,7 @@
  .ch-side-stat{min-height:60px;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.ch-card{transition:none}}
+
+
+/* ConnectorHub is rendered inside the fixed-height chat shell. Give it its own scrollport. */
+.nf main>.ch-page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
