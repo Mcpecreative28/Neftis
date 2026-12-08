@@ -79,8 +79,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
 
 
   return (
-    <Panel title='API & Models' sub='Hubungkan provider AI, temukan model yang tersedia, lalu verifikasi model sebelum digunakan.' active='models'>
-      <section className='nf-api-hero'><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Your models, your provider</h3><p>Provider detection and model discovery happen automatically after verification.</p></div><span className='nf-api-auto'>AUTO DETECT</span></section>
+    <Panel title='API keys' sub='Kelola koneksi provider AI dan kunci API yang tersimpan di akunmu.' active='models'>
+      <section className='nf-api-hero'><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Connect an AI provider</h3><p>Neftis detects the provider and lists its models after verification.</p></div><span className='nf-api-auto'>AUTO</span></section>
       {authRequired && <div role='alert' className='rounded-2xl border border-[var(--acc3)]/35 bg-[var(--acc3)]/8 p-4'><div className='text-sm font-semibold text-[var(--fg)]'>Masuk diperlukan</div><p className='mt-1 text-sm text-[var(--mute)]'>Sesi akun belum terdeteksi. Masuk kembali untuk menyimpan dan memverifikasi koneksi API.</p><a href='/login?next=%2Fai' className={primary + ' mt-3'}>Masuk ke Neftis</a></div>}
       {conns.map((c, i) => (
         <div key={c.id} className='nf-rise nf-api-connection'>
