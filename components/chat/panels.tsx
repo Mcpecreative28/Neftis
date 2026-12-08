@@ -183,7 +183,6 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
     try {
       const result = await post<{ ok: boolean; error?: string; connection?: McpServer }>(`/api/mcp/${server.id}/refresh`, {});
       if (!result.ok) { toast(result.error || 'Gagal memperbarui tools.'); return; }
-      const previous = new Map(server.tools.map((tool) => [tool.name, tool.enabled !== false]));
       if (!result.connection) throw new Error('The server did not return refreshed connection data.');
       setMcps(mcps.map((item) => item.id !== server.id ? item : result.connection!));
       toast('Daftar tools diperbarui.');
