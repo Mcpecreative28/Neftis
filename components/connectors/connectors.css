@@ -38,3 +38,34 @@
 .ch-more-tools{display:block;color:var(--mute);font-size:9px;margin-top:8px}
 
 .ch-card{cursor:pointer;text-decoration:none!important}.ch-card:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+
+
+/* Connector directory: reliable tap targets and balanced cards on phones */
+.ch-page{max-width:1200px;padding:clamp(18px,3vw,34px) clamp(14px,3vw,30px) 64px}
+.ch-top{align-items:flex-start;padding:20px 0 26px}
+.ch-top h1{font-size:clamp(30px,4vw,44px)}
+.ch-top p{font-size:14px;line-height:1.65}
+.ch-overview{overflow:hidden;border-radius:18px}
+.ch-overview>div{padding:18px 20px;min-width:0}
+.ch-overview strong{font-size:30px;line-height:1.15}
+.ch-grid{gap:12px}
+.ch-card{position:relative;display:flex;flex-direction:column;min-width:0;min-height:190px;padding:18px;border-radius:16px;transition:transform .16s ease,border-color .16s ease,background .16s ease;pointer-events:auto;touch-action:manipulation}
+.ch-card:hover{transform:translateY(-2px);border-color:var(--acc)}
+.ch-card:active{transform:scale(.99)}
+.ch-card-foot{margin-top:auto;padding-top:12px}
+.ch-toolbar input,.ch-toolbar select{min-height:46px}
+.ch-page button,.ch-page a,.ch-page input,.ch-page select{touch-action:manipulation}
+.ch-page :is(button,a,input,select):focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.ch-notice{z-index:60}
+@media(max-width:560px){
+ .ch-page{padding:14px 14px 44px}
+ .ch-top h1{font-size:32px}
+ .ch-overview>div{padding:14px}
+ .ch-overview strong{font-size:26px}
+ .ch-card{min-height:0;padding:16px}
+ .ch-toolbar{gap:10px}
+ .ch-toolbar input,.ch-toolbar select{width:100%;min-height:48px}
+ .ch-detail-side{grid-template-columns:1fr}
+ .ch-side-stat{min-height:60px;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.ch-card{transition:none}}
