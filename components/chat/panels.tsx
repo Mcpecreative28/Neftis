@@ -100,7 +100,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
           <div className='mt-3 flex flex-wrap items-center justify-between gap-2'>
             <span className='text-xs text-[var(--mute)]'>{c.models.filter((model) => model.ok === true).length} verified models</span>
             <div className='flex items-center gap-2'>
-              <a href='/models' className={ghost + ' py-2!'}><Icon name='network' className='size-4' />Model Library</a>
+              <Link href='/models' className={ghost + ' py-2!'}><Icon name='network' className='size-4' />Model Library</Link>
               <button className={ghost + ' justify-center py-2!'} disabled={busy === c.id} onClick={() => void retest(c)}>
                 {busy === c.id ? <Spinner /> : <Icon name='refresh' className='size-4' />}
                 {t('mTest')}
@@ -145,7 +145,7 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
     { id: 'firecrawl', name: 'Firecrawl', category: 'Web research', detail: 'Search, scrape and parse public web pages', url: 'https://mcp.firecrawl.dev/v2/mcp', auth: 'none' as const, credential: '', docs: 'https://github.com/firecrawl/firecrawl-mcp-server', note: 'Keyless tier exposes search, scrape and parse with rate limits.' },
     { id: 'google-maps', name: 'Google Maps', category: 'Maps & places', detail: 'Search places and access Maps grounding tools', url: 'https://mapstools.googleapis.com/mcp', auth: 'x-goog-api-key' as const, credential: 'Google Maps Experience API key', docs: 'https://developers.google.com/maps/ai/maps-experience-agent-tools', note: 'Requires Maps Experience agent tools enabled; restrict the API key.' },
   ];
-  const useSuggestion = (item: typeof suggestions[number]) => {
+  const applySuggestion = (item: typeof suggestions[number]) => {
     setForm({ name: item.name, url: item.url, token: '', auth: item.auth });
     document.querySelector('.nf-connector-add')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -396,7 +396,7 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
       <section className='nf-plugin-hero'>
         <div className='nf-plugin-hero-mark'><Icon name='puzzle' /></div>
         <div><span className='nf-section-eyebrow'>TOOL WORKSPACE</span><h3>Extend what Neftis can do</h3><p>Enable built-ins or connect services to expose their tools.</p></div>
-        <a href='/connectors' className='nf-plugin-add-link'><Icon name='plus' />Connect</a>
+        <Link href='/connectors' className='nf-plugin-add-link'><Icon name='plus' />Connect</Link>
       </section>
       <div className='nf-plugin-metrics'>
         <div><strong>{total}</strong><span>Available</span></div>
@@ -421,7 +421,7 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
       )}
       {(category === 'All' || category === 'Connected') && visibleServers.map((server) => (
         <section className='nf-plugin-group' key={server.id}>
-          <header><div><strong>{server.name}</strong><small>{server.tools.length} tools · {server.on ? 'Connected' : 'Paused'}</small></div><a href='/connectors'>Manage</a></header>
+          <header><div><strong>{server.name}</strong><small>{server.tools.length} tools · {server.on ? 'Connected' : 'Paused'}</small></div><Link href='/connectors'>Manage</Link></header>
           <div className='nf-plugin-grid'>
             {server.tools.map((tool) => <article className='nf-plugin-card' key={tool.name}>
               <span className='nf-plugin-tool-icon'><Icon name='terminal' /></span>
@@ -432,7 +432,7 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
         </section>
       ))}
       {visibleBuiltins.length === 0 && visibleServers.length === 0 && !(mcps.length === 0 && category === 'Connected') && <div className='nf-empty-state'><Icon name='search' /><strong>No matching tools</strong><span>Try another search or category.</span></div>}
-      {mcps.length === 0 && category === 'Connected' && <div className='nf-empty-state'><Icon name='network' /><strong>No connected tools yet</strong><span>Add a service from the connector directory.</span><a href='/connectors'>Browse connectors <Icon name='arrow-right' /></a></div>}
+      {mcps.length === 0 && category === 'Connected' && <div className='nf-empty-state'><Icon name='network' /><strong>No connected tools yet</strong><span>Add a service from the connector directory.</span><Link href='/connectors'>Browse connectors <Icon name='arrow-right' /></Link></div>}
     </Panel>
   );
 }
