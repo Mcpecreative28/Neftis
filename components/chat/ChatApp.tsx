@@ -8,6 +8,7 @@ import { AssistantOrb, Icon, Logo, Spinner } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT, type Key } from './i18n';
 import { McpPanel, ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
+import ConnectorHub from '@/components/connectors/ConnectorHub';
 import { authClient } from '@/lib/auth/client';
 import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
 import './chat.css';
@@ -175,7 +176,7 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
   );
 }
 
-export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat' }: { embedded?: boolean; locale?: string; initialView?: View }) {
+export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
   const { data: authSession, isPending: authPending } = authClient.useSession();
   const signedIn = Boolean(authSession?.user);
   const [lang, setLang] = useState('en');
@@ -911,7 +912,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         )}
 
         {view === 'models' && <ModelsPanel t={t} conns={conns} setConns={setConns} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
-        {view === 'connectors' && <McpPanel t={t} mcps={mcps} setMcps={setMcps} toast={toast} />}
+        {view === 'connectors' && <ConnectorHub selectedId={initialConnector} servers={mcps} setServers={setMcps} />}
         {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} onImportRepo={importSkillRepo} />}
         {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
         {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} />}
