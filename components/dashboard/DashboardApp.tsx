@@ -57,7 +57,7 @@ export default function DashboardApp() {
 
   useEffect(() => {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fdashboard');
-  }, [isPending, session?.user?.id]);
+  }, [isPending, session?.user]);
 
   useEffect(() => {
     if (isPending || !session?.user) return;
