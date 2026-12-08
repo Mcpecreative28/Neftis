@@ -13,7 +13,9 @@ export async function PATCH(req: Request, context: Context) {
   if (!isSameOriginMutation(req)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
   const { id } = await context.params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return NextResponse.json({ error: 'Connection not found.' }, { status: 404 });
-  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).byteLength > 8_192) return NextResponse.json({ error: 'Request is too large.' }, { status: 413 });
+  const body = (() => { try { return JSON.parse(raw) as Record<string, unknown>; } catch { return null; } })();
   if (!body || (typeof body.enabled !== 'boolean' && !Array.isArray(body.enabledTools))) {
     return NextResponse.json({ error: 'No valid connection changes supplied.' }, { status: 400 });
   }
