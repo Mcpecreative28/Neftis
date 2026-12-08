@@ -91,7 +91,7 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
     setServers((current) => current.map((item) => item.id === serverId ? data.connection : item));
   };
 
-  return <main className="ch-page">
+  return <section className="ch-page">
     <header className="ch-top">
       <div><div className="ch-kicker">NEFTIS / INTEGRATIONS</div><h1>{selected ? selected.name : 'Connector directory'}</h1><p>{selected ? selected.description : 'Connect the services you use. Browse the directory, inspect integration details and manage discovered tools.'}</p></div>
       {selected && <Link href="/connectors" className="ch-back">← All connectors</Link>}
@@ -133,5 +133,5 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
       </section>
     </>}
     {notice && <div className="ch-notice" role="status">{notice}</div>}
-  </main>;
+  </section>;
 }
