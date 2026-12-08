@@ -8,7 +8,7 @@ export type McpAuth = 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none';
 const KEY_VERSION = 'v1';
 
 function encryptionKey(): Buffer {
-  const raw = process.env.NEFTIS_CREDENTIAL_ENCRYPTION_KEY?.trim();
+  const raw = (process.env.NEFTIS_CREDENTIAL_ENCRYPTION_KEY || process.env.AI_CREDENTIALS_ENCRYPTION_KEY)?.trim();
   if (!raw) throw new Error('MCP credential vault is not configured. Set NEFTIS_CREDENTIAL_ENCRYPTION_KEY in the server environment.');
   let key: Buffer;
   if (/^[a-f0-9]{64}$/i.test(raw)) key = Buffer.from(raw, 'hex');
