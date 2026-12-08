@@ -64,8 +64,8 @@ export async function createUserMcpConnection(input: {
   userId: string; name: string; url: string; token: string; auth: McpAuth; catalogId?: string;
 }) {
   const id = randomUUID();
-  const discovered = await mcpConnect(input.url, input.token, input.auth);
   const secret = encryptSecret(input.userId, id, input.token);
+  const discovered = await mcpConnect(input.url, input.token, input.auth);
   const [record] = await db.insert(mcpConnections).values({
     id, userId: input.userId, name: input.name || discovered.name || new URL(input.url).hostname,
     url: input.url, auth: input.auth, catalogId: input.catalogId ?? null, ...secret, keyVersion: KEY_VERSION,
