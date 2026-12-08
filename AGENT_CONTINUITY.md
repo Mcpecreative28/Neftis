@@ -304,3 +304,16 @@ Owner language: Indonesian. Code and commits: English.
 - The SQL migration and two sequential counter increments were tested on a disposable Neon temporary branch; it returned counts 1 then 2. The temporary branch was deleted with apply_changes=false; no project/default database was modified.
 - This does not replace IP-level Cloudflare edge limits or usage/token quotas. The app-level account caps remain 8 AI connections and 6 MCP connections.
 - Deployment now requires migrations 0002, 0003 and 0004 plus NEFTIS_CREDENTIAL_ENCRYPTION_KEY. None of these migrations have been applied to the database used by Vercel.
+
+
+## Final security implementation notes — 2026-12-08
+
+- MCP discovery now uses 15-second request timeouts, validates remote server/tool names and schema object types, deduplicates tool names, limits discovery to 80 tools, caps descriptions/schemas, and labels remote metadata as untrusted. MCP tool-call arguments are capped at 64 KB.
+- Chat system instructions explicitly treat connector descriptions, schemas and tool results as untrusted external data.
+- AI provider discovery/probe/balance and streamed chat responses have explicit response-size caps.
+- Credential encryption accepts NEFTIS_CREDENTIAL_ENCRYPTION_KEY, with AI_CREDENTIALS_ENCRYPTION_KEY as a compatibility fallback. Never overwrite an existing valid key without a re-encryption plan.
+- Database-backed per-account rate limits are applied to chat, AI connection creation/retest and MCP connect/refresh. SQL counter increments were tested on a temporary Neon branch (counts 1 then 2), and the temporary branch was deleted.
+- Latest CI run for head ec599eb5a68207a47cd4643145e3f04afe97294b is queued; do not infer lint/build success until it completes.
+- Vercel team access is pending user consent. No Vercel environment variables were read, created, overwritten or deployed. The user must approve the single-use team authorization link before we can inspect existing key names safely.
+- Migrations 0002, 0003 and 0004 were validated on disposable Neon branches, but not applied to the project's default branch or the database used by Vercel. Confirm the Vercel DATABASE_URL branch before applying.
+- PR #59 remains open and unmerged. Merge is blocked pending CI/build success, environment key confirmation, migration application to the correct Neon branch, Vercel preview success and account-isolation/runtime QA.
