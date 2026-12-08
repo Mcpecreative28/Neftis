@@ -224,10 +224,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   useEffect(() => {
     const tm = setTimeout(() => {
+      // Keep legacy browser credentials intact until an authenticated vault migration succeeds.
       setConns([]);
-      window.localStorage.removeItem('nf-conns');
       setMcps([]);
-      window.localStorage.removeItem('nf-mcps');
       setSkills(read('nf-skills', []));
       setPrefs({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>('nf-prefs', {}) });
       setLevel(read<Level>('nf-think', 'auto'));
