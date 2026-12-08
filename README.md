@@ -47,7 +47,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open `.env.local` and fill in `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_COOKIE_SECRET` (at least 32 characters). For the MCP vault, generate a 32-byte key with `openssl rand -base64 32` and set it as `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`. Apply [`migrations/0002_mcp_credential_vault.sql`](migrations/0002_mcp_credential_vault.sql) and [`migrations/0003_ai_credential_vault.sql`](migrations/0003_ai_credential_vault.sql) to the Neon database before enabling saved AI or MCP connections. Never commit the generated key. See [the MCP vault security guide](docs/security/mcp-credential-vault.md).
+Open `.env.local` and fill in `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_COOKIE_SECRET` (at least 32 characters). For the MCP vault, generate a 32-byte key with `openssl rand -base64 32` and set it as `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`. Apply [`migrations/0002_mcp_credential_vault.sql`](migrations/0002_mcp_credential_vault.sql) and [`migrations/0003_ai_credential_vault.sql`](migrations/0003_ai_credential_vault.sql), plus [`migrations/0004_api_rate_limits.sql`](migrations/0004_api_rate_limits.sql) to the Neon database before enabling saved AI or MCP connections. Never commit the generated key. See [the credential vault security guide](docs/security/mcp-credential-vault.md).
 
 Before sending a pull request, run `npm run lint` and `npm run build`.
 
