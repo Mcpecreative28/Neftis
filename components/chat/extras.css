@@ -361,7 +361,7 @@
 .nf-personality-toggles{grid-template-columns:1fr}
 .nf-prompt-grid{grid-template-columns:1fr}
 .nf-prompt-wide{grid-column:auto}
-.nf-plugin-hero{grid-template-columns:auto minmax(0,1fr)}
+.nf-plugin-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}.nf-plugin-hero-mark{grid-row:span 2}.nf-plugin-hero>div:nth-child(2){min-width:0}.nf-plugin-add-link{grid-column:2;justify-self:start;white-space:nowrap}
 .nf-plugin-add-link{grid-column:2;justify-self:start}
 .nf-account-link{min-width:40px;padding-inline:10px}
 .nf-composer-controls{min-height:44px;align-items:center}
