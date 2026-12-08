@@ -353,3 +353,5 @@ Owner language: Indonesian. Code and commits: English.
 - This follow-up has not yet received a fresh CI run, Vercel build, or authenticated interaction QA. Browser Use verification remains unavailable due to exhausted Browser Use credits; public web open could not access the Vercel preview. Treat visual/interaction QA as NOT RUN.
 
 - Project instructions are explicitly labeled as user-provided context in the chat system prompt, not trusted higher-priority policy.
+
+- Renamed the provider credential screen to API keys and simplified the provider-detection description; the existing account-vault management actions remain in place.
