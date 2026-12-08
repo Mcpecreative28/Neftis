@@ -28,6 +28,7 @@ function dateLabel(value?: string | number) {
 
 function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: string; children: ReactNode }) {
   const { data: session, isPending } = authClient.useSession();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fdashboard');
@@ -42,7 +43,10 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
     <main className='nw-shell'>
       <header className='nw-topbar'>
         <Link href='/dashboard' className='nw-brand'><Logo className='nw-logo' /><span>Neftis</span></Link>
-        <div className='nw-top-actions'><span className='nw-user'>{name}</span><Link href='/settings' aria-label='Pengaturan' className='nw-icon-link'><Icon name='personality' /></Link></div>
+        <div className='nw-top-actions'><span className='nw-user'>{name}</span><Link href='/settings' aria-label='Pengaturan' className='nw-icon-link'><Icon name='personality' /></Link><button type='button' aria-label='Buka navigasi' aria-expanded={mobileMenuOpen} className='nw-icon-link nw-menu-trigger' onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button></div>
+        {mobileMenuOpen && <nav className='nw-mobile-menu' aria-label='Navigasi workspace'>
+          <Link href='/dashboard'>Ringkasan</Link><Link href='/ai'>AI Workspace</Link><Link href='/activity'>Riwayat</Link><Link href='/projects'>Projects</Link><Link href='/artifacts'>Artifacts</Link><Link href='/providers'>API keys</Link><Link href='/models'>Model Library</Link><Link href='/personality'>Personality</Link><Link href='/connectors'>Connectors</Link><Link href='/skills'>Skills</Link><Link href='/plugins'>Plugins</Link><Link href='/settings'>Settings</Link>
+        </nav>}
       </header>
       <div className='nw-layout'>
         <aside className='nw-sidebar'>
