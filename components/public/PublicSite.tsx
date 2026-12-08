@@ -17,6 +17,13 @@ const nav = [
   { href: '/achievements', label: 'Achievements', icon: 'award' },
   { href: '/services', label: 'Services', icon: 'grid' },
 ];
+function unlock(key: string) {
+  try {
+    const current = JSON.parse(localStorage.getItem('nf-achievements') || '["visit"]') as string[];
+    if (!current.includes(key)) localStorage.setItem('nf-achievements', JSON.stringify([...current, key]));
+  } catch { localStorage.setItem('nf-achievements', JSON.stringify(['visit', key])); }
+}
+
 const copy = {
   en: {
     homeEyebrow: 'A DIGITAL COMMONS FOR CURIOUS MINDS',
@@ -59,6 +66,7 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => {
       const saved = localStorage.getItem('nf-public-language');
       if (saved === 'id' || saved === 'en') setLocale(saved);
+      unlock('visit');
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -148,6 +156,7 @@ export function ToolsPage() {
   const [result, setResult] = useState('');
   const stats = useMemo(() => ({ chars: value.length, words: value.trim() ? value.trim().split(/\s+/).length : 0, lines: value ? value.split(/\r?\n/).length : 0 }), [value]);
   const run = () => {
+    unlock('tool');
     try {
       if (tool === 'Text statistics' || tool === 'Word counter') setResult(JSON.stringify(stats, null, 2));
       else if (tool === 'JSON formatter') setResult(JSON.stringify(JSON.parse(value), null, 2));
@@ -168,6 +177,7 @@ export function CommunityPage() {
 }
 
 export function LearnPage() {
+  useEffect(() => { const timer = window.setTimeout(() => unlock('learn'), 0); return () => window.clearTimeout(timer); }, []);
   return <><PageIntro eyebrow='NEFTIS / KNOWLEDGE' title='Learn by making.' body='Short, practical starting points for the tools and technologies behind modern digital work.' /><div className='learn-grid'>{topics.map((topic, index) => <article className={'learn-card' + (index === 0 ? ' learn-featured' : '')} key={topic.title}><div className='learn-art'><span>{topic.category}</span><div className='learn-art-shape'><Icon name={['code', 'spark', 'git-branch', 'cloud'][index]} /></div><small>NEFTIS FIELD NOTES / 0{index + 1}</small></div><div className='learn-card-body'><span className='section-kicker'>GUIDE / 0{index + 1}</span><h3>{topic.title}</h3><p>{topic.detail}</p><Link href='/ai'>Learn with Neftis AI ↗</Link></div>{index > 0 && <span className='learn-number'>0{index + 1}</span>}</article>)}</div><section className='panel activity-panel' style={{ marginTop: 14 }}><div className='panel-heading'><div><div className='section-kicker'>LEARNING PATH</div><h3>From first steps to shipping</h3></div><span className='section-count'>SELF-PACED</span></div><p className='nw-muted'>Choose a topic, build a small project, and use Neftis AI when you need help understanding the next step.</p></section></>;
 }
 
@@ -190,7 +200,7 @@ export function GamesPage() {
     }
   };
   const done = matched.length === cards.length && cards.length > 0;
-  useEffect(() => { if (done) { const current = Number(localStorage.getItem('nf-games-won') || 0); localStorage.setItem('nf-games-won', String(current + 1)); } }, [done]);
+  useEffect(() => { if (done) { const current = Number(localStorage.getItem('nf-games-won') || 0); localStorage.setItem('nf-games-won', String(current + 1)); unlock('game'); } }, [done]);
   return <><PageIntro eyebrow='NEFTIS / ARCADE' title='Take a short break.' body='A few small games for a reset between tasks. No sign-up, no downloads.' /><section className='panel game-panel'><div className='game-heading'><div><div className='section-kicker'>01 / MEMORY</div><h2>Memory match</h2><p>Find all four matching pairs.</p></div><div className='game-score'><small>MOVES</small><strong>{moves}</strong></div></div><div className='game-status'>{!started ? 'Ready when you are.' : done ? 'All pairs found. Nice work.' : 'Find two matching symbols.'}</div><div className='signal-grid'>{Array.from({ length: 8 }, (_, index) => <button key={index} className={picked.includes(index) || matched.includes(index) ? 'lit' : ''} onClick={() => flip(index)} aria-label={'Card ' + (index + 1)}>{picked.includes(index) || matched.includes(index) ? cards[index] : '?'}</button>)}</div><div className='game-actions'><button className='button button-primary' onClick={start}>{started ? 'Play again' : 'Start game'} <Icon name='play' /></button><span>{matched.length / 2} / 4 PAIRS</span></div></section><div className='section-heading'><div><div className='section-kicker'>MORE ARCADE</div><h2>Coming to the arcade</h2></div></div><div className='feature-grid'>{games.slice(1).map((name, index) => <article className='feature-card' key={name}><div className='card-meta'><span>ARCADE / 0{index + 2}</span><span>IN DEVELOPMENT</span></div><div className='feature-symbol'><Icon name={index ? 'zap' : 'brain'} /></div><h3>{name}</h3><p>Another quick challenge for your next break.</p></article>)}</div></>;
 }
 
