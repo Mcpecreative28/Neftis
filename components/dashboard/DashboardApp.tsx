@@ -161,7 +161,7 @@ export default function DashboardApp() {
             <article className='nd-metric'><span>Conversations</span><strong>{loaded ? metrics.conversations : '—'}</strong><small>Saved on this device</small></article>
             <article className='nd-metric'><span>Messages</span><strong>{loaded ? metrics.messages : '—'}</strong><small>Across saved conversations</small></article>
             <article className='nd-metric'><span>Tokens recorded</span><strong>{loaded ? metrics.tokens.toLocaleString() : '—'}</strong><small>Provider-reported usage</small></article>
-            <article className='nd-metric'><span>Verified providers</span><strong>{loaded ? metrics.models : '—'}</strong><small>With an available selected model</small></article>
+            <article className='nd-metric'><span>Verified providers</span><strong>{loaded && !connectionLoadError ? metrics.models : '—'}</strong><small>With an available selected model</small></article>
           </div>
 
           <div className='nd-columns'>
@@ -179,7 +179,7 @@ export default function DashboardApp() {
                 <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>Personality</strong><small>{prefs.preset || 'Balanced'} response style</small></span><Link href='/personality' aria-label='Configure personality'><Icon name='chevron' /></Link></div>
                 <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>Thinking</strong><small>{thinkingLabel} reasoning mode</small></span><Link href='/ai' aria-label='Change thinking level'><Icon name='chevron' /></Link></div>
                 <div><span className='nd-setup-icon'><Icon name='spark' /></span><span><strong>Active skills</strong><small>{loaded ? metrics.skills : '—'} enabled</small></span><Link href='/skills' aria-label='Manage skills'><Icon name='chevron' /></Link></div>
-                <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>Available tools</strong><small>{loaded ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label='Manage plugins'><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>Available tools</strong><small>{loaded && !connectionLoadError ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label='Manage plugins'><Icon name='chevron' /></Link></div>
               </div>
             </section>
           </div>
