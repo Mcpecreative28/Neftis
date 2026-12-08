@@ -37,18 +37,14 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
       const response = await fetch('/api/mcp', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: form.url.trim(), token: form.token.trim(), auth: form.auth }),
+        body: JSON.stringify({ name: form.name.trim(), url: form.url.trim(), token: form.token.trim(), auth: form.auth, catalogId: selected?.id }),
       });
       if (response.status === 401) throw new Error('Sign in to Neftis before connecting an MCP server.');
-      const result = await response.json() as { ok: boolean; error?: string; name?: string; tools?: McpTool[] };
+      const result = await response.json() as { ok: boolean; error?: string; connection?: SavedServer };
       if (!response.ok || !result.ok) throw new Error(result.error || 'Connection failed.');
       const item = selected;
-      const server: SavedServer = {
-        id: crypto.randomUUID(), name: form.name.trim() || result.name || host(form.url),
-        url: form.url.trim(), token: form.token.trim(), auth: form.auth, on: true,
-        catalogId: item?.id,
-        tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: true })),
-      };
+      const server = result.connection;
+      if (!server) throw new Error('The server did not return a saved connection.');
       setServers((current) => [...current, server]);
       setForm({ name: '', url: '', token: '', auth: 'bearer' });
       setShowForm(false);
@@ -60,26 +56,32 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
   const refresh = async (server: SavedServer) => {
     setBusy(server.id); setNotice('');
     try {
-      const response = await fetch('/api/mcp', {
+      const response = await fetch('/api/mcp/' + encodeURIComponent(server.id) + '/refresh', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: server.url, token: server.token, auth: server.auth }),
       });
       if (response.status === 401) throw new Error('Sign in to Neftis before refreshing a connection.');
-      const result = await response.json() as { ok: boolean; error?: string; tools?: McpTool[] };
+      const result = await response.json() as { ok: boolean; error?: string; connection?: SavedServer };
       if (!response.ok || !result.ok) throw new Error(result.error || 'Tool discovery failed.');
-      const previous = new Map(server.tools.map((tool) => [tool.name, tool.enabled !== false]));
-      setServers((current) => current.map((entry) => entry.id === server.id ? {
-        ...entry, tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: previous.get(tool.name) ?? true })),
-      } : entry));
+      if (!result.connection) throw new Error('The server did not return refreshed connection data.');
+      setServers((current) => current.map((entry) => entry.id === server.id ? result.connection! : entry));
       setNotice('Tool discovery refreshed.');
     } catch (error) { setNotice(error instanceof Error ? error.message : 'Refresh failed.'); }
     finally { setBusy(''); }
   };
-  const remove = (id: string) => setServers((current) => current.filter((server) => server.id !== id));
-  const toggleTool = (serverId: string, toolName: string) => setServers((current) => current.map((server) =>
-    server.id === serverId ? { ...server, tools: server.tools.map((tool) => tool.name === toolName ? { ...tool, enabled: tool.enabled === false } : tool) } : server
-  ));
+  const remove = async (id: string) => {
+    const response = await fetch('/api/mcp/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' });
+    if (!response.ok) { setNotice('Could not disconnect this connector.'); return; }
+    setServers((current) => current.filter((server) => server.id !== id));
+  };
+  const toggleTool = async (serverId: string, toolName: string) => {
+    const server = servers.find((item) => item.id === serverId);
+    if (!server) return;
+    const enabledTools = server.tools.filter((tool) => tool.name !== toolName ? tool.enabled !== false : tool.enabled === false).map((tool) => tool.name);
+    const response = await fetch('/api/mcp/' + encodeURIComponent(serverId), { method: 'PATCH', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabledTools }) });
+    if (!response.ok) { setNotice('Could not update enabled tools.'); return; }
+    const data = await response.json() as { connection: SavedServer };
+    setServers((current) => current.map((item) => item.id === serverId ? data.connection : item));
+  };
 
   return <main className="ch-page">
     <header className="ch-top">
@@ -107,7 +109,7 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
         <div className="ch-section-head"><div><small>LIVE CONNECTION DATA</small><h3>Connected instances</h3></div><span>{selectedServers.length} saved</span></div>
         {selectedServers.length===0 ? <div className="ch-empty">No connection for {selected.name} has been saved on this device.</div> : selectedServers.map((server)=><article className="ch-instance" key={server.id}>
           <div className="ch-instance-head"><div><strong>{server.name}</strong><small>{host(server.url)} · {server.tools.length} tools</small></div><span className={server.on?'ch-status ready':'ch-status'}>{server.on?'Enabled':'Paused'}</span></div>
-          <div className="ch-instance-actions"><button onClick={()=>setServers((current)=>current.map((entry)=>entry.id===server.id?{...entry,on:!entry.on}:entry))}>{server.on?'Pause':'Enable'}</button><button disabled={busy===server.id} onClick={()=>void refresh(server)}>{busy===server.id?'Refreshing…':'Refresh tools'}</button><button onClick={()=>remove(server.id)}>Disconnect</button></div>
+          <div className="ch-instance-actions"><button onClick={()=>void (async()=>{ const response=await fetch('/api/mcp/'+encodeURIComponent(server.id),{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!server.on})}); if(response.ok){const data=await response.json() as {connection:SavedServer};setServers(current=>current.map(entry=>entry.id===server.id?data.connection:entry));}else setNotice('Could not update connection status.');})()}>{server.on?'Pause':'Enable'}</button><button disabled={busy===server.id} onClick={()=>void refresh(server)}>{busy===server.id?'Refreshing…':'Refresh tools'}</button><button onClick={()=>remove(server.id)}>Disconnect</button></div>
           <div className="ch-tool-list">{server.tools.map((tool)=><div className="ch-tool" key={tool.name}><div><strong>{tool.name}</strong><small>{tool.description||'No description supplied.'}</small></div><button aria-pressed={tool.enabled!==false} onClick={()=>toggleTool(server.id,tool.name)}>{tool.enabled===false?'Disabled':'Enabled'}</button></div>)}</div>
         </article>)}
       </section>
