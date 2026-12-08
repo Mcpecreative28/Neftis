@@ -17,6 +17,7 @@ export default function ModelLibraryPage() {
   const tasks = [{ id: 'chat', label: 'General chat' }, { id: 'code', label: 'Code & engineering' }, { id: 'research', label: 'Research & analysis' }, { id: 'image', label: 'Image' }, { id: 'video', label: 'Video' }, { id: 'music', label: 'Music' }, { id: 'document', label: 'Documents' }];
 
   useEffect(() => {
+    localStorage.removeItem('nf-conns');
     let active = true;
     try { setRouting(JSON.parse(localStorage.getItem('nf-model-routing') || '{}')); } catch { setRouting({}); }
     void fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' })
