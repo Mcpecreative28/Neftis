@@ -58,14 +58,6 @@ CREATE TABLE IF NOT EXISTS public.api_rate_limits (
   updated_at timestamptz DEFAULT now() NOT NULL
 );
 
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'neftis_app') THEN
-    RAISE EXCEPTION 'Required database role neftis_app does not exist; stop and verify the target Neon branch.';
-  END IF;
-END
-$$;
-
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON TABLE public.ai_connections, public.mcp_connections, public.api_rate_limits
   TO neftis_app;
