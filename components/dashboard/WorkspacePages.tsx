@@ -70,7 +70,10 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
 
 export function ActivityPage() {
   const [chats, setChats] = useState<Chat[]>([]);
-  useEffect(() => setChats(readLocal<Chat[]>('nf-chats', [])), []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setChats(readLocal<Chat[]>('nf-chats', [])), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const rows = useMemo(() => chats.map((chat, index) => ({
     ...chat,
     index,
@@ -99,7 +102,13 @@ export function ProjectsPage() {
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => { setProjects(readLocal<Project[]>('nf-projects', [])); setChats(readLocal<Chat[]>('nf-chats', [])); }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setProjects(readLocal<Project[]>('nf-projects', []));
+      setChats(readLocal<Chat[]>('nf-chats', []));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   function persist(next: Project[]) {
     setProjects(next);
