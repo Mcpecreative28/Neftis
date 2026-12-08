@@ -19,7 +19,7 @@ export function normalizeBaseUrl(raw: string): string {
     if (!path || path === '/') path = '/v1';
   }
   u.pathname = path || '/';
-  return u.toString().replace(/\/$/, '');
+  return u.toString();
 }
 
 export function hostOf(u: string): string {
