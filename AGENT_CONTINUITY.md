@@ -351,3 +351,5 @@ Owner language: Indonesian. Code and commits: English.
 - Removed the redundant “Integration hub” self-link from the connector directory header. Connector cards remain full-card Next.js links, with explicit focus-visible styling for keyboard interaction.
 - Updated connector status wording to reflect account-scoped saved connections rather than claiming they are device-local.
 - This follow-up has not yet received a fresh CI run, Vercel build, or authenticated interaction QA. Browser Use verification remains unavailable due to exhausted Browser Use credits; public web open could not access the Vercel preview. Treat visual/interaction QA as NOT RUN.
+
+- Project instructions are explicitly labeled as user-provided context in the chat system prompt, not trusted higher-priority policy.
