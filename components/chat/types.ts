@@ -25,7 +25,6 @@ export type Conn = {
   id: string;
   label: string;
   baseUrl: string;
-  key: string;
   model: string;
   models: ModelInfo[];
   on: boolean;
