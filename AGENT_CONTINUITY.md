@@ -295,3 +295,12 @@ Owner language: Indonesian. Code and commits: English.
 - GitHub Actions initially caught a malformed random-range condition and React Hooks lint violations in existing/new components. Fixed the parser error, moved ref reads out of render, deferred browser-storage hydration, corrected event helper naming and internal auth navigation. CI was re-triggered on the latest branch head; latest result still pending at the time of this note.
 - Neon SQL migration was validated on a disposable temporary branch and the temporary branch was deleted. No production/default Neon branch was modified.
 - Vercel environment-variable inspection returned an access error; no secrets were created or overwritten. Deployment key setup remains a user-side prerequisite.
+
+
+## Database-backed rate limits — 2026-12-08
+
+- Added `api_rate_limits` schema and `migrations/0004_api_rate_limits.sql`.
+- Added an atomic PostgreSQL upsert counter with fixed windows, shared across app instances. Current limits: chat 20/min per account; AI provider creation 10/hour; AI retest 20/min; MCP connection creation 10/hour; MCP refresh 20/min.
+- The SQL migration and two sequential counter increments were tested on a disposable Neon temporary branch; it returned counts 1 then 2. The temporary branch was deleted with apply_changes=false; no project/default database was modified.
+- This does not replace IP-level Cloudflare edge limits or usage/token quotas. The app-level account caps remain 8 AI connections and 6 MCP connections.
+- Deployment now requires migrations 0002, 0003 and 0004 plus NEFTIS_CREDENTIAL_ENCRYPTION_KEY. None of these migrations have been applied to the database used by Vercel.
