@@ -220,3 +220,13 @@ Owner language: Indonesian. Code and commits: English.
 
 - Follow-up source review fixed escaping in the OMNI importer filename and NUL-byte checks (commit `0acb88821b112f6c7292a3c4521aac034c119c41`). The importer now uses the intended Markdown extension and word-boundary normalization regexes. This is a source inspection, not a runtime test.
 - Vercel deployment lookup for the current branch returned 403 Forbidden from the connected Vercel integration. Do not retry unchanged; the previously observed Vercel build-rate-limit status remains the last known CI result.
+
+
+## MCP connector expansion — 2026-12-08
+- Expanded the Connectors directory from 6 to 9 endpoint templates: GitHub, Linear read-only, Supabase read-only, Context7, DeepWiki, Upstash, Neon, Firecrawl and Google Maps.
+- Added Neon remote MCP with organization/project-scoped Bearer API key support; Firecrawl keyless hosted endpoint (free-tier search/scrape/parse only, rate-limited); Google Maps Experience agent tools endpoint using the exact `X-Goog-Api-Key` header.
+- Extended persisted MCP auth union, API route validation, chat request parsing and MCP runtime header injection for `x-goog-api-key`. Existing Bearer, X-API-Key and no-auth modes remain supported.
+- Source checks confirmed all nine connector IDs and Google custom-header handling in the UI, connector discovery route, chat route and MCP runtime. No live handshakes, build, or browser QA were run; connector availability can vary by account, plan, region and service access.
+- Official endpoint/auth references reviewed: Neon API-key hosted MCP (https://github.com/neondatabase/mcp-server-neon), Firecrawl hosted keyless/API-key MCP (https://github.com/firecrawl/firecrawl-mcp-server), Google Maps Experience agent tools (https://developers.google.com/maps/ai/maps-experience-agent-tools).
+- OAuth-only Figma, Cloudflare, Sentry and Atlassian interactive flows remain out of the connectable directory until Neftis implements MCP OAuth authorization; do not claim they are supported by static Bearer headers.
+- Branch remains `product/neftis-experience-platform`; PR #59 remains open and unmerged. The Vercel status was previously blocked by the deployment-rate limit; re-check before merge.
