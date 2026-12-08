@@ -218,7 +218,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   useEffect(() => {
     const tm = setTimeout(() => {
-      setConns(read('nf-conns', []));
+      setConns([]);
+      window.localStorage.removeItem('nf-conns');
       setMcps([]);
       window.localStorage.removeItem('nf-mcps');
       setSkills(read('nf-skills', []));
@@ -249,8 +250,22 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     return () => { active = false; };
   }, [ready, signedIn, authPending]);
 
+  useEffect(() => {
+    if (!ready || authPending) return;
+    if (!signedIn) { setConns([]); return; }
+    let active = true;
+    void fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Could not load saved AI connections.');
+        return response.json() as Promise<{ connections?: Conn[] }>;
+      })
+      .then((data) => { if (active) setConns(Array.isArray(data.connections) ? data.connections : []); })
+      .catch(() => { if (active) setConns([]); });
+    return () => { active = false; };
+  }, [ready, signedIn, authPending]);
 
-  useEffect(() => { if (ready) write('nf-conns', conns); }, [conns, ready]);
+
+
   useEffect(() => { if (ready) write('nf-skills', skills); }, [skills, ready]);
   useEffect(() => { if (ready) write('nf-prefs', prefs); }, [prefs, ready]);
   useEffect(() => { if (ready) write('nf-think', level); }, [level, ready]);
@@ -270,7 +285,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   const chat = chats.find((c) => c.id === activeId);
   const messages = chat?.messages ?? [];
-  const connected = conns.some((c) => c.on && c.key && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
+  const connected = conns.some((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
   const last = messages[messages.length - 1];
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [messages.length, last?.content.length, last?.steps?.length, busy]);
@@ -311,17 +326,17 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const getRoutes = (task = 'chat') => {
     let preference: { connectionId?: string; modelId?: string } | undefined;
     try { preference = JSON.parse(localStorage.getItem('nf-model-routing') || '{}')[task]; } catch { preference = undefined; }
-    const live = conns.filter((c) => c.on && c.key && !c.empty).map((c) => {
+    const live = conns.filter((c) => c.on && !c.empty).map((c) => {
       const verified = c.models.filter((model) => model.ok === true);
       const preferred = preference?.connectionId === c.id && verified.some((model) => model.id === preference.modelId);
       const selected = verified.some((model) => model.id === c.model) ? c.model : verified[0]?.id ?? '';
       const model = preferred ? preference?.modelId ?? selected : selected;
-      return { id: c.id, label: c.label, baseUrl: c.baseUrl, key: c.key, model, skipUntil: c.skipUntil };
+      return { id: c.id, label: c.label, model, skipUntil: c.skipUntil };
     }).filter((route) => route.model);
     const available = live.filter((route) => route.skipUntil <= Date.now());
     const ordered = available.length ? available : live;
     const preferred = ordered.find((route) => route.id === preference?.connectionId && route.model === preference?.modelId);
-    return (preferred ? [preferred, ...ordered.filter((route) => route !== preferred)] : ordered).map((route) => ({ id: route.id, label: route.label, baseUrl: route.baseUrl, key: route.key, model: route.model }));
+    return (preferred ? [preferred, ...ordered.filter((route) => route !== preferred)] : ordered).map((route) => ({ id: route.id, model: route.model }));
   };
 
   const buildSystem = (prefix?: string) => {
@@ -705,7 +720,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   const prefixOpts: Opt[] = [{ value: '', label: 'General AI', hint: 'No extra task instruction' }, ...Object.entries(AI_PREFIXES).map(([value, item]) => ({ value, label: item.label, hint: item.label + ' focused response' }))];
 
-  const primaryConn = conns.find((c) => c.on && c.key && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
+  const primaryConn = conns.find((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
   const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: m.id, hint: c.label })));
   const curVal = primaryConn ? primaryConn.id + '::' + primaryConn.model : '';
   if (primaryConn && !modelOpts.some((o) => o.value === curVal)) modelOpts.unshift({ value: curVal, label: primaryConn.model || '-', hint: primaryConn.label });
