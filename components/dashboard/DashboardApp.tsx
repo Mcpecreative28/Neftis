@@ -59,8 +59,9 @@ export default function DashboardApp() {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fdashboard');
   }, [isPending, session?.user]);
 
+  const userId = session?.user?.id;
   useEffect(() => {
-    if (isPending || !session?.user) return;
+    if (isPending || !userId) return;
     let active = true;
     void Promise.all([
       fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' }).then(async (response) => {
@@ -79,7 +80,7 @@ export default function DashboardApp() {
       if (active) { setConnections([]); setMcps([]); }
     });
     return () => { active = false; };
-  }, [isPending, session?.user?.id]);
+  }, [isPending, userId]);
 
   const metrics = useMemo(() => {
     const messages = chats.flatMap((chat) => chat.messages ?? []);
