@@ -68,6 +68,15 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
     } catch (error) { setNotice(error instanceof Error ? error.message : 'Refresh failed.'); }
     finally { setBusy(''); }
   };
+  const toggleEnabled = async (server: SavedServer) => {
+    const response = await fetch('/api/mcp/' + encodeURIComponent(server.id), {
+      method: 'PATCH', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: !server.on }),
+    });
+    if (!response.ok) { setNotice('Could not update connection status.'); return; }
+    const data = await response.json() as { connection: SavedServer };
+    setServers((current) => current.map((entry) => entry.id === server.id ? data.connection : entry));
+  };
   const remove = async (id: string) => {
     const response = await fetch('/api/mcp/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) { setNotice('Could not disconnect this connector.'); return; }
@@ -109,7 +118,7 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
         <div className="ch-section-head"><div><small>LIVE CONNECTION DATA</small><h3>Connected instances</h3></div><span>{selectedServers.length} saved</span></div>
         {selectedServers.length===0 ? <div className="ch-empty">No connection for {selected.name} has been saved on this device.</div> : selectedServers.map((server)=><article className="ch-instance" key={server.id}>
           <div className="ch-instance-head"><div><strong>{server.name}</strong><small>{host(server.url)} · {server.tools.length} tools</small></div><span className={server.on?'ch-status ready':'ch-status'}>{server.on?'Enabled':'Paused'}</span></div>
-          <div className="ch-instance-actions"><button onClick={()=>void (async()=>{ const response=await fetch('/api/mcp/'+encodeURIComponent(server.id),{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!server.on})}); if(response.ok){const data=await response.json() as {connection:SavedServer};setServers(current=>current.map(entry=>entry.id===server.id?data.connection:entry));}else setNotice('Could not update connection status.');})()}>{server.on?'Pause':'Enable'}</button><button disabled={busy===server.id} onClick={()=>void refresh(server)}>{busy===server.id?'Refreshing…':'Refresh tools'}</button><button onClick={()=>remove(server.id)}>Disconnect</button></div>
+          <div className="ch-instance-actions"><button onClick={()=>void toggleEnabled(server)}>{server.on?'Pause':'Enable'}</button><button disabled={busy===server.id} onClick={()=>void refresh(server)}>{busy===server.id?'Refreshing…':'Refresh tools'}</button><button onClick={()=>remove(server.id)}>Disconnect</button></div>
           <div className="ch-tool-list">{server.tools.map((tool)=><div className="ch-tool" key={tool.name}><div><strong>{tool.name}</strong><small>{tool.description||'No description supplied.'}</small></div><button aria-pressed={tool.enabled!==false} onClick={()=>toggleTool(server.id,tool.name)}>{tool.enabled===false?'Disabled':'Enabled'}</button></div>)}</div>
         </article>)}
       </section>
@@ -121,7 +130,7 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
         <strong>{item.name}</strong><small>{item.category}</small><p>{item.description}</p><span className="ch-card-foot">{linked(item.id).length ? linked(item.id).length+' connected' : item.status==='ready'?'Configure connector':'View integration details'} <b>↗</b></span>
       </Link>)}</div>
       <section className="ch-connected ch-global-connected"><div className="ch-section-head"><div><small>YOUR WORKSPACE</small><h3>Connected instances</h3></div><span>{servers.length} saved on this device</span></div>
-        {servers.length===0 ? <div className="ch-empty">Your connected MCP servers will appear here with their discovered tools and connection controls.</div> : servers.map((server)=><article className="ch-instance" key={server.id}><div className="ch-instance-head"><div><strong>{server.name}</strong><small>{host(server.url)} · {server.tools.length} discovered tools</small></div><span className={server.on?'ch-status ready':'ch-status'}>{server.on?'Enabled':'Paused'}</span></div><div className="ch-instance-actions"><button onClick={()=>setServers((current)=>current.map((entry)=>entry.id===server.id?{...entry,on:!entry.on}:entry))}>{server.on?'Pause':'Enable'}</button><button disabled={busy===server.id} onClick={()=>void refresh(server)}>{busy===server.id?'Refreshing…':'Refresh tools'}</button><button onClick={()=>remove(server.id)}>Disconnect</button></div><div className="ch-tool-list">{server.tools.slice(0,8).map((tool)=><div className="ch-tool" key={tool.name}><div><strong>{tool.name}</strong><small>{tool.description||'No description supplied.'}</small></div><button aria-pressed={tool.enabled!==false} onClick={()=>toggleTool(server.id,tool.name)}>{tool.enabled===false?'Disabled':'Enabled'}</button></div>)}</div>{server.tools.length>8&&<small className="ch-more-tools">+{server.tools.length-8} more tools · full list on its connector detail page</small>}</article>)}
+        {servers.length===0 ? <div className="ch-empty">Your connected MCP servers will appear here with their discovered tools and connection controls.</div> : servers.map((server)=><article className="ch-instance" key={server.id}><div className="ch-instance-head"><div><strong>{server.name}</strong><small>{host(server.url)} · {server.tools.length} discovered tools</small></div><span className={server.on?'ch-status ready':'ch-status'}>{server.on?'Enabled':'Paused'}</span></div><div className="ch-instance-actions"><button onClick={()=>void toggleEnabled(server)}>{server.on?'Pause':'Enable'}</button><button disabled={busy===server.id} onClick={()=>void refresh(server)}>{busy===server.id?'Refreshing…':'Refresh tools'}</button><button onClick={()=>remove(server.id)}>Disconnect</button></div><div className="ch-tool-list">{server.tools.slice(0,8).map((tool)=><div className="ch-tool" key={tool.name}><div><strong>{tool.name}</strong><small>{tool.description||'No description supplied.'}</small></div><button aria-pressed={tool.enabled!==false} onClick={()=>toggleTool(server.id,tool.name)}>{tool.enabled===false?'Disabled':'Enabled'}</button></div>)}</div>{server.tools.length>8&&<small className="ch-more-tools">+{server.tools.length-8} more tools · full list on its connector detail page</small>}</article>)}
       </section>
     </>}
     {notice && <div className="ch-notice" role="status">{notice}</div>}
