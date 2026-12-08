@@ -243,3 +243,13 @@ Owner language: Indonesian. Code and commits: English.
 - Build, TypeScript, live MCP handshakes and browser/mobile QA are NOT RUN. Vercel build-rate-limit has previously blocked fresh previews; re-check current status before merge. PR #59 remains open and unmerged. Keep unmerged until build and browser/mobile QA pass and PR #58 overlap is reconciled.
 
 - Integration shell correction: both /connectors and /connectors/[slug] now render through ChatApp so the existing Neftis navigation, auth/session handling, theme and shared workspace shell remain intact. ConnectorHub is controlled by ChatApp's existing mcps state; the existing nf-mcps persistence and Plugins tool state stay synchronized. The saved McpServer type now carries optional catalogId so detail pages can associate manually configured instances.
+
+
+## Connector hub state ownership correction — 2026-12-08
+
+- Follow-up audit found that ConnectorHub accepted the shared `servers` and `setServers` props but shadowed them with a private empty React state. This broke the documented shared-state contract: connections created or changed in the connector hub were not guaranteed to appear in Plugins, and existing MCP connections could appear missing.
+- Corrected `components/connectors/ConnectorHub.tsx` to consume the controlled `servers` and `setServers` props from ChatApp. ChatApp remains the single owner of MCP connection state and the existing `nf-mcps` persistence effect.
+- Normalized two directory source IDs (`monday`, `postmark`) by removing leading whitespace. The catalog mapper already trimmed IDs at runtime; this makes source identifiers canonical as well.
+- Static source review confirms ChatApp passes `mcps` / `setMcps` into ConnectorHub and PluginsPanel uses the same state. This change has not yet been built or exercised in a browser.
+- Security follow-up: MCP tokens are still included in the browser-local `nf-mcps` state and in chat request payloads. Do not describe connector credentials as encrypted, server-stored, or cross-device. A proper account vault requires an authenticated user ID, encrypted database persistence, a migration, secret-free client records, and server-side credential resolution for chat/tool calls. This has not been implemented.
+- Latest code commit: `363f06a8fd14c593cbdd9d812f8dd23fe3386497` (catalog cleanup; preceding fix commit `ec7de57aad6ebdfa644fa2bfb6c3577b4ec85bb2`). Build, TypeScript, MCP handshakes, and browser/mobile QA remain NOT RUN; PR #59 remains unmerged.
