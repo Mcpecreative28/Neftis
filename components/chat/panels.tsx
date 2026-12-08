@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { fromDoc } from './files';
 import { hostOf, normalizeBaseUrl } from '../../lib/ai/meta';
@@ -15,6 +15,7 @@ async function post<R>(url: string, body: unknown): Promise<R> {
 }
 
 type VerifyRes = { ok: boolean; error?: string; connection?: Conn; _status?: number };
+type LegacyAiConnection = { id?: unknown; baseUrl?: unknown; key?: unknown; model?: unknown };
 
 export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void;
@@ -23,6 +24,56 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
   const [busy, setBusy] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
   const [showKey, setShowKey] = useState(false);
+  const [legacyCount, setLegacyCount] = useState(0);
+  const [legacyBusy, setLegacyBusy] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('nf-conns');
+      const saved = raw ? JSON.parse(raw) as LegacyAiConnection[] : [];
+      setLegacyCount(Array.isArray(saved) ? saved.filter((item) => typeof item?.baseUrl === 'string' && typeof item?.key === 'string' && item.key.length >= 8).length : 0);
+    } catch { setLegacyCount(0); }
+  }, []);
+  const recoverLegacy = async () => {
+    if (legacyBusy || !legacyCount) return;
+    setLegacyBusy(true);
+    try {
+      const raw = localStorage.getItem('nf-conns');
+      const saved = raw ? JSON.parse(raw) as LegacyAiConnection[] : [];
+      if (!Array.isArray(saved) || saved.length > 8 || saved.some((item) => typeof item?.baseUrl !== 'string' || typeof item?.key !== 'string' || item.key.length < 8)) {
+        throw new Error('Format API key lama tidak lengkap. Data browser tetap dipertahankan.');
+      }
+      let completed: string[] = [];
+      try { completed = JSON.parse(localStorage.getItem('nf-conns-migration-v1') || '[]') as string[]; } catch { completed = []; }
+      const imported: Conn[] = [];
+      for (let index = 0; index < saved.length; index += 1) {
+        const item = saved[index];
+        const legacyId = typeof item.id === 'string' ? item.id : 'legacy-' + index;
+        if (completed.includes(legacyId)) continue;
+        const result = await post<VerifyRes>('/api/verify', {
+          baseUrl: item.baseUrl,
+          key: item.key,
+          model: typeof item.model === 'string' ? item.model : '',
+        });
+        if (result._status === 401) { setAuthRequired(true); throw new Error('Masuk kembali untuk memindahkan API key ke akunmu.'); }
+        if (!result.ok || !result.connection) throw new Error(result.error || 'Satu API key gagal diverifikasi. Data lama tetap disimpan.');
+        imported.push(result.connection);
+        completed = [...completed, legacyId];
+        localStorage.setItem('nf-conns-migration-v1', JSON.stringify(completed));
+      }
+      setConns([...conns, ...imported]);
+      localStorage.removeItem('nf-conns');
+      localStorage.removeItem('nf-conns-migration-v1');
+      setLegacyCount(0);
+      toast(imported.length ? imported.length + ' API key berhasil dipindahkan ke akun.' : 'API key lama sudah pernah dipindahkan.');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Pemindahan API key gagal. Data browser tetap disimpan.');
+      try {
+        const raw = localStorage.getItem('nf-conns');
+        const saved = raw ? JSON.parse(raw) as LegacyAiConnection[] : [];
+        setLegacyCount(Array.isArray(saved) ? saved.length : 0);
+      } catch { setLegacyCount(0); }
+    } finally { setLegacyBusy(false); }
+  };
   const patch = (id: string, p: Partial<Conn>) => setConns(conns.map((c) => (c.id === id ? { ...c, ...p } : c)));
   const persist = async (id: string, value: { label?: string; model?: string; enabled?: boolean }) => {
     const response = await fetch('/api/verify/' + encodeURIComponent(id), { method: 'PATCH', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
@@ -82,6 +133,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
     <Panel title='API keys' sub='Kelola koneksi provider AI dan kunci API yang tersimpan di akunmu.' active='models'>
       <section className='nf-api-hero'><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Connect an AI provider</h3><p>Neftis detects the provider and lists its models after verification.</p></div><span className='nf-api-auto'>AUTO</span></section>
       {authRequired && <div role='alert' className='rounded-2xl border border-[var(--acc3)]/35 bg-[var(--acc3)]/8 p-4'><div className='text-sm font-semibold text-[var(--fg)]'>Masuk diperlukan</div><p className='mt-1 text-sm text-[var(--mute)]'>Sesi akun belum terdeteksi. Masuk kembali untuk menyimpan dan memverifikasi koneksi API.</p><a href='/login?next=%2Fai' className={primary + ' mt-3'}>Masuk ke Neftis</a></div>}
+      {legacyCount > 0 && <section className='nf-api-recovery' role='status'><div><strong>{legacyCount} API key lama ditemukan di browser ini</strong><p>Pindahkan ke akun Neftis agar tersimpan aman dan bisa dipakai lintas perangkat. Data browser baru dihapus setelah semua key berhasil disimpan.</p></div><button type='button' className={primary} disabled={legacyBusy} onClick={() => void recoverLegacy()}>{legacyBusy ? <><Spinner />Memindahkan…</> : 'Pulihkan API keys'}</button></section>}
       {conns.map((c, i) => (
         <div key={c.id} className='nf-rise nf-api-connection'>
           <div className='flex items-center gap-1.5'>
