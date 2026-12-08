@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { CONNECTOR_CATEGORIES, CONNECTOR_CATALOG, getConnector } from '@/lib/connectors/catalog';
 import type { McpServer } from '@/components/chat/types';
 import './connectors.css';
@@ -19,6 +19,24 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
   const [form, setForm] = useState({ name: '', url: '', token: '', auth: 'bearer' as SavedServer['auth'] });
   const selected = selectedId ? getConnector(selectedId) : undefined;
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('connected') === '1') setNotice('Account authorized. The connector and its tools are ready.');
+      const oauth = params.get('oauth');
+      if (oauth) {
+        setNotice(oauth === 'unsupported'
+          ? 'This service does not advertise automatic OAuth. Use its manual token option below.'
+          : oauth === 'denied' ? 'Authorization was cancelled by the provider.'
+          : oauth === 'rate-limited' ? 'Too many authorization attempts. Try again later.'
+          : 'Authorization could not be completed. Check the provider setup or use a manual token.');
+        if (oauth === 'unsupported') setShowForm(true);
+      }
+      if (params.has('connected') || params.has('oauth')) window.history.replaceState({}, '', window.location.pathname);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const filtered = useMemo(() => CONNECTOR_CATALOG.filter((item) =>
     (category === 'All' || item.category === category) &&
     (item.name.toLowerCase().includes(query.toLowerCase()) || item.description.toLowerCase().includes(query.toLowerCase()))
@@ -30,14 +48,15 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
     setShowForm(true);
     setNotice('');
   };
-  const connect = async () => {
-    if (!form.url.trim()) return;
+  const connect = async (override?: typeof form) => {
+    const current = override ?? form;
+    if (!current.url.trim()) return;
     setBusy('connect'); setNotice('');
     try {
       const response = await fetch('/api/mcp', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: form.name.trim(), url: form.url.trim(), token: form.token.trim(), auth: form.auth, catalogId: selected?.id }),
+        body: JSON.stringify({ name: current.name.trim(), url: current.url.trim(), token: current.token.trim(), auth: current.auth, catalogId: selected?.id }),
       });
       if (response.status === 401) throw new Error('Sign in to Neftis before connecting an MCP server.');
       const result = await response.json() as { ok: boolean; error?: string; connection?: SavedServer };
@@ -102,7 +121,7 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
         <div className="ch-brand"><span>{selected.name.slice(0,2).toUpperCase()}</span><div><small>{selected.category}</small><h2>{selected.name}</h2></div><span className={selected.status === 'ready' ? 'ch-status ready' : 'ch-status'}>{selected.status === 'ready' ? 'MCP template' : 'Directory listing'}</span></div>
         <p className="ch-description">{selected.description}</p>
         <div className="ch-facts"><div><small>Connection type</small><strong>{selected.status === 'ready' ? 'Remote MCP · HTTPS' : 'Custom endpoint required'}</strong></div><div><small>Authentication</small><strong>{selected.status === 'ready' ? selected.auth === 'none' ? 'No auth' : selected.auth === 'bearer' ? 'Bearer token' : selected.auth === 'x-api-key' ? 'X-API-Key' : 'Google API key header' : 'Depends on provider'}</strong></div><div><small>Neftis support</small><strong>{selected.status === 'ready' ? 'Template available' : 'Not yet verified'}</strong></div></div>
-        {selected.status === 'ready' ? <div className="ch-endpoint"><small>Official remote endpoint</small><code>{selected.url}</code><p>{selected.note}</p><button onClick={() => applyTemplate(selected)}>Configure this connector</button></div> : <div className="ch-unavailable"><strong>Custom endpoint needed</strong><p>This service is listed for discovery, but Neftis does not have a verified official MCP endpoint and authentication preset for it yet. Use the provider&apos;s official integration documentation before adding a server URL.</p><a href={selected.website} target="_blank" rel="noreferrer">Visit official website ↗</a><button onClick={() => { setForm({ name: selected.name, url: '', token: '', auth: 'bearer' }); setShowForm(true); }}>Add a custom MCP endpoint</button></div>}
+        {selected.status === 'ready' ? <div className="ch-endpoint"><small>Official remote endpoint</small><code>{selected.url}</code><p>{selected.note}</p><div className="ch-connect-actions"><button className="ch-primary" onClick={() => window.location.assign('/api/mcp/oauth/start?url=' + encodeURIComponent(selected.url ?? '') + '&catalogId=' + encodeURIComponent(selected.id))}>Connect with account <span>↗</span></button>{selected.auth === 'none' && <button onClick={() => void connect({ name: selected.name, url: selected.url ?? '', token: '', auth: 'none' })}>Connect without account</button>}<button onClick={() => applyTemplate(selected)}>Manual setup</button></div></div> : <div className="ch-unavailable"><strong>Custom endpoint needed</strong><p>This service is listed for discovery, but Neftis does not have a verified official MCP endpoint and authentication preset for it yet. Use the provider&apos;s official integration documentation before adding a server URL.</p><a href={selected.website} target="_blank" rel="noreferrer">Visit official website ↗</a><button onClick={() => { setForm({ name: selected.name, url: '', token: '', auth: 'bearer' }); setShowForm(true); }}>Add a custom MCP endpoint</button></div>}
         <div className="ch-links">{selected.website && <a href={selected.website} target="_blank" rel="noreferrer">Official website ↗</a>}{selected.docs && <a href={selected.docs} target="_blank" rel="noreferrer">MCP setup guide ↗</a>}</div>
       </div>
       <aside className="ch-detail-side"><h3>Connection overview</h3><div className="ch-side-stat"><strong>{selectedServers.length}</strong><span>Saved connections</span></div><div className="ch-side-stat"><strong>{selectedServers.reduce((n,s)=>n+s.tools.length,0)}</strong><span>Discovered tools</span></div><div className="ch-side-stat"><strong>{selectedServers.reduce((n,s)=>n+s.tools.filter(t=>t.enabled!==false).length,0)}</strong><span>Enabled tools</span></div></aside>
