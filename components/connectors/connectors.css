@@ -73,3 +73,5 @@
 
 /* ConnectorHub is rendered inside the fixed-height chat shell. Give it its own scrollport. */
 .nf main>.ch-page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+.ch-connect-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:13px}.ch-connect-actions .ch-primary{min-height:40px;display:inline-flex;align-items:center;gap:9px;padding:0 14px;border:1px solid var(--acc);border-radius:9px;background:var(--acc);color:#14170e;font-weight:750;cursor:pointer}.ch-connect-actions button:not(.ch-primary){min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);cursor:pointer}.ch-connect-actions button:hover{filter:brightness(1.08)}@media(max-width:560px){.ch-connect-actions{display:grid;grid-template-columns:1fr}.ch-connect-actions button{width:100%;justify-content:center}}
