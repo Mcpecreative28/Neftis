@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { db } from '../database';
 import { aiConnections, type AiConnection } from '../database/schema';
 
@@ -50,6 +50,8 @@ export async function createUserAiConnection(input: {
   userId: string; label: string; baseUrl: string; key: string; model: string;
   models: StoredModel[]; state: string; note: string; balance: string; empty: boolean;
 }) {
+  const [usage] = await db.select({ total: count() }).from(aiConnections).where(eq(aiConnections.userId, input.userId));
+  if (usage.total >= 8) throw new Error('AI provider connection limit reached (8 per account).');
   const id = randomUUID();
   const secret = encrypt(input.userId, id, input.key);
   const [record] = await db.insert(aiConnections).values({
