@@ -542,7 +542,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         schedule();
 
         if (snapshot.status === 'completed') {
-          doneReceived = true;
           break;
         }
         if (snapshot.status === 'failed') {
@@ -576,7 +575,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     if (!ready || busy || !chat?.jobId || (chat.jobStatus !== 'queued' && chat.jobStatus !== 'running') || pausedJobId === chat.jobId) return;
     const timer = window.setTimeout(() => { void run(chat.id, chat.messages, chat.jobId); }, 0);
     return () => window.clearTimeout(timer);
-  }, [ready, activeId, chat?.jobId, chat?.jobStatus, busy, pausedJobId]);
+    // `run` is intentionally omitted: this effect is keyed by the active job identity and status.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, activeId, chat?.id, chat?.messages, chat?.jobId, chat?.jobStatus, busy, pausedJobId]);
 
   const importSkillRepo = async (url: string) => {
     const response = await fetch('/api/skills/import', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
