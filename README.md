@@ -23,7 +23,7 @@ The current integration work is in PR [#59](https://github.com/Mcpecreative28/Ne
 
 Still outstanding:
 
-- key rotation tooling, distributed rate limits and quota enforcement
+- key rotation tooling, distributed request rate limits, token/usage quotas and database RLS strategy
 - verified per-user quotas and abuse controls
 - private file uploads and camera capture
 - live integration and mobile/desktop interaction QA
