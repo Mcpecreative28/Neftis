@@ -369,3 +369,77 @@
 .nf-prefix-control{display:none}
 @media(min-width:760px){.nf-personality-layout{grid-template-columns:minmax(240px,.8fr) minmax(0,1.6fr)}.nf-personality-presets{display:flex}.nf-personality-toggles{grid-template-columns:1fr}.nf-prompt-grid{grid-template-columns:1fr 1fr}.nf-prompt-wide{grid-column:1/-1}}
 @media(max-width:420px){.nf-personality-presets{grid-template-columns:1fr}.nf-skill-import{padding:13px}.nf-skill-import-head>button{width:100%;justify-content:center}.nf-plugin-metrics{gap:7px}.nf-plugin-metrics>div{min-width:0;padding:12px}.nf-settings-heading h2{font-size:29px}.nf-settings-heading p{font-size:12px;line-height:1.55}}
+
+
+/* Neftis design-system pass: consistent responsive configuration pages */
+.nf-settings-page{max-width:1120px;padding:clamp(18px,3vw,32px) clamp(14px,3vw,30px) 56px;overflow:visible}
+.nf-settings-heading{padding:18px 2px 22px}
+.nf-settings-heading h2{font-size:clamp(28px,4vw,40px);letter-spacing:-.045em}
+.nf-settings-heading p{max-width:62ch;font-size:14px;line-height:1.65}
+.nf-settings-content{gap:18px}
+.nf-personality-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:16px}
+.nf-personality-presets,.nf-personality-detail,.nf-prompt-builder,.nf-personality-advanced,.nf-skill-import,.nf-skill-create,.nf-connector-add,.nf-connector-card,.nf-plugin-group{border-radius:18px}
+.nf-personality-presets{gap:6px;padding:16px}
+.nf-personality-presets>button{min-height:56px;padding:11px 12px;gap:12px}
+.nf-personality-presets>button strong{font-size:13px}
+.nf-personality-presets>button small{font-size:11px;line-height:1.4}
+.nf-personality-detail{padding:clamp(18px,2.5vw,26px)}
+.nf-personality-detail h3{font-size:25px}
+.nf-personality-detail label{gap:8px;margin-top:18px}
+.nf-personality-detail label>span{font-size:13px}
+.nf-personality-detail label>small{font-size:12px;line-height:1.5}
+.nf-personality-detail textarea{font-size:13px;line-height:1.65}
+.nf-personality-toggles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nf-personality-toggles>div{min-height:66px;padding:12px}
+.nf-skill-import{padding:clamp(16px,2.5vw,24px)}
+.nf-skill-import-row{align-items:stretch;gap:10px}
+.nf-skill-import-row button{min-width:116px;white-space:normal}
+.nf-skill-source-actions button{min-height:42px}
+.nf-skill-card{padding:16px;border-radius:16px}
+.nf-skill-card-top{flex-wrap:wrap}
+.nf-skill-card-title{flex-basis:calc(100% - 110px)}
+.nf-skill-card-actions{margin-left:45px;flex-wrap:wrap;gap:14px}
+.nf-plugin-hero{align-items:center;gap:16px;padding:clamp(16px,2.5vw,24px);border-radius:18px}
+.nf-plugin-metrics{gap:10px}
+.nf-plugin-metrics>div{min-width:0;padding:16px;border-radius:15px}
+.nf-plugin-search{min-height:50px}
+.nf-plugin-filters{display:flex;gap:8px;flex-wrap:wrap}
+.nf-plugin-filters button{min-height:40px;padding:0 14px}
+.nf-plugin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nf-plugin-card{min-width:0;min-height:112px;padding:14px;border-radius:15px}
+.nf-plugin-card-copy{min-width:0}
+.nf-plugin-card-copy strong,.nf-plugin-card-copy small{overflow-wrap:anywhere}
+.nf-composer-controls{display:flex;align-items:center;gap:10px}
+.nf-composer-controls>button,.nf-composer-controls .nf-voice-action{width:44px;height:44px;min-width:44px}
+.nf-composer-controls>.flex-1{flex:1 1 auto;min-width:0}
+.nf-composer-action{width:46px;height:46px;min-width:46px;flex:0 0 46px}
+.nf-settings-page :is(button,a,input,textarea,select,summary):focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.nf-settings-page :is(button,a){touch-action:manipulation}
+@media(max-width:760px){
+ .nf-settings-page{padding:18px 14px 40px}
+ .nf-settings-heading{padding:12px 1px 18px}
+ .nf-personality-layout{grid-template-columns:1fr}
+ .nf-personality-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .nf-personality-presets>.nf-section-eyebrow{grid-column:1/-1}
+ .nf-personality-presets>button{min-height:66px;padding:10px;align-items:flex-start}
+ .nf-personality-presets>button>svg:first-child{margin-top:2px}
+ .nf-personality-detail h3{font-size:22px}
+ .nf-personality-toggles{grid-template-columns:1fr}
+ .nf-skill-import-row{flex-direction:column}
+ .nf-skill-import-row button{width:100%}
+ .nf-plugin-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .nf-plugin-metrics>div{padding:12px 10px}
+ .nf-plugin-metrics strong{font-size:22px}
+ .nf-plugin-grid{grid-template-columns:1fr}
+ .nf-plugin-card{min-height:0}
+}
+@media(max-width:380px){
+ .nf-personality-presets{grid-template-columns:1fr}
+ .nf-plugin-metrics{grid-template-columns:1fr 1fr}
+ .nf-composer-controls{gap:7px}
+ .nf-composer-controls>button,.nf-composer-controls .nf-voice-action{width:42px;height:42px;min-width:42px}
+ .nf-composer-action{width:44px;height:44px;min-width:44px;flex-basis:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .nf-settings-page *, .nf-composer-controls *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
