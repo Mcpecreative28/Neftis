@@ -313,9 +313,11 @@ Owner language: Indonesian. Code and commits: English.
 - AI provider discovery/probe/balance and streamed chat responses have explicit response-size caps.
 - Credential encryption accepts NEFTIS_CREDENTIAL_ENCRYPTION_KEY, with AI_CREDENTIALS_ENCRYPTION_KEY as a compatibility fallback. Never overwrite an existing valid key without a re-encryption plan.
 - Database-backed per-account rate limits are applied to chat, AI connection creation/retest and MCP connect/refresh. SQL counter increments were tested on a temporary Neon branch (counts 1 then 2), and the temporary branch was deleted.
-- Latest CI run for head ec599eb5a68207a47cd4643145e3f04afe97294b is queued; do not infer lint/build success until it completes.
+- GitHub Actions run 47969794499 completed successfully on head 5f79a9983faf809e6f58b840b7abdf8bfafeac40: dependency install, lint and production build all passed.
 - Vercel team access was approved. Environment names were inspected without exposing secret values. Added Preview-only DATABASE_URL (least-privilege neftis_app role) and NEFTIS_CREDENTIAL_ENCRYPTION_KEY for git branch product/neftis-experience-platform. No Production environment variables were changed.
 - Created Neon branch neftis-pr59-vault-preview from neftis-ai-root-preview (branch br-aged-meadow-bi36sdx4), applied migrations 0002, 0003 and 0004 there, and verified tables plus neftis_app grants. Vercel Preview DATABASE_URL points to that isolated branch. The project's default/Production database was not modified.
 - PR #59 remains open and unmerged. Merge is blocked pending CI/build success, environment key confirmation, migration application to the correct Neon branch, Vercel preview success and account-isolation/runtime QA.
 
 - Preview deployment may still be blocked by Vercel's previously reported build-rate limit; the new environment variables take effect on a fresh deployment. Production database branch and production encryption key remain to be confirmed/configured before merge.
+
+- The preview branch and Vercel preview environment were configured successfully. Production remains untouched because the Production DATABASE_URL target branch could not be confirmed from the secret value. Vercel's Preview deployment status still reports the team's build-rate limit.
