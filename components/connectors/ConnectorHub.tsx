@@ -62,7 +62,7 @@ export default function ConnectorHub({ selectedId }: Props) {
       const server: SavedServer = {
         id: crypto.randomUUID(), name: form.name.trim() || result.name || host(form.url),
         url: form.url.trim(), token: form.token.trim(), auth: form.auth, on: true,
-        catalogId: item?.status === 'ready' ? item.id : undefined,
+        catalogId: item?.id,
         tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: true })),
       };
       setServers((current) => [...current, server]);
