@@ -7,7 +7,7 @@ import { Dropdown, IconBtn, ToastStack, field, primary, type Opt, type Toast } f
 import { AssistantOrb, Icon, Logo, Spinner } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT, type Key } from './i18n';
-import { McpPanel, ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
+import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
 import ConnectorHub from '@/components/connectors/ConnectorHub';
 import { authClient } from '@/lib/auth/client';
 import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
@@ -210,7 +210,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const taRef = useRef<HTMLTextAreaElement>(null);
   const attachRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const runStart = useRef(0);
+  const [runStartedAt, setRunStartedAt] = useState(0);
   const recRef = useRef<Rec | null>(null);
   const imgRef = useRef<HTMLInputElement>(null);
   const vidRef = useRef<HTMLInputElement>(null);
@@ -234,11 +234,13 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     return () => clearTimeout(tm);
   }, []);
 
-  useEffect(() => { setLang(locale === 'auto' ? (typeof navigator !== 'undefined' ? navigator.language : 'en') : locale); }, [locale]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLang(locale === 'auto' ? (typeof navigator !== 'undefined' ? navigator.language : 'en') : locale), 0);
+    return () => window.clearTimeout(timer);
+  }, [locale]);
 
   useEffect(() => {
-    if (!ready || authPending) return;
-    if (!signedIn) { setMcps([]); return; }
+    if (!ready || authPending || !signedIn) return;
     let active = true;
     void fetch('/api/mcp', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
@@ -251,8 +253,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   }, [ready, signedIn, authPending]);
 
   useEffect(() => {
-    if (!ready || authPending) return;
-    if (!signedIn) { setConns([]); return; }
+    if (!ready || authPending || !signedIn) return;
     let active = true;
     void fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
@@ -285,7 +286,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   const chat = chats.find((c) => c.id === activeId);
   const messages = chat?.messages ?? [];
-  const connected = conns.some((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
+  const connected = signedIn && conns.some((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
   const last = messages[messages.length - 1];
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [messages.length, last?.content.length, last?.steps?.length, busy]);
@@ -324,6 +325,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   };
 
   const getRoutes = (task = 'chat') => {
+    if (!signedIn) return [];
     let preference: { connectionId?: string; modelId?: string } | undefined;
     try { preference = JSON.parse(localStorage.getItem('nf-model-routing') || '{}')[task]; } catch { preference = undefined; }
     const live = conns.filter((c) => c.on && !c.empty).map((c) => {
@@ -396,8 +398,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     setView('chat');
     setBusy(true);
     setEditing(null);
-    const t0 = Date.now();
-    runStart.current = t0;
+    const t0 = currentTime();
+    setRunStartedAt(t0);
     setNow(t0);
 
     const steps: Step[] = [];
@@ -574,7 +576,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   useEffect(() => {
     if (!ready || busy || !chat?.jobId || (chat.jobStatus !== 'queued' && chat.jobStatus !== 'running') || pausedJobId === chat.jobId) return;
-    void run(chat.id, chat.messages, chat.jobId);
+    const timer = window.setTimeout(() => { void run(chat.id, chat.messages, chat.jobId); }, 0);
+    return () => window.clearTimeout(timer);
   }, [ready, activeId, chat?.jobId, chat?.jobStatus, busy, pausedJobId]);
 
   const importSkillRepo = async (url: string) => {
@@ -734,7 +737,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   };
 
   const shown = chats.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
-  const elapsed = now - runStart.current;
+  const elapsed = now - runStartedAt;
 
   return (
     <div className={'nf ' + (embedded ? 'nf-embedded' : '')}>
