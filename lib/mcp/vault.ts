@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { db } from '../database';
 import { mcpConnections, type McpConnection } from '../database/schema';
 import { mcpConnect, type McpTool } from '../ai/mcp';
@@ -63,6 +63,8 @@ export async function listUserMcpConnections(userId: string): Promise<SafeMcpCon
 export async function createUserMcpConnection(input: {
   userId: string; name: string; url: string; token: string; auth: McpAuth; catalogId?: string;
 }) {
+  const [usage] = await db.select({ total: count() }).from(mcpConnections).where(eq(mcpConnections.userId, input.userId));
+  if (usage.total >= 6) throw new Error('MCP connection limit reached (6 per account).');
   const id = randomUUID();
   const secret = encryptSecret(input.userId, id, input.token);
   const discovered = await mcpConnect(input.url, input.token, input.auth);
