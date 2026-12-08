@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
+import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { balanceOf, listModels, probe } from '../../../lib/ai/engine';
 import { hostKind, normalizeBaseUrl } from '../../../lib/ai/meta';
 import {
@@ -62,6 +63,9 @@ export async function POST(req: Request) {
   if (new TextEncoder().encode(raw).byteLength > 16_384) return bad('Request is too large.', 413);
   const body = (() => { try { return JSON.parse(raw) as Record<string, unknown>; } catch { return null; } })();
   if (!body) return bad('Invalid request.');
+  const scope = typeof body.id === 'string' ? 'ai-retest' : 'ai-connect';
+  const rate = await consumeRateLimit(user.id, scope, scope === 'ai-connect' ? 10 : 20, scope === 'ai-connect' ? 3600 : 60);
+  if (!rate.allowed) return NextResponse.json({ ok: false, error: 'Too many verification requests. Try again later.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
 
   if (typeof body.id === 'string') {
     if (!UUID.test(body.id)) return bad('Connection not found.', 404);
