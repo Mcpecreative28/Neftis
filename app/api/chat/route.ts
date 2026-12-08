@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { resolveMcpConnectionsForChat } from '../../../lib/mcp/vault';
-import { assertSafeUrl } from '../../../lib/security/safe-fetch';
+import { resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
 import { appendTurn, buildHistory, buildRequest, errorOf, LEVELS, limitInfo, readRound, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
 import { runRoute, type McpIn, type Opts } from '../../../lib/ai/runner';
 import { getBuiltinPluginTools } from '../../../lib/ai/plugins';
@@ -34,20 +34,20 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b) return fail('Invalid request');
 
-  const routes: Route[] = [];
-  for (const x of Array.isArray(b.routes) ? b.routes.slice(0, 8) : []) {
-    const o = x as Record<string, unknown>;
-    const r: Route = { id: clip(o.id, 60), label: clip(o.label, 60), baseUrl: clip(o.baseUrl, 300).trim(), key: clip(o.key, 500).trim(), model: clip(o.model, 120).trim() };
-    if (r.key.length < 8 || !MODEL.test(r.model)) continue;
-    try {
-      assertSafeUrl(r.baseUrl);
-    } catch {
-      continue;
-    }
-    routes.push(r);
+  const requestedRoutes = Array.isArray(b.routes) ? b.routes.slice(0, 8).flatMap((value) => {
+    const item = value as Record<string, unknown>;
+    const id = clip(item.id, 80);
+    const model = clip(item.model, 120);
+    return id && MODEL.test(model) ? [{ id, model }] : [];
+  }) : [];
+  let routes: Route[] = [];
+  try {
+    routes = await resolveAiConnectionsForChat(user.id, requestedRoutes);
+  } catch {
+    return fail('Could not securely load your AI provider connections.', 500);
   }
-  if (routes.length === 0) return fail('No usable connection');
-
+  if (routes.length === 0) return fail('No verified AI connection is available.');
+  
   const level: Level = LEVELS.includes(String(b.thinking)) ? (b.thinking as Level) : 'auto';
   const maxOut = Math.max(0, Math.min(200000, Math.floor(Number(b.maxOut) || 0)));
   const system = clip(b.system, 200000);
