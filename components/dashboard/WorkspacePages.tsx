@@ -60,7 +60,6 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
         </aside>
         <section className='nw-content'>
           <div className='nw-heading'><div><p>{eyebrow}</p><h1>{title}</h1></div></div>
-          <nav className='nw-mobile-nav' aria-label='Workspace'><Link href='/dashboard'>Ringkasan</Link><Link href='/activity'>Activity</Link><Link href='/projects'>Projects</Link><Link href='/settings'>Settings</Link></nav>
           {children}
         </section>
       </div>
@@ -143,6 +142,14 @@ export function ProjectsPage() {
 
 export function ArtifactsPage() {
   const [items, setItems] = useState<Artifact[]>([]);
+  const download = (item: Artifact) => {
+    const url = URL.createObjectURL(new Blob([item.content], { type: 'text/plain;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = item.name;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
   const [query, setQuery] = useState('');
   useEffect(() => {
     const timer = window.setTimeout(() => setItems(readLocal<Artifact[]>('nf-artifacts', [])), 0);
@@ -160,7 +167,7 @@ export function ArtifactsPage() {
       <input className='nw-artifact-search' value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Cari artefak…' aria-label='Cari artefak' />
       {visible.length ? <div className='nw-list'>{visible.map((item) => <article className='nw-row' key={item.id}>
         <span className='nw-row-icon'><Icon name='doc' /></span><span className='nw-row-copy'><strong>{item.name}</strong><small>{(item.content || '').slice(0, 110) || 'File kosong'}</small></span><time>{dateLabel(item.createdAt)}</time>
-        <a className='nw-artifact-download' href={URL.createObjectURL(new Blob([item.content], { type: 'text/plain;charset=utf-8' }))} download={item.name}>Unduh</a>
+        <button type='button' className='nw-artifact-download' onClick={() => download(item)}>Unduh</button>
         <button type='button' className='nw-artifact-remove' aria-label={'Hapus ' + item.name} onClick={() => remove(item.id)}><Icon name='trash' /></button>
       </article>)}</div> : <div className='nw-empty'><Icon name='layers' /><strong>{items.length ? 'Tidak ada hasil' : 'Belum ada artefak'}</strong><p>Simpan file dari jawaban Neftis untuk mengumpulkannya di sini.</p><Link href='/ai'>Buka chat <Icon name='chevron' /></Link></div>}
     </section>
