@@ -55,8 +55,10 @@ export async function GET(request: Request) {
 
   const rawUrl = new URL(request.url).searchParams.get('url') ?? '';
   let resource: URL;
-  try { resource = assertSafeUrl(rawUrl); }
-  catch { return NextResponse.redirect(new URL(back + '?oauth=invalid-url', origin)); }
+  try {
+    resource = assertSafeUrl(rawUrl);
+    if ([...resource.searchParams.keys()].some((name) => /api[_-]?key|token|secret|password|credential|authorization|auth/i.test(name))) throw new Error('Credentials are not allowed in connector URLs.');
+  } catch { return NextResponse.redirect(new URL(back + '?oauth=invalid-url', origin)); }
 
   try {
     const challengeResponse = await safeFetch(resource.toString(), {
@@ -147,7 +149,7 @@ export async function GET(request: Request) {
       sameSite: 'lax', path: '/api/mcp/oauth', maxAge: 600,
     });
     return response;
-  } catch (error) {
+  } catch {
     const response = NextResponse.redirect(new URL(back + '?oauth=unsupported', origin));
     return response;
   }
