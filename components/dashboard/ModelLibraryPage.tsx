@@ -21,7 +21,7 @@ export default function ModelLibraryPage() {
     const routingTimer = window.setTimeout(() => {
       try { setRouting(JSON.parse(localStorage.getItem('nf-model-routing') || '{}')); } catch { setRouting({}); }
     }, 0);
-    localStorage.removeItem('nf-conns');
+    // Legacy credentials remain untouched until the server confirms migration.
     let active = true;
     void fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
