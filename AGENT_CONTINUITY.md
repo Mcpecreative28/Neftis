@@ -321,3 +321,16 @@ Owner language: Indonesian. Code and commits: English.
 - Preview deployment may still be blocked by Vercel's previously reported build-rate limit; the new environment variables take effect on a fresh deployment. Production database branch and production encryption key remain to be confirmed/configured before merge.
 
 - The preview branch and Vercel preview environment were configured successfully. Production remains untouched because the Production DATABASE_URL target branch could not be confirmed from the secret value. Vercel's Preview deployment status still reports the team's build-rate limit.
+
+
+## Neftis UI/UX correction and workspace features — 2026-12-08
+
+- Removed the duplicated horizontal setup-page navigation from the shared Panel component. Configuration pages now use the app's primary navigation rather than embedding another page switcher in every screen.
+- Removed the visible “General AI” task dropdown from the chat composer. Task-specific prompts remain available through slash commands (for example /code, /research, /explain) and are no longer occupying permanent composer space.
+- Unified the composer voice/send control: an empty composer shows one microphone action; text or attachments switch that same position to Send; active generation switches it to Stop. The previous simultaneous microphone + send controls are removed.
+- Improved responsive Personality preset layout, Skills import controls, and composer sizing for narrow mobile viewports.
+- Added a Save to artifacts action to generated file cards and a new /artifacts library route. Artifacts are currently saved in browser-local nf-artifacts storage; cross-device sync and project-scoped artifact storage are not implemented.
+- Added persistent project instructions to local project records and displayed them in the Projects workspace. These instructions are not yet injected into chat context; project-aware chat routing/context is still pending.
+- Removed the extra mobile horizontal page-switch strip from the standalone workspace frame. The brand link still returns to Dashboard; mobile navigation needs a dedicated, consistent workspace menu.
+- API credential management is labeled API keys in the chat workspace. /providers remains the dedicated credential-management route; /models remains the separate model library.
+- Verification status: source transformations were applied to the branch and files were re-read. Fresh Vercel deployment, lint/build, runtime interaction, visual mobile QA and accessibility checks are NOT RUN for these latest commits. Do not merge until fresh CI/build and phone QA pass.
