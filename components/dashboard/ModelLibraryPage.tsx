@@ -11,6 +11,7 @@ function hostOf(value: string) { try { return new URL(value).hostname; } catch {
 export default function ModelLibraryPage() {
   const { data: session, isPending } = authClient.useSession();
   const [connections, setConnections] = useState<Conn[]>([]);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<{ connection: string; model: string } | null>(null);
   const [routing, setRouting] = useState<Record<string, { connectionId: string; modelId: string }>>({});
@@ -72,10 +73,10 @@ export default function ModelLibraryPage() {
 
   return (
     <main className='nw-shell'>
-      <header className='nw-topbar'><Link href='/dashboard' className='nw-brand'><Logo className='nw-logo' /><span>Neftis</span></Link><div className='nw-top-actions'><span className='nw-user'>{session.user.name || session.user.email}</span><Link href='/settings' className='nw-icon-link' aria-label='Settings'><Icon name='personality' /></Link></div></header>
+      <header className='nw-topbar'><Link href='/dashboard' className='nw-brand'><Logo className='nw-logo' /><span>Neftis</span></Link><div className='nw-top-actions'><span className='nw-user'>{session.user.name || session.user.email}</span><Link href='/settings' className='nw-icon-link' aria-label='Settings'><Icon name='personality' /></Link><button type='button' className='nw-icon-link nw-menu-trigger' aria-label='Open workspace navigation' aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button></div>{mobileMenuOpen && <nav className='nw-mobile-menu' aria-label='Workspace navigation'><Link href='/dashboard'>Overview</Link><Link href='/activity'>Activity</Link><Link href='/projects'>Projects</Link><Link href='/artifacts'>Artifacts</Link><Link href='/ai'>AI workspace</Link><Link href='/providers'>API keys</Link><Link href='/models'>Model Library</Link><Link href='/personality'>Personality</Link><Link href='/connectors'>Connectors</Link><Link href='/skills'>Skills</Link><Link href='/plugins'>Plugins</Link><Link href='/memory'>Memory network</Link><Link href='/settings'>Settings</Link></nav>}</header>
       <div className='nw-layout'>
         <aside className='nw-sidebar'><div className='nw-side-label'>WORKSPACE</div><nav>
-          <Link href='/dashboard'><Icon name='dashboard' />Overview</Link><Link href='/activity'><Icon name='chat' />Activity</Link><Link href='/projects'><Icon name='doc' />Projects</Link><Link href='/ai'><Icon name='spark' />AI Workspace</Link><Link href='/models' className='active'><Icon name='network' />Model Library</Link><Link href='/providers'><Icon name='key' />API connections</Link><Link href='/memory'><Icon name='network' />Memory network</Link><Link href='/settings'><Icon name='personality' />Settings</Link>
+          <Link href='/dashboard'><Icon name='dashboard' />Overview</Link><Link href='/activity'><Icon name='chat' />Activity</Link><Link href='/projects'><Icon name='doc' />Projects</Link><Link href='/ai'><Icon name='spark' />AI Workspace</Link><Link href='/models' className='active'><Icon name='network' />Model Library</Link><Link href='/providers'><Icon name='key' />API keys</Link><Link href='/memory'><Icon name='network' />Memory network</Link><Link href='/settings'><Icon name='personality' />Settings</Link>
         </nav><div className='nw-side-foot'><span />{session.user.email}</div></aside>
         <section className='nw-content'>
           <div className='nw-heading'><div><p>AI SYSTEM / MODEL REGISTRY</p><h1>Model Library</h1><span>Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.</span></div><Link className='nw-primary' href='/providers'><Icon name='plus' />Tambah provider</Link></div>
