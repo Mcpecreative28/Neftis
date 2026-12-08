@@ -8,15 +8,6 @@ import type { Conn } from '@/components/chat/types';
 
 function hostOf(value: string) { try { return new URL(value).hostname; } catch { return value; } }
 
-function readConnections(): Conn[] {
-  try {
-    const value = localStorage.getItem('nf-conns');
-    return value ? JSON.parse(value) as Conn[] : [];
-  } catch {
-    return [];
-  }
-}
-
 export default function ModelLibraryPage() {
   const { data: session, isPending } = authClient.useSession();
   const [connections, setConnections] = useState<Conn[]>([]);
@@ -26,10 +17,22 @@ export default function ModelLibraryPage() {
   const tasks = [{ id: 'chat', label: 'General chat' }, { id: 'code', label: 'Code & engineering' }, { id: 'research', label: 'Research & analysis' }, { id: 'image', label: 'Image' }, { id: 'video', label: 'Video' }, { id: 'music', label: 'Music' }, { id: 'document', label: 'Documents' }];
 
   useEffect(() => {
-    const saved = readConnections();
-    setConnections(saved);
-    const active = saved.find((item) => item.on && item.models.some((model) => model.id === item.model && model.ok === true));
-    if (active) setSelected({ connection: active.id, model: active.model });
+    let active = true;
+    try { setRouting(JSON.parse(localStorage.getItem('nf-model-routing') || '{}')); } catch { setRouting({}); }
+    void fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Could not load provider connections.');
+        return response.json() as Promise<{ connections?: Conn[] }>;
+      })
+      .then((data) => {
+        if (!active) return;
+        const saved = Array.isArray(data.connections) ? data.connections : [];
+        setConnections(saved);
+        const current = saved.find((item) => item.on && item.models.some((model) => model.id === item.model && model.ok === true));
+        if (current) setSelected({ connection: current.id, model: current.model });
+      })
+      .catch(() => { if (active) setConnections([]); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -50,12 +53,16 @@ export default function ModelLibraryPage() {
     try { localStorage.setItem('nf-model-routing', JSON.stringify(next)); } catch { /* storage may be unavailable */ }
   };
 
-  const choose = (connectionId: string, modelId: string) => {
-    const next = connections.map((item) => item.id === connectionId ? { ...item, model: modelId, on: true } : item);
-    const ordered = [...next].sort((a, b) => Number(b.id === connectionId) - Number(a.id === connectionId));
-    setConnections(ordered);
+  const choose = async (connectionId: string, modelId: string) => {
+    const response = await fetch('/api/verify/' + encodeURIComponent(connectionId), {
+      method: 'PATCH', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modelId, enabled: true }),
+    });
+    if (!response.ok) return;
+    const data = await response.json() as { connection: Conn };
+    setConnections((current) => current.map((item) => item.id === connectionId ? data.connection : item));
     setSelected({ connection: connectionId, model: modelId });
-    try { localStorage.setItem('nf-conns', JSON.stringify(ordered)); } catch { /* storage may be unavailable */ }
   };
 
   if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
