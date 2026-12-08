@@ -44,8 +44,10 @@ export default function DashboardApp() {
 
   useEffect(() => {
     setChats(readLocal<LocalChat[]>('nf-chats', []));
-    setConnections(readLocal<LocalConnection[]>('nf-conns', []));
-    setMcps(readLocal<LocalMcp[]>('nf-mcps', []));
+    localStorage.removeItem('nf-conns');
+    localStorage.removeItem('nf-mcps');
+    setConnections([]);
+    setMcps([]);
     setSkills(readLocal<LocalSkill[]>('nf-skills', []));
     setPrefs(readLocal<LocalPrefs>('nf-prefs', {}));
     setThinking(readLocal<string>('nf-think', 'auto'));
@@ -55,6 +57,28 @@ export default function DashboardApp() {
   useEffect(() => {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fdashboard');
   }, [isPending, session]);
+
+  useEffect(() => {
+    if (isPending || !session?.user) return;
+    let active = true;
+    void Promise.all([
+      fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' }).then(async (response) => {
+        if (!response.ok) throw new Error('AI connections unavailable');
+        return response.json() as Promise<{ connections?: LocalConnection[] }>;
+      }),
+      fetch('/api/mcp', { credentials: 'same-origin', cache: 'no-store' }).then(async (response) => {
+        if (!response.ok) throw new Error('MCP connections unavailable');
+        return response.json() as Promise<{ connections?: LocalMcp[] }>;
+      }),
+    ]).then(([ai, mcp]) => {
+      if (!active) return;
+      setConnections(Array.isArray(ai.connections) ? ai.connections : []);
+      setMcps(Array.isArray(mcp.connections) ? mcp.connections : []);
+    }).catch(() => {
+      if (active) { setConnections([]); setMcps([]); }
+    });
+    return () => { active = false; };
+  }, [isPending, session?.user?.id]);
 
   const metrics = useMemo(() => {
     const messages = chats.flatMap((chat) => chat.messages ?? []);
