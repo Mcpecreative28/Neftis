@@ -4,7 +4,7 @@ import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { balanceOf, listModels, probe } from '../../../lib/ai/engine';
-import { hostKind, normalizeBaseUrl } from '../../../lib/ai/meta';
+import { hostKind, resolveBaseUrl } from '../../../lib/ai/meta';
 import {
   assertCredentialVaultConfigured, createUserAiConnection, getUserAiConnection,
   listUserAiConnections, updateUserAiConnection,
@@ -100,12 +100,12 @@ export async function POST(req: Request) {
   }
 
   const rawBaseUrl = typeof body.baseUrl === 'string' ? body.baseUrl.trim().slice(0, 300) : '';
-  let baseUrl = '';
-  try { baseUrl = normalizeBaseUrl(rawBaseUrl); }
-  catch { return bad('Enter a valid HTTPS API URL.'); }
   const key = typeof body.key === 'string' ? body.key.trim().slice(0, 500) : '';
-  const manual = typeof body.model === 'string' ? body.model.trim() : '';
   if (key.length < 8) return bad('Missing API key.');
+  let baseUrl = '';
+  try { baseUrl = resolveBaseUrl(rawBaseUrl, key); }
+  catch { return bad('Enter a valid HTTPS API URL.'); }
+  const manual = typeof body.model === 'string' ? body.model.trim() : '';
   try { assertSafeUrl(baseUrl); }
   catch (error) { return bad(error instanceof Error ? error.message : 'Invalid base URL.'); }
   let providerVerified = false;
