@@ -118,7 +118,7 @@ const directory: [string,string,string,string,string][] = [
   ['docusaurus','Docusaurus','Documentation','Documentation websites and versioned docs.','https://docusaurus.io'],
 ];
 
-const clean = directory.map(([id,name,category,description,website]) => ({
+const clean = directory.slice(0, 91).map(([id,name,category,description,website]) => ({
   id: id.trim(), name, category, description, website, status: 'directory' as const, auth: 'none' as const,
 }));
 export const CONNECTOR_CATALOG: ConnectorEntry[] = [...ready, ...clean];
