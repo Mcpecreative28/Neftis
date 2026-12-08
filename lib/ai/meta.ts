@@ -39,7 +39,7 @@ export function hostKind(baseUrl: string): Kind {
 /** Resolve official endpoints from recognizable key formats when no URL is supplied. */
 export function resolveBaseUrl(raw: string, apiKey: string): string {
   if (raw.trim()) return normalizeBaseUrl(raw);
-  const key = apiKey.trim().replace(/^Bearer\\s+/i, '');
+  const key = apiKey.trim().replace(/^Bearer\s+/i, '');
   if (key.startsWith('sk-ant-')) return 'https://api.anthropic.com/v1';
   if (key.startsWith('AIza')) return 'https://generativelanguage.googleapis.com/v1beta';
   if (key.startsWith('sk-or-v1-')) return 'https://openrouter.ai/api/v1';
