@@ -85,3 +85,5 @@
 .nw-artifact-remove{display:grid;place-items:center;padding:7px;color:var(--nw-muted)}
 .nw-artifact-remove svg{width:14px;height:14px}
 @media(max-width:640px){.nw-row{flex-wrap:wrap}.nw-row-copy{flex-basis:calc(100% - 52px)}.nw-artifact-download{margin-left:48px}}
+
+.nw-project-open{color:var(--nw-accent);font-size:10px;font-weight:650}
