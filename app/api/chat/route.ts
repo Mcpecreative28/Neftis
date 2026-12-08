@@ -3,6 +3,7 @@ import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { resolveMcpConnectionsForChat } from '../../../lib/mcp/vault';
 import { resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
+import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { LEVELS, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
 import { runRoute, type McpIn, type Opts } from '../../../lib/ai/runner';
 import { getBuiltinPluginTools } from '../../../lib/ai/plugins';
@@ -32,6 +33,8 @@ export async function POST(req: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return fail('Authentication required', 401);
   if (!isSameOriginMutation(req)) return fail('Cross-origin request rejected.', 403);
+  const rate = await consumeRateLimit(user.id, 'chat', 20, 60);
+  if (!rate.allowed) return NextResponse.json({ error: 'Too many chat requests. Try again shortly.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
 
   const raw = await req.text();
   if (new TextEncoder().encode(raw).byteLength > 5_500_000) return fail('Request body is too large.', 413);
