@@ -38,6 +38,6 @@ export type Conn = {
 };
 
 export type McpTool = { name: string; description: string; schema: Record<string, unknown>; enabled?: boolean };
-export type McpServer = { id: string; name: string; url: string; token: string; auth: 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none'; on: boolean; tools: McpTool[]; catalogId?: string };
+export type McpServer = { id: string; name: string; url: string; auth: 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none'; on: boolean; tools: McpTool[]; catalogId?: string };
 export type Skill = { id: string; name: string; text: string; on: boolean; source?: string; file?: string };
 export type Prefs = { preset: string; about: string; custom: string; plugins: { time: boolean; lang: boolean; brief: boolean }; builtinPlugins: string[]; maxOut: string };
