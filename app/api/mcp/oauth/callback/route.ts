@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   const cookie = request.cookies.get(COOKIE)?.value ?? '';
   const response = (path: string) => {
     const res = NextResponse.redirect(new URL(path, origin));
-    res.cookies.delete(COOKIE);
+    res.cookies.set(COOKIE, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/api/mcp/oauth', maxAge: 0 });
     return res;
   };
   const query = new URL(request.url).searchParams;
