@@ -73,8 +73,12 @@ export async function updateUserAiConnection(userId: string, id: string, patch: 
 }) {
   const [record] = await db.select().from(aiConnections).where(and(eq(aiConnections.userId, userId), eq(aiConnections.id, id))).limit(1);
   if (!record) return null;
-  const selectedModel = patch.model && record.models.some((model) => model.id === patch.model && model.ok === true)
-    ? patch.model : record.selectedModel;
+  const availableModels = patch.models ?? record.models;
+  const selectedModel = patch.model && availableModels.some((model) => model.id === patch.model && model.ok === true)
+    ? patch.model
+    : availableModels.some((model) => model.id === record.selectedModel && model.ok === true)
+      ? record.selectedModel
+      : availableModels.find((model) => model.ok === true)?.id ?? record.selectedModel;
   const [updated] = await db.update(aiConnections).set({
     ...(patch.label !== undefined ? { label: patch.label.slice(0, 80) } : {}),
     ...(patch.model !== undefined ? { selectedModel } : {}),
