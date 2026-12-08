@@ -68,6 +68,7 @@ export async function mcpConnect(url: string, token: string, auth: 'bearer' | 'x
 }
 
 export async function mcpCall(url: string, token: string, sid: string | null, name: string, args: Record<string, unknown>, auth: 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none' = 'bearer') {
+  if (JSON.stringify(args).length > 64_000) throw new Error('MCP tool arguments exceeded the allowed size.');
   const r = await rpc(url, token, sid, 'tools/call', { name, arguments: args }, 3, auth);
   const res = r.msg?.result as { content?: { type: string; text?: string }[]; isError?: boolean } | undefined;
   const text = (res?.content ?? []).map((c) => (c.type === 'text' ? c.text ?? '' : '[' + c.type + ']')).join('\n').slice(0, 60000);
