@@ -18,6 +18,7 @@ import './extras.css';
 type View = 'chat' | 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
 const currentTime = () => Date.now();
 type Ev = Record<string, unknown>;
+type ProjectContext = { id: string; name: string; description?: string; instructions?: string; chatIds?: string[] };
 type Rec = {
   lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null;
@@ -193,6 +194,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [level, setLevel] = useState<Level>('auto');
   const [chats, setChats] = useState<Chat[]>([]);
+  const [projects, setProjects] = useState<ProjectContext[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [selectedPrefix, setSelectedPrefix] = useState('');
@@ -229,6 +232,10 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       setPrefs({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>('nf-prefs', {}) });
       setLevel(read<Level>('nf-think', 'auto'));
       const savedChats = read<Chat[]>('nf-chats', []);
+      const savedProjects = read<ProjectContext[]>('nf-projects', []);
+      setProjects(savedProjects);
+      const requestedProject = new URLSearchParams(window.location.search).get('project') ?? '';
+      if (savedProjects.some((project) => project.id === requestedProject)) setActiveProjectId(requestedProject);
       setChats(savedChats);
       const requestedChat = new URLSearchParams(window.location.search).get('chat');
       if (requestedChat && savedChats.some((item) => item.id === requestedChat)) setActiveId(requestedChat);
@@ -348,6 +355,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       'Use natural Markdown formatting when it improves readability: bold important terms sparingly, use headings for multi-part answers, lists for steps, tables for real comparisons, and fenced code for code. Vary the structure to fit the task; do not force a template or write one dense wall of text.',
       STYLE[prefs.preset],
       prefs.about && 'About the user: ' + prefs.about,
+      (() => { const project = projects.find((item) => item.id === activeProjectId); return project ? ['Active project: ' + project.name, project.description && 'Project purpose: ' + project.description, project.instructions && 'Project instructions:\n' + project.instructions].filter(Boolean).join('\n\n') : ''; })(),
       prefs.custom,
       prefix && AI_PREFIXES[prefix]?.instruction,
       prefs.plugins.time && 'Current date and time: ' + new Date().toString() + ' (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ').',
@@ -611,6 +619,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       return;
     }
     const id = activeId ?? crypto.randomUUID();
+    if (activeProjectId) {
+      const nextProjects = projects.map((project) => project.id !== activeProjectId || (project.chatIds ?? []).includes(id) ? project : { ...project, chatIds: [...(project.chatIds ?? []), id] });
+      setProjects(nextProjects);
+      write('nf-projects', nextProjects);
+    }
     const prior = chats.find((c) => c.id === id)?.messages ?? [];
     const userMsg: Msg = { role: 'user', content: content || '...', ...(prefix ? { prefix } : {}), ...(atts.length ? { files: atts } : {}) };
     setInput('');
@@ -735,6 +748,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     });
   };
 
+  const projectOpts: Opt[] = [{ value: '', label: 'All conversations' }, ...projects.map((project) => ({ value: project.id, label: project.name, hint: project.description || 'Project workspace' }))];
+  const activeProject = projects.find((project) => project.id === activeProjectId);
   const shown = chats.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
   const elapsed = now - runStartedAt;
 
@@ -746,6 +761,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           <span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span>
         </div>
         <button onClick={newChat} className={primary + ' justify-center'}><Icon name='plus' className='size-5' />{t('newChat')}</button>
+        {projects.length > 0 && <div className='px-1'><Dropdown value={activeProjectId} options={projectOpts} onChange={setActiveProjectId} label='Project' icon='doc' fullWidth /></div>}
         <div className='relative'>
           <Icon name='search' className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--mute)]' />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={field + ' py-2! pl-9! text-sm'} />
@@ -781,7 +797,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       <main className='relative z-10 flex min-w-0 flex-1 flex-col'>
         <header className='flex items-center gap-2 px-3 py-2.5 md:px-5'>
           <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
-          <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? chat?.title ?? '' : view === 'models' ? 'API keys' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
+          <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? (activeProject ? activeProject.name + ' · ' : '') + (chat?.title ?? '') : view === 'models' ? 'API keys' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
           <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
             <div className='nf-header-model-stack'>
               {primaryConn ? (
