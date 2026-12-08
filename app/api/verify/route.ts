@@ -108,6 +108,7 @@ export async function POST(req: Request) {
   if (key.length < 8) return bad('Missing API key.');
   try { assertSafeUrl(baseUrl); }
   catch (error) { return bad(error instanceof Error ? error.message : 'Invalid base URL.'); }
+  let providerVerified = false;
   try {
     const verified = await verify(baseUrl, key, manual, undefined);
     const unlocked = verified.models.filter((model) => model.ok === true);
@@ -123,6 +124,7 @@ export async function POST(req: Request) {
       const failure = verificationError(error);
       return bad('API key valid, tetapi belum bisa disimpan: ' + failure.message, failure.status);
     }
+    providerVerified = true;
     const selectedModel = unlocked.some((model) => model.id === manual) ? manual : unlocked[0].id;
     const connection = await createUserAiConnection({
       userId: user.id, label: new URL(baseUrl).hostname, baseUrl, key,
@@ -132,6 +134,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, kind: verified.kind, connection }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     const failure = verificationError(error);
-    return bad(failure.message, failure.status);
+    return bad(providerVerified ? 'API key valid, tetapi gagal disimpan: ' + failure.message : failure.message, failure.status);
   }
 }
