@@ -106,6 +106,6 @@ export async function POST(req: Request) {
   } catch (error) {
     const message = error instanceof Error && /vault is not configured|encryption key/i.test(error.message)
       ? error.message : error instanceof Error ? error.message : 'Could not verify this API key.';
-    return bad(message);
+    return bad(message, /connection limit reached/i.test(message) ? 429 : 400);
   }
 }
