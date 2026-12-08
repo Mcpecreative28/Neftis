@@ -35,11 +35,18 @@ export async function POST(req: Request) {
   if (!url || (auth !== 'none' && token.length < 1) || (auth === 'none' && token)) {
     return NextResponse.json({ error: 'A valid server URL and matching authentication credential are required.' }, { status: 400 });
   }
-  try { assertSafeUrl(url); } catch (error) {
+  let safeUrl = '';
+  try {
+    const parsed = assertSafeUrl(url);
+    if ([...parsed.searchParams.keys()].some((name) => /(?:api[_-]?key|token|secret|password|credential|authorization|auth)/i.test(name))) {
+      return NextResponse.json({ error: 'Do not put credentials in the MCP URL. Use the credential field instead.' }, { status: 400 });
+    }
+    safeUrl = parsed.toString();
+  } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Unsafe server URL.' }, { status: 400 });
   }
   try {
-    const connection = await createUserMcpConnection({ userId: user.id, name, url, token, auth, catalogId });
+    const connection = await createUserMcpConnection({ userId: user.id, name, url: safeUrl, token, auth, catalogId });
     return NextResponse.json({ ok: true, connection }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     const message = error instanceof Error && /vault is not configured|encryption key/i.test(error.message)
