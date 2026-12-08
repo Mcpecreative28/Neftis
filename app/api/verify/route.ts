@@ -108,21 +108,20 @@ export async function POST(req: Request) {
   if (key.length < 8) return bad('Missing API key.');
   try { assertSafeUrl(baseUrl); }
   catch (error) { return bad(error instanceof Error ? error.message : 'Invalid base URL.'); }
-  try { assertCredentialVaultConfigured(); }
-  catch (error) {
-    const failure = verificationError(error);
-    return bad(failure.message, failure.status);
-  }
-
   try {
     const verified = await verify(baseUrl, key, manual, undefined);
     const unlocked = verified.models.filter((model) => model.ok === true);
     if (!unlocked.length) {
       const reason = verified.models.find((model) => model.note)?.note;
       const detail = !verified.models.length
-        ? 'The provider accepted the connection but returned no compatible chat models.'
-        : reason || 'No listed model accepted the verification request.';
+        ? 'Provider tidak mengembalikan model chat yang kompatibel.'
+        : reason || 'Tidak ada model yang menerima permintaan verifikasi.';
       return bad('API key belum dapat dipakai: ' + detail);
+    }
+    try { assertCredentialVaultConfigured(); }
+    catch (error) {
+      const failure = verificationError(error);
+      return bad('API key valid, tetapi belum bisa disimpan: ' + failure.message, failure.status);
     }
     const selectedModel = unlocked.some((model) => model.id === manual) ? manual : unlocked[0].id;
     const connection = await createUserAiConnection({
