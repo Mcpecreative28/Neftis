@@ -11,6 +11,7 @@ function hostOf(value: string) { try { return new URL(value).hostname; } catch {
 export default function ModelLibraryPage() {
   const { data: session, isPending } = authClient.useSession();
   const [connections, setConnections] = useState<Conn[]>([]);
+  const [connectionLoadError, setConnectionLoadError] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<{ connection: string; model: string } | null>(null);
@@ -21,7 +22,7 @@ export default function ModelLibraryPage() {
     const routingTimer = window.setTimeout(() => {
       try { setRouting(JSON.parse(localStorage.getItem('nf-model-routing') || '{}')); } catch { setRouting({}); }
     }, 0);
-    localStorage.removeItem('nf-conns');
+    // Legacy credentials remain untouched until the server confirms migration.
     let active = true;
     void fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
@@ -32,10 +33,11 @@ export default function ModelLibraryPage() {
         if (!active) return;
         const saved = Array.isArray(data.connections) ? data.connections : [];
         setConnections(saved);
+        setConnectionLoadError(false);
         const current = saved.find((item) => item.on && item.models.some((model) => model.id === item.model && model.ok === true));
         if (current) setSelected({ connection: current.id, model: current.model });
       })
-      .catch(() => { if (active) setConnections([]); });
+      .catch(() => { if (active) setConnectionLoadError(true); });
     return () => { active = false; window.clearTimeout(routingTimer); };
   }, []);
 
@@ -80,6 +82,7 @@ export default function ModelLibraryPage() {
         </nav><div className='nw-side-foot'><span />{session.user.email}</div></aside>
         <section className='nw-content'>
           <div className='nw-heading'><div><p>AI SYSTEM / MODEL REGISTRY</p><h1>Model Library</h1><span>Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.</span></div><Link className='nw-primary' href='/providers'><Icon name='plus' />Tambah provider</Link></div>
+          {connectionLoadError && <div className='nm-load-error' role='alert'>API key tersimpan tidak dapat dimuat. Data lama di browser tidak diubah.</div>}
           <div className='nm-overview'><article><span>Verified models</span><strong>{verified.length}</strong></article><article><span>Other discovered</span><strong>{pending.length}</strong></article><article><span>Providers</span><strong>{connections.length}</strong></article></div>
           <label className='nm-search'><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Cari model atau provider…' /></label>
           {selected && <section className='nm-selected'><span className='nm-selected-mark'><Icon name='check' /></span><div><small>ACTIVE CHAT MODEL</small><strong>{connections.find((item) => item.id === selected.connection)?.label} / {selected.model}</strong></div><Link href='/ai'>Open workspace <Icon name='chevron' /></Link></section>}

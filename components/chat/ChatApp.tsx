@@ -189,6 +189,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [view, setView] = useState<View>(initialView);
   const [menu, setMenu] = useState(false);
   const [conns, setConns] = useState<Conn[]>([]);
+  const [connLoadError, setConnLoadError] = useState('');
   const [mcps, setMcps] = useState<McpServer[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
@@ -224,10 +225,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   useEffect(() => {
     const tm = setTimeout(() => {
+      // Keep legacy browser credentials intact until an authenticated vault migration succeeds.
       setConns([]);
-      window.localStorage.removeItem('nf-conns');
       setMcps([]);
-      window.localStorage.removeItem('nf-mcps');
       setSkills(read('nf-skills', []));
       setPrefs({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>('nf-prefs', {}) });
       setLevel(read<Level>('nf-think', 'auto'));
@@ -270,8 +270,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         if (!response.ok) throw new Error('Could not load saved AI connections.');
         return response.json() as Promise<{ connections?: Conn[] }>;
       })
-      .then((data) => { if (active) setConns(Array.isArray(data.connections) ? data.connections : []); })
-      .catch(() => { if (active) setConns([]); });
+      .then((data) => { if (active) { setConns(Array.isArray(data.connections) ? data.connections : []); setConnLoadError(''); } })
+      .catch(() => { if (active) setConnLoadError('Saved API keys could not be loaded. Existing browser data has been left untouched.'); });
     return () => { active = false; };
   }, [ready, signedIn, authPending]);
 
@@ -956,7 +956,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           </>
         )}
 
-        {view === 'models' && <ModelsPanel t={t} conns={conns} setConns={setConns} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
+        {view === 'models' && <ModelsPanel t={t} conns={conns} setConns={setConns} prefs={prefs} setPrefs={setPrefs} toast={toast} loadError={connLoadError} />}
         {view === 'connectors' && <ConnectorHub selectedId={initialConnector} servers={mcps} setServers={setMcps} />}
         {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} onImportRepo={importSkillRepo} />}
         {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}

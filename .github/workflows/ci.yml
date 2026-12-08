@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - product/neftis-experience-platform
+      - 'fix/**'
   workflow_dispatch:
 
 permissions:

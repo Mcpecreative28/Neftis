@@ -36,6 +36,7 @@ export default function DashboardApp() {
   const { data: session, isPending } = authClient.useSession();
   const [chats, setChats] = useState<LocalChat[]>([]);
   const [connections, setConnections] = useState<LocalConnection[]>([]);
+  const [connectionLoadError, setConnectionLoadError] = useState(false);
   const [mcps, setMcps] = useState<LocalMcp[]>([]);
   const [skills, setSkills] = useState<LocalSkill[]>([]);
   const [prefs, setPrefs] = useState<LocalPrefs>({});
@@ -46,8 +47,7 @@ export default function DashboardApp() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setChats(readLocal<LocalChat[]>('nf-chats', []));
-      localStorage.removeItem('nf-conns');
-      localStorage.removeItem('nf-mcps');
+      // Keep legacy credentials until a verified server-side migration completes.
       setSkills(readLocal<LocalSkill[]>('nf-skills', []));
       setPrefs(readLocal<LocalPrefs>('nf-prefs', {}));
       setThinking(readLocal<string>('nf-think', 'auto'));
@@ -77,8 +77,9 @@ export default function DashboardApp() {
       if (!active) return;
       setConnections(Array.isArray(ai.connections) ? ai.connections : []);
       setMcps(Array.isArray(mcp.connections) ? mcp.connections : []);
+      setConnectionLoadError(false);
     }).catch(() => {
-      if (active) { setConnections([]); setMcps([]); }
+      if (active) setConnectionLoadError(true);
     });
     return () => { active = false; };
   }, [isPending, userId]);
@@ -152,15 +153,15 @@ export default function DashboardApp() {
 
 
           <section className='nd-status-card'>
-            <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connected ? 'AI provider ready' : 'Connect an AI provider'}</strong><small>{connected ? 'A verified model is available in your workspace.' : 'Add an API key to start using your preferred models.'}</small></div></div>
-            <Link href='/providers'>{connected ? 'Manage providers' : 'Connect provider'} <Icon name='chevron' /></Link>
+            <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connectionLoadError ? 'API keys unavailable' : connected ? 'AI provider ready' : 'Connect an AI provider'}</strong><small>{connectionLoadError ? 'The account vault could not be loaded. Browser data was left untouched.' : connected ? 'A verified model is available in your workspace.' : 'Add an API key to start using your preferred models.'}</small></div></div>
+            <Link href='/providers'>{connectionLoadError ? 'Check API keys' : connected ? 'Manage providers' : 'Connect provider'} <Icon name='chevron' /></Link>
           </section>
 
           <div className='nd-metrics'>
             <article className='nd-metric'><span>Conversations</span><strong>{loaded ? metrics.conversations : '—'}</strong><small>Saved on this device</small></article>
             <article className='nd-metric'><span>Messages</span><strong>{loaded ? metrics.messages : '—'}</strong><small>Across saved conversations</small></article>
             <article className='nd-metric'><span>Tokens recorded</span><strong>{loaded ? metrics.tokens.toLocaleString() : '—'}</strong><small>Provider-reported usage</small></article>
-            <article className='nd-metric'><span>Verified providers</span><strong>{loaded ? metrics.models : '—'}</strong><small>With an available selected model</small></article>
+            <article className='nd-metric'><span>Verified providers</span><strong>{loaded && !connectionLoadError ? metrics.models : '—'}</strong><small>With an available selected model</small></article>
           </div>
 
           <div className='nd-columns'>
@@ -178,7 +179,7 @@ export default function DashboardApp() {
                 <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>Personality</strong><small>{prefs.preset || 'Balanced'} response style</small></span><Link href='/personality' aria-label='Configure personality'><Icon name='chevron' /></Link></div>
                 <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>Thinking</strong><small>{thinkingLabel} reasoning mode</small></span><Link href='/ai' aria-label='Change thinking level'><Icon name='chevron' /></Link></div>
                 <div><span className='nd-setup-icon'><Icon name='spark' /></span><span><strong>Active skills</strong><small>{loaded ? metrics.skills : '—'} enabled</small></span><Link href='/skills' aria-label='Manage skills'><Icon name='chevron' /></Link></div>
-                <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>Available tools</strong><small>{loaded ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label='Manage plugins'><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>Available tools</strong><small>{loaded && !connectionLoadError ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label='Manage plugins'><Icon name='chevron' /></Link></div>
               </div>
             </section>
           </div>

@@ -387,3 +387,53 @@ Owner language: Indonesian. Code and commits: English.
 - Project instructions are already incorporated into the server request's context-only project preamble; they remain user-provided context and do not override higher-priority policy.
 - Artifact library currently stores saved text/file outputs in browser localStorage. It is not yet a cross-device durable artifact store or a full interactive code/preview sandbox.
 - Verification for this pass: GitHub Actions and Vercel checks must be rerun on the new head. Browser Use interactive QA is still blocked by insufficient credits; visual mobile acceptance remains pending. No production deployment was made.
+
+
+### Production credential-loss incident and visual consistency hotfix — 2026-12-08
+- Root cause confirmed in the merged implementation: ChatApp initialization removed `nf-conns` and `nf-mcps` from localStorage before confirming that server-side vault migration had succeeded. Model Library independently removed `nf-conns` on mount.
+- The production/default Neon branch was inspected read-only: `public.ai_connections` and `public.mcp_connections` are absent there. The isolated PR #59 Neon branch contains both tables. Vercel project environment inventory showed `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` scoped only to Preview; no Production-scoped credential-vault key was present.
+- Removed the destructive localStorage cleanup from ChatApp and Model Library. This protects any remaining legacy browser copies but cannot restore values already removed by a prior page load. No user credential values were read or logged.
+- Began consolidating ChatApp and Dashboard palette tokens around the root dark workspace palette to eliminate the warm-neutral/dark palette mismatch. This is a partial consistency pass, not a completed full UI redesign.
+- Branch: `fix/neftis-ui-and-credential-recovery`. Verification and full page-by-page responsive/interaction QA remain pending. Do not merge until production database target is confirmed, vault migrations and Production encryption configuration are safely applied, credential migration behavior is tested, and the full UI redesign passes build and interaction checks.
+
+
+### Cross-page visual consistency and credential preservation follow-up — 2026-12-08
+- Found and removed a second destructive legacy-credential cleanup in `components/dashboard/DashboardApp.tsx`; Dashboard previously removed both `nf-conns` and `nf-mcps` during mount even after ChatApp cleanup had been removed.
+- Unified theme tokens for Chat, Dashboard, Projects, Artifacts, Settings, Model Library and Connectors. Projects/Artifacts and Settings no longer force a separate warm-light palette; these pages inherit the same root background, surfaces, borders, text and accent tokens. Chat now inherits root background/border tokens so selected themes are not overridden locally.
+- Corrected accent foreground contrast for primary actions in Chat, workspace pages and connector controls; connector instance/tool controls now have consistent minimum touch targets.
+- Verified by source inspection that connector directory cards are real Next.js links to detail routes, and detail pages pass the selected connector ID into the shared ConnectorHub. Runtime tap testing remains pending.
+- Important limitation: no safe legacy-key migration has been shipped. Existing values already deleted by previous production code cannot be recovered from this branch. Any remaining browser-local copies are preserved; do not delete them until a verified account-vault migration is implemented and confirmed.
+- Production vault remains blocked: the default Neon branch previously inspected lacks `ai_connections` and `mcp_connections`; the encryption key is not scoped to Production. Do not treat this branch as deploy-ready or run migrations against an unconfirmed database target.
+- Verification: source-level diff reviewed. GitHub Actions, typecheck/build, visual browser QA, mobile tap testing, and accessibility testing have NOT RUN for this follow-up. No Vercel Preview or Production deployment was created.
+
+
+### Legacy AI key recovery and final theme-token cleanup — 2026-12-08
+- Added an explicit recovery action in the API Keys panel for any remaining `nf-conns` browser-local records. It sends each key only to the authenticated same-origin vault endpoint, tracks per-record migration progress, and removes the legacy browser store only after every record is successfully imported. Any verification/auth/storage failure leaves the source store intact. Import is user-triggered, sequential, and limited to the existing eight-connection account cap.
+- Confirmed no other mount-time deletion of `nf-conns` or `nf-mcps` remains in ChatApp, DashboardApp, ModelLibraryPage, or ConnectorHub. The only remaining `removeItem('nf-conns')` is the success path after the explicit migration completes.
+- Removed remaining hardcoded light-palette values from Settings and completed shared theme-token contrast updates. All primary workspace surfaces now inherit the same root dark palette and accent foreground tokens.
+- Read-only Neon verification: the configured default branch has `neon_auth.user` but lacks `public.ai_connections`, `public.mcp_connections`, and `public.api_rate_limits`. The isolated PR branch has all three application tables. No schema mutation was performed.
+- Verification status: source inspections and SQL catalog reads completed. Lint/build/typecheck and interactive UI QA remain NOT RUN; the environment could not resolve github.com for a local clone. Vercel remains blocked by the team's build-rate-limit check. No Preview or Production deployment was created.
+- Release remains BLOCKED until the Production encryption key is configured, the three required SQL migrations are applied to the confirmed Production Neon branch, CI/build pass on the final commit, and browser/mobile interaction QA is completed. Do not merge or tell the user to deploy yet.
+
+
+### Configuration-page layout root-cause fixes — 2026-12-08
+- Found a global selector in `components/chat/chat.css` applying topbar height/background/border to every nested `header` under `.nf`. This affected Personality, Plugins, Skills, API Keys, and Connector detail subheaders. Scoped it to the direct workspace topbar (`.nf main>header`) so page-section headers retain their own layout.
+- Restored independent vertical scrolling for configuration pages inside the fixed chat workspace: `.nf-settings-page` is now a flex child with `min-height:0`, vertical overflow, and contained overscroll. Previously a later rule overrode the original `overflow:auto` with `overflow:visible`, allowing content to be clipped by the fixed parent.
+- Changed ConnectorHub's inner landmark from nested `main` to `section`, preserving one main landmark for the page and preventing top-level main styles from applying to the connector content wrapper.
+- These are source-level root fixes based on CSS selector/DOM inspection; visual behavior still requires browser verification.
+
+
+### Vault error visibility and recovery correctness — 2026-12-08
+- API key recovery now reloads the authenticated vault list after migration before removing the legacy localStorage source. If the vault list cannot be read, migration progress and original browser records remain intact; already migrated records are not duplicated on retry.
+- The API Keys page now distinguishes an unavailable account vault from an empty key list. Dashboard status and provider/tool counts also distinguish vault-load failure from a genuine zero-provider state.
+- Source inspection confirms the only legacy `nf-conns` removal is after explicit migration, all migrations are recorded per legacy ID, and the success path confirms a fresh account-vault read before cleanup.
+- GitHub Actions workflow run 217 was superseded/cancelled during dependency installation by run 218. Run 218 was still installing dependencies at last check; lint and build have not completed. No Vercel Preview or Production deployment was created.
+
+
+### Model Library vault status and CI regression correction — 2026-12-08
+- Model Library previously converted a failed `/api/verify` request into an empty provider list. It now retains the current view and displays a distinct vault-load error rather than implying that no API keys exist.
+- GitHub Actions run 224 exposed a React lint error in the explicit legacy-key recovery state initialization (`react-hooks/set-state-in-effect`). Replaced synchronous effect state updates with `useSyncExternalStore`, using a server snapshot of zero and a browser storage subscription; successful migration dispatches a same-tab storage event after the source key is removed.
+- Latest branch head: `a00b48cfb9a341499b19d2d0390d2f95a0fddc72`. GitHub Actions run 230 was triggered for this head; at the latest check it was still installing dependencies. Lint and build results are pending. Run 227 on the previous head was cancelled when a newer commit arrived.
+- Vercel environment inventory (names/targets only; no secret values decrypted): Production has `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`; `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` exists only as a branch-scoped Preview variable for `product/neftis-experience-platform`, not Production. The failed deployment for the fix branch was a Preview deployment without its branch-scoped auth variables; its build failed during auth module evaluation with `NEON_AUTH_BASE_URL is required`. Do not misdiagnose this as a TypeScript or UI compilation failure.
+- Read-only Neon catalog check reconfirmed the default `development` branch has `neon_auth.user` but lacks all three vault/rate-limit tables. The isolated `neftis-pr59-vault-preview` branch contains all three. No Production migration or environment mutation was performed.
+- No Preview/Production deployment was created during this follow-up. Do not merge/deploy until CI passes, the actual Production database target is confirmed, migrations are applied to that target with an approved plan, the Production encryption key is configured, and visual/mobile QA is completed.
