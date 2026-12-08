@@ -57,7 +57,7 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
             <Link href='/projects' className={title === 'Projects' ? 'active' : ''}><Icon name='doc' />Projects</Link>
             <Link href='/artifacts' className={title === 'Artifacts' ? 'active' : ''}><Icon name='layers' />Artifacts</Link>
             <Link href='/ai'><Icon name='spark' />AI Workspace</Link>
-            <Link href='/providers'><Icon name='key' />API connections</Link>
+            <Link href='/providers'><Icon name='key' />API keys</Link>
             <Link href='/models'><Icon name='network' />Model Library</Link>
             <Link href='/memory'><Icon name='network' />Memory network</Link>
             <Link href='/settings'><Icon name='personality' />Settings</Link>
