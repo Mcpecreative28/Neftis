@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS public.mcp_connections (
   name text NOT NULL,
   url text NOT NULL,
   auth text NOT NULL CHECK (auth IN ('bearer', 'x-api-key', 'x-goog-api-key', 'none')),
+  catalog_id text,
   secret_ciphertext text NOT NULL,
   secret_iv text NOT NULL,
   secret_tag text NOT NULL,
