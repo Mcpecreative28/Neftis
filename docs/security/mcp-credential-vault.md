@@ -10,7 +10,7 @@ The account vault keeps AI provider API keys and MCP tokens out of browser stora
    openssl rand -base64 32
    ```
 
-2. Add the output as `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` in Vercel for Development, Preview and Production. Keep the value private; do not put it in GitHub, client-side variables, screenshots or chat.
+2. Add the output as `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` in Vercel (or reuse an existing valid `AI_CREDENTIALS_ENCRYPTION_KEY` through the legacy fallback) for Development, Preview and Production. Keep the value private; do not put it in GitHub, client-side variables, screenshots or chat.
 3. Apply `migrations/0002_mcp_credential_vault.sql` and `migrations/0003_ai_credential_vault.sql`, plus `migrations/0004_api_rate_limits.sql`, to the target Neon database. Back up the database first.
 4. Deploy the matching application branch only after the migration and environment variable are present.
 
