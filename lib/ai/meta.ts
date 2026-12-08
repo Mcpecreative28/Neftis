@@ -8,9 +8,9 @@ export function normalizeBaseUrl(raw: string): string {
   }
   u.hash = '';
   const host = u.hostname.toLowerCase();
-  let path = u.pathname.replace(/\\/+$/, '')
-    .replace(/\\/models\\/[^/]+:(generateContent|streamGenerateContent)$/i, '')
-    .replace(/\\/(chat\\/completions|responses|messages|embeddings|images\\/generations|models)$/i, '');
+  let path = u.pathname.replace(/\/+$/, '')
+    .replace(/\/models\/[^/]+:(generateContent|streamGenerateContent)$/i, '')
+    .replace(/\/(chat\/completions|responses|messages|embeddings|images\/generations|models)$/i, '');
   if (host === 'api.openai.com' || host === 'api.anthropic.com') {
     if (!path || path === '/') path = '/v1';
   } else if (host === 'generativelanguage.googleapis.com') {
@@ -19,7 +19,7 @@ export function normalizeBaseUrl(raw: string): string {
     if (!path || path === '/') path = '/v1';
   }
   u.pathname = path || '/';
-  return u.toString().replace(/\\/$/, '');
+  return u.toString().replace(/\/$/, '');
 }
 
 export function hostOf(u: string): string {
