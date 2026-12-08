@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import Link from 'next/link';
 import { fromDoc } from './files';
 import { hostOf, normalizeBaseUrl } from '../../lib/ai/meta';
 import { Icon, Spinner } from './icons';
@@ -184,7 +185,7 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
           {suggestions.map((item) => <article key={item.id} className='nf-connector-suggestion'>
             <div className='nf-connector-suggestion-icon'><Icon name={item.id === 'github' ? 'github' : item.id === 'linear' ? 'layers' : item.id === 'supabase' ? 'database' : item.id === 'context7' || item.id === 'deepwiki' ? 'book-open' : item.id === 'neon' ? 'database' : item.id === 'firecrawl' ? 'globe' : item.id === 'google-maps' ? 'map-pin' : 'server'} /></div>
             <div className='nf-connector-suggestion-copy'><strong>{item.name}</strong><small>{item.detail}</small><code>{item.url}</code><small>{item.note}</small><a href={item.docs} target='_blank' rel='noreferrer'>Setup documentation <Icon name='external-link' /></a></div>
-            <button type='button' onClick={() => useSuggestion(item)}>Use endpoint</button>
+            <button type='button' onClick={() => applySuggestion(item)}>Use endpoint</button>
           </article>)}
         </div>
       </section>
