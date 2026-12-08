@@ -167,9 +167,10 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
     if (!form.url.trim()) return;
     setBusy('connect');
     try {
-      const result = await post<{ ok: boolean; error?: string; name?: string; tools?: McpTool[] }>('/api/mcp', { url: form.url.trim(), token: form.token.trim(), auth: form.auth });
+      const result = await post<{ ok: boolean; error?: string; connection?: McpServer }>('/api/mcp', { name: form.name.trim(), url: form.url.trim(), token: form.token.trim(), auth: form.auth });
       if (!result.ok) { toast(result.error || 'Koneksi MCP gagal.'); return; }
-      const server: McpServer = { id: crypto.randomUUID(), name: form.name.trim() || result.name || hostOf(form.url), url: form.url.trim(), token: form.token.trim(), auth: form.auth, on: true, tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: true })) };
+      const server = result.connection;
+      if (!server) throw new Error('The server did not return a saved connection.');
       setMcps([...mcps, server]);
       setForm({ name: '', url: '', token: '', auth: 'bearer' });
       toast(server.tools.length + ' tools ditemukan.');
@@ -180,10 +181,11 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
   const refresh = async (server: McpServer) => {
     setBusy(server.id);
     try {
-      const result = await post<{ ok: boolean; error?: string; name?: string; tools?: McpTool[] }>('/api/mcp', { url: server.url, token: server.token, auth: server.auth ?? 'bearer' });
+      const result = await post<{ ok: boolean; error?: string; connection?: McpServer }>(`/api/mcp/${server.id}/refresh`, {});
       if (!result.ok) { toast(result.error || 'Gagal memperbarui tools.'); return; }
       const previous = new Map(server.tools.map((tool) => [tool.name, tool.enabled !== false]));
-      setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, name: item.name || result.name || '', tools: (result.tools ?? []).map((tool) => ({ ...tool, enabled: previous.get(tool.name) ?? true })) }));
+      if (!result.connection) throw new Error('The server did not return refreshed connection data.');
+      setMcps(mcps.map((item) => item.id !== server.id ? item : result.connection!));
       toast('Daftar tools diperbarui.');
     } catch (error) { toast(error instanceof Error ? error.message : 'Gagal memperbarui tools.'); }
     finally { setBusy(''); }
