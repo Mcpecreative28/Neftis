@@ -14,7 +14,19 @@ import {
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status });
+const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } });
+function verificationError(error: unknown): { message: string; status: number } {
+  const message = error instanceof Error ? error.message : 'Could not verify this API key.';
+  if (/vault is not configured|encryption key/i.test(message)) return { message, status: 503 };
+  if (/42P01|relation .*ai_connections.* does not exist/i.test(message)) {
+    return { message: 'AI credential storage is not ready. Apply the production vault migration before saving API keys.', status: 503 };
+  }
+  if (/permission denied.*ai_connections|insufficient_privilege/i.test(message)) {
+    return { message: 'The application database role cannot access AI credential storage. Check the ai_connections table grants.', status: 503 };
+  }
+  if (/connection limit reached/i.test(message)) return { message, status: 429 };
+  return { message, status: 400 };
+}
 const MODEL = /^[A-Za-z0-9._:\/@+-]{1,120}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -82,7 +94,8 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({ ok: true, connection }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-      return bad(error instanceof Error ? error.message : 'Could not verify this connection.');
+      const failure = verificationError(error);
+      return bad(failure.message, failure.status);
     }
   }
 
@@ -108,8 +121,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ ok: true, kind: verified.kind, connection }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
-    const message = error instanceof Error && /vault is not configured|encryption key/i.test(error.message)
-      ? error.message : error instanceof Error ? error.message : 'Could not verify this API key.';
-    return bad(message, /connection limit reached/i.test(message) ? 429 : 400);
+    const failure = verificationError(error);
+    return bad(failure.message, failure.status);
   }
 }
