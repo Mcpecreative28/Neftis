@@ -421,3 +421,10 @@ Owner language: Indonesian. Code and commits: English.
 - Restored independent vertical scrolling for configuration pages inside the fixed chat workspace: `.nf-settings-page` is now a flex child with `min-height:0`, vertical overflow, and contained overscroll. Previously a later rule overrode the original `overflow:auto` with `overflow:visible`, allowing content to be clipped by the fixed parent.
 - Changed ConnectorHub's inner landmark from nested `main` to `section`, preserving one main landmark for the page and preventing top-level main styles from applying to the connector content wrapper.
 - These are source-level root fixes based on CSS selector/DOM inspection; visual behavior still requires browser verification.
+
+
+### Vault error visibility and recovery correctness — 2026-12-08
+- API key recovery now reloads the authenticated vault list after migration before removing the legacy localStorage source. If the vault list cannot be read, migration progress and original browser records remain intact; already migrated records are not duplicated on retry.
+- The API Keys page now distinguishes an unavailable account vault from an empty key list. Dashboard status and provider/tool counts also distinguish vault-load failure from a genuine zero-provider state.
+- Source inspection confirms the only legacy `nf-conns` removal is after explicit migration, all migrations are recorded per legacy ID, and the success path confirms a fresh account-vault read before cleanup.
+- GitHub Actions workflow run 217 was superseded/cancelled during dependency installation by run 218. Run 218 was still installing dependencies at last check; lint and build have not completed. No Vercel Preview or Production deployment was created.
