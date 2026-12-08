@@ -36,3 +36,5 @@
 .ch-page button:focus-visible,.ch-page a:focus-visible,.ch-page input:focus-visible,.ch-page select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .ch-global-connected{margin-top:16px}
 .ch-more-tools{display:block;color:var(--mute);font-size:9px;margin-top:8px}
+
+.ch-card{cursor:pointer;text-decoration:none!important}.ch-card:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
