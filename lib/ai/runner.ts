@@ -1,6 +1,6 @@
 import { safeFetch } from '../security/safe-fetch';
 import { hostKind } from './meta';
-import { appendTurn, buildHistory, buildRequest, errorOf, limitInfo, readRound, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from './engine';
+import { appendTurn, buildHistory, buildRequest, errorOf, limitInfo, readRound, RouteError, type Emit, type Level, type Msg, type Route, type Tool } from './engine';
 import { FILE_GUIDE } from './file-guide';
 import { mcpCall, mcpOpen } from './mcp';
 import { executeBuiltinPlugin } from './plugins';
