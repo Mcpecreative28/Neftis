@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
 
 type AuthFormProps = {
@@ -93,10 +94,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <span />
         <span />
       </div>
-      <a className="auth-brand" href="/" aria-label="Neftis home">
+      <Link className="auth-brand" href="/" aria-label="Neftis home">
         <span className="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 25V7l18 18V7" stroke="currentColor" strokeWidth="4" strokeLinecap="square" strokeLinejoin="miter"/><path d="M21 7h4v4" stroke="#A85F43" strokeWidth="3"/></svg></span>
         <span>NEFTIS</span>
-      </a>
+      </Link>
 
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="auth-card-top">
