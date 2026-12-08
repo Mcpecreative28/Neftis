@@ -1,6 +1,6 @@
-# MCP credential vault
+# Account credential vault (AI providers + MCP)
 
-The connector vault keeps MCP API tokens out of browser storage and chat request bodies.
+The account vault keeps AI provider API keys and MCP tokens out of browser storage and chat request bodies.
 
 ## Required setup
 
@@ -11,19 +11,19 @@ The connector vault keeps MCP API tokens out of browser storage and chat request
    ```
 
 2. Add the output as `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` in Vercel for Development, Preview and Production. Keep the value private; do not put it in GitHub, client-side variables, screenshots or chat.
-3. Apply `migrations/0002_mcp_credential_vault.sql` to the target Neon database. Back up the database first.
+3. Apply `migrations/0002_mcp_credential_vault.sql` and `migrations/0003_ai_credential_vault.sql` to the target Neon database. Back up the database first.
 4. Deploy the matching application branch only after the migration and environment variable are present.
 
-The application validates that the key decodes to exactly 32 bytes. AES-256-GCM uses a fresh 12-byte IV for each credential and binds ciphertext to the owning account and connection ID.
+The application validates that the key decodes to exactly 32 bytes. AES-256-GCM uses a fresh 12-byte IV for each credential and binds ciphertext to the credential type, owning account and connection ID.
 
 ## Data flow
 
-- The browser submits a credential once during connection creation.
-- The server validates the HTTPS destination, performs MCP discovery, encrypts the credential and stores ciphertext/IV/tag.
-- List and mutation responses contain safe metadata only.
-- Chat submits connection IDs and selected tool names, never the remote URL, credential or tool schema.
-- The server checks ownership, intersects requested tools with the saved allowlist, decrypts the credential in memory and calls the remote MCP endpoint.
-- Disconnect deletes the account-owned record.
+- The browser submits an AI or MCP credential once during connection verification/creation.
+- The server validates the HTTPS destination, verifies/discovers the provider, encrypts the credential and stores ciphertext/IV/tag.
+- List and mutation responses contain safe metadata only; raw credentials are never returned.
+- Chat submits AI connection IDs + verified model IDs and MCP connection IDs + selected tool names. It does not submit API keys, MCP tokens, remote URLs or MCP tool schemas.
+- The server checks ownership and allowlists, decrypts credentials in memory, and calls the selected provider/MCP endpoint.
+- Deleting a connection deletes the account-owned encrypted record.
 
 ## Operational requirements
 
@@ -31,5 +31,5 @@ The application validates that the key decodes to exactly 32 bytes. AES-256-GCM 
 - Do not replace the key to rotate it. A key rotation procedure must decrypt and re-encrypt every record with a new key/version.
 - Rotate provider tokens if they may have been exposed on an untrusted device or through logs/screenshots.
 - Configure edge rate limits for `POST /api/mcp`, `POST /api/mcp/:id/refresh`, and `POST /api/chat`. In-memory per-instance counters are not a substitute for distributed rate limiting.
-- The vault currently covers MCP credentials only. BYOK AI provider credentials remain browser-local and are sent in chat requests; do not treat the whole product as having server-side encrypted key storage.
+- AI provider credentials and MCP credentials now use the account-scoped vault in this branch. This has not been validated against a live database or production build yet.
 - This feature still requires migration, environment configuration, build/runtime verification and cross-account authorization tests before production use.
