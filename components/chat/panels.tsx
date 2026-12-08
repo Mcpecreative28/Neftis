@@ -13,7 +13,7 @@ async function post<R>(url: string, body: unknown): Promise<R> {
   return { ...(await res.json()) as R, _status: res.status } as R & { _status: number };
 }
 
-type VerifyRes = { ok: boolean; error?: string; models?: ModelInfo[]; balance?: string; empty?: boolean; _status?: number };
+type VerifyRes = { ok: boolean; error?: string; connection?: Conn; _status?: number };
 const pick = (models: ModelInfo[], want: string) =>
   (models.find((m) => m.ok && m.id === want) ?? models.find((m) => m.ok) ?? models.find((m) => m.id === want) ?? models[0])?.id ?? want;
 
@@ -25,6 +25,17 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
   const [authRequired, setAuthRequired] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const patch = (id: string, p: Partial<Conn>) => setConns(conns.map((c) => (c.id === id ? { ...c, ...p } : c)));
+  const persist = async (id: string, value: { label?: string; model?: string; enabled?: boolean }) => {
+    const response = await fetch('/api/verify/' + encodeURIComponent(id), { method: 'PATCH', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+    if (!response.ok) { toast('Gagal menyimpan koneksi AI.'); return; }
+    const data = await response.json() as { connection: Conn };
+    setConns(conns.map((item) => item.id === id ? data.connection : item));
+  };
+  const remove = async (id: string) => {
+    const response = await fetch('/api/verify/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' });
+    if (!response.ok) { toast('Gagal menghapus koneksi AI.'); return; }
+    setConns(conns.filter((item) => item.id !== id));
+  };
   const move = (i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= conns.length) return;
@@ -40,17 +51,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
       const baseUrl = normalizeBaseUrl(form.base);
       const d = await post<VerifyRes>('/api/verify', { baseUrl, key: form.key.trim(), model: form.model.trim() });
       if (d._status === 401) { setAuthRequired(true); return; }
-      if (!d.ok) { toast(d.error || t('mBad')); return; }
-      const models = d.models ?? [];
-      if (models.length === 0) { toast(t('mNoUnlocked')); return; }
-      const base = hostOf(baseUrl);
-      const n = conns.filter((c) => c.label.startsWith(base)).length;
-      setConns([...conns, {
-        id: crypto.randomUUID(), label: n ? base + ' ' + (n + 1) : base, baseUrl, key: form.key.trim(),
-        model: pick(models, ''), models, on: true, state: models.some((m) => m.ok === true) ? 'ok' : 'new',
-        note: models.some((m) => m.ok === true) ? '' : t('mNoUnlocked'),
-        balance: d.balance ?? '', empty: Boolean(d.empty), limits: '', skipUntil: 0,
-      }]);
+      if (!d.ok || !d.connection) { toast(d.error || t('mBad')); return; }
+      setConns([...conns, d.connection]);
       setForm({ ...form, key: '', model: '' });
       toast(t('mOk'));
     } catch {
@@ -65,24 +67,10 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
     try {
       const untested = c.models.filter((m) => m.ok === null).map((m) => m.id);
       const ids = (untested.length ? untested : c.models.map((m) => m.id)).slice(0, 12);
-      const d = await post<VerifyRes>('/api/verify', { baseUrl: c.baseUrl, key: c.key, test: ids });
+      const d = await post<VerifyRes>('/api/verify', { id: c.id, test: ids });
       if (d._status === 401) { setAuthRequired(true); return; }
-      if (!d.ok) { patch(c.id, { state: 'bad', note: d.error ?? '' }); toast(d.error || t('mBad')); return; }
-      const prev = new Map(c.models.map((m) => [m.id, m]));
-      const merged = (d.models ?? []).map((m) => {
-        const old = prev.get(m.id);
-        return m.ok === null && old && old.ok !== null ? old : m;
-      });
-      const unlocked = merged.filter((m) => m.ok === true);
-      patch(c.id, {
-        models: merged,
-        model: unlocked.some((m) => m.id === c.model) ? c.model : pick(merged, ''),
-        state: unlocked.length ? 'ok' : 'new',
-        note: unlocked.length ? '' : t('mNoUnlocked'),
-        balance: d.balance ?? '',
-        empty: Boolean(d.empty),
-        skipUntil: 0,
-      });
+      if (!d.ok || !d.connection) { patch(c.id, { state: 'bad', note: d.error ?? '' }); toast(d.error || t('mBad')); return; }
+      patch(c.id, { ...d.connection, skipUntil: 0 });
     } catch {
       toast(t('mBad'));
     } finally {
@@ -99,11 +87,11 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
         <div key={c.id} className='nf-rise nf-api-connection'>
           <div className='flex items-center gap-1.5'>
             <span className={'mr-1 size-2.5 shrink-0 rounded-full ' + (c.state === 'bad' || c.empty ? 'bg-[var(--acc3)]' : 'bg-[var(--acc2)]')} />
-            <input value={c.label} aria-label={t('mName')} onChange={(e) => patch(c.id, { label: e.target.value })} className='min-w-0 flex-1 bg-transparent text-sm font-medium text-[var(--fg)]' />
+            <input value={c.label} aria-label={t('mName')} onChange={(e) => patch(c.id, { label: e.target.value })} onBlur={(e) => void persist(c.id, { label: e.target.value })} className='min-w-0 flex-1 bg-transparent text-sm font-medium text-[var(--fg)]' />
             <IconBtn label={t('mUp')} onClick={() => move(i, -1)}><Icon name='chevron' className='size-4 rotate-180' /></IconBtn>
             <IconBtn label={t('mDown')} onClick={() => move(i, 1)}><Icon name='chevron' className='size-4' /></IconBtn>
-            <Switch on={c.on} label={t('mEnabled')} onChange={() => patch(c.id, { on: !c.on })} />
-            <IconBtn label={t('remove')} onClick={() => setConns(conns.filter((x) => x.id !== c.id))}><Icon name='trash' className='size-4' /></IconBtn>
+            <Switch on={c.on} label={t('mEnabled')} onChange={() => void persist(c.id, { enabled: !c.on })} />
+            <IconBtn label={t('remove')} onClick={() => void remove(c.id)}><Icon name='trash' className='size-4' /></IconBtn>
           </div>
           <p className='mt-1 truncate text-xs text-[var(--mute)]'>
             {hostOf(c.baseUrl)} / {t('mModels', { n: c.models.filter((m) => m.ok === true).length })}
