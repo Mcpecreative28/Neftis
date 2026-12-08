@@ -79,7 +79,7 @@ function calculate(source: string): number {
   let index = 0;
   let depth = 0;
   const skip = () => { while (/\s/.test(source[index] ?? '')) index++; };
-  let expression: () => number;
+  const expression = (): number => {
   const primary = (): number => {
     skip();
     if (source[index] === '+' || source[index] === '-') {
