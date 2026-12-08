@@ -1,5 +1,5 @@
-import ConnectorHub from '@/components/connectors/ConnectorHub';
+import ChatApp from '@/components/chat/ChatApp';
 
 export default function ConnectorsPage() {
-  return <ConnectorHub />;
+  return <ChatApp initialView='connectors' />;
 }
