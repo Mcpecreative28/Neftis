@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { fromDoc } from './files';
-import { hostOf, normalizeBaseUrl, PRESETS } from '../../lib/ai/meta';
+import { hostOf, normalizeBaseUrl } from '../../lib/ai/meta';
 import { Icon, Spinner } from './icons';
 import { Dropdown, IconBtn, Panel, Switch, field, ghost, primary } from './ui';
 import type { Key, T } from './i18n';
@@ -40,8 +40,6 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void; loadError?: string;
 }) {
   const [form, setForm] = useState({ base: '', key: '', model: '' });
-  const [provider, setProvider] = useState('');
-  const providerOptions = [{ value: '', label: 'Choose provider' }, ...PRESETS.map((item) => ({ value: item.id, label: item.label }))];
   const [busy, setBusy] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
   const [showKey, setShowKey] = useState(false);
@@ -113,10 +111,10 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
   };
 
   const add = async () => {
-    if (!form.base.trim() || !form.key.trim()) return;
+    if (!form.key.trim()) return;
     setBusy('add');
     try {
-      const baseUrl = normalizeBaseUrl(form.base);
+      const baseUrl = form.base.trim() ? normalizeBaseUrl(form.base) : '';
       const d = await post<VerifyRes>('/api/verify', { baseUrl, key: form.key.trim(), model: form.model.trim() });
       if (d._status === 401) { setAuthRequired(true); return; }
       if (!d.ok || !d.connection) { toast(d.error || t('mBad')); return; }
@@ -183,13 +181,12 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
       ))}
 
       <div className='nf-api-add-form'>
-        <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>OpenAI, Anthropic, Gemini, and OpenAI-compatible gateways.</small></div></div>
-        <label className='nf-api-field'><span>Provider</span><Dropdown value={provider} options={providerOptions} label='Choose AI provider' fullWidth onChange={(value) => { setProvider(value); const selected = PRESETS.find((item) => item.id === value); setForm((current) => ({ ...current, base: selected?.base ?? '', model: '' })); }} /></label>
-        <label className='nf-api-field'><span>Base URL</span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
+        <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>Masukkan Base URL jika memakai gateway custom. Provider resmi dikenali otomatis dari API key.</small></div></div>
+        <label className='nf-api-field'><span>Base URL <small>Opsional untuk key provider resmi</small></span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
         <label className='nf-api-field'><span>API key</span><div className='nf-api-key-input'><input className={field} type={showKey ? 'text' : 'password'} value={form.key} placeholder='Paste your API key' autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} /><IconBtn label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}><Icon name={showKey ? 'eyeoff' : 'eye'} /></IconBtn></div></label>
         <label className='nf-api-field'><span>Model ID <small>Optional fallback</small></span><input className={field} value={form.model} placeholder='Leave empty to discover models' autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} /></label>
         <div>
-          <button className={primary} disabled={busy === 'add' || !form.base.trim() || !form.key.trim()} onClick={() => void add()}>
+          <button className={primary} disabled={busy === 'add' || !form.key.trim()} onClick={() => void add()}>
             {busy === 'add' ? <><Spinner />{t('mVerifying')}</> : <><Icon name='check' className='size-4' />{t('mVerify')}</>}
           </button>
         </div>

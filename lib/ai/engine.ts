@@ -33,6 +33,12 @@ const NUDGE: Record<Level, string> = {
 };
 const SKIP = /embed|whisper|tts|dall-e|moderation|image|audio|realtime|transcribe|davinci|babbage|guard/i;
 const trim = (s: string) => s.replace(/\/+$/, '');
+function apiUrl(base: string, path: string, query: Record<string, string> = {}): string {
+  const url = new URL(base);
+  url.pathname = url.pathname.replace(/\/+$/, '') + '/' + path.replace(/^\/+/, '');
+  for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
+  return url.toString();
+}
 
 export function authHeaders(kind: Kind, key: string): Record<string, string> {
   // Accept either a raw API key or a pasted "Bearer <key>" value.
@@ -81,7 +87,7 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
     const budget = ANTH[o.level];
     const max = Math.max(o.maxOut || 16000, budget ? budget + 1024 : 0);
     return {
-      url: base + '/messages',
+      url: apiUrl(base, 'messages'),
       headers,
       body: JSON.stringify({
         model: r.model,
@@ -101,7 +107,7 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
       ...(gb >= 0 ? { thinkingConfig: { thinkingBudget: gb, ...(gb > 0 ? { includeThoughts: true } : {}) } } : {}),
     };
     return {
-      url: base + '/models/' + encodeURIComponent(r.model) + ':streamGenerateContent?alt=sse',
+      url: apiUrl(base, 'models/' + encodeURIComponent(r.model) + ':streamGenerateContent', { alt: 'sse' }),
       headers,
       body: JSON.stringify({
         ...(o.system ? { systemInstruction: { parts: [{ text: o.system }] } } : {}),
@@ -117,7 +123,7 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
   const sys = [o.system, native ? '' : NUDGE[o.level]].filter(Boolean).join('\n\n');
   const known = /(openai\.com|deepseek\.com|groq\.com|openrouter\.ai)$/.test(host);
   return {
-    url: base + '/chat/completions',
+    url: apiUrl(base, 'chat/completions'),
     headers,
     body: JSON.stringify({
       model: r.model,
@@ -414,7 +420,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
   const aimlApi = kind === 'openai' && hostOf(b) === 'api.aimlapi.com';
 
   if (!aimlApi) {
-    const url = kind === 'gemini' ? b + '/models?pageSize=1000' : kind === 'anthropic' ? b + '/models?limit=1000' : b + '/models';
+    const url = kind === 'gemini' ? apiUrl(b, 'models', { pageSize: '1000' }) : kind === 'anthropic' ? apiUrl(b, 'models', { limit: '1000' }) : apiUrl(b, 'models');
     const res = await safeFetch(url, { method: 'GET', headers: authHeaders(kind, key), timeoutMs: 20000, maxResponseBytes: 1_000_000 });
     if (!res.ok) throw new RouteError(res.status === 401 ? 'The key was rejected (401)' : await errorOf(res), res.status, false);
     return modelIds(await res.json().catch(() => ({})), false, kind);
@@ -443,7 +449,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
   // Fallbacks: some account keys expose a filtered OpenAI-compatible model
   // list even when the public catalog is unavailable or has changed schema.
   const origin = 'https://api.aimlapi.com';
-  const candidates = [...new Set([b + '/models', origin + '/v1/models', origin + '/models'])];
+  const candidates = [...new Set([apiUrl(b, 'models'), origin + '/v1/models', origin + '/models'])];
   const fallbackErrors: string[] = [];
   for (const url of candidates) {
     try {
@@ -477,21 +483,21 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
 export async function probe(kind: Kind, base: string, key: string, model: string): Promise<{ ok: boolean | null; note: string }> {
   try {
     const headers = { ...authHeaders(kind, key), 'Content-Type': 'application/json' };
-    let url = trim(base) + '/chat/completions';
+    let url = apiUrl(base, 'chat/completions');
     let body: Record<string, unknown> = {
       model,
       messages: [{ role: 'user', content: 'Reply with OK.' }],
     };
 
     if (kind === 'anthropic') {
-      url = trim(base) + '/messages';
+      url = apiUrl(base, 'messages');
       body = {
         model,
         max_tokens: 8,
         messages: [{ role: 'user', content: 'Reply with OK.' }],
       };
     } else if (kind === 'gemini') {
-      url = trim(base) + '/models/' + encodeURIComponent(model) + ':generateContent';
+      url = apiUrl(base, 'models/' + encodeURIComponent(model) + ':generateContent');
       body = {
         contents: [{ role: 'user', parts: [{ text: 'Reply with OK.' }] }],
         generationConfig: { maxOutputTokens: 8 },
@@ -526,14 +532,14 @@ export async function balanceOf(base: string, key: string): Promise<{ text: stri
   const h = hostOf(base);
   try {
     if (h.endsWith('deepseek.com')) {
-      const res = await safeFetch(trim(base) + '/user/balance', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000, maxResponseBytes: 100_000 });
+      const res = await safeFetch(apiUrl(base, 'user/balance'), { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000, maxResponseBytes: 100_000 });
       if (!res.ok) return null;
       const j = (await res.json()) as { is_available?: boolean; balance_infos?: { currency: string; total_balance: string }[] };
       const b = j.balance_infos?.[0];
       return { text: b ? b.total_balance + ' ' + b.currency : '', empty: j.is_available === false };
     }
     if (h.endsWith('openrouter.ai')) {
-      const res = await safeFetch(trim(base) + '/key', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000, maxResponseBytes: 100_000 });
+      const res = await safeFetch(apiUrl(base, 'key'), { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000, maxResponseBytes: 100_000 });
       if (!res.ok) return null;
       const j = (await res.json()) as { data?: { limit_remaining?: number | null } };
       const left = j.data?.limit_remaining;
