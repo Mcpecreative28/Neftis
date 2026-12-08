@@ -30,7 +30,7 @@ function encryptionKey(): Buffer {
 }
 
 function aad(userId: string, connectionId: string) {
-  return Buffer.from(\`neftis:mcp:\${KEY_VERSION}:\${userId}:\${connectionId}\`, 'utf8');
+  return Buffer.from('neftis:mcp:' + KEY_VERSION + ':' + userId + ':' + connectionId, 'utf8');
 }
 
 function encryptSecret(userId: string, connectionId: string, secret: string) {
