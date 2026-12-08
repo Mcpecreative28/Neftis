@@ -39,7 +39,7 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
     listErr = error instanceof Error ? error.message : 'Could not list models';
     if (!manual) throw new Error(listErr);
   }
-  const asked = Array.isArray(test) ? test.filter((value): value is string => typeof value === 'string') : ids.slice(0, 8);
+  const asked = Array.isArray(test) ? test.filter((value): value is string => typeof value === 'string') : ids.slice(0, 12);
   const want = [...(manual ? [manual] : []), ...asked].filter((id, index, all) => MODEL.test(id) && all.indexOf(id) === index).slice(0, 12);
   const results = new Map<string, StoredModel>();
   for (let i = 0; i < want.length; i += 4) {
@@ -117,7 +117,13 @@ export async function POST(req: Request) {
   try {
     const verified = await verify(baseUrl, key, manual, undefined);
     const unlocked = verified.models.filter((model) => model.ok === true);
-    if (!unlocked.length) return bad('The key was received, but no model could be verified. Check the endpoint, key and model access.');
+    if (!unlocked.length) {
+      const reason = verified.models.find((model) => model.note)?.note;
+      const detail = !verified.models.length
+        ? 'The provider accepted the connection but returned no compatible chat models.'
+        : reason || 'No listed model accepted the verification request.';
+      return bad('API key belum dapat dipakai: ' + detail);
+    }
     const selectedModel = unlocked.some((model) => model.id === manual) ? manual : unlocked[0].id;
     const connection = await createUserAiConnection({
       userId: user.id, label: new URL(baseUrl).hostname, baseUrl, key,
