@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireUser } from '../../../lib/auth/require-user';
+import { getAuthenticatedUser } from '../../../lib/auth/require-user';
+import { resolveMcpConnectionsForChat } from '../../../lib/mcp/vault';
 import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { appendTurn, buildHistory, buildRequest, errorOf, LEVELS, limitInfo, readRound, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
 import { runRoute, type McpIn, type Opts } from '../../../lib/ai/runner';
@@ -27,8 +28,8 @@ function parseFile(f: unknown): F | null {
 }
 
 export async function POST(req: Request) {
-  const unauthorized = await requireUser();
-  if (unauthorized) return unauthorized;
+  const user = await getAuthenticatedUser();
+  if (!user) return fail('Authentication required', 401);
 
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b) return fail('Invalid request');
@@ -70,25 +71,17 @@ export async function POST(req: Request) {
   if (messages.length === 0 || messages[messages.length - 1].role !== 'user') return fail('No message to send');
   if (fileChars > 4_400_000) return fail('Attachments are too large for one request', 413);
 
-  const mcp: McpIn[] = [];
-  for (const x of Array.isArray(b.mcp) ? b.mcp.slice(0, 6) : []) {
-    const o = x as Record<string, unknown>;
-    const url = clip(o.url, 400).trim();
-    try {
-      assertSafeUrl(url);
-    } catch {
-      continue;
-    }
-    const tools: Tool[] = [];
-    for (const t of Array.isArray(o.tools) ? o.tools.slice(0, 80) : []) {
-      const to = t as Record<string, unknown>;
-      const name = clip(to.name, 100);
-      if (!name) continue;
-      const schema = { ...((to.schema && typeof to.schema === 'object' ? to.schema : { type: 'object', properties: {} }) as Record<string, unknown>) };
-      delete schema.$schema;
-      tools.push({ name, description: clip(to.description, 1000), schema });
-    }
-    mcp.push({ name: clip(o.name, 60) || 'server', url, token: clip(o.token, 800).trim(), auth: o.auth === 'x-api-key' || o.auth === 'x-goog-api-key' || o.auth === 'none' ? o.auth : 'bearer', tools });
+  const requestedMcp = Array.isArray(b.mcp) ? b.mcp.slice(0, 6).flatMap((value) => {
+    const item = value as Record<string, unknown>;
+    const id = clip(item.id, 80);
+    const tools = Array.isArray(item.tools) ? item.tools.filter((name): name is string => typeof name === 'string').slice(0, 80) : [];
+    return id ? [{ id, tools }] : [];
+  }) : [];
+  let mcp: McpIn[] = [];
+  try {
+    mcp = await resolveMcpConnectionsForChat(user.id, requestedMcp);
+  } catch {
+    return fail('Could not securely load your MCP connections.', 500);
   }
   const toolMap = new Map<string, { s: number; name: string }>();
   const tools: Tool[] = [];
