@@ -65,7 +65,7 @@ const guardedLookup: net.LookupFunction = (hostname, options, cb) => {
 /** HTTPS request to a user-supplied URL. No redirects are followed and private addresses are refused. */
 export function safeFetch(
   rawUrl: string,
-  init: { method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs?: number; signal?: AbortSignal },
+  init: { method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxResponseBytes?: number; signal?: AbortSignal },
 ): Promise<Response> {
   return new Promise((resolve, reject) => {
     let url: URL;
@@ -91,7 +91,29 @@ export function safeFetch(
         }
         const status = res.statusCode ?? 502;
         const empty = status === 204 || status === 205 || status === 304;
-        resolve(new Response(empty ? null : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>), { status, headers: h }));
+        const source = Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>;
+        let body = source;
+        if (init.maxResponseBytes && init.maxResponseBytes > 0) {
+          const reader = source.getReader();
+          let received = 0;
+          body = new ReadableStream<Uint8Array>({
+            async pull(controller) {
+              try {
+                const chunk = await reader.read();
+                if (chunk.done) { controller.close(); return; }
+                received += chunk.value.byteLength;
+                if (received > init.maxResponseBytes!) {
+                  await reader.cancel();
+                  controller.error(new Error('Remote response exceeded the allowed size.'));
+                  return;
+                }
+                controller.enqueue(chunk.value);
+              } catch (error) { controller.error(error); }
+            },
+            cancel(reason) { return reader.cancel(reason); },
+          });
+        }
+        resolve(new Response(empty ? null : body, { status, headers: h }));
       },
     );
     req.on('timeout', () => req.destroy(new Error('The server took too long to respond')));

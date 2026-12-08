@@ -1,7 +1,7 @@
 import { safeFetch } from '../security/safe-fetch';
 import { hostOf, type Kind } from './meta';
 
-export type Level = 'off' | 'low' | 'medium' | 'high' | 'max';
+export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max';
 export type F = { kind: 'image' | 'pdf' | 'text'; name: string; mime: string; data: string };
 export type Msg = { role: 'user' | 'assistant'; content: string; files: F[] };
 export type Tool = { name: string; description: string; schema: Record<string, unknown> };
@@ -20,10 +20,11 @@ export class RouteError extends Error {
   }
 }
 
-export const LEVELS: readonly string[] = ['off', 'low', 'medium', 'high', 'max'];
-const ANTH: Record<Level, number> = { off: 0, low: 1024, medium: 4096, high: 10000, max: 24000 };
-const GEM: Record<Level, number> = { off: 0, low: 1024, medium: 4096, high: 12288, max: 24576 };
+export const LEVELS: readonly string[] = ['auto', 'off', 'low', 'medium', 'high', 'max'];
+const ANTH: Record<Level, number> = { auto: 0, off: 0, low: 1024, medium: 4096, high: 10000, max: 24000 };
+const GEM: Record<Level, number> = { auto: -1, off: 0, low: 1024, medium: 4096, high: 12288, max: 24576 };
 const NUDGE: Record<Level, string> = {
+  auto: 'Choose reasoning depth based on the complexity of the task. Keep the final response focused.',
   off: '',
   low: '',
   medium: 'Think the problem through step by step before you answer.',
@@ -34,9 +35,11 @@ const SKIP = /embed|whisper|tts|dall-e|moderation|image|audio|realtime|transcrib
 const trim = (s: string) => s.replace(/\/+$/, '');
 
 export function authHeaders(kind: Kind, key: string): Record<string, string> {
-  if (kind === 'anthropic') return { 'x-api-key': key, 'anthropic-version': '2023-06-01' };
-  if (kind === 'gemini') return { 'x-goog-api-key': key };
-  return { Authorization: 'Bearer ' + key };
+  // Accept either a raw API key or a pasted "Bearer <key>" value.
+  const token = key.trim().replace(/^Bearer\s+/i, '');
+  if (kind === 'anthropic') return { 'x-api-key': token, 'anthropic-version': '2023-06-01' };
+  if (kind === 'gemini') return { 'x-goog-api-key': token };
+  return { Authorization: 'Bearer ' + token };
 }
 
 const fileText = (f: F) => 'File ' + f.name + ':\n' + f.data;
@@ -69,7 +72,10 @@ export function buildHistory(kind: Kind, msgs: Msg[]): unknown[] {
 }
 
 export function buildRequest(kind: Kind, r: Route, o: { system: string; history: unknown[]; tools: Tool[]; level: Level; maxOut: number }) {
-  const base = trim(r.baseUrl);
+  const rawBase = trim(r.baseUrl);
+  const providerHost = hostOf(rawBase);
+  const canonicalBase = providerHost === 'api.aimlapi.com' ? rawBase.replace(/\/models$/i, '') : rawBase;
+  const base = providerHost === 'api.aimlapi.com' && !/\/v\d+$/i.test(canonicalBase) ? canonicalBase + '/v1' : canonicalBase;
   const headers = authHeaders(kind, r.key);
   if (kind === 'anthropic') {
     const budget = ANTH[o.level];
@@ -100,11 +106,12 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
       body: JSON.stringify({
         ...(o.system ? { systemInstruction: { parts: [{ text: o.system }] } } : {}),
         ...(Object.keys(gen).length ? { generationConfig: gen } : {}),
+        ...(o.tools.length ? { tools: [{ functionDeclarations: o.tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.schema })) }], toolConfig: { functionCallingConfig: { mode: 'AUTO' } } } : {}),
         contents: o.history,
       }),
     };
   }
-  const host = hostOf(r.baseUrl);
+  const host = providerHost;
   const official = host === 'api.openai.com';
   const native = official && /^(o\d|gpt-5)/.test(r.model);
   const sys = [o.system, native ? '' : NUDGE[o.level]].filter(Boolean).join('\n\n');
@@ -117,7 +124,7 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
       stream: true,
       ...(known ? { stream_options: { include_usage: true } } : {}),
       ...(o.maxOut ? (official ? { max_completion_tokens: o.maxOut } : { max_tokens: o.maxOut }) : {}),
-      ...(native && o.level !== 'off' ? { reasoning_effort: o.level === 'max' ? 'high' : o.level } : {}),
+      ...(native && o.level !== 'off' && o.level !== 'auto' ? { reasoning_effort: o.level === 'max' ? 'high' : o.level } : {}),
       ...(o.tools.length ? { tools: o.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema } })) } : {}),
       messages: [...(sys ? [{ role: 'system', content: sys }] : []), ...o.history],
     }),
@@ -151,7 +158,7 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
           emit({ t: 'text', d: d.text });
         } else if (d.type === 'thinking_delta') {
           b.thinking = String(b.thinking ?? '') + d.thinking;
-          emit({ t: 'think', d: d.thinking });
+          emit({ t: 'think' });
         } else if (d.type === 'signature_delta') {
           b.signature = d.signature;
         } else if (d.type === 'input_json_delta') {
@@ -167,15 +174,15 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
     }
     if (kind === 'gemini') {
       if (j.error) throw new Error(String((j.error as { message?: string }).message ?? 'Provider error'));
-      const cand = (j.candidates as { content?: { parts?: { text?: string; thought?: boolean }[] } }[] | undefined)?.[0];
+      const cand = (j.candidates as { content?: { parts?: { text?: string; thought?: boolean; functionCall?: { name?: string; args?: Record<string, unknown> } }[] } }[] | undefined)?.[0];
       for (const p of cand?.content?.parts ?? []) {
-        if (!p.text) continue;
-        if (p.thought) {
-          emit({ t: 'think', d: p.text });
-        } else {
-          r.text += p.text;
-          emit({ t: 'text', d: p.text });
+        if (p.functionCall && typeof p.functionCall.name === 'string') {
+          r.calls.push({ id: 'gemini_' + r.calls.length, name: p.functionCall.name, args: JSON.stringify(p.functionCall.args ?? {}) });
+          continue;
         }
+        if (!p.text) continue;
+        if (p.thought) emit({ t: 'think' });
+        else { r.text += p.text; emit({ t: 'text', d: p.text }); }
       }
       const um = j.usageMetadata as { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } | undefined;
       if (um) {
@@ -197,7 +204,7 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
     const d = ch?.delta;
     if (!d) return;
     const reason = d.reasoning_content ?? d.reasoning;
-    if (typeof reason === 'string' && reason) emit({ t: 'think', d: reason });
+    if (typeof reason === 'string' && reason) emit({ t: 'think' });
     if (typeof d.content === 'string' && d.content) {
       r.text += d.content;
       emit({ t: 'text', d: d.content });
@@ -264,6 +271,11 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
 }
 
 export function appendTurn(kind: Kind, history: unknown[], rd: Round, results: { id: string; name: string; text: string; error: boolean }[]) {
+  if (kind === 'gemini') {
+    history.push({ role: 'model', parts: rd.calls.map((call) => ({ functionCall: { name: call.name, args: JSON.parse(call.args || '{}') as Record<string, unknown> } })) });
+    history.push({ role: 'user', parts: results.map((result) => ({ functionResponse: { name: result.name, response: { content: result.text, error: result.error } } })) });
+    return;
+  }
   if (kind === 'anthropic') {
     history.push({ role: 'assistant', content: rd.blocks });
     history.push({ role: 'user', content: results.map((x) => ({ type: 'tool_result', tool_use_id: x.id, content: x.text, ...(x.error ? { is_error: true } : {}) })) });
@@ -300,34 +312,165 @@ export async function errorOf(resp: Response): Promise<string> {
   return txt.slice(0, 200) || 'HTTP ' + resp.status;
 }
 
+type ModelRecord = {
+  id?: unknown;
+  model?: unknown;
+  model_id?: unknown;
+  slug?: unknown;
+  name?: unknown;
+  type?: unknown;
+  endpoints?: unknown;
+  features?: unknown;
+  capabilities?: unknown;
+  supported_endpoints?: unknown;
+  endpoint?: unknown;
+  api_endpoint?: unknown;
+  supported_endpoint?: unknown;
+  capability?: unknown;
+  is_chat_model?: unknown;
+  task?: unknown;
+  modelId?: unknown;
+  model_name?: unknown;
+  supportedGenerationMethods?: unknown;
+  [key: string]: unknown;
+};
+
+function modelRows(payload: unknown, depth = 0): ModelRecord[] {
+  if (Array.isArray(payload)) return payload.flatMap((x): ModelRecord[] =>
+    typeof x === 'string' && x.trim() ? [{ id: x.trim() }] :
+      x && typeof x === 'object' ? [x as ModelRecord] : []
+  );
+  if (!payload || typeof payload !== 'object' || depth > 3) return [];
+  const obj = payload as Record<string, unknown>;
+  for (const key of ['data', 'models', 'items', 'results', 'result']) {
+    const value = obj[key];
+    if (Array.isArray(value)) return modelRows(value, depth + 1);
+    if (value && typeof value === 'object') {
+      const nested = modelRows(value, depth + 1);
+      if (nested.length) return nested;
+    }
+  }
+  return [];
+}
+
+function modelStrings(value: unknown): string[] {
+  if (typeof value === 'string') return [value.toLowerCase()];
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (typeof item === 'string') return [item.toLowerCase()];
+    if (!item || typeof item !== 'object') return [];
+    const obj = item as Record<string, unknown>;
+    return [obj.path, obj.url, obj.id, obj.name, obj.type]
+      .filter((x): x is string => typeof x === 'string')
+      .map((x) => x.toLowerCase());
+  });
+}
+
+function isAimlChatModel(model: ModelRecord): boolean {
+  const type = typeof model.type === 'string' ? model.type.toLowerCase().replace(/_/g, '-') : '';
+  const endpoints = modelStrings(model.endpoints);
+  const features = [
+    ...modelStrings(model.features),
+    ...modelStrings(model.capabilities),
+    ...modelStrings(model.supported_endpoints),
+    ...modelStrings(model.endpoint),
+    ...modelStrings(model.api_endpoint),
+    ...modelStrings(model.supported_endpoint),
+    ...modelStrings(model.capability),
+    ...modelStrings(model.task),
+  ];
+  const hasChatEndpoint = [...endpoints, ...features].some((x) =>
+    /chat[-/]completions?|openai\/chat-completion/.test(x)
+  );
+  const explicitChatType = model.is_chat_model === true || type === 'chat' ||
+    /(^|[/.-])chat[-/]?completion(s)?($|[/.-])/.test(type) ||
+    /^chatcompletion(s)?$/.test(type) ||
+    type === 'openai/chat-completion' || type === 'openai/chat-completions';
+  const explicitlyNonChat = /embedding|image|audio|speech|transcri|moderation|rerank|response-api/.test(type);
+  if (explicitlyNonChat && !hasChatEndpoint) return false;
+  // The catalog's chat-completion type is itself sufficient. Some catalog
+  // revisions omit endpoint/features, while others expose either capability.
+  return explicitChatType || hasChatEndpoint;
+}
+
+function modelIds(payload: unknown, aimlApi: boolean, kind: Kind): string[] {
+  const rows = modelRows(payload);
+  const eligible = aimlApi
+    ? rows.filter(isAimlChatModel)
+    : rows.filter((model) => kind !== 'gemini' ||
+        (Array.isArray(model.supportedGenerationMethods) &&
+          model.supportedGenerationMethods.includes('generateContent')));
+  const ids = [...new Set(eligible
+    .map((model) => {
+      const value = model.id ?? model.modelId ?? model.model_id ?? model.model ?? model.slug ?? model.name ?? model.model_name;
+      return typeof value === 'string' ? value.replace(/^models\//, '').trim() : '';
+    })
+    .filter(Boolean))];
+  return kind === 'openai' ? ids.filter((id) => !SKIP.test(id)) : ids;
+}
+
 export async function listModels(kind: Kind, base: string, key: string): Promise<string[]> {
   const b = trim(base);
   const aimlApi = kind === 'openai' && hostOf(b) === 'api.aimlapi.com';
-  const url = aimlApi
-    ? 'https://api.aimlapi.com/models'
-    : kind === 'gemini' ? b + '/models?pageSize=1000' : kind === 'anthropic' ? b + '/models?limit=1000' : b + '/models';
-  const res = await safeFetch(url, { method: 'GET', headers: aimlApi ? {} : authHeaders(kind, key), timeoutMs: 20000 });
-  if (!res.ok) throw new RouteError(res.status === 401 ? 'The key was rejected (401)' : await errorOf(res), res.status, false);
-  const j = await res.json().catch(() => ({})) as unknown;
-  const arr = (Array.isArray(j) ? j : ((j as Record<string, unknown>).data ?? (j as Record<string, unknown>).models ?? [])) as {
-    id?: string;
-    name?: string;
-    type?: string;
-    endpoints?: string[];
-    features?: string[];
-    supportedGenerationMethods?: string[];
-  }[];
-  const eligible = aimlApi
-    ? arr.filter((m) =>
-        m.type === 'chat-completion' &&
-        ((m.endpoints ?? []).includes('/v1/chat/completions') ||
-          (m.features ?? []).includes('openai/chat-completion'))
-      )
-    : arr.filter((m) => kind !== 'gemini' || (m.supportedGenerationMethods ?? []).includes('generateContent'));
-  const ids = [...new Set(eligible
-    .map((m) => m.id ?? (m.name ?? '').replace(/^models\//, ''))
-    .filter(Boolean))];
-  return kind === 'openai' ? ids.filter((id) => !SKIP.test(id)) : ids;
+
+  if (!aimlApi) {
+    const url = kind === 'gemini' ? b + '/models?pageSize=1000' : kind === 'anthropic' ? b + '/models?limit=1000' : b + '/models';
+    const res = await safeFetch(url, { method: 'GET', headers: authHeaders(kind, key), timeoutMs: 20000, maxResponseBytes: 1_000_000 });
+    if (!res.ok) throw new RouteError(res.status === 401 ? 'The key was rejected (401)' : await errorOf(res), res.status, false);
+    return modelIds(await res.json().catch(() => ({})), false, kind);
+  }
+
+  // AI/ML API exposes a public catalog at /models. Do not send the user's
+  // secret to this endpoint. Catalogs can change shape, so parse arrays and
+  // common wrapped response forms without depending on a single envelope.
+  const catalogErrors: string[] = [];
+  try {
+    const catalog = await safeFetch('https://api.aimlapi.com/models', {
+      method: 'GET', headers: { Accept: 'application/json' }, timeoutMs: 20000, maxResponseBytes: 2_000_000,
+    });
+    if (catalog.ok) {
+      const ids = modelIds(await catalog.json().catch(() => null), true, kind);
+      if (ids.length) return ids;
+      catalogErrors.push('Public catalog returned no recognizable chat models');
+    } else {
+      catalogErrors.push('Public catalog HTTP ' + catalog.status);
+      await catalog.body?.cancel().catch(() => {});
+    }
+  } catch (error) {
+    catalogErrors.push(error instanceof Error ? error.message : 'Public catalog unavailable');
+  }
+
+  // Fallbacks: some account keys expose a filtered OpenAI-compatible model
+  // list even when the public catalog is unavailable or has changed schema.
+  const origin = 'https://api.aimlapi.com';
+  const candidates = [...new Set([b + '/models', origin + '/v1/models', origin + '/models'])];
+  const fallbackErrors: string[] = [];
+  for (const url of candidates) {
+    try {
+      const res = await safeFetch(url, {
+        method: 'GET',
+        headers: { ...authHeaders('openai', key), Accept: 'application/json' },
+        timeoutMs: 15000,
+        maxResponseBytes: 1_000_000,
+      });
+      if (!res.ok) {
+        fallbackErrors.push(url.replace(origin, '') + ' HTTP ' + res.status);
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const ids = modelIds(await res.json().catch(() => null), false, kind);
+      if (ids.length) return ids;
+      fallbackErrors.push(url.replace(origin, '') + ' returned no model IDs');
+    } catch (error) {
+      fallbackErrors.push(error instanceof Error ? error.message : 'Request failed');
+    }
+  }
+
+  throw new RouteError(
+    'Could not discover AI/ML API models. ' + [...catalogErrors, ...fallbackErrors].join('; ').slice(0, 280),
+    502,
+    false,
+  );
 }
 
 /** Sends a tiny real request to find out whether this key may use the model. */
@@ -343,6 +486,7 @@ export async function probe(kind: Kind, base: string, key: string, model: string
         headers: { ...authHeaders(kind, key), 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Hello' }] }),
         timeoutMs: 25000,
+        maxResponseBytes: 100_000,
       });
       if (res.ok) {
         await res.body?.cancel().catch(() => {});
@@ -358,7 +502,7 @@ export async function probe(kind: Kind, base: string, key: string, model: string
     const r: Route = { id: '', label: '', baseUrl: base, key, model };
     const history = buildHistory(kind, [{ role: 'user', content: 'hi', files: [] }]);
     const req = buildRequest(kind, r, { system: '', history, tools: [], level: 'off', maxOut: 16 });
-    const res = await safeFetch(req.url, { headers: req.headers, body: req.body, timeoutMs: 20000 });
+    const res = await safeFetch(req.url, { headers: req.headers, body: req.body, timeoutMs: 20000, maxResponseBytes: 100_000 });
     if (res.ok) {
       await res.body?.cancel().catch(() => {});
       return { ok: true, note: '' };
@@ -379,14 +523,14 @@ export async function balanceOf(base: string, key: string): Promise<{ text: stri
   const h = hostOf(base);
   try {
     if (h.endsWith('deepseek.com')) {
-      const res = await safeFetch(trim(base) + '/user/balance', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000 });
+      const res = await safeFetch(trim(base) + '/user/balance', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000, maxResponseBytes: 100_000 });
       if (!res.ok) return null;
       const j = (await res.json()) as { is_available?: boolean; balance_infos?: { currency: string; total_balance: string }[] };
       const b = j.balance_infos?.[0];
       return { text: b ? b.total_balance + ' ' + b.currency : '', empty: j.is_available === false };
     }
     if (h.endsWith('openrouter.ai')) {
-      const res = await safeFetch(trim(base) + '/key', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000 });
+      const res = await safeFetch(trim(base) + '/key', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000, maxResponseBytes: 100_000 });
       if (!res.ok) return null;
       const j = (await res.json()) as { data?: { limit_remaining?: number | null } };
       const left = j.data?.limit_remaining;

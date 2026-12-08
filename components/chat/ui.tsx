@@ -22,6 +22,7 @@ export function Dropdown({
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean; maxHeight: number } | null>(null);
+  const [themeVars, setThemeVars] = useState<CSSProperties>({});
 
   useEffect(() => {
     if (!open) return;
@@ -63,8 +64,6 @@ export function Dropdown({
   const cur = options.find((o) => o.value === value);
   // Portal to the viewport and copy the active workspace theme tokens onto the menu.
   const host = typeof document !== 'undefined' ? document.body : null;
-  const themeRoot = triggerRef.current?.closest('.nf');
-  const themeVars = themeRoot && typeof window !== 'undefined' ? Object.fromEntries(['--bg','--panel','--panel2','--line','--fg','--mute','--acc','--acc2','--acc3','--accfg'].map((key) => [key, getComputedStyle(themeRoot).getPropertyValue(key).trim()])) : {};
   return (
     <div ref={ref} className='relative min-w-0'>
       <button
@@ -74,6 +73,9 @@ export function Dropdown({
           if (open) { setOpen(false); return; }
           const r = triggerRef.current?.getBoundingClientRect();
           if (!r) return;
+          const themeRoot = triggerRef.current?.closest('.nf');
+          const vars = themeRoot ? Object.fromEntries(['--bg','--panel','--panel2','--line','--fg','--mute','--acc','--acc2','--acc3','--accfg'].map((key) => [key, getComputedStyle(themeRoot).getPropertyValue(key).trim()])) : {};
+          setThemeVars(vars as CSSProperties);
           const width = Math.min(fullWidth ? r.width : 360, window.innerWidth - 24);
           const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
           const above = Math.max(0, r.top - 12);
@@ -107,9 +109,9 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: () => v
   return (
     <button
       type='button' role='switch' aria-checked={on} aria-label={label} onClick={onChange}
-      className={'relative h-6 w-11 shrink-0 rounded-full border transition ' + (on ? 'nf-grad border-transparent' : 'border-[var(--line)] bg-[var(--panel2)]')}
+      className={'nf-switch relative h-6 w-11 shrink-0 rounded-full border transition ' + (on ? 'is-on border-transparent' : 'border-[var(--line)] bg-[var(--panel2)]')}
     >
-      <span className={'absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ' + (on ? 'left-[22px]' : 'left-0.5')} />
+      <span className={'nf-switch-thumb absolute top-0.5 size-5 rounded-full transition-all ' + (on ? 'left-[22px]' : 'left-0.5')} />
     </button>
   );
 }
@@ -138,14 +140,12 @@ export function ToastStack({ items, onClose }: { items: Toast[]; onClose: (id: s
   );
 }
 
-export function Panel({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+type SetupStage = 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
+export function Panel({ title, sub, children }: { title: string; sub?: string; children: ReactNode; active?: SetupStage }) {
   return (
-    <div className='nf-rise mx-auto flex w-full max-w-xl flex-col gap-4 overflow-y-auto px-4 py-6'>
-      <div>
-        <h2 className='nf-gradtext text-2xl font-semibold tracking-tight'>{title}</h2>
-        {sub && <p className='mt-1 text-sm text-[var(--mute)]'>{sub}</p>}
-      </div>
-      {children}
+    <div className='nf-rise nf-settings-page'>
+      <header className='nf-settings-heading'><div><span className='nf-section-eyebrow'>NEFTIS / CONFIGURATION</span><h2>{title}</h2>{sub && <p>{sub}</p>}</div></header>
+      <div className='nf-settings-content'>{children}</div>
     </div>
   );
 }

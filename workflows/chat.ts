@@ -3,6 +3,7 @@ import { runRoute, type Opts, type McpIn } from '../lib/ai/runner';
 import { LEVELS, RouteError, type F, type Level, type Msg, type Route, type Tool } from '../lib/ai/engine';
 import { appendJobBatch, beginJobAttempt, completeJob, failJob, readJobPayload } from '../lib/jobs/store';
 import { decryptJobPayload } from '../lib/jobs/crypto';
+import { getBuiltinPluginTools } from '../lib/ai/plugins';
 
 function clip(value: unknown, max: number) {
   return typeof value === 'string' ? value.slice(0, max) : '';
@@ -60,7 +61,7 @@ function prepare(payload: Record<string, unknown>) {
       delete schema.$schema;
       tools.push({ name, description: clip(tool.description, 1000), schema });
     }
-    mcp.push({ name: clip(item.name, 60) || 'server', url, token: clip(item.token, 800).trim(), tools });
+    mcp.push({ name: clip(item.name, 60) || 'server', url, token: clip(item.token, 800).trim(), auth: item.auth === 'x-api-key' || item.auth === 'none' ? item.auth : 'bearer', tools });
   }
 
   const toolMap = new Map<string, { s: number; name: string }>();
@@ -71,11 +72,15 @@ function prepare(payload: Record<string, unknown>) {
     tools.push({ name, description: '[' + server.name + '] ' + tool.description, schema: tool.schema });
   }));
 
-  const level: Level = LEVELS.includes(String(payload.thinking)) ? payload.thinking as Level : 'off';
+  const builtinTools = getBuiltinPluginTools(Array.isArray(payload.plugins) ? payload.plugins.filter((value): value is string => typeof value === 'string') : []);
+  const builtinMap = new Map(builtinTools.map((tool) => [tool.name, tool.name.replace(/^neftis_/, '')]));
+  tools.push(...builtinTools);
+
+  const level: Level = LEVELS.includes(String(payload.thinking)) ? payload.thinking as Level : 'auto';
   const maxOut = Math.max(0, Math.min(200000, Math.floor(Number(payload.maxOut) || 0)));
   return {
     routes,
-    opts: { messages, system: clip(payload.system, 200000), level, maxOut, mcp, tools, toolMap } satisfies Opts,
+    opts: { messages, system: clip(payload.system, 200000), level, maxOut, mcp, tools, toolMap, builtinMap } satisfies Opts,
   };
 }
 

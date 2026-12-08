@@ -35,12 +35,34 @@ const P: Record<string, ReactNode> = {
   speaker: <><path d='M4 9.5h3.5L12 5.5v13l-4.5-4H4z' /><path d='M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11' /></>,
   refresh: <path d='M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6' />,
   format: <path d='M5 19 10.5 5h1L17 19M7.5 14h8M19.5 9.5V19' />,
+  calculator: <><rect x='4' y='3' width='16' height='18' rx='2' /><path d='M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01M16 18h.01' /></>,
+  clock: <><circle cx='12' cy='12' r='9' /><path d='M12 7v5l3 2' /></>,
+  braces: <><path d='M8 4H6a2 2 0 0 0-2 2v3a3 3 0 0 1-2 3 3 3 0 0 1 2 3v3a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v3a3 3 0 0 0 2 3 3 3 0 0 0-2 3v3a2 2 0 0 1-2 2h-2' /></>,
+  network: <><circle cx='5' cy='12' r='2' /><circle cx='19' cy='5' r='2' /><circle cx='19' cy='19' r='2' /><path d='m7 11 10-5M7 13l10 5' /></>,
+  list: <><path d='M9 6h11M9 12h11M9 18h11' /><path d='M4 6h.01M4 12h.01M4 18h.01' /></>,
+  'arrow-right': <path d='M4 12h15m-6-6 6 6-6 6' />,
+  'external-link': <><path d='M13 5h6v6M19 5l-9 9' /><path d='M18 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' /></>,
+  'file-up': <><path d='M12 16V4m0 0-4 4m4-4 4 4' /><path d='M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5' /></>,
+  github: <><path d='M9 19c-4.5 1.4-4.5-2.5-6.3-3m12.6 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3-.3 6.1-1.5 6.1-6.8a5.3 5.3 0 0 0-1.4-3.7 4.9 4.9 0 0 0-.1-3.7s-1.2-.4-4 1.4a13.7 13.7 0 0 0-7.2 0C5.9 1 4.7 1.4 4.7 1.4a4.9 4.9 0 0 0-.1 3.7 5.3 5.3 0 0 0-1.4 3.7c0 5.3 3.1 6.5 6.1 6.8a3.4 3.4 0 0 0-.9 2.6V22' /></>,
+  layers: <><path d='m12 3 9 5-9 5-9-5 9-5Z' /><path d='m3 12 9 5 9-5M3 16l9 5 9-5' /></>,
+  terminal: <><path d='m4 7 5 5-5 5M12 17h8' /></>,
+  wand: <><path d='m5 19 12-12 3 3L8 22H5v-3Z' /><path d='m4 4 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z' /></>,
+  heart: <path d='M20.8 8.8c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z' />,
+  briefcase: <><rect x='3' y='7' width='18' height='14' rx='2' /><path d='M8 7V4h8v3M3 12h18M10 12v2h4v-2' /></>,
+  smile: <><circle cx='12' cy='12' r='9' /><path d='M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01' /></>,
+  'graduation-cap': <><path d='m2 10 10-5 10 5-10 5-10-5Z' /><path d='M6 12v5c3.5 3 8.5 3 12 0v-5M22 10v6' /></>,
+  chart: <><path d='M4 20V4M4 20h17' /><path d='m7 15 4-4 3 2 6-7' /></>,
+  palette: <><path d='M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.5 1.5 0 0 1 1.1-2.5H18a3 3 0 0 0 3-3c0-5.1-4-9.2-9-9.2Z' /><path d='M7.5 11h.01M10 7.5h.01M15 7.5h.01M17 11h.01' /></>,
+  compass: <><circle cx='12' cy='12' r='9' /><path d='m15.5 8.5-2 5-5 2 2-5 5-2Z' /></>,
+  book: <><path d='M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z' /><path d='M4 18a2.5 2.5 0 0 1 2.5-2.5H20' /></>,
+  'align-left': <path d='M4 6h16M4 10h11M4 14h16M4 18h11' />,
+
 };
 
 export function Icon({ name, className = 'size-5', stroke = 1.7 }: { name: string; className?: string; stroke?: number }) {
   return (
     <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={stroke} strokeLinecap='round' strokeLinejoin='round' className={className} aria-hidden='true'>
-      {P[name]}
+      {P[name] ?? <circle cx='12' cy='12' r='8' />}
     </svg>
   );
 }
@@ -76,6 +98,19 @@ export function ThinkOrb({ className = 'size-5' }: { className?: string }) {
         <circle cx='5' cy='15' r='1.8' className='fill-[var(--acc3)]' />
       </g>
       <circle cx='12' cy='12' r='2.2' className='nf-float fill-[var(--fg)] opacity-70' />
+    </svg>
+  );
+}
+
+export function AssistantOrb({ active = false, className = 'size-7' }: { active?: boolean; className?: string }) {
+  return (
+    <svg viewBox='0 0 40 40' className={'nf-ai-orb ' + (active ? 'is-active ' : '') + className} aria-hidden='true'>
+      <circle cx='20' cy='20' r='18' fill='var(--panel2)' />
+      <ellipse className='nf-ai-orb-a' cx='15' cy='16' rx='8' ry='10' fill='var(--acc)' />
+      <ellipse className='nf-ai-orb-b' cx='25' cy='23' rx='8' ry='7' fill='var(--acc2)' />
+      <circle className='nf-ai-orb-c' cx='19' cy='27' r='4.5' fill='var(--acc3)' />
+      <circle cx='20' cy='20' r='18' fill='none' stroke='var(--line)' strokeWidth='1' />
+      <path d='M12 10c4-3 11-4 16 0' fill='none' stroke='white' strokeOpacity='.5' strokeWidth='1.4' strokeLinecap='round' />
     </svg>
   );
 }

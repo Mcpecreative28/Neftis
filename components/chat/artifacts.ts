@@ -329,6 +329,55 @@ async function svgToWebm(svg: string, onProgress?: (p: number) => void): Promise
   return done;
 }
 
+function wav(content: string): Blob {
+  const score = JSON.parse(content) as { tempo?: number; waveform?: string; volume?: number; notes?: Array<{ pitch?: string; beats?: number; velocity?: number }> };
+  const tempo = Math.min(200, Math.max(40, Number(score.tempo) || 100));
+  const waveform = ['sine', 'triangle', 'square', 'sawtooth'].includes(score.waveform ?? '') ? score.waveform! : 'sine';
+  const volume = Math.min(.7, Math.max(.02, Number(score.volume) || .24));
+  const notes = Array.isArray(score.notes) ? score.notes.slice(0, 512) : [];
+  if (!notes.length) throw new Error('Music score needs at least one note.');
+  const semitones: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const events = notes.map((note) => {
+    const match = /^([A-G])([#b]?)(-?\d)$/.exec(String(note.pitch ?? ''));
+    if (!match) throw new Error('Use note names such as C4, F#3, or Bb4.');
+    const accidental = match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0;
+    const midi = (Number(match[3]) + 1) * 12 + semitones[match[1]] + accidental;
+    const beats = Math.min(8, Math.max(.125, Number(note.beats) || 1));
+    return { frequency: 440 * Math.pow(2, (midi - 69) / 12), seconds: beats * 60 / tempo, velocity: Math.min(1, Math.max(.05, Number(note.velocity) || .8)) };
+  });
+  const duration = events.reduce((total, event) => total + event.seconds, 0);
+  if (duration > 120) throw new Error('Generated music is limited to two minutes.');
+  const rate = 22050;
+  const count = Math.ceil(duration * rate);
+  const samples = new Int16Array(count);
+  let offset = 0;
+  for (const event of events) {
+    const length = Math.ceil(event.seconds * rate);
+    for (let i = 0; i < length; i++) {
+      const t = i / rate;
+      const attack = Math.min(1, t / .018);
+      const release = Math.min(1, (event.seconds - t) / .075);
+      const phase = 2 * Math.PI * event.frequency * t;
+      let wave = Math.sin(phase);
+      if (waveform === 'square') wave = Math.sign(wave);
+      if (waveform === 'sawtooth') wave = 2 * ((event.frequency * t) % 1) - 1;
+      if (waveform === 'triangle') wave = 2 * Math.abs(2 * ((event.frequency * t) % 1) - 1) - 1;
+      const sample = Math.max(-1, Math.min(1, wave * volume * event.velocity * attack * release));
+      samples[offset + i] = Math.round(sample * 32767);
+    }
+    offset += length;
+  }
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const write = (at: number, value: string) => { for (let i = 0; i < value.length; i++) view.setUint8(at + i, value.charCodeAt(i)); };
+  write(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); write(8, 'WAVE'); write(12, 'fmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  write(36, 'data'); view.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) view.setInt16(44 + i * 2, samples[i], true);
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
 export async function makeFile(name: string, content: string, onProgress?: (p: number) => void): Promise<Blob> {
   const ext = extOf(name);
   if (ext === 'docx') return docx(content);
@@ -336,5 +385,6 @@ export async function makeFile(name: string, content: string, onProgress?: (p: n
   if (ext === 'pdf') return pdf(content);
   if (ext === 'png') return svgToPng(content);
   if (ext === 'webm') return svgToWebm(content, onProgress);
+  if (ext === 'wav') return wav(content);
   return blob([content], (MIME[ext] ?? 'text/plain') + ';charset=utf-8');
 }

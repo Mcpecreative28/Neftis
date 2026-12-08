@@ -1,62 +1,115 @@
 import { NextResponse } from 'next/server';
-import { requireUser } from '../../../lib/auth/require-user';
+import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl } from '../../../lib/security/safe-fetch';
+import { isSameOriginMutation } from '../../../lib/security/request-origin';
+import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { balanceOf, listModels, probe } from '../../../lib/ai/engine';
 import { hostKind, normalizeBaseUrl } from '../../../lib/ai/meta';
+import {
+  createUserAiConnection, getUserAiConnection,
+  listUserAiConnections, updateUserAiConnection,
+  type StoredModel,
+} from '../../../lib/ai/credential-vault';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-const bad = (error: string) => NextResponse.json({ ok: false, error });
+const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status });
 const MODEL = /^[A-Za-z0-9._:\/@+-]{1,120}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export async function POST(req: Request) {
-  const unauthorized = await requireUser();
-  if (unauthorized) return unauthorized;
-
-  const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-  const rawBaseUrl = typeof b?.baseUrl === 'string' ? b.baseUrl.trim().slice(0, 300) : '';
-  let baseUrl = rawBaseUrl;
-  try {
-    baseUrl = normalizeBaseUrl(rawBaseUrl);
-  } catch {
-    return bad('Enter a valid HTTPS API URL');
-  }
-  const key = typeof b?.key === 'string' ? b.key.trim().slice(0, 500) : '';
-  const manual = typeof b?.model === 'string' ? b.model.trim() : '';
-  const test = b?.test;
-  if (key.length < 8) return bad('Missing API key');
-  try {
-    assertSafeUrl(baseUrl);
-  } catch (e) {
-    return bad(e instanceof Error ? e.message : 'Invalid base URL');
-  }
+async function verify(baseUrl: string, key: string, manual: string, test: unknown, previous: StoredModel[] = []) {
   const kind = hostKind(baseUrl);
-
   let ids: string[] = [];
   let listErr = '';
-  try {
-    ids = await listModels(kind, baseUrl, key);
-  } catch (e) {
-    listErr = e instanceof Error ? e.message : 'Could not list models';
-    if (!manual) return bad(listErr);
+  try { ids = await listModels(kind, baseUrl, key); }
+  catch (error) {
+    listErr = error instanceof Error ? error.message : 'Could not list models';
+    if (!manual) throw new Error(listErr);
   }
-
-  const asked = Array.isArray(test) ? test.filter((x): x is string => typeof x === 'string') : ids.slice(0, 8);
-  const want = [...(manual ? [manual] : []), ...asked].filter((m, i, a) => MODEL.test(m) && a.indexOf(m) === i).slice(0, 12);
-  const res = new Map<string, { ok: boolean | null; note: string }>();
+  const asked = Array.isArray(test) ? test.filter((value): value is string => typeof value === 'string') : ids.slice(0, 8);
+  const want = [...(manual ? [manual] : []), ...asked].filter((id, index, all) => MODEL.test(id) && all.indexOf(id) === index).slice(0, 12);
+  const results = new Map<string, StoredModel>();
   for (let i = 0; i < want.length; i += 4) {
-    await Promise.all(want.slice(i, i + 4).map(async (m) => { res.set(m, await probe(kind, baseUrl, key, m)); }));
+    await Promise.all(want.slice(i, i + 4).map(async (id) => {
+      const result = await probe(kind, baseUrl, key, id);
+      const old = previous.find((model) => model.id === id);
+      results.set(id, { id, ok: result.ok === null && old?.ok === true ? true : result.ok, note: result.note || old?.note || '' });
+    }));
   }
-  if (listErr && manual && res.get(manual)?.ok !== true) return bad(res.get(manual)?.note || listErr);
+  if (listErr && manual && results.get(manual)?.ok !== true) throw new Error(results.get(manual)?.note || listErr);
   if (manual && !ids.includes(manual)) ids = [manual, ...ids];
+  const models = ids.slice(0, 200).map((id) => results.get(id) ?? previous.find((model) => model.id === id) ?? { id, ok: null, note: '' });
+  const balance = await balanceOf(baseUrl, key);
+  return { kind, models, balance: balance?.text ?? '', empty: balance?.empty ?? false };
+}
 
-  const bal = await balanceOf(baseUrl, key);
-  return NextResponse.json({
-    ok: true,
-    kind,
-    models: ids.map((id) => ({ id, ok: res.get(id)?.ok ?? null, note: res.get(id)?.note ?? '' })),
-    balance: bal?.text ?? '',
-    empty: bal?.empty ?? false,
-  });
+export async function GET() {
+  const user = await getAuthenticatedUser();
+  if (!user) return bad('Authentication required', 401);
+  try {
+    const connections = await listUserAiConnections(user.id);
+    return NextResponse.json({ connections }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    return bad('Could not load saved AI connections.', 500);
+  }
+}
+
+export async function POST(req: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) return bad('Authentication required', 401);
+  if (!isSameOriginMutation(req)) return bad('Cross-origin request rejected.', 403);
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).byteLength > 16_384) return bad('Request is too large.', 413);
+  const body = (() => { try { return JSON.parse(raw) as Record<string, unknown>; } catch { return null; } })();
+  if (!body) return bad('Invalid request.');
+  const scope = typeof body.id === 'string' ? 'ai-retest' : 'ai-connect';
+  const rate = await consumeRateLimit(user.id, scope, scope === 'ai-connect' ? 10 : 20, scope === 'ai-connect' ? 3600 : 60);
+  if (!rate.allowed) return NextResponse.json({ ok: false, error: 'Too many verification requests. Try again later.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
+
+  if (typeof body.id === 'string') {
+    if (!UUID.test(body.id)) return bad('Connection not found.', 404);
+    try {
+      const saved = await getUserAiConnection(user.id, body.id);
+      if (!saved) return bad('Connection not found.', 404);
+      const verified = await verify(saved.connection.baseUrl, saved.key, saved.connection.model, body.test, saved.connection.models);
+      const unlocked = verified.models.filter((model) => model.ok === true);
+      const selected = unlocked.some((model) => model.id === saved.connection.model) ? saved.connection.model : unlocked[0]?.id ?? saved.connection.model;
+      const connection = await updateUserAiConnection(user.id, body.id, {
+        models: verified.models, model: selected, state: unlocked.length ? 'ok' : 'bad',
+        note: unlocked.length ? '' : 'No models could be verified.',
+        balance: verified.balance, empty: verified.empty,
+      });
+      return NextResponse.json({ ok: true, connection }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (error) {
+      return bad(error instanceof Error ? error.message : 'Could not verify this connection.');
+    }
+  }
+
+  const rawBaseUrl = typeof body.baseUrl === 'string' ? body.baseUrl.trim().slice(0, 300) : '';
+  let baseUrl = '';
+  try { baseUrl = normalizeBaseUrl(rawBaseUrl); }
+  catch { return bad('Enter a valid HTTPS API URL.'); }
+  const key = typeof body.key === 'string' ? body.key.trim().slice(0, 500) : '';
+  const manual = typeof body.model === 'string' ? body.model.trim() : '';
+  if (key.length < 8) return bad('Missing API key.');
+  try { assertSafeUrl(baseUrl); }
+  catch (error) { return bad(error instanceof Error ? error.message : 'Invalid base URL.'); }
+
+  try {
+    const verified = await verify(baseUrl, key, manual, undefined);
+    const unlocked = verified.models.filter((model) => model.ok === true);
+    if (!unlocked.length) return bad('The key was received, but no model could be verified. Check the endpoint, key and model access.');
+    const selectedModel = unlocked.some((model) => model.id === manual) ? manual : unlocked[0].id;
+    const connection = await createUserAiConnection({
+      userId: user.id, label: new URL(baseUrl).hostname, baseUrl, key,
+      model: selectedModel, models: verified.models, state: 'ok', note: '',
+      balance: verified.balance, empty: verified.empty,
+    });
+    return NextResponse.json({ ok: true, kind: verified.kind, connection }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    const message = error instanceof Error && /vault is not configured|encryption key/i.test(error.message)
+      ? error.message : error instanceof Error ? error.message : 'Could not verify this API key.';
+    return bad(message, /connection limit reached/i.test(message) ? 429 : 400);
+  }
 }
