@@ -443,3 +443,11 @@
 @media(prefers-reduced-motion:reduce){
  .nf-settings-page *, .nf-composer-controls *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+.nf-api-recovery{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 17px;border:1px solid color-mix(in srgb,var(--acc) 42%,var(--line));border-radius:15px;background:color-mix(in srgb,var(--acc) 7%,var(--panel))}
+.nf-api-recovery>div{min-width:0}
+.nf-api-recovery strong{display:block;font-size:13px}
+.nf-api-recovery p{margin:4px 0 0;color:var(--mute);font-size:11px;line-height:1.55}
+.nf-api-recovery button{flex:none;min-height:42px}
+@media(max-width:560px){.nf-api-recovery{align-items:stretch;flex-direction:column;padding:14px}.nf-api-recovery button{width:100%;justify-content:center}}
