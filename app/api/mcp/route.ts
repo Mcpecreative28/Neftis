@@ -1,22 +1,48 @@
 import { NextResponse } from 'next/server';
-import { requireUser } from '../../../lib/auth/require-user';
-import { mcpConnect } from '../../../lib/ai/mcp';
+import { getAuthenticatedUser } from '../../../lib/auth/require-user';
+import { assertSafeUrl } from '../../../lib/security/safe-fetch';
+import { createUserMcpConnection, listUserMcpConnections, type McpAuth } from '../../../lib/mcp/vault';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-export async function POST(req: Request) {
-  const unauthorized = await requireUser();
-  if (unauthorized) return unauthorized;
+const AUTH = new Set(['bearer', 'x-api-key', 'x-goog-api-key', 'none']);
 
-  const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-  const url = typeof b?.url === 'string' ? b.url.trim().slice(0, 400) : '';
-  const token = typeof b?.token === 'string' ? b.token.trim().slice(0, 800) : '';
-  const auth = b?.auth === 'x-api-key' || b?.auth === 'x-goog-api-key' || b?.auth === 'none' ? b.auth : 'bearer';
+export async function GET() {
+  const user = await getAuthenticatedUser();
+  if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   try {
-    const r = await mcpConnect(url, token, auth);
-    return NextResponse.json({ ok: true, name: r.name, tools: r.tools });
-  } catch (e) {
-    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Could not connect' });
+    const connections = await listUserMcpConnections(user.id);
+    return NextResponse.json({ connections }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    return NextResponse.json({ error: 'Could not load MCP connections.' }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  const length = Number(req.headers.get('content-length') ?? 0);
+  if (length > 16_384) return NextResponse.json({ error: 'Request is too large.' }, { status: 413 });
+  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+  const url = typeof body?.url === 'string' ? body.url.trim().slice(0, 400) : '';
+  const token = typeof body?.token === 'string' ? body.token.trim().slice(0, 800) : '';
+  const auth = AUTH.has(String(body?.auth)) ? body?.auth as McpAuth : 'bearer';
+  const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 80) : '';
+  const catalogId = typeof body?.catalogId === 'string' ? body.catalogId.slice(0, 80) : undefined;
+  if (!url || (auth !== 'none' && token.length < 1) || (auth === 'none' && token)) {
+    return NextResponse.json({ error: 'A valid server URL and matching authentication credential are required.' }, { status: 400 });
+  }
+  try { assertSafeUrl(url); } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unsafe server URL.' }, { status: 400 });
+  }
+  try {
+    const connection = await createUserMcpConnection({ userId: user.id, name, url, token, auth, catalogId });
+    return NextResponse.json({ ok: true, connection }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    const message = error instanceof Error && /vault is not configured|encryption key/i.test(error.message)
+      ? error.message
+      : 'Could not securely connect to this MCP server. Check the endpoint and credential.';
+    return NextResponse.json({ ok: false, error: message }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
 }
