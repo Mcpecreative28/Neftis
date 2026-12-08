@@ -62,6 +62,46 @@ const definitions: Record<string, Tool> = {
     description: 'Convert an ISO date or Unix timestamp into ISO, Unix seconds and milliseconds.',
     schema: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'], additionalProperties: false },
   },
+  text_case: {
+    name: 'neftis_text_case',
+    description: 'Transform text into uppercase, lowercase, title, snake_case or kebab-case.',
+    schema: { type: 'object', properties: { text: { type: 'string' }, style: { type: 'string', enum: ['upper', 'lower', 'title', 'snake', 'kebab'] } }, required: ['text', 'style'], additionalProperties: false },
+  },
+  url_encode: {
+    name: 'neftis_url_encode',
+    description: 'Encode or decode a URL component.',
+    schema: { type: 'object', properties: { text: { type: 'string' }, operation: { type: 'string', enum: ['encode', 'decode'] } }, required: ['text', 'operation'], additionalProperties: false },
+  },
+  html_escape: {
+    name: 'neftis_html_escape',
+    description: 'Escape HTML-sensitive characters in plain text.',
+    schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false },
+  },
+  date_diff: {
+    name: 'neftis_date_diff',
+    description: 'Calculate the elapsed time between two ISO dates.',
+    schema: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' } }, required: ['from', 'to'], additionalProperties: false },
+  },
+  number_format: {
+    name: 'neftis_number_format',
+    description: 'Format a number using locale-aware decimal, percent or currency formatting.',
+    schema: { type: 'object', properties: { value: { type: 'number' }, locale: { type: 'string' }, style: { type: 'string', enum: ['decimal', 'percent', 'currency'] }, currency: { type: 'string' } }, required: ['value', 'style'], additionalProperties: false },
+  },
+  list_sort: {
+    name: 'neftis_list_sort',
+    description: 'Sort a list of strings alphabetically or in reverse order.',
+    schema: { type: 'object', properties: { items: { type: 'array', items: { type: 'string' }, maxItems: 500 }, order: { type: 'string', enum: ['asc', 'desc'] } }, required: ['items'], additionalProperties: false },
+  },
+  markdown_outline: {
+    name: 'neftis_markdown_outline',
+    description: 'Extract a heading outline from a Markdown document.',
+    schema: { type: 'object', properties: { markdown: { type: 'string' } }, required: ['markdown'], additionalProperties: false },
+  },
+  color_contrast: {
+    name: 'neftis_color_contrast',
+    description: 'Calculate WCAG contrast ratio between two six-digit HEX colors.',
+    schema: { type: 'object', properties: { foreground: { type: 'string' }, background: { type: 'string' } }, required: ['foreground', 'background'], additionalProperties: false },
+  },
   random: {
     name: 'neftis_random_integer',
     description: 'Generate a cryptographically secure random integer within an inclusive range.',
@@ -206,6 +246,68 @@ export function executeBuiltinPlugin(id: string, args: Record<string, unknown>):
     const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(raw);
     if (!Number.isFinite(date.getTime())) throw new Error('Enter a valid ISO date or Unix timestamp.');
     return JSON.stringify({ iso: date.toISOString(), unixSeconds: Math.floor(date.getTime() / 1000), unixMilliseconds: date.getTime() });
+  }
+  if (id === 'text_case') {
+    const text = typeof args.text === 'string' ? args.text.slice(0, 100000) : '';
+    const words = text.trim().split(/\\s+/).filter(Boolean);
+    const style = String(args.style ?? '');
+    if (style === 'upper') return text.toLocaleUpperCase();
+    if (style === 'lower') return text.toLocaleLowerCase();
+    if (style === 'title') return words.map((word) => word.charAt(0).toLocaleUpperCase() + word.slice(1).toLocaleLowerCase()).join(' ');
+    if (style === 'snake' || style === 'kebab') return text.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().trim().replace(/[^a-z0-9]+/g, style === 'snake' ? '_' : '-').replace(/^[_-]|[_-]$/g, '');
+    throw new Error('Choose a supported text style.');
+  }
+  if (id === 'url_encode') {
+    const text = typeof args.text === 'string' ? args.text.slice(0, 100000) : '';
+    if (args.operation === 'encode') return encodeURIComponent(text);
+    if (args.operation === 'decode') { try { return decodeURIComponent(text); } catch { throw new Error('Invalid encoded URL component.'); } }
+    throw new Error('Choose encode or decode.');
+  }
+  if (id === 'html_escape') {
+    const text = typeof args.text === 'string' ? args.text.slice(0, 100000) : '';
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  if (id === 'date_diff') {
+    const from = new Date(String(args.from ?? '')), to = new Date(String(args.to ?? ''));
+    if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime())) throw new Error('Enter two valid ISO dates.');
+    const milliseconds = to.getTime() - from.getTime();
+    return JSON.stringify({ milliseconds, seconds: milliseconds / 1000, minutes: milliseconds / 60000, hours: milliseconds / 3600000, days: milliseconds / 86400000 });
+  }
+  if (id === 'number_format') {
+    const value = Number(args.value), style = String(args.style ?? 'decimal');
+    if (!Number.isFinite(value) || !['decimal', 'percent', 'currency'].includes(style)) throw new Error('Enter a finite number and supported format.');
+    const options: Intl.NumberFormatOptions = { style: style as Intl.NumberFormatOptions['style'], maximumFractionDigits: 6 };
+    if (style === 'currency') {
+      const currency = String(args.currency ?? 'USD').toUpperCase();
+      if (!/^[A-Z]{3}$/.test(currency)) throw new Error('Currency must be a three-letter ISO code.');
+      options.currency = currency;
+    }
+    return new Intl.NumberFormat(typeof args.locale === 'string' ? args.locale.slice(0, 40) : 'en-US', options).format(value);
+  }
+  if (id === 'list_sort') {
+    if (!Array.isArray(args.items) || args.items.length > 500 || !args.items.every((item) => typeof item === 'string')) throw new Error('Provide a list of up to 500 text items.');
+    const items = [...args.items] as string[];
+    items.sort((a, b) => a.localeCompare(b));
+    if (args.order === 'desc') items.reverse();
+    return JSON.stringify(items);
+  }
+  if (id === 'markdown_outline') {
+    const markdown = typeof args.markdown === 'string' ? args.markdown.slice(0, 200000) : '';
+    return JSON.stringify(markdown.split(/\\r?\\n/).flatMap((line) => {
+      const match = /^(#{1,6})\\s+(.+)$/.exec(line);
+      return match ? [{ level: match[1].length, title: match[2].trim() }] : [];
+    }));
+  }
+  if (id === 'color_contrast') {
+    const luminance = (input: unknown) => {
+      const hex = String(input ?? '').replace(/^#/, '');
+      if (!/^[0-9a-f]{6}$/i.test(hex)) throw new Error('Use six-digit HEX colors.');
+      const channels = [0, 2, 4].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255).map((channel) => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
+      return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+    };
+    const a = luminance(args.foreground), b = luminance(args.background);
+    const ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    return JSON.stringify({ ratio: Number(ratio.toFixed(2)), aaNormal: ratio >= 4.5, aaLarge: ratio >= 3, aaaNormal: ratio >= 7 });
   }
   if (id === 'random') {
     const min = Number(args.min), max = Number(args.max);
