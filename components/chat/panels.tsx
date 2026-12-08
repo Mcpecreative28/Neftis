@@ -43,7 +43,10 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
         throw new Error('Format API key lama tidak lengkap. Data browser tetap dipertahankan.');
       }
       let completed: string[] = [];
-      try { completed = JSON.parse(localStorage.getItem('nf-conns-migration-v1') || '[]') as string[]; } catch { completed = []; }
+      try {
+        const progress: unknown = JSON.parse(localStorage.getItem('nf-conns-migration-v1') || '[]');
+        completed = Array.isArray(progress) ? progress.filter((value): value is string => typeof value === 'string') : [];
+      } catch { completed = []; }
       const imported: Conn[] = [];
       for (let index = 0; index < saved.length; index += 1) {
         const item = saved[index];
