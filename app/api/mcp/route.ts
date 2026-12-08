@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
+import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { createUserMcpConnection, listUserMcpConnections, type McpAuth } from '../../../lib/mcp/vault';
 
 export const runtime = 'nodejs';
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   if (!isSameOriginMutation(req)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+  const rate = await consumeRateLimit(user.id, 'mcp-connect', 10, 3600);
+  if (!rate.allowed) return NextResponse.json({ error: 'Too many connector attempts. Try again later.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
   const raw = await req.text();
   if (new TextEncoder().encode(raw).byteLength > 16_384) return NextResponse.json({ error: 'Request is too large.' }, { status: 413 });
   const body = (() => { try { return JSON.parse(raw) as Record<string, unknown>; } catch { return null; } })();
