@@ -376,6 +376,14 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
     { id: 'slug', name: 'Slug generator', detail: 'Create URL-friendly text identifiers', icon: 'external-link', category: 'Developer' },
     { id: 'timestamp', name: 'Timestamp converter', detail: 'Convert ISO dates and Unix timestamps', icon: 'clock', category: 'Utility' },
     { id: 'random', name: 'Secure random integer', detail: 'Generate an unbiased integer in a range', icon: 'spark', category: 'Utility' },
+    { id: 'text_case', name: 'Text case converter', detail: 'Uppercase, lowercase, title, snake and kebab case', icon: 'format', category: 'Utility' },
+    { id: 'url_encode', name: 'URL encoder', detail: 'Encode and decode URL components', icon: 'external-link', category: 'Developer' },
+    { id: 'html_escape', name: 'HTML escape', detail: 'Escape markup-sensitive characters', icon: 'code', category: 'Developer' },
+    { id: 'date_diff', name: 'Date difference', detail: 'Calculate elapsed time between dates', icon: 'clock', category: 'Utility' },
+    { id: 'number_format', name: 'Number formatter', detail: 'Locale-aware decimal, percent and currency output', icon: 'calculator', category: 'Utility' },
+    { id: 'list_sort', name: 'List sorter', detail: 'Sort up to 500 text items', icon: 'list', category: 'Utility' },
+    { id: 'markdown_outline', name: 'Markdown outline', detail: 'Extract document headings and hierarchy', icon: 'doc', category: 'Developer' },
+    { id: 'color_contrast', name: 'WCAG contrast checker', detail: 'Check text contrast against accessibility thresholds', icon: 'eye', category: 'Utility' },
   ];
   const enabled = prefs.builtinPlugins ?? [];
   const externalCount = mcps.reduce((count, server) => count + server.tools.length, 0);
