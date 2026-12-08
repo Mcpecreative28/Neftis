@@ -275,3 +275,13 @@ Owner language: Indonesian. Code and commits: English.
 - **Not yet production-enabled:** apply the SQL migration and set `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` in Vercel Development/Preview/Production before using the vault. Generate with `openssl rand -base64 32`; keep it outside GitHub and back it up securely. Losing the key makes existing encrypted credentials unrecoverable.
 - **Remaining security scope:** BYOK provider keys are still held in browser-local `nf-conns` and sent with chat requests; they have not yet been moved into a server-side vault. Per-user rate limiting/quotas, database RLS strategy, key rotation tooling, live MCP probes, TypeScript/build tests and browser/mobile QA are not verified.
 - Do not merge until the migration/configuration path, BYOK key handling, fresh build, automated checks and account-isolation tests are reviewed. Do not claim production-secure or fully hardened yet.
+
+
+## AI provider credential vault implementation — 2026-12-08
+
+- Extended the account credential vault to BYOK AI providers. Added `ai_connections` Drizzle schema and `migrations/0003_ai_credential_vault.sql`; AI provider keys use AES-256-GCM with a fresh 12-byte nonce and AAD scoped to the user and connection ID.
+- `POST /api/verify` now verifies a submitted provider key, stores it encrypted server-side and returns safe connection metadata only. `GET /api/verify` lists only the signed-in user's records. Retest resolves the stored key by owner; `PATCH/DELETE /api/verify/:id` update or revoke owner-scoped records.
+- Chat payloads now include only AI connection IDs and verified model IDs. The chat route resolves provider URL/key/model from the authenticated user's vault and rejects unverified models. Raw provider keys are no longer read from or persisted to `nf-conns`; the old localStorage key is cleared on application initialization.
+- Updated ModelsPanel to create, retest, rename, enable/disable and delete server-stored AI connections. Updated Model Library and Dashboard to load safe metadata from the account APIs and persist selected model state server-side.
+- Both AI and MCP vaults share `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`. Apply migrations `0002_mcp_credential_vault.sql` and `0003_ai_credential_vault.sql` and configure the same 32-byte base64/hex key in Vercel before using either vault.
+- Security coverage is improved but not complete: no key rotation workflow, distributed rate limiting, account quota enforcement or database RLS policy has been implemented. Live DB, provider and MCP integration tests, TypeScript/build checks and browser/mobile QA remain NOT RUN. The local environment could not resolve github.com for a clone/build attempt. Hold PR #59 until CI and account-isolation verification pass.
