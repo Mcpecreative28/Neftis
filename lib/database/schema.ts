@@ -65,6 +65,7 @@ export const mcpConnections = pgTable(
     name: text("name").notNull(),
     url: text("url").notNull(),
     auth: text("auth").notNull(),
+    catalogId: text("catalog_id"),
     secretCiphertext: text("secret_ciphertext").notNull(),
     secretIv: text("secret_iv").notNull(),
     secretTag: text("secret_tag").notNull(),
