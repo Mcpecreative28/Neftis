@@ -451,3 +451,6 @@
 .nf-api-recovery p{margin:4px 0 0;color:var(--mute);font-size:11px;line-height:1.55}
 .nf-api-recovery button{flex:none;min-height:42px}
 @media(max-width:560px){.nf-api-recovery{align-items:stretch;flex-direction:column;padding:14px}.nf-api-recovery button{width:100%;justify-content:center}}
+
+
+.nf-api-load-error{padding:12px 14px;border:1px solid color-mix(in srgb,var(--acc3) 45%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--acc3) 8%,var(--panel));color:var(--fg);font-size:12px;line-height:1.55}
