@@ -27,7 +27,7 @@ const sections = [
   { href: '/skills', icon: 'spark', title: 'Skills', detail: 'Reusable knowledge and task workflows' },
   { href: '/connectors', icon: 'server', title: 'Connectors', detail: 'External services and MCP servers' },
   { href: '/plugins', icon: 'puzzle', title: 'Plugins', detail: 'Tools available to your assistant' },
-  { href: '/providers', icon: 'key', title: 'API connections', detail: 'Provider credentials and verification' },
+  { href: '/providers', icon: 'key', title: 'API keys', detail: 'Kelola kunci provider AI yang tersimpan' },
   { href: '/models', icon: 'network', title: 'Model Library', detail: 'Verified models and active selection' },
   { href: '/memory', icon: 'network', title: 'Memory network', detail: 'Connections across saved work' },
 ] as const;
@@ -41,6 +41,7 @@ export default function DashboardApp() {
   const [prefs, setPrefs] = useState<LocalPrefs>({});
   const [thinking, setThinking] = useState('auto');
   const [loaded, setLoaded] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -113,9 +114,13 @@ export default function DashboardApp() {
         <div className='nd-top-actions'>
           <Link href='/ai' className='nd-top-link'><Icon name='plus' />New chat</Link>
           <Link href='/settings' className='nd-icon-link' aria-label='Settings'><Icon name='personality' /></Link>
+          <button type='button' className='nd-icon-link nd-menu-trigger' aria-label='Open workspace navigation' aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button>
           <span className='nd-avatar' title={name}>{name.trim().slice(0, 1).toUpperCase()}</span>
         </div>
       </header>
+      {mobileMenuOpen && <nav className='nd-mobile-menu' aria-label='Workspace navigation'>
+        <Link href='/dashboard'>Overview</Link><Link href='/activity'>Activity</Link><Link href='/projects'>Projects</Link><Link href='/artifacts'>Artifacts</Link><Link href='/ai'>AI workspace</Link><Link href='/providers'>API keys</Link><Link href='/models'>Model Library</Link><Link href='/personality'>Personality</Link><Link href='/connectors'>Connectors</Link><Link href='/skills'>Skills</Link><Link href='/plugins'>Plugins</Link><Link href='/memory'>Memory network</Link><Link href='/settings'>Settings</Link>
+      </nav>}
 
       <div className='nd-layout'>
         <aside className='nd-sidebar'>
@@ -145,7 +150,6 @@ export default function DashboardApp() {
             <Link href='/ai' className='nd-primary'><Icon name='plus' />Start a conversation</Link>
           </div>
 
-          <nav className='nd-mobile-nav' aria-label='Workspace navigation'><Link className='is-active' href='/dashboard'>Overview</Link><Link href='/activity'>Activity</Link><Link href='/projects'>Projects</Link><Link href='/ai'>AI workspace</Link></nav>
 
           <section className='nd-status-card'>
             <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connected ? 'AI provider ready' : 'Connect an AI provider'}</strong><small>{connected ? 'A verified model is available in your workspace.' : 'Add an API key to start using your preferred models.'}</small></div></div>
