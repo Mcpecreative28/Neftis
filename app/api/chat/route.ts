@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { resolveMcpConnectionsForChat } from '../../../lib/mcp/vault';
 import { resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
-import { appendTurn, buildHistory, buildRequest, errorOf, LEVELS, limitInfo, readRound, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
+import { LEVELS, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
 import { runRoute, type McpIn, type Opts } from '../../../lib/ai/runner';
 import { getBuiltinPluginTools } from '../../../lib/ai/plugins';
 
