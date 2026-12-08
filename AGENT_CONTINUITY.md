@@ -355,3 +355,12 @@ Owner language: Indonesian. Code and commits: English.
 - Project instructions are explicitly labeled as user-provided context in the chat system prompt, not trusted higher-priority policy.
 
 - Renamed the provider credential screen to API keys and simplified the provider-detection description; the existing account-vault management actions remain in place.
+
+
+## Latest verification — 2026-12-08
+
+- Latest PR #59 head: 139b6e964555258e8a5e6b9e0f291428ccc1753e.
+- Vercel Preview deployment dpl_F9ww9tvJQS7TN1F4dPjRSSbCS4r6 for that exact head completed with READY; Next.js production build, TypeScript, static generation and output deployment succeeded. Preview URL: https://neftis-i7hxl33m6-ryoga9753-1916s-projects.vercel.app.
+- GitHub Actions Neftis CI run 48046629078 was still pending and had not exposed jobs at last check. The earlier run 48045968371 passed lint and production build, but it was for an earlier commit. Do not claim CI passed on the latest head until run 48046629078 completes.
+- Browser Use visual verification could not run because the Browser Use project had insufficient credits; public web open also could not access the Vercel preview. Mobile visual QA and authenticated interaction tests remain NOT RUN.
+- PR #59 remains open, unmerged, and mergeable=true at the latest metadata refresh. Production remains unchanged. Do not merge until current CI and visual/runtime QA gates pass.
