@@ -6,7 +6,7 @@ import { hostOf, normalizeBaseUrl } from '../../lib/ai/meta';
 import { Icon, Spinner } from './icons';
 import { Dropdown, IconBtn, Panel, Switch, field, ghost, primary } from './ui';
 import type { Key, T } from './i18n';
-import type { Conn, McpServer, McpTool, ModelInfo, Prefs, Skill } from './types';
+import type { Conn, McpServer, Prefs, Skill } from './types';
 
 async function post<R>(url: string, body: unknown): Promise<R> {
   const res = await fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -14,8 +14,6 @@ async function post<R>(url: string, body: unknown): Promise<R> {
 }
 
 type VerifyRes = { ok: boolean; error?: string; connection?: Conn; _status?: number };
-const pick = (models: ModelInfo[], want: string) =>
-  (models.find((m) => m.ok && m.id === want) ?? models.find((m) => m.ok) ?? models.find((m) => m.id === want) ?? models[0])?.id ?? want;
 
 export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast }: {
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void;
