@@ -8,7 +8,8 @@ import './workspace-pages.css';
 
 type Message = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
 type Chat = { id: string; title?: string; messages?: Message[]; createdAt?: string | number; updatedAt?: string | number };
-type Project = { id: string; name: string; description: string; createdAt: number; chatIds?: string[]; instructions?: string };\ntype Artifact = { id: string; name: string; content: string; createdAt: number };
+type Project = { id: string; name: string; description: string; createdAt: number; chatIds?: string[]; instructions?: string };
+type Artifact = { id: string; name: string; content: string; createdAt: number };
 
 function readLocal<T>(key: string, fallback: T): T {
   try {
@@ -49,7 +50,8 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
           <nav>
             <Link href='/dashboard'><Icon name='dashboard' />Ringkasan</Link>
             <Link href='/activity' className={title === 'Activity' ? 'active' : ''}><Icon name='chat' />Activity</Link>
-            <Link href='/projects' className={title === 'Projects' ? 'active' : ''}><Icon name='doc' />Projects</Link>\n            <Link href='/artifacts' className={title === 'Artifacts' ? 'active' : ''}><Icon name='layers' />Artifacts</Link>
+            <Link href='/projects' className={title === 'Projects' ? 'active' : ''}><Icon name='doc' />Projects</Link>
+            <Link href='/artifacts' className={title === 'Artifacts' ? 'active' : ''}><Icon name='layers' />Artifacts</Link>
             <Link href='/ai'><Icon name='spark' />AI Workspace</Link>
             <Link href='/providers'><Icon name='key' />API connections</Link>
             <Link href='/models'><Icon name='network' />Model Library</Link>
@@ -98,7 +100,8 @@ export function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [chats, setChats] = useState<Chat[]>([]);
   const [name, setName] = useState('');
-  const [description, setDescription] = useState('');\n  const [instructions, setInstructions] = useState('');
+  const [description, setDescription] = useState('');
+  const [instructions, setInstructions] = useState('');
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
@@ -129,7 +132,8 @@ export function ProjectsPage() {
       <div className='nw-panel-head'><div><h2>Ruang kerja proyek</h2><p>Kumpulkan percakapan dan pekerjaan berdasarkan tujuan.</p></div><button className='nw-primary' onClick={() => setCreating((value) => !value)}><Icon name='plus' />Proyek baru</button></div>
       {creating && <form className='nw-project-form' onSubmit={createProject}>
         <label>Nama proyek<input value={name} onChange={(event) => setName(event.target.value)} maxLength={72} required placeholder='Contoh: Riset produk' /></label>
-        <label>Deskripsi<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={240} rows={2} placeholder='Tujuan proyek' /></label>\n        <label>Instruksi proyek<textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={4000} rows={4} placeholder='Konteks, aturan, dan preferensi yang harus dipakai AI di proyek ini' /></label>
+        <label>Deskripsi<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={240} rows={2} placeholder='Tujuan proyek' /></label>
+        <label>Instruksi proyek<textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={4000} rows={4} placeholder='Konteks, aturan, dan preferensi yang harus dipakai AI di proyek ini' /></label>
         <div className='nw-form-actions'><button type='button' className='nw-secondary' onClick={() => setCreating(false)}>Batal</button><button type='submit' className='nw-primary' disabled={!name.trim()}>Buat proyek</button></div>
       </form>}
       {projects.length ? <div className='nw-project-grid'>{projects.map((project) => <article className='nw-project-card' key={project.id}>
