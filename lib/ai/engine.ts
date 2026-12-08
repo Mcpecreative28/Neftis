@@ -415,7 +415,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
 
   if (!aimlApi) {
     const url = kind === 'gemini' ? b + '/models?pageSize=1000' : kind === 'anthropic' ? b + '/models?limit=1000' : b + '/models';
-    const res = await safeFetch(url, { method: 'GET', headers: authHeaders(kind, key), timeoutMs: 20000 });
+    const res = await safeFetch(url, { method: 'GET', headers: authHeaders(kind, key), timeoutMs: 20000, maxResponseBytes: 1_000_000 });
     if (!res.ok) throw new RouteError(res.status === 401 ? 'The key was rejected (401)' : await errorOf(res), res.status, false);
     return modelIds(await res.json().catch(() => ({})), false, kind);
   }
@@ -426,7 +426,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
   const catalogErrors: string[] = [];
   try {
     const catalog = await safeFetch('https://api.aimlapi.com/models', {
-      method: 'GET', headers: { Accept: 'application/json' }, timeoutMs: 20000,
+      method: 'GET', headers: { Accept: 'application/json' }, timeoutMs: 20000, maxResponseBytes: 2_000_000,
     });
     if (catalog.ok) {
       const ids = modelIds(await catalog.json().catch(() => null), true, kind);
@@ -451,6 +451,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
         method: 'GET',
         headers: { ...authHeaders('openai', key), Accept: 'application/json' },
         timeoutMs: 15000,
+        maxResponseBytes: 1_000_000,
       });
       if (!res.ok) {
         fallbackErrors.push(url.replace(origin, '') + ' HTTP ' + res.status);
@@ -485,6 +486,7 @@ export async function probe(kind: Kind, base: string, key: string, model: string
         headers: { ...authHeaders(kind, key), 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Hello' }] }),
         timeoutMs: 25000,
+        maxResponseBytes: 100_000,
       });
       if (res.ok) {
         await res.body?.cancel().catch(() => {});
@@ -500,7 +502,7 @@ export async function probe(kind: Kind, base: string, key: string, model: string
     const r: Route = { id: '', label: '', baseUrl: base, key, model };
     const history = buildHistory(kind, [{ role: 'user', content: 'hi', files: [] }]);
     const req = buildRequest(kind, r, { system: '', history, tools: [], level: 'off', maxOut: 16 });
-    const res = await safeFetch(req.url, { headers: req.headers, body: req.body, timeoutMs: 20000 });
+    const res = await safeFetch(req.url, { headers: req.headers, body: req.body, timeoutMs: 20000, maxResponseBytes: 100_000 });
     if (res.ok) {
       await res.body?.cancel().catch(() => {});
       return { ok: true, note: '' };
@@ -521,7 +523,7 @@ export async function balanceOf(base: string, key: string): Promise<{ text: stri
   const h = hostOf(base);
   try {
     if (h.endsWith('deepseek.com')) {
-      const res = await safeFetch(trim(base) + '/user/balance', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000 });
+      const res = await safeFetch(trim(base) + '/user/balance', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000, maxResponseBytes: 100_000 });
       if (!res.ok) return null;
       const j = (await res.json()) as { is_available?: boolean; balance_infos?: { currency: string; total_balance: string }[] };
       const b = j.balance_infos?.[0];
