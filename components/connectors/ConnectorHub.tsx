@@ -1,17 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { CONNECTOR_CATEGORIES, CONNECTOR_CATALOG, getConnector } from '@/lib/connectors/catalog';
-import type { McpTool } from '@/components/chat/types';
+import type { McpServer } from '@/components/chat/types';
 import './connectors.css';
 
-type SavedServer = {
-  id: string; name: string; url: string; token: string;
-  auth: 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none';
-  on: boolean; tools: (McpTool & { enabled?: boolean })[]; catalogId?: string;
-};
-type Props = { selectedId?: string };
+type SavedServer = McpServer;
+type Props = { selectedId?: string; servers: SavedServer[]; setServers: Dispatch<SetStateAction<SavedServer[]>> };
 const host = (url: string) => { try { return new URL(url).host; } catch { return url; } };
 
 export default function ConnectorHub({ selectedId }: Props) {
@@ -24,17 +20,6 @@ export default function ConnectorHub({ selectedId }: Props) {
   const [notice, setNotice] = useState('');
   const [form, setForm] = useState({ name: '', url: '', token: '', auth: 'bearer' as SavedServer['auth'] });
   const selected = selectedId ? getConnector(selectedId) : undefined;
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem('nf-mcps');
-      if (raw) setServers(JSON.parse(raw) as SavedServer[]);
-    } catch { setNotice('Could not read saved connector settings on this device.'); }
-    setReady(true);
-  }, []);
-  useEffect(() => {
-    if (ready) localStorage.setItem('nf-mcps', JSON.stringify(servers));
-  }, [servers, ready]);
 
   const filtered = useMemo(() => CONNECTOR_CATALOG.filter((item) =>
     (category === 'All' || item.category === category) &&
