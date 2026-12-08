@@ -186,7 +186,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
         <label className='nf-api-field'><span>API key</span><div className='nf-api-key-input'><input className={field} type={showKey ? 'text' : 'password'} value={form.key} placeholder='Paste your API key' autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} /><IconBtn label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}><Icon name={showKey ? 'eyeoff' : 'eye'} /></IconBtn></div></label>
         <label className='nf-api-field'><span>Model ID <small>Optional fallback</small></span><input className={field} value={form.model} placeholder='Leave empty to discover models' autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} /></label>
         <div>
-          <button className={primary} disabled={busy === 'add' || !form.base.trim() || !form.key.trim()} onClick={() => void add()}>
+          <button className={primary} disabled={busy === 'add' || !form.key.trim()} onClick={() => void add()}>
             {busy === 'add' ? <><Spinner />{t('mVerifying')}</> : <><Icon name='check' className='size-4' />{t('mVerify')}</>}
           </button>
         </div>
