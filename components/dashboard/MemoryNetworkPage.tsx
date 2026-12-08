@@ -17,22 +17,25 @@ export default function MemoryNetworkPage() {
   const [selected, setSelected] = useState<string>('');
 
   useEffect(() => {
-    try {
-      const chats = JSON.parse(localStorage.getItem('nf-chats') || '[]') as Array<{ id: string; title?: string; messages?: Array<{ role?: string; content?: string; stats?: { via?: string } }> }>;
-      const projects = JSON.parse(localStorage.getItem('nf-projects') || '[]') as Array<{ id: string; name: string; description?: string; chatIds?: string[] }>;
-      const skills = JSON.parse(localStorage.getItem('nf-skills') || '[]') as Array<{ id: string; name: string; text?: string; on?: boolean }>;
-      const connections = JSON.parse(localStorage.getItem('nf-conns') || '[]') as Array<{ id: string; label: string; on?: boolean; model?: string; models?: Array<{ id: string; ok?: boolean }> }>;
-      const next: MemoryNode[] = [
-        ...chats.slice(0, 18).map((chat) => ({ id: 'chat:' + chat.id, label: chat.title || 'Conversation', kind: 'chat' as const, detail: (chat.messages ?? []).filter((message) => message.role === 'user').map((message) => message.content ?? '').join(' ').slice(0, 700), source: 'Conversation history', terms: [...words([chat.title, ...(chat.messages ?? []).map((message) => message.content ?? '')].join(' '))], links: connections.filter((connection) => (chat.messages ?? []).some((message) => message.stats?.via && (message.stats.via.includes(connection.model ?? '') || message.stats.via.includes(connection.label)))).map((connection) => 'model:' + connection.id) })),
-        ...projects.slice(0, 12).map((project) => ({ id: 'project:' + project.id, label: project.name, kind: 'project' as const, detail: project.description || 'No project description', source: 'Project workspace', terms: [...words(project.name + ' ' + project.description)], links: (project.chatIds ?? []).map((id) => 'chat:' + id) })),
-        ...skills.filter((skill) => skill.on).slice(0, 12).map((skill) => ({ id: 'skill:' + skill.id, label: skill.name, kind: 'skill' as const, detail: (skill.text || '').slice(0, 700), source: 'Enabled skill', terms: [...words(skill.name + ' ' + skill.text)] })),
-        ...connections.filter((connection) => connection.on && connection.model).slice(0, 10).map((connection) => ({ id: 'model:' + connection.id, label: connection.model || 'Model', kind: 'model' as const, detail: connection.label, source: 'Selected verified chat model', terms: [...words(connection.model + ' ' + connection.label)] })),
-      ];
-      setNodes(next);
-      setSelected(next[0]?.id ?? '');
-    } catch {
-      setNodes([]);
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const chats = JSON.parse(localStorage.getItem('nf-chats') || '[]') as Array<{ id: string; title?: string; messages?: Array<{ role?: string; content?: string; stats?: { via?: string } }> }>;
+        const projects = JSON.parse(localStorage.getItem('nf-projects') || '[]') as Array<{ id: string; name: string; description?: string; chatIds?: string[] }>;
+        const skills = JSON.parse(localStorage.getItem('nf-skills') || '[]') as Array<{ id: string; name: string; text?: string; on?: boolean }>;
+        const connections = JSON.parse(localStorage.getItem('nf-conns') || '[]') as Array<{ id: string; label: string; on?: boolean; model?: string; models?: Array<{ id: string; ok?: boolean }> }>;
+        const next: MemoryNode[] = [
+          ...chats.slice(0, 18).map((chat) => ({ id: 'chat:' + chat.id, label: chat.title || 'Conversation', kind: 'chat' as const, detail: (chat.messages ?? []).filter((message) => message.role === 'user').map((message) => message.content ?? '').join(' ').slice(0, 700), source: 'Conversation history', terms: [...words([chat.title, ...(chat.messages ?? []).map((message) => message.content ?? '')].join(' '))], links: connections.filter((connection) => (chat.messages ?? []).some((message) => message.stats?.via && (message.stats.via.includes(connection.model ?? '') || message.stats.via.includes(connection.label)))).map((connection) => 'model:' + connection.id) })),
+          ...projects.slice(0, 12).map((project) => ({ id: 'project:' + project.id, label: project.name, kind: 'project' as const, detail: project.description || 'No project description', source: 'Project workspace', terms: [...words(project.name + ' ' + project.description)], links: (project.chatIds ?? []).map((id) => 'chat:' + id) })),
+          ...skills.filter((skill) => skill.on).slice(0, 12).map((skill) => ({ id: 'skill:' + skill.id, label: skill.name, kind: 'skill' as const, detail: (skill.text || '').slice(0, 700), source: 'Enabled skill', terms: [...words(skill.name + ' ' + skill.text)] })),
+          ...connections.filter((connection) => connection.on && connection.model).slice(0, 10).map((connection) => ({ id: 'model:' + connection.id, label: connection.model || 'Model', kind: 'model' as const, detail: connection.label, source: 'Selected verified chat model', terms: [...words(connection.model + ' ' + connection.label)] })),
+        ];
+        setNodes(next);
+        setSelected(next[0]?.id ?? '');
+      } catch {
+        setNodes([]);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
