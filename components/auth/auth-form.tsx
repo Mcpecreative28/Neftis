@@ -175,7 +175,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
       ) : (
         <p className="auth-switch">
           {isRegister ? "Already have an account?" : "New to Neftis?"}{" "}
-          <a href={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create an account"}</a>
+          <Link href={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create an account"}</Link>
         </p>
       )}      </section>
 
