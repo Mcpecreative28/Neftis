@@ -30,6 +30,6 @@ The application validates that the key decodes to exactly 32 bytes. AES-256-GCM 
 - Back up the encryption key independently from the database. Database backups without the key cannot restore usable connections; the key without the database cannot restore records.
 - Do not replace the key to rotate it. A key rotation procedure must decrypt and re-encrypt every record with a new key/version.
 - Rotate provider tokens if they may have been exposed on an untrusted device or through logs/screenshots.
-- Configure edge rate limits for `POST /api/mcp`, `POST /api/mcp/:id/refresh`, and `POST /api/chat`. In-memory per-instance counters are not a substitute for distributed rate limiting.
+- Configure edge rate limits for `POST /api/verify`, `POST /api/mcp`, `POST /api/mcp/:id/refresh`, and `POST /api/chat`. The application enforces per-account connection caps but does not yet provide distributed request rate limiting.
 - AI provider credentials and MCP credentials now use the account-scoped vault in this branch. This has not been validated against a live database or production build yet.
-- This feature still requires migration, environment configuration, build/runtime verification and cross-account authorization tests before production use.
+- This feature still requires both migrations, environment configuration, build/runtime verification and cross-account authorization tests before production use.
