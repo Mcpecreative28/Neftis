@@ -1,1 +1,5 @@
-import { ArtifactsPage } from '@/components/dashboard/WorkspacePages';\n\nexport default function Page() {\n  return <ArtifactsPage />;\n}\n
+import { ArtifactsPage } from '@/components/dashboard/WorkspacePages';
+
+export default function Page() {
+  return <ArtifactsPage />;
+}
