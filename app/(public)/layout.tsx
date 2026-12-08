@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import type { ReactNode } from 'react';
+import { PublicSiteShell } from '@/components/public/PublicSite';
 
 export default function PublicLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return children;
+  return <PublicSiteShell>{children}</PublicSiteShell>;
 }
