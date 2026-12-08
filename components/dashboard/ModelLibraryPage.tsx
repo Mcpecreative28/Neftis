@@ -13,13 +13,13 @@ export default function ModelLibraryPage() {
   const [connections, setConnections] = useState<Conn[]>([]);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<{ connection: string; model: string } | null>(null);
-  const [routing, setRouting] = useState<Record<string, { connectionId: string; modelId: string }>>(() => {
-    if (typeof window === 'undefined') return {};
-    try { return JSON.parse(localStorage.getItem('nf-model-routing') || '{}'); } catch { return {}; }
-  });
+  const [routing, setRouting] = useState<Record<string, { connectionId: string; modelId: string }>>({});
   const tasks = [{ id: 'chat', label: 'General chat' }, { id: 'code', label: 'Code & engineering' }, { id: 'research', label: 'Research & analysis' }, { id: 'image', label: 'Image' }, { id: 'video', label: 'Video' }, { id: 'music', label: 'Music' }, { id: 'document', label: 'Documents' }];
 
   useEffect(() => {
+    const routingTimer = window.setTimeout(() => {
+      try { setRouting(JSON.parse(localStorage.getItem('nf-model-routing') || '{}')); } catch { setRouting({}); }
+    }, 0);
     localStorage.removeItem('nf-conns');
     let active = true;
     void fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' })
@@ -35,7 +35,7 @@ export default function ModelLibraryPage() {
         if (current) setSelected({ connection: current.id, model: current.model });
       })
       .catch(() => { if (active) setConnections([]); });
-    return () => { active = false; };
+    return () => { active = false; window.clearTimeout(routingTimer); };
   }, []);
 
   useEffect(() => {
