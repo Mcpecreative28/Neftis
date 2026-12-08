@@ -79,7 +79,6 @@ function calculate(source: string): number {
   let index = 0;
   let depth = 0;
   const skip = () => { while (/\s/.test(source[index] ?? '')) index++; };
-  const expression = (): number => {
   const primary = (): number => {
     skip();
     if (source[index] === '+' || source[index] === '-') {
@@ -117,7 +116,7 @@ function calculate(source: string): number {
       value = op === '*' ? value * right : op === '/' ? value / right : value % right;
     }
   };
-  expression = (): number => {
+  function expression(): number {
     let value = term();
     for (;;) {
       skip();
@@ -127,7 +126,7 @@ function calculate(source: string): number {
       const right = term();
       value = op === '+' ? value + right : value - right;
     }
-  };
+  }
   const result = expression();
   skip();
   if (index !== source.length || !Number.isFinite(result)) throw new Error('Expression is invalid or outside the supported range.');
