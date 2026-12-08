@@ -12,7 +12,7 @@ export type SafeAiConnection = {
 const KEY_VERSION = 'v1';
 
 function key(): Buffer {
-  const raw = process.env.NEFTIS_CREDENTIAL_ENCRYPTION_KEY?.trim();
+  const raw = (process.env.NEFTIS_CREDENTIAL_ENCRYPTION_KEY || process.env.AI_CREDENTIALS_ENCRYPTION_KEY)?.trim();
   if (!raw) throw new Error('Credential vault is not configured. Set NEFTIS_CREDENTIAL_ENCRYPTION_KEY on the server.');
   const value = /^[a-f0-9]{64}$/i.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64');
   if (value.length !== 32) throw new Error('NEFTIS_CREDENTIAL_ENCRYPTION_KEY must decode to exactly 32 bytes.');
