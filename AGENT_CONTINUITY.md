@@ -334,3 +334,12 @@ Owner language: Indonesian. Code and commits: English.
 - Removed the extra mobile horizontal page-switch strip from the standalone workspace frame. The brand link still returns to Dashboard; mobile navigation needs a dedicated, consistent workspace menu.
 - API credential management is labeled API keys in the chat workspace. /providers remains the dedicated credential-management route; /models remains the separate model library.
 - Verification status: source transformations were applied to the branch and files were re-read. Fresh Vercel deployment, lint/build, runtime interaction, visual mobile QA and accessibility checks are NOT RUN for these latest commits. Do not merge until fresh CI/build and phone QA pass.
+
+
+## Project-aware chat and built-in plugin expansion — 2026-12-08
+
+- Projects can now be selected from the chat sidebar. Opening a project from the Projects page passes its ID into the chat route; project name, description and saved instructions are included in the assistant system context, and new conversations are linked to that project in local project metadata.
+- Expanded the actual built-in runtime and plugin catalogue from 13 to 21 tools. Added text case conversion, URL component encoding, HTML escaping, date difference, locale-aware number formatting, list sorting, Markdown heading extraction and WCAG contrast calculation. Each new entry has a matching server-side execution branch and schema; these are not directory-only placeholders.
+- Updated the top-right account action to use the dashboard glyph and tightened the Plugins hero layout for narrow screens.
+- Projects and artifacts still use browser-local storage. Project context and conversation association do not sync across devices, and saved artifacts are not yet stored in Neon. This is a functional first iteration, not a full cloud-synced Claude Projects equivalent.
+- Fresh CI/build and browser interaction checks are pending for this exact head. Do not merge until those pass.
