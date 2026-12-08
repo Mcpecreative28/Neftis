@@ -56,6 +56,7 @@ export default function ConnectorHub({ selectedId }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: form.url.trim(), token: form.token.trim(), auth: form.auth }),
       });
+      if (response.status === 401) throw new Error('Sign in to Neftis before connecting an MCP server.');
       const result = await response.json() as { ok: boolean; error?: string; name?: string; tools?: McpTool[] };
       if (!response.ok || !result.ok) throw new Error(result.error || 'Connection failed.');
       const item = selected;
@@ -81,6 +82,7 @@ export default function ConnectorHub({ selectedId }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: server.url, token: server.token, auth: server.auth }),
       });
+      if (response.status === 401) throw new Error('Sign in to Neftis before refreshing a connection.');
       const result = await response.json() as { ok: boolean; error?: string; tools?: McpTool[] };
       if (!response.ok || !result.ok) throw new Error(result.error || 'Tool discovery failed.');
       const previous = new Map(server.tools.map((tool) => [tool.name, tool.enabled !== false]));
@@ -133,7 +135,7 @@ export default function ConnectorHub({ selectedId }: Props) {
         <div className="ch-card-top"><span className="ch-monogram">{item.name.slice(0,2).toUpperCase()}</span><span className={item.status==='ready'?'ch-status ready':'ch-status'}>{item.status==='ready'?'Ready':'Listed'}</span></div>
         <strong>{item.name}</strong><small>{item.category}</small><p>{item.description}</p><span className="ch-card-foot">{linked(item.id).length ? linked(item.id).length+' connected' : item.status==='ready'?'Configure connector':'View integration details'} <b>↗</b></span>
       </Link>)}</div>
-      <section className="ch-connected ch-global-connected"><div className="ch-section-head"><div><small>YOUR WORKSPACE</small><h3>Connected instances</h3></div><span>{servers.length} saved</span></div>
+      <section className="ch-connected ch-global-connected"><div className="ch-section-head"><div><small>YOUR WORKSPACE</small><h3>Connected instances</h3></div><span>{servers.length} saved on this device</span></div>
         {servers.length===0 ? <div className="ch-empty">Your connected MCP servers will appear here with their discovered tools and connection controls.</div> : servers.map((server)=><article className="ch-instance" key={server.id}><div className="ch-instance-head"><div><strong>{server.name}</strong><small>{host(server.url)} · {server.tools.length} discovered tools</small></div><span className={server.on?'ch-status ready':'ch-status'}>{server.on?'Enabled':'Paused'}</span></div><div className="ch-instance-actions"><button onClick={()=>setServers((current)=>current.map((entry)=>entry.id===server.id?{...entry,on:!entry.on}:entry))}>{server.on?'Pause':'Enable'}</button><button disabled={busy===server.id} onClick={()=>void refresh(server)}>{busy===server.id?'Refreshing…':'Refresh tools'}</button><button onClick={()=>remove(server.id)}>Disconnect</button></div><div className="ch-tool-list">{server.tools.slice(0,8).map((tool)=><div className="ch-tool" key={tool.name}><div><strong>{tool.name}</strong><small>{tool.description||'No description supplied.'}</small></div><button aria-pressed={tool.enabled!==false} onClick={()=>toggleTool(server.id,tool.name)}>{tool.enabled===false?'Disabled':'Enabled'}</button></div>)}</div>{server.tools.length>8&&<small className="ch-more-tools">+{server.tools.length-8} more tools · full list on its connector detail page</small>}</article>)}
       </section>
     </>}
