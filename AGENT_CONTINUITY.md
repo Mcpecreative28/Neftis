@@ -285,3 +285,13 @@ Owner language: Indonesian. Code and commits: English.
 - Updated ModelsPanel to create, retest, rename, enable/disable and delete server-stored AI connections. Updated Model Library and Dashboard to load safe metadata from the account APIs and persist selected model state server-side.
 - Both AI and MCP vaults share `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`. Apply migrations `0002_mcp_credential_vault.sql` and `0003_ai_credential_vault.sql` and configure the same 32-byte base64/hex key in Vercel before using either vault.
 - Security coverage is improved but not complete: no key rotation workflow, distributed rate limiting, account quota enforcement or database RLS policy has been implemented. Live DB, provider and MCP integration tests, TypeScript/build checks and browser/mobile QA remain NOT RUN. The local environment could not resolve github.com for a clone/build attempt. Hold PR #59 until CI and account-isolation verification pass.
+
+
+## Additional hardening and CI follow-up — 2026-12-08
+
+- Added per-account connection caps: 8 AI provider connections and 6 MCP connections.
+- Added response-size limits to provider catalogue/probe/balance requests, streamed AI responses and MCP JSON-RPC responses. MCP tool names are validated; descriptions and schemas are size-bounded; malformed or oversized schemas are skipped.
+- Added request body size and same-origin checks to the chat execution route. MCP endpoint query parameters that resemble credentials are rejected.
+- GitHub Actions initially caught a malformed random-range condition and React Hooks lint violations in existing/new components. Fixed the parser error, moved ref reads out of render, deferred browser-storage hydration, corrected event helper naming and internal auth navigation. CI was re-triggered on the latest branch head; latest result still pending at the time of this note.
+- Neon SQL migration was validated on a disposable temporary branch and the temporary branch was deleted. No production/default Neon branch was modified.
+- Vercel environment-variable inspection returned an access error; no secrets were created or overwritten. Deployment key setup remains a user-side prerequisite.
