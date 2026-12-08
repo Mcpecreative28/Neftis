@@ -36,7 +36,7 @@
 .nf-safe-b{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 .nf aside{background:var(--panel)!important;border-color:var(--line)!important}
 .nf main{background:var(--bg)}
-.nf header{min-height:58px;background:var(--panel);border-bottom:1px solid var(--line)}
+.nf main>header{min-height:58px;background:var(--panel);border-bottom:1px solid var(--line)}
 .nf .nf-rise.group{background:transparent}
 .nf .nf-rise.group:hover,.nf nav button:hover{background:var(--panel2)!important}
 .nf button{cursor:pointer;-webkit-tap-highlight-color:transparent}
