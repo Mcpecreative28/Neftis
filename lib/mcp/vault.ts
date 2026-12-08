@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../database';
 import { mcpConnections, type McpConnection } from '../database/schema';
@@ -24,7 +24,7 @@ function aad(userId: string, connectionId: string) {
 }
 
 function encryptSecret(userId: string, connectionId: string, secret: string) {
-  const iv = Buffer.from(crypto.getRandomValues(new Uint8Array(12)));
+  const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv);
   cipher.setAAD(aad(userId, connectionId));
   const ciphertext = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
@@ -51,7 +51,7 @@ export function toSafeConnection(record: McpConnection): SafeMcpConnection {
   const enabled = new Set(record.enabledTools);
   return {
     id: record.id, name: record.name, url: record.url, auth: record.auth as McpAuth,
-    on: record.enabled, tools: record.tools.map((tool) => ({ ...tool, enabled: enabled.has(tool.name) })),
+    on: record.enabled, tools: record.tools.map((tool) => ({ ...tool, enabled: enabled.has(tool.name) })), catalogId: record.catalogId ?? undefined,
   };
 }
 
@@ -68,7 +68,7 @@ export async function createUserMcpConnection(input: {
   const secret = encryptSecret(input.userId, id, input.token);
   const [record] = await db.insert(mcpConnections).values({
     id, userId: input.userId, name: input.name || discovered.name || new URL(input.url).hostname,
-    url: input.url, auth: input.auth, ...secret, keyVersion: KEY_VERSION,
+    url: input.url, auth: input.auth, catalogId: input.catalogId ?? null, ...secret, keyVersion: KEY_VERSION,
     tools: discovered.tools, enabledTools: discovered.tools.map((tool) => tool.name), enabled: true,
   }).returning();
   return toSafeConnection(record);
@@ -111,4 +111,19 @@ export async function resolveMcpConnectionsForChat(userId: string, requested: { 
       tools: tools.map((tool) => ({ name: tool.name, description: tool.description, schema: tool.schema })),
     }];
   });
+}
+
+
+export async function refreshUserMcpConnection(userId: string, id: string) {
+  const [record] = await db.select().from(mcpConnections).where(and(eq(mcpConnections.id, id), eq(mcpConnections.userId, userId))).limit(1);
+  if (!record) return null;
+  const token = decryptSecret(record);
+  const discovered = await mcpConnect(record.url, token, record.auth as McpAuth);
+  const names = new Set(discovered.tools.map((tool) => tool.name));
+  const enabledTools = record.enabledTools.filter((name) => names.has(name));
+  for (const tool of discovered.tools) if (!record.enabledTools.includes(tool.name)) enabledTools.push(tool.name);
+  const [updated] = await db.update(mcpConnections).set({
+    tools: discovered.tools, enabledTools, updatedAt: new Date(),
+  }).where(and(eq(mcpConnections.id, id), eq(mcpConnections.userId, userId))).returning();
+  return updated ? toSafeConnection(updated) : null;
 }
