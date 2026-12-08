@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, Logo } from '@/components/chat/icons';
+import './public-site.css';
 
 type Locale = 'id' | 'en';
 const nav = [
@@ -55,8 +56,11 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
   const t = copy[locale];
 
   useEffect(() => {
-    const saved = localStorage.getItem('nf-public-language');
-    if (saved === 'id' || saved === 'en') setLocale(saved);
+    const timer = window.setTimeout(() => {
+      const saved = localStorage.getItem('nf-public-language');
+      if (saved === 'id' || saved === 'en') setLocale(saved);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   if (pathname === '/ai') return children;
@@ -109,7 +113,14 @@ const features = [
 ];
 
 export function HomePage() {
-  const [locale] = useState<Locale>('id');
+  const [locale, setLocale] = useState<Locale>('id');
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const saved = localStorage.getItem('nf-public-language');
+      if (saved === 'id' || saved === 'en') setLocale(saved);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const t = copy[locale];
   return <>
     <section className='hero-grid'>
@@ -191,7 +202,7 @@ const badges = [
 ];
 export function AchievementsPage() {
   const [unlocked, setUnlocked] = useState<string[]>([]);
-  useEffect(() => { const saved = localStorage.getItem('nf-achievements'); setUnlocked(saved ? JSON.parse(saved) as string[] : ['visit']); }, []);
+  useEffect(() => { const timer = window.setTimeout(() => { const saved = localStorage.getItem('nf-achievements'); setUnlocked(saved ? JSON.parse(saved) as string[] : ['visit']); }, 0); return () => window.clearTimeout(timer); }, []);
   const count = unlocked.length;
   return <><PageIntro eyebrow='NEFTIS / MILESTONES' title='Progress worth keeping.' body='A small record of the things you explore and complete across Neftis.' /><section className='achievement-summary panel'><div><div className='section-kicker'>UNLOCKED</div><strong>{count} / {badges.length}</strong></div><div className='achievement-progress'><div style={{ width: (count / badges.length * 100) + '%' }} /></div><span className='achievement-percent'>{Math.round(count / badges.length * 100)}%</span></section><div className='achievement-grid'>{badges.map((badge) => <article className={'achievement-card' + (unlocked.includes(badge.key) ? ' unlocked' : '')} key={badge.key}><div className='achievement-icon'><Icon name={badge.icon} /></div><h3>{badge.title}</h3><p>{badge.detail}</p><span className='achievement-state'>{unlocked.includes(badge.key) ? 'UNLOCKED' : 'LOCKED'}</span></article>)}</div><p className='nw-muted'>Achievements are currently stored in this browser. Account-wide progress will be available when activity sync is enabled.</p></>;
 }
