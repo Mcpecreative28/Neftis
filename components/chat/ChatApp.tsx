@@ -219,7 +219,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   useEffect(() => {
     const tm = setTimeout(() => {
       setConns(read('nf-conns', []));
-      setMcps(read('nf-mcps', []));
+      setMcps([]);
+      window.localStorage.removeItem('nf-mcps');
       setSkills(read('nf-skills', []));
       setPrefs({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>('nf-prefs', {}) });
       setLevel(read<Level>('nf-think', 'auto'));
@@ -234,8 +235,22 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   useEffect(() => { setLang(locale === 'auto' ? (typeof navigator !== 'undefined' ? navigator.language : 'en') : locale); }, [locale]);
 
+  useEffect(() => {
+    if (!ready || authPending) return;
+    if (!signedIn) { setMcps([]); return; }
+    let active = true;
+    void fetch('/api/mcp', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Could not load saved connectors.');
+        return response.json() as Promise<{ connections?: McpServer[] }>;
+      })
+      .then((data) => { if (active) setMcps(Array.isArray(data.connections) ? data.connections : []); })
+      .catch(() => { if (active) setMcps([]); });
+    return () => { active = false; };
+  }, [ready, signedIn, authPending]);
+
+
   useEffect(() => { if (ready) write('nf-conns', conns); }, [conns, ready]);
-  useEffect(() => { if (ready) write('nf-mcps', mcps); }, [mcps, ready]);
   useEffect(() => { if (ready) write('nf-skills', skills); }, [skills, ready]);
   useEffect(() => { if (ready) write('nf-prefs', prefs); }, [prefs, ready]);
   useEffect(() => { if (ready) write('nf-think', level); }, [level, ready]);
@@ -337,7 +352,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     thinking,
     system,
     maxOut: parseInt(prefs.maxOut, 10) || 0,
-    mcp: mcps.filter((m) => m.on && m.tools.some((tool) => tool.enabled !== false)).map((m) => ({ name: m.name, url: m.url, token: m.token, auth: m.auth ?? 'bearer', tools: m.tools.filter((tool) => tool.enabled !== false) })),
+    mcp: mcps.filter((m) => m.on && m.tools.some((tool) => tool.enabled !== false)).map((m) => ({ id: m.id, tools: m.tools.filter((tool) => tool.enabled !== false).map((tool) => tool.name) })),
     plugins: prefs.builtinPlugins ?? [],
     messages: toPayload(hist),
   });
