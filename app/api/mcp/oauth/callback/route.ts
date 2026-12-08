@@ -16,7 +16,8 @@ function readState(value: string): State | null {
   if (!secret || secret.length < 32) return null;
   const [encoded, signature] = value.split('.');
   if (!encoded || !signature) return null;
-  const expected = createHmac('sha256', secret).update(encoded).digest();
+  const stateKey = createHmac('sha256', secret).update('neftis:mcp-oauth-state:v1').digest();
+  const expected = createHmac('sha256', stateKey).update(encoded).digest();
   let received: Buffer;
   try { received = Buffer.from(signature, 'base64url'); } catch { return null; }
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
