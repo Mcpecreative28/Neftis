@@ -387,3 +387,11 @@ Owner language: Indonesian. Code and commits: English.
 - Project instructions are already incorporated into the server request's context-only project preamble; they remain user-provided context and do not override higher-priority policy.
 - Artifact library currently stores saved text/file outputs in browser localStorage. It is not yet a cross-device durable artifact store or a full interactive code/preview sandbox.
 - Verification for this pass: GitHub Actions and Vercel checks must be rerun on the new head. Browser Use interactive QA is still blocked by insufficient credits; visual mobile acceptance remains pending. No production deployment was made.
+
+
+### Production credential-loss incident and visual consistency hotfix — 2026-12-08
+- Root cause confirmed in the merged implementation: ChatApp initialization removed `nf-conns` and `nf-mcps` from localStorage before confirming that server-side vault migration had succeeded. Model Library independently removed `nf-conns` on mount.
+- The production/default Neon branch was inspected read-only: `public.ai_connections` and `public.mcp_connections` are absent there. The isolated PR #59 Neon branch contains both tables. Vercel project environment inventory showed `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` scoped only to Preview; no Production-scoped credential-vault key was present.
+- Removed the destructive localStorage cleanup from ChatApp and Model Library. This protects any remaining legacy browser copies but cannot restore values already removed by a prior page load. No user credential values were read or logged.
+- Began consolidating ChatApp and Dashboard palette tokens around the root dark workspace palette to eliminate the warm-neutral/dark palette mismatch. This is a partial consistency pass, not a completed full UI redesign.
+- Branch: `fix/neftis-ui-and-credential-recovery`. Verification and full page-by-page responsive/interaction QA remain pending. Do not merge until production database target is confirmed, vault migrations and Production encryption configuration are safely applied, credential migration behavior is tested, and the full UI redesign passes build and interaction checks.
