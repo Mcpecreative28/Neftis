@@ -15,18 +15,18 @@ The main ideas:
 - Light pages that stay usable on low-spec phones
 - Bring your own key, with no lock-in to one provider
 - Tools, games, learning and community in one place
-- API keys kept encrypted on the server and never sent back to the browser (planned, see below)
+- MCP credentials stored with authenticated, account-scoped encryption at rest (implementation in progress; requires a database migration and server key)
 
 ## Where it stands
 
-Early days. The interface is live: themes, language switching, right-to-left support and the tools pages. The backend is being rebuilt on the `rebuild/platform-foundation` branch, and these parts are not finished yet:
+The current integration work is in PR [#59](https://github.com/Mcpecreative28/Neftis/pull/59) on `product/neftis-experience-platform`. Authentication and Neon database foundations exist. The MCP credential vault is implemented in this branch but is not production-ready until its SQL migration is applied, its encryption key is configured, and the branch passes fresh build/runtime checks.
 
-- accounts and login
-- database and migrations
-- encrypted storage for API keys
-- adapters for Gemini, OpenAI-compatible endpoints and Anthropic
-- usage limits per user
+Still outstanding:
+
+- encrypted server-side storage for BYOK AI provider keys (they are still browser-local and included in chat requests)
+- verified per-user quotas and abuse controls
 - private file uploads and camera capture
+- live integration and mobile/desktop interaction QA
 
 The plan and the security rules for each piece are in [docs/architecture.md](docs/architecture.md).
 
@@ -41,13 +41,13 @@ You need Node.js and npm.
 ```bash
 git clone https://github.com/Mcpecreative28/Neftis.git
 cd Neftis
-git checkout rebuild/platform-foundation
+git checkout product/neftis-experience-platform
 npm install
 cp .env.example .env.local
 npm run dev
 ```
 
-Open `.env.local` and fill in `DATABASE_URL` and `NEON_AUTH_COOKIE_SECRET` (at least 32 characters). More detail is in [README-SETUP.txt](README-SETUP.txt).
+Open `.env.local` and fill in `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_COOKIE_SECRET` (at least 32 characters). For the MCP vault, generate a 32-byte key with `openssl rand -base64 32` and set it as `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`. Apply [`migrations/0002_mcp_credential_vault.sql`](migrations/0002_mcp_credential_vault.sql) to the Neon database before enabling MCP connections. Never commit the generated key. See [the MCP vault security guide](docs/security/mcp-credential-vault.md).
 
 Before sending a pull request, run `npm run lint` and `npm run build`.
 
