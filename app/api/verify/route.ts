@@ -6,7 +6,7 @@ import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { balanceOf, listModels, probe } from '../../../lib/ai/engine';
 import { hostKind, normalizeBaseUrl } from '../../../lib/ai/meta';
 import {
-  createUserAiConnection, getUserAiConnection,
+  assertCredentialVaultConfigured, createUserAiConnection, getUserAiConnection,
   listUserAiConnections, updateUserAiConnection,
   type StoredModel,
 } from '../../../lib/ai/credential-vault';
@@ -108,6 +108,11 @@ export async function POST(req: Request) {
   if (key.length < 8) return bad('Missing API key.');
   try { assertSafeUrl(baseUrl); }
   catch (error) { return bad(error instanceof Error ? error.message : 'Invalid base URL.'); }
+  try { assertCredentialVaultConfigured(); }
+  catch (error) {
+    const failure = verificationError(error);
+    return bad(failure.message, failure.status);
+  }
 
   try {
     const verified = await verify(baseUrl, key, manual, undefined);
