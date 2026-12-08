@@ -364,3 +364,14 @@ Owner language: Indonesian. Code and commits: English.
 - GitHub Actions Neftis CI run 48046629078 was still pending and had not exposed jobs at last check. The earlier run 48045968371 passed lint and production build, but it was for an earlier commit. Do not claim CI passed on the latest head until run 48046629078 completes.
 - Browser Use visual verification could not run because the Browser Use project had insufficient credits; public web open also could not access the Vercel preview. Mobile visual QA and authenticated interaction tests remain NOT RUN.
 - PR #59 remains open, unmerged, and mergeable=true at the latest metadata refresh. Production remains unchanged. Do not merge until current CI and visual/runtime QA gates pass.
+
+
+## UI/UX redesign pass — 2026-12-08
+
+- Applied the relevant UI UX Designer playbooks: all-in-one product design, heuristic audit, redesign, SaaS dashboard, mobile-first, layout/grid hierarchy, component states, design-system foundations, typography/color, information architecture, UX writing, motion, accessibility, usability QA and design-to-code.
+- Reworked configuration page hierarchy and responsive behavior: Personality presets become a two-column selection grid on phones, with a full-width detail panel; toggles stack cleanly; Skills import controls stack; Plugins metrics/cards/search/filters use consistent sizing and responsive grids; all interactive controls receive visible focus rings and minimum touch sizing.
+- Removed the second microphone control from the composer. The microphone/send/stop action now occupies one consistent position; attachment remains separate.
+- Refined connector directory card dimensions, hover/active states, focus visibility, mobile filters and detail summary layout. Directory cards remain ordinary route links to `/connectors/[slug]`.
+- Workspace navigation now includes Artifacts; credential label is consistently “API keys”. The `/artifacts` page and project instructions were added in the preceding commits.
+- Existing warm neutral palette and terracotta accent are retained; spacing and component radii are normalized rather than introducing an unrelated visual theme.
+- Verification: GitHub Actions run 48048376159 completed successfully (lint + production build). Vercel Preview deployment `dpl_A7NBFGFaYH6rffSUfzmwfgQ13tcB` is READY for commit `525d04fb45bf2ef1dac84bcb43da2ae7e54a5bfe`. Interactive browser/mobile QA could not run because Browser Use reported insufficient credits. Do not merge to main until phone QA and remaining security release gates are completed.
