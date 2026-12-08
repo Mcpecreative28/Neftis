@@ -530,7 +530,7 @@ export async function balanceOf(base: string, key: string): Promise<{ text: stri
       return { text: b ? b.total_balance + ' ' + b.currency : '', empty: j.is_available === false };
     }
     if (h.endsWith('openrouter.ai')) {
-      const res = await safeFetch(trim(base) + '/key', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000 });
+      const res = await safeFetch(trim(base) + '/key', { method: 'GET', headers: authHeaders('openai', key), timeoutMs: 10000, maxResponseBytes: 100_000 });
       if (!res.ok) return null;
       const j = (await res.json()) as { data?: { limit_remaining?: number | null } };
       const left = j.data?.limit_remaining;
