@@ -98,7 +98,7 @@ export default function ModelLibraryPage() {
                 })}</div>
               </section>
             ))}
-            {verified.length === 0 && <div className='nw-empty'><Icon name='network' /><strong>Belum ada model terverifikasi</strong><p>Hubungkan provider dan jalankan verifikasi model terlebih dahulu.</p><Link href='/providers'>API connections <Icon name='chevron' /></Link></div>}
+            {verified.length === 0 && <div className='nw-empty'><Icon name='network' /><strong>Belum ada model terverifikasi</strong><p>Hubungkan provider dan jalankan verifikasi model terlebih dahulu.</p><Link href='/providers'>API keys <Icon name='chevron' /></Link></div>}
           </section>
           {pending.length > 0 && <details className='nw-panel nm-pending'><summary><span>Discovered but not verified</span><strong>{pending.length}</strong></summary><div>{pending.map((model) => <div key={model.connectionId + model.id}><span>{model.id}</span><small>{model.connection} · {model.ok === false ? 'Probe failed' : 'Not tested'}</small></div>)}</div></details>}
           <p className='nw-footnote'>Pemilihan model disimpan pada browser ini. Status probe hanya membuktikan kompatibilitas endpoint chat, bukan kemampuan image, video, audio, atau tool lainnya.</p>
