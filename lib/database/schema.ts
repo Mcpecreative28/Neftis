@@ -85,6 +85,40 @@ export const mcpConnections = pgTable(
   ],
 );
 
+
+export const aiConnections = pgTable(
+  "ai_connections",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    userId: uuid("user_id").notNull(),
+    label: text("label").notNull(),
+    baseUrl: text("base_url").notNull(),
+    selectedModel: text("selected_model").notNull(),
+    models: jsonb("models").$type<{ id: string; ok: boolean | null; note: string }[]>().notNull().default([]),
+    secretCiphertext: text("secret_ciphertext").notNull(),
+    secretIv: text("secret_iv").notNull(),
+    secretTag: text("secret_tag").notNull(),
+    keyVersion: text("key_version").notNull().default("v1"),
+    enabled: boolean("enabled").notNull().default(true),
+    state: text("state").notNull().default("new"),
+    note: text("note").notNull().default(""),
+    balance: text("balance").notNull().default(""),
+    empty: boolean("empty").notNull().default(false),
+    limits: text("limits").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [authUser.id],
+      name: "ai_connections_user_id_neon_auth_user_id_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export type AiConnection = typeof aiConnections.$inferSelect;
+
 export type UserProfile = typeof userProfiles.$inferSelect;
 export type NewUserProfile = typeof userProfiles.$inferInsert;
 export type McpConnection = typeof mcpConnections.$inferSelect;
