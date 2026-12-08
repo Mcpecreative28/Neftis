@@ -42,7 +42,6 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
       if (response.status === 401) throw new Error('Sign in to Neftis before connecting an MCP server.');
       const result = await response.json() as { ok: boolean; error?: string; connection?: SavedServer };
       if (!response.ok || !result.ok) throw new Error(result.error || 'Connection failed.');
-      const item = selected;
       const server = result.connection;
       if (!server) throw new Error('The server did not return a saved connection.');
       setServers((current) => [...current, server]);
