@@ -2,22 +2,24 @@ export type Kind = 'openai' | 'anthropic' | 'gemini';
 
 export function normalizeBaseUrl(raw: string): string {
   const u = new URL(raw.trim());
-  u.search = '';
+  if (u.username || u.password) throw new Error('Credentials do not belong in the Base URL.');
+  if ([...u.searchParams.keys()].some((name) => /api[_-]?key|token|secret|password|credential|authorization|auth/i.test(name))) {
+    throw new Error('Remove credentials from the URL and use the API key field.');
+  }
   u.hash = '';
   const host = u.hostname.toLowerCase();
-  let path = u.pathname.replace(/\/+$/, '')
-    .replace(/\/(chat\/completions|messages)$/i, '')
-    .replace(/\/models\/[^/]+:(generateContent|streamGenerateContent)$/i, '');
+  let path = u.pathname.replace(/\\/+$/, '')
+    .replace(/\\/models\\/[^/]+:(generateContent|streamGenerateContent)$/i, '')
+    .replace(/\\/(chat\\/completions|responses|messages|embeddings|images\\/generations|models)$/i, '');
   if (host === 'api.openai.com' || host === 'api.anthropic.com') {
     if (!path || path === '/') path = '/v1';
   } else if (host === 'generativelanguage.googleapis.com') {
     if (!path || path === '/') path = '/v1beta';
   } else if (host === 'api.aimlapi.com') {
-    path = path.replace(/\/models$/i, '');
     if (!path || path === '/') path = '/v1';
   }
-  u.pathname = path;
-  return u.toString().replace(/\/$/, '');
+  u.pathname = path || '/';
+  return u.toString().replace(/\\/$/, '');
 }
 
 export function hostOf(u: string): string {
