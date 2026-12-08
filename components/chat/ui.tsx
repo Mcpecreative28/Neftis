@@ -141,20 +141,9 @@ export function ToastStack({ items, onClose }: { items: Toast[]; onClose: (id: s
 }
 
 type SetupStage = 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
-const SETUP_STAGES: { id: SetupStage; label: string; href: string; icon: string }[] = [
-  { id: 'personality', label: 'Personality', href: '/personality', icon: 'personality' },
-  { id: 'connectors', label: 'Connectors', href: '/connectors', icon: 'server' },
-  { id: 'skills', label: 'Skills', href: '/skills', icon: 'layers' },
-  { id: 'plugins', label: 'Plugins', href: '/plugins', icon: 'puzzle' },
-  { id: 'models', label: 'API & Models', href: '/models', icon: 'plug' },
-];
-
-export function Panel({ title, sub, children, active }: { title: string; sub?: string; children: ReactNode; active?: SetupStage }) {
+export function Panel({ title, sub, children }: { title: string; sub?: string; children: ReactNode; active?: SetupStage }) {
   return (
     <div className='nf-rise nf-settings-page'>
-      <nav className='nf-settings-nav' aria-label='Assistant settings'>
-        {SETUP_STAGES.map((stage) => <a key={stage.id} href={stage.href} aria-current={active === stage.id ? 'page' : undefined} className={active === stage.id ? 'active' : ''}><Icon name={stage.icon} /><span>{stage.label}</span></a>)}
-      </nav>
       <header className='nf-settings-heading'><div><span className='nf-section-eyebrow'>NEFTIS / CONFIGURATION</span><h2>{title}</h2>{sub && <p>{sub}</p>}</div></header>
       <div className='nf-settings-content'>{children}</div>
     </div>
