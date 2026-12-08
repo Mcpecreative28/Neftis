@@ -8,7 +8,7 @@ import './workspace-pages.css';
 
 type Message = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
 type Chat = { id: string; title?: string; messages?: Message[]; createdAt?: string | number; updatedAt?: string | number };
-type Project = { id: string; name: string; description: string; createdAt: number; chatIds?: string[] };
+type Project = { id: string; name: string; description: string; createdAt: number; chatIds?: string[]; instructions?: string };\ntype Artifact = { id: string; name: string; content: string; createdAt: number };
 
 function readLocal<T>(key: string, fallback: T): T {
   try {
@@ -49,7 +49,7 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
           <nav>
             <Link href='/dashboard'><Icon name='dashboard' />Ringkasan</Link>
             <Link href='/activity' className={title === 'Activity' ? 'active' : ''}><Icon name='chat' />Activity</Link>
-            <Link href='/projects' className={title === 'Projects' ? 'active' : ''}><Icon name='doc' />Projects</Link>
+            <Link href='/projects' className={title === 'Projects' ? 'active' : ''}><Icon name='doc' />Projects</Link>\n            <Link href='/artifacts' className={title === 'Artifacts' ? 'active' : ''}><Icon name='layers' />Artifacts</Link>
             <Link href='/ai'><Icon name='spark' />AI Workspace</Link>
             <Link href='/providers'><Icon name='key' />API connections</Link>
             <Link href='/models'><Icon name='network' />Model Library</Link>
@@ -99,7 +99,7 @@ export function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [chats, setChats] = useState<Chat[]>([]);
   const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState('');\n  const [instructions, setInstructions] = useState('');
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
@@ -119,7 +119,7 @@ export function ProjectsPage() {
     event.preventDefault();
     const cleanName = name.trim();
     if (!cleanName) return;
-    persist([{ id: crypto.randomUUID(), name: cleanName, description: description.trim(), createdAt: Date.now() }, ...projects]);
+    persist([{ id: crypto.randomUUID(), name: cleanName, description: description.trim(), instructions: instructions.trim(), createdAt: Date.now() }, ...projects]);
     setName('');
     setDescription('');
     setCreating(false);
@@ -130,12 +130,39 @@ export function ProjectsPage() {
       <div className='nw-panel-head'><div><h2>Ruang kerja proyek</h2><p>Kumpulkan percakapan dan pekerjaan berdasarkan tujuan.</p></div><button className='nw-primary' onClick={() => setCreating((value) => !value)}><Icon name='plus' />Proyek baru</button></div>
       {creating && <form className='nw-project-form' onSubmit={createProject}>
         <label>Nama proyek<input value={name} onChange={(event) => setName(event.target.value)} maxLength={72} required placeholder='Contoh: Riset produk' /></label>
-        <label>Deskripsi<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={240} rows={2} placeholder='Tujuan atau konteks proyek (opsional)' /></label>
+        <label>Deskripsi<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={240} rows={2} placeholder='Tujuan proyek' /></label>\n        <label>Instruksi proyek<textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={4000} rows={4} placeholder='Konteks, aturan, dan preferensi yang harus dipakai AI di proyek ini' /></label>
         <div className='nw-form-actions'><button type='button' className='nw-secondary' onClick={() => setCreating(false)}>Batal</button><button type='submit' className='nw-primary' disabled={!name.trim()}>Buat proyek</button></div>
       </form>}
       {projects.length ? <div className='nw-project-grid'>{projects.map((project) => <article className='nw-project-card' key={project.id}>
-        <div className='nw-project-icon'><Icon name='doc' /></div><div className='nw-project-title'><h3>{project.name}</h3><p>{project.description || 'Belum ada deskripsi.'}</p></div><details className='nw-project-links'><summary>{(project.chatIds ?? []).length} conversations linked</summary><div>{chats.slice(0, 20).map((chat) => <label key={chat.id}><input type='checkbox' checked={(project.chatIds ?? []).includes(chat.id)} onChange={(event) => persist(projects.map((item) => item.id !== project.id ? item : { ...item, chatIds: event.target.checked ? [...(item.chatIds ?? []), chat.id] : (item.chatIds ?? []).filter((id) => id !== chat.id) }))} /><span>{chat.title || 'Untitled conversation'}</span></label>)}</div></details><div className='nw-project-foot'><time>{dateLabel(project.createdAt)}</time><button aria-label={'Hapus proyek ' + project.name} onClick={() => persist(projects.filter((item) => item.id !== project.id))}><Icon name='trash' /></button></div>
+        <div className='nw-project-icon'><Icon name='doc' /></div><div className='nw-project-title'><h3>{project.name}</h3><p>{project.description || 'Belum ada deskripsi.'}</p>{project.instructions && <small className='nw-project-instructions'>{project.instructions}</small>}</div><details className='nw-project-links'><summary>{(project.chatIds ?? []).length} conversations linked</summary><div>{chats.slice(0, 20).map((chat) => <label key={chat.id}><input type='checkbox' checked={(project.chatIds ?? []).includes(chat.id)} onChange={(event) => persist(projects.map((item) => item.id !== project.id ? item : { ...item, chatIds: event.target.checked ? [...(item.chatIds ?? []), chat.id] : (item.chatIds ?? []).filter((id) => id !== chat.id) }))} /><span>{chat.title || 'Untitled conversation'}</span></label>)}</div></details><div className='nw-project-foot'><time>{dateLabel(project.createdAt)}</time><button aria-label={'Hapus proyek ' + project.name} onClick={() => persist(projects.filter((item) => item.id !== project.id))}><Icon name='trash' /></button></div>
       </article>)}</div> : <div className='nw-empty'><Icon name='doc' /><strong>Belum ada proyek</strong><p>Buat ruang pertama untuk mengatur pekerjaanmu.</p><button className='nw-text-button' onClick={() => setCreating(true)}>Buat proyek <Icon name='chevron' /></button></div>}
+    </section>
+  </WorkspaceFrame>;
+}
+
+
+export function ArtifactsPage() {
+  const [items, setItems] = useState<Artifact[]>([]);
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setItems(readLocal<Artifact[]>('nf-artifacts', [])), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const remove = (id: string) => {
+    const next = items.filter((item) => item.id !== id);
+    setItems(next);
+    try { localStorage.setItem('nf-artifacts', JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+  };
+  const visible = items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
+  return <WorkspaceFrame title='Artifacts' eyebrow='WORKSPACE / OUTPUTS'>
+    <section className='nw-panel'>
+      <div className='nw-panel-head'><div><h2>Saved artifacts</h2><p>File yang disimpan dari hasil percakapan.</p></div><span className='nw-count'>{items.length}</span></div>
+      <input className='nw-artifact-search' value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Cari artefak…' aria-label='Cari artefak' />
+      {visible.length ? <div className='nw-list'>{visible.map((item) => <article className='nw-row' key={item.id}>
+        <span className='nw-row-icon'><Icon name='doc' /></span><span className='nw-row-copy'><strong>{item.name}</strong><small>{(item.content || '').slice(0, 110) || 'File kosong'}</small></span><time>{dateLabel(item.createdAt)}</time>
+        <a className='nw-artifact-download' href={URL.createObjectURL(new Blob([item.content], { type: 'text/plain;charset=utf-8' }))} download={item.name}>Unduh</a>
+        <button type='button' className='nw-artifact-remove' aria-label={'Hapus ' + item.name} onClick={() => remove(item.id)}><Icon name='trash' /></button>
+      </article>)}</div> : <div className='nw-empty'><Icon name='layers' /><strong>{items.length ? 'Tidak ada hasil' : 'Belum ada artefak'}</strong><p>Simpan file dari jawaban Neftis untuk mengumpulkannya di sini.</p><Link href='/ai'>Buka chat <Icon name='chevron' /></Link></div>}
     </section>
   </WorkspaceFrame>;
 }
