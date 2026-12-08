@@ -41,7 +41,9 @@ function signedState(payload: Json) {
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const stateKey = createHmac('sha256', secret).update('neftis:mcp-oauth-state:v1').digest();
   const signature = createHmac('sha256', stateKey).update(encoded).digest('base64url');
-  return encoded + '.' + signature;
+  const value = encoded + '.' + signature;
+  if (value.length > 3800) throw new Error('OAuth metadata is too large to store safely.');
+  return value;
 }
 
 export async function GET(request: Request) {
@@ -55,6 +57,7 @@ export async function GET(request: Request) {
   if (!rate.allowed) return NextResponse.redirect(new URL(back + '?oauth=rate-limited', origin));
 
   const rawUrl = new URL(request.url).searchParams.get('url') ?? '';
+  if (!rawUrl || rawUrl.length > 2000) return NextResponse.redirect(new URL(back + '?oauth=invalid-url', origin));
   let resource: URL;
   try {
     resource = assertSafeUrl(rawUrl);
@@ -97,6 +100,12 @@ export async function GET(request: Request) {
     if (!authorizationEndpoint || !tokenEndpoint || !registrationEndpoint) {
       throw new Error('This service does not support automatic OAuth client registration. Use its manual connection option.');
     }
+    const challengeMethods = Array.isArray(serverMetadata?.code_challenge_methods_supported)
+      ? serverMetadata.code_challenge_methods_supported.filter((item): item is string => typeof item === 'string')
+      : [];
+    if (challengeMethods.length && !challengeMethods.includes('S256')) {
+      throw new Error('This service does not support the required PKCE S256 method.');
+    }
     assertSafeUrl(authorizationEndpoint);
     assertSafeUrl(tokenEndpoint);
     assertSafeUrl(registrationEndpoint);
@@ -117,7 +126,7 @@ export async function GET(request: Request) {
       maxResponseBytes: 100_000,
     });
     const client = await registration.json().catch(() => null) as Json | null;
-    if (!registration.ok || typeof client?.client_id !== 'string') {
+    if (!registration.ok || typeof client?.client_id !== 'string' || client.client_id.length > 512) {
       throw new Error('The OAuth server refused automatic client registration.');
     }
 
@@ -125,11 +134,7 @@ export async function GET(request: Request) {
     const verifier = randomBytes(48).toString('base64url');
     const challengeValue = createHash('sha256').update(verifier).digest('base64url');
     const resourceValue = typeof protectedMetadata?.resource === 'string' ? protectedMetadata.resource : resource.toString();
-    const supportedScopes = Array.isArray(protectedMetadata?.scopes_supported)
-      ? protectedMetadata.scopes_supported.filter((item): item is string => typeof item === 'string').slice(0, 20)
-      : Array.isArray(serverMetadata?.scopes_supported)
-        ? serverMetadata.scopes_supported.filter((item): item is string => typeof item === 'string').slice(0, 20)
-        : [];
+    const requiredScope = challenge.match(/scope="([^"]+)"/i)?.[1]?.trim().split(/\s+/).slice(0, 20).join(' ') ?? '';
     const authUrl = new URL(authorizationEndpoint);
     authUrl.searchParams.set('client_id', client.client_id);
     authUrl.searchParams.set('redirect_uri', redirectUri);
@@ -138,7 +143,7 @@ export async function GET(request: Request) {
     authUrl.searchParams.set('code_challenge', challengeValue);
     authUrl.searchParams.set('code_challenge_method', 'S256');
     authUrl.searchParams.set('resource', resourceValue);
-    if (supportedScopes.length) authUrl.searchParams.set('scope', supportedScopes.join(' '));
+    if (requiredScope) authUrl.searchParams.set('scope', requiredScope);
 
     const response = NextResponse.redirect(authUrl);
     response.cookies.set(COOKIE, signedState({
