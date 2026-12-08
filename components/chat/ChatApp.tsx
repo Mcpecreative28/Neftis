@@ -16,6 +16,7 @@ import './chat.css';
 import './extras.css';
 
 type View = 'chat' | 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
+const currentTime = () => Date.now();
 type Ev = Record<string, unknown>;
 type Rec = {
   lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void;
@@ -178,6 +179,7 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
 }
 
 export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
+  const router = useRouter();
   const { data: authSession, isPending: authPending } = authClient.useSession();
   const signedIn = Boolean(authSession?.user);
   const [lang, setLang] = useState('en');
