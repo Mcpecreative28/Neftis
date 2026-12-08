@@ -11,7 +11,14 @@ import type { Conn, McpServer, Prefs, Skill } from './types';
 
 async function post<R>(url: string, body: unknown): Promise<R> {
   const res = await fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  return { ...(await res.json()) as R, _status: res.status } as R & { _status: number };
+  const text = await res.text();
+  let payload: R;
+  try {
+    payload = JSON.parse(text) as R;
+  } catch {
+    throw new Error(`Server returned an invalid response (${res.status}).`);
+  }
+  return { ...payload, _status: res.status } as R & { _status: number };
 }
 
 type VerifyRes = { ok: boolean; error?: string; connection?: Conn; _status?: number };
@@ -114,8 +121,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
       setConns([...conns, d.connection]);
       setForm({ ...form, key: '', model: '' });
       toast(t('mOk'));
-    } catch {
-      toast(t('mBad'));
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('mBad'));
     } finally {
       setBusy('');
     }
@@ -130,8 +137,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
       if (d._status === 401) { setAuthRequired(true); return; }
       if (!d.ok || !d.connection) { patch(c.id, { state: 'bad', note: d.error ?? '' }); toast(d.error || t('mBad')); return; }
       patch(c.id, { ...d.connection, skipUntil: 0 });
-    } catch {
-      toast(t('mBad'));
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('mBad'));
     } finally {
       setBusy('');
     }
