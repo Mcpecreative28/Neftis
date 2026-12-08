@@ -36,6 +36,7 @@ export default function DashboardApp() {
   const { data: session, isPending } = authClient.useSession();
   const [chats, setChats] = useState<LocalChat[]>([]);
   const [connections, setConnections] = useState<LocalConnection[]>([]);
+  const [connectionLoadError, setConnectionLoadError] = useState(false);
   const [mcps, setMcps] = useState<LocalMcp[]>([]);
   const [skills, setSkills] = useState<LocalSkill[]>([]);
   const [prefs, setPrefs] = useState<LocalPrefs>({});
@@ -76,8 +77,9 @@ export default function DashboardApp() {
       if (!active) return;
       setConnections(Array.isArray(ai.connections) ? ai.connections : []);
       setMcps(Array.isArray(mcp.connections) ? mcp.connections : []);
+      setConnectionLoadError(false);
     }).catch(() => {
-      if (active) { setConnections([]); setMcps([]); }
+      if (active) setConnectionLoadError(true);
     });
     return () => { active = false; };
   }, [isPending, userId]);
@@ -151,8 +153,8 @@ export default function DashboardApp() {
 
 
           <section className='nd-status-card'>
-            <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connected ? 'AI provider ready' : 'Connect an AI provider'}</strong><small>{connected ? 'A verified model is available in your workspace.' : 'Add an API key to start using your preferred models.'}</small></div></div>
-            <Link href='/providers'>{connected ? 'Manage providers' : 'Connect provider'} <Icon name='chevron' /></Link>
+            <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connectionLoadError ? 'API keys unavailable' : connected ? 'AI provider ready' : 'Connect an AI provider'}</strong><small>{connectionLoadError ? 'The account vault could not be loaded. Browser data was left untouched.' : connected ? 'A verified model is available in your workspace.' : 'Add an API key to start using your preferred models.'}</small></div></div>
+            <Link href='/providers'>{connectionLoadError ? 'Check API keys' : connected ? 'Manage providers' : 'Connect provider'} <Icon name='chevron' /></Link>
           </section>
 
           <div className='nd-metrics'>
