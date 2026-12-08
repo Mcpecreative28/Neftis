@@ -10,9 +10,7 @@ type SavedServer = McpServer;
 type Props = { selectedId?: string; servers: SavedServer[]; setServers: Dispatch<SetStateAction<SavedServer[]>> };
 const host = (url: string) => { try { return new URL(url).host; } catch { return url; } };
 
-export default function ConnectorHub({ selectedId }: Props) {
-  const [servers, setServers] = useState<SavedServer[]>([]);
-  const [ready, setReady] = useState(false);
+export default function ConnectorHub({ selectedId, servers, setServers }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [showForm, setShowForm] = useState(false);
