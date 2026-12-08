@@ -722,8 +722,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     { value: 'max', label: t('tMax'), hint: t('hMax') },
   ];
 
-  const prefixOpts: Opt[] = [{ value: '', label: 'General AI', hint: 'No extra task instruction' }, ...Object.entries(AI_PREFIXES).map(([value, item]) => ({ value, label: item.label, hint: item.label + ' focused response' }))];
-
   const primaryConn = conns.find((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
   const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: m.id, hint: c.label })));
   const curVal = primaryConn ? primaryConn.id + '::' + primaryConn.model : '';
@@ -906,7 +904,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   }}
                   className='block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
                 />
-                <div className='nf-prefix-control'><Dropdown value={selectedPrefix} options={prefixOpts} onChange={setSelectedPrefix} label='AI mode' icon='spark' fullWidth /></div>
                 <div className='nf-composer-controls mt-2 flex items-center gap-2'>
                   <div ref={attachRef} className='relative'>
                     <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => setAttachOpen((o) => !o)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
@@ -935,9 +932,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
                   <div className='flex-1' />
                   {busy ? (
-                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => { if (chat?.jobId) setPausedJobId(chat.jobId); abortRef.current?.abort(); }} className='grid size-10 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
+                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => { if (chat?.jobId) setPausedJobId(chat.jobId); abortRef.current?.abort(); }} className='nf-composer-action grid size-11 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
+                  ) : input.trim() || atts.length > 0 ? (
+                    <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={submit} disabled={reading} className='nf-grad nf-composer-action grid size-11 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:scale-105 active:scale-95 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
                   ) : (
-                    <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={submit} disabled={(!input.trim() && atts.length === 0) || reading} className='nf-grad grid size-10 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/30 transition hover:scale-105 active:scale-95 disabled:scale-100 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
+                    <button type='button' aria-label={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} data-tip={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} onClick={toggleMic} className={'nf-composer-action grid size-11 place-items-center rounded-full border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name={listening ? 'mic-off' : 'mic'} className='size-5' /></button>
                   )}
                 </div>
               </div>
