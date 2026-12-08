@@ -11,7 +11,7 @@ The account vault keeps AI provider API keys and MCP tokens out of browser stora
    ```
 
 2. Add the output as `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` in Vercel for Development, Preview and Production. Keep the value private; do not put it in GitHub, client-side variables, screenshots or chat.
-3. Apply `migrations/0002_mcp_credential_vault.sql` and `migrations/0003_ai_credential_vault.sql` to the target Neon database. Back up the database first.
+3. Apply `migrations/0002_mcp_credential_vault.sql` and `migrations/0003_ai_credential_vault.sql`, plus `migrations/0004_api_rate_limits.sql`, to the target Neon database. Back up the database first.
 4. Deploy the matching application branch only after the migration and environment variable are present.
 
 The application validates that the key decodes to exactly 32 bytes. AES-256-GCM uses a fresh 12-byte IV for each credential and binds ciphertext to the credential type, owning account and connection ID.
@@ -30,6 +30,7 @@ The application validates that the key decodes to exactly 32 bytes. AES-256-GCM 
 - Back up the encryption key independently from the database. Database backups without the key cannot restore usable connections; the key without the database cannot restore records.
 - Do not replace the key to rotate it. A key rotation procedure must decrypt and re-encrypt every record with a new key/version.
 - Rotate provider tokens if they may have been exposed on an untrusted device or through logs/screenshots.
-- Configure edge rate limits for `POST /api/verify`, `POST /api/mcp`, `POST /api/mcp/:id/refresh`, and `POST /api/chat`. The application enforces per-account connection caps but does not yet provide distributed request rate limiting.
+- Database-backed per-account request limits are active in code: 20 chat requests/minute, 10 new AI connections/hour, 20 AI retests/minute, 10 MCP connections/hour and 20 MCP refreshes/minute. Each account is also capped at 8 AI provider connections and 6 MCP connections.
+- IP-level/edge rate limiting is still recommended for anonymous endpoints and bot traffic; token/usage quotas and daily reset accounting are not implemented yet.
 - AI provider credentials and MCP credentials now use the account-scoped vault in this branch. This has not been validated against a live database or production build yet.
-- This feature still requires both migrations, environment configuration, build/runtime verification and cross-account authorization tests before production use.
+- This feature still requires all three migrations, environment configuration, build/runtime verification and cross-account authorization tests before production use.
