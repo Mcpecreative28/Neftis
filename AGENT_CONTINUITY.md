@@ -262,3 +262,16 @@ Owner language: Indonesian. Code and commits: English.
 - Static source assertions passed for all nine invariants: Bearer normalization, AI/ML base normalization, flexible model rows, keyless public catalogue request, authenticated fallback, Gemini function-call parsing, Gemini tool-turn serialization, reasoning-delta redaction, and AI/ML `/models` URL normalization.
 - This is source-level verification only. No TypeScript/build/test execution or authenticated AI/ML API probe was run. PR #58 remains open; do not merge either PR until the combined branch is built and tested. PR #59 currently reports `mergeable: false` from GitHub metadata; compare API reports it is ahead of `main` with zero commits behind, so inspect the live PR mergeability/check state again before attempting a merge rather than assuming a code conflict.
 - Latest AI reconciliation commit: `c3013e11215f821e6daa24fd6d9eb6e47b0a7ecd`; follow-up for legacy `/models` base URLs: `4f06eabed853388be1c46021a1b12d1aa9093a1b`. Vercel status remains blocked by deployment build-rate limit; GitHub Actions reports no workflow runs for the inspected head.
+
+
+## MCP credential vault implementation — 2026-12-08
+
+- PR #59 branch now includes an account-scoped MCP credential vault using AES-256-GCM. Each record stores ciphertext, 96-bit random IV, authentication tag and key version; AEAD additional authenticated data binds the ciphertext to the owning user ID and connection ID.
+- Added `mcp_connections` Drizzle schema and SQL migration `migrations/0002_mcp_credential_vault.sql`, plus `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` server-only configuration.
+- Added authenticated list/create/update/delete/refresh APIs. Database queries are scoped by the authenticated user ID. API responses contain connection metadata and discovered tool schemas only; they never return stored credentials.
+- Chat requests now send only MCP connection IDs and selected tool names. The server resolves owner-scoped records, intersects requested tools with the server-side allowlist, decrypts credentials only in the server runtime, then invokes MCP tools.
+- Removed `nf-mcps` browser persistence and clear legacy browser-local MCP records on app initialization. Connector Hub uses server APIs for connect, refresh, enable/pause, tool toggles and disconnect. The legacy panel was also updated to use the vault API.
+- Added request-origin checks for MCP mutations, strict HTTPS URL validation and existing guarded DNS resolution to reduce SSRF exposure.
+- **Not yet production-enabled:** apply the SQL migration and set `NEFTIS_CREDENTIAL_ENCRYPTION_KEY` in Vercel Development/Preview/Production before using the vault. Generate with `openssl rand -base64 32`; keep it outside GitHub and back it up securely. Losing the key makes existing encrypted credentials unrecoverable.
+- **Remaining security scope:** BYOK provider keys are still held in browser-local `nf-conns` and sent with chat requests; they have not yet been moved into a server-side vault. Per-user rate limiting/quotas, database RLS strategy, key rotation tooling, live MCP probes, TypeScript/build tests and browser/mobile QA are not verified.
+- Do not merge until the migration/configuration path, BYOK key handling, fresh build, automated checks and account-isolation tests are reviewed. Do not claim production-secure or fully hardened yet.
