@@ -414,3 +414,10 @@ Owner language: Indonesian. Code and commits: English.
 - Read-only Neon verification: the configured default branch has `neon_auth.user` but lacks `public.ai_connections`, `public.mcp_connections`, and `public.api_rate_limits`. The isolated PR branch has all three application tables. No schema mutation was performed.
 - Verification status: source inspections and SQL catalog reads completed. Lint/build/typecheck and interactive UI QA remain NOT RUN; the environment could not resolve github.com for a local clone. Vercel remains blocked by the team's build-rate-limit check. No Preview or Production deployment was created.
 - Release remains BLOCKED until the Production encryption key is configured, the three required SQL migrations are applied to the confirmed Production Neon branch, CI/build pass on the final commit, and browser/mobile interaction QA is completed. Do not merge or tell the user to deploy yet.
+
+
+### Configuration-page layout root-cause fixes — 2026-12-08
+- Found a global selector in `components/chat/chat.css` applying topbar height/background/border to every nested `header` under `.nf`. This affected Personality, Plugins, Skills, API Keys, and Connector detail subheaders. Scoped it to the direct workspace topbar (`.nf main>header`) so page-section headers retain their own layout.
+- Restored independent vertical scrolling for configuration pages inside the fixed chat workspace: `.nf-settings-page` is now a flex child with `min-height:0`, vertical overflow, and contained overscroll. Previously a later rule overrode the original `overflow:auto` with `overflow:visible`, allowing content to be clipped by the fixed parent.
+- Changed ConnectorHub's inner landmark from nested `main` to `section`, preserving one main landmark for the page and preventing top-level main styles from applying to the connector content wrapper.
+- These are source-level root fixes based on CSS selector/DOM inspection; visual behavior still requires browser verification.
