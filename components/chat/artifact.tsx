@@ -5,8 +5,8 @@ import { Icon, Spinner } from './icons';
 import { extOf, makeFile } from './artifacts';
 
 const TXT = {
-  en: { writing: 'Writing file', download: 'Download', preview: 'Preview', hide: 'Hide', record: 'Render video', rendering: 'Rendering', failed: 'Could not create the file', retry: 'Retry' },
-  id: { writing: 'Menulis file', download: 'Unduh', preview: 'Pratinjau', hide: 'Tutup', record: 'Render video', rendering: 'Merender', failed: 'File gagal dibuat', retry: 'Coba lagi' },
+  en: { writing: 'Writing file', download: 'Download', save: 'Save to artifacts', saved: 'Saved', preview: 'Preview', hide: 'Hide', record: 'Render video', rendering: 'Rendering', failed: 'Could not create the file', retry: 'Retry' },
+  id: { writing: 'Menulis file', download: 'Unduh', save: 'Simpan ke artefak', saved: 'Tersimpan', preview: 'Pratinjau', hide: 'Tutup', record: 'Render video', rendering: 'Merender', failed: 'File gagal dibuat', retry: 'Coba lagi' },
 };
 const TEXTUAL = new Set(['txt', 'md', 'csv', 'tsv', 'json', 'xml', 'yaml', 'yml', 'html', 'css', 'js', 'ts', 'py', 'sql', 'sh', 'ics']);
 const iconFor = (e: string) => (e === 'svg' || e === 'png' ? 'image' : e === 'webm' ? 'video' : e === 'wav' ? 'speaker' : 'doc');
@@ -22,6 +22,7 @@ export default function FileCard({ name, content, closed }: { name: string; cont
   const [pct, setPct] = useState(0);
   const [err, setErr] = useState('');
   const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const build = async () => {
     setBusy(true);
@@ -48,6 +49,18 @@ export default function FileCard({ name, content, closed }: { name: string; cont
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
+  const saveArtifact = () => {
+    try {
+      const current = JSON.parse(localStorage.getItem('nf-artifacts') || '[]') as Array<{ id: string; name: string; content: string; createdAt: number }>;
+      if (!current.some((item) => item.name === name && item.content === content)) {
+        localStorage.setItem('nf-artifacts', JSON.stringify([{ id: crypto.randomUUID(), name, content, createdAt: Date.now() }, ...current].slice(0, 100)));
+      }
+      setSaved(true);
+    } catch {
+      setErr(L.failed);
+    }
+  };
+
   const canPreview = !!url && (ext === 'svg' || ext === 'png' || ext === 'webm' || ext === 'wav' || ext === 'html' || TEXTUAL.has(ext));
   const status = !closed ? L.writing : busy ? (ext === 'webm' ? L.rendering + ' ' + Math.round(pct * 100) + '%' : '') : err ? err : size ? (size / 1024).toFixed(1) + ' KB' : '';
 
@@ -64,7 +77,7 @@ export default function FileCard({ name, content, closed }: { name: string; cont
           <button type='button' className={btn} onClick={() => void build()}><Icon name={err ? 'refresh' : 'video'} className='size-4' />{err ? L.retry : L.record}</button>
         )}
         {canPreview && <button type='button' className={btn} onClick={() => setOpen((o) => !o)}><Icon name='eye' className='size-4' />{open ? L.hide : L.preview}</button>}
-        {url && <a href={url} download={name} className={btn}><Icon name='download' className='size-4' />{L.download}</a>}
+        {url && <><button type='button' className={btn} onClick={saveArtifact} disabled={saved}><Icon name={saved ? 'check' : 'bookmark'} className='size-4' />{saved ? L.saved : L.save}</button><a href={url} download={name} className={btn}><Icon name='download' className='size-4' />{L.download}</a></>}
       </div>
       {open && url && (
         <div className='nf-pop border-t border-[var(--line)]'>
