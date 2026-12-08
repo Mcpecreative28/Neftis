@@ -1,6 +1,6 @@
 /* Neftis AI workspace — mixed editorial system */
 .nf{
-  --bg:var(--surface, #101116);
+  --bg:#101116;
   --panel:var(--surface-2, #17191f);
   --panel2:color-mix(in srgb,var(--surface-2, #1d2028) 78%,white 4%);
   --line:#2b2e38;
