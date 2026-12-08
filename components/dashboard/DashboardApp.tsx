@@ -46,8 +46,7 @@ export default function DashboardApp() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setChats(readLocal<LocalChat[]>('nf-chats', []));
-      localStorage.removeItem('nf-conns');
-      localStorage.removeItem('nf-mcps');
+      // Keep legacy credentials until a verified server-side migration completes.
       setSkills(readLocal<LocalSkill[]>('nf-skills', []));
       setPrefs(readLocal<LocalPrefs>('nf-prefs', {}));
       setThinking(readLocal<string>('nf-think', 'auto'));
