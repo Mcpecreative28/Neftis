@@ -343,3 +343,11 @@ Owner language: Indonesian. Code and commits: English.
 - Updated the top-right account action to use the dashboard glyph and tightened the Plugins hero layout for narrow screens.
 - Projects and artifacts still use browser-local storage. Project context and conversation association do not sync across devices, and saved artifacts are not yet stored in Neon. This is a functional first iteration, not a full cloud-synced Claude Projects equivalent.
 - Fresh CI/build and browser interaction checks are pending for this exact head. Do not merge until those pass.
+
+
+## Navigation and connector interaction follow-up — 2026-12-08
+
+- Added one compact mobile workspace menu in the shared standalone workspace frame, replacing the removed horizontal tab strip. It links to the existing workspace destinations without duplicating page tabs inside each page.
+- Removed the redundant “Integration hub” self-link from the connector directory header. Connector cards remain full-card Next.js links, with explicit focus-visible styling for keyboard interaction.
+- Updated connector status wording to reflect account-scoped saved connections rather than claiming they are device-local.
+- This follow-up has not yet received a fresh CI run, Vercel build, or authenticated interaction QA. Browser Use verification remains unavailable due to exhausted Browser Use credits; public web open could not access the Vercel preview. Treat visual/interaction QA as NOT RUN.
