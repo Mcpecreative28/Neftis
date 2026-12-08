@@ -22,6 +22,7 @@ export function Dropdown({
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean; maxHeight: number } | null>(null);
+  const [themeVars, setThemeVars] = useState<CSSProperties>({});
 
   useEffect(() => {
     if (!open) return;
@@ -63,8 +64,6 @@ export function Dropdown({
   const cur = options.find((o) => o.value === value);
   // Portal to the viewport and copy the active workspace theme tokens onto the menu.
   const host = typeof document !== 'undefined' ? document.body : null;
-  const themeRoot = triggerRef.current?.closest('.nf');
-  const themeVars = themeRoot && typeof window !== 'undefined' ? Object.fromEntries(['--bg','--panel','--panel2','--line','--fg','--mute','--acc','--acc2','--acc3','--accfg'].map((key) => [key, getComputedStyle(themeRoot).getPropertyValue(key).trim()])) : {};
   return (
     <div ref={ref} className='relative min-w-0'>
       <button
@@ -74,6 +73,9 @@ export function Dropdown({
           if (open) { setOpen(false); return; }
           const r = triggerRef.current?.getBoundingClientRect();
           if (!r) return;
+          const themeRoot = triggerRef.current?.closest('.nf');
+          const vars = themeRoot ? Object.fromEntries(['--bg','--panel','--panel2','--line','--fg','--mute','--acc','--acc2','--acc3','--accfg'].map((key) => [key, getComputedStyle(themeRoot).getPropertyValue(key).trim()])) : {};
+          setThemeVars(vars as CSSProperties);
           const width = Math.min(fullWidth ? r.width : 360, window.innerWidth - 24);
           const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
           const above = Math.max(0, r.top - 12);
