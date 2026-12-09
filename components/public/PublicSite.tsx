@@ -90,7 +90,12 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
         <Link href='/' className='brand'><Logo /><span className='brand-name'>NEFTIS<small>DIGITAL COMMONS</small></span></Link>
         <div className='workspace-label'>EXPLORE <span>V2</span></div>
         <nav className='primary-nav' aria-label='Main navigation'>
-          {nav.map((item) => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={'nav-link' + (pathname === item.href ? ' active' : '')}><span className='nav-icon'><Icon name={item.icon} /></span}>{tx(locale, item.label)}</Link>)}
+          {nav.map((item) => (
+            <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={'nav-link' + (pathname === item.href ? ' active' : '')}>
+              <span className='nav-icon'><Icon name={item.icon} /></span>
+              {tx(locale, item.label)}
+            </Link>
+          ))}
         </nav>
         <div className='sidebar-divider' />
         <div className='sidebar-bottom'>
