@@ -12,7 +12,7 @@ type State = {
 };
 
 function readState(value: string): State | null {
-  const secret = process.env.NEON_AUTH_COOKIE_SECRET;
+  const secret = process.env.NEFTIS_MCP_OAUTH_STATE_SECRET || process.env.NEON_AUTH_COOKIE_SECRET;
   if (!secret || secret.length < 32) return null;
   const [encoded, signature] = value.split('.');
   if (!encoded || !signature) return null;
