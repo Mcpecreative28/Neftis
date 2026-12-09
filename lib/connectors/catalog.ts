@@ -1,11 +1,15 @@
 export type ConnectorEntry = {
   id: string; name: string; category: string; description: string; website: string;
   status: 'ready' | 'directory'; url?: string; auth: 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none';
-  credential?: string; docs?: string; note?: string;
+  credential?: string; docs?: string; note?: string; oauth?: boolean;
 };
 
 const ready: ConnectorEntry[] = [
   { id:'github', name:'GitHub', category:'Developer tools', description:'Repositories, issues, pull requests, code search and project context.', website:'https://github.com', status:'ready', url:'https://api.githubcopilot.com/mcp/', auth:'bearer', credential:'GitHub personal access token', docs:'https://docs.github.com/en/copilot/how-tos/copilot-in-the-ide/extend-copilot-chat-with-mcp', note:'Token permissions determine repository access.' },
+
+  { id:'notion', name:'Notion', category:'Knowledge & productivity', description:'Search your workspace, read pages and work with databases through Notion’s hosted MCP server.', website:'https://notion.so', status:'ready', url:'https://mcp.notion.com/mcp', auth:'none', oauth:true, docs:'https://developers.notion.com/docs/mcp', note:'Authorize your Notion account in the browser and grant access only to the pages you want to expose.' },
+  { id:'atlassian', name:'Atlassian', category:'Project management', description:'Search and manage Jira, Confluence, Bitbucket and other Atlassian work.', website:'https://atlassian.com', status:'ready', url:'https://mcp.atlassian.com/v1/mcp/authv2', auth:'none', oauth:true, docs:'https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/', note:'OAuth 2.1 authorization. Connected actions respect the permissions of your Atlassian account.' },
+  { id:'sentry', name:'Sentry', category:'Observability', description:'Inspect errors, traces, releases and project health for debugging.', website:'https://sentry.io', status:'ready', url:'https://mcp.sentry.dev/mcp', auth:'none', oauth:true, docs:'https://mcp.sentry.dev/', note:'Authorize with Sentry. Scope the URL to an organization or project when you want a narrower context.' },
   { id:'linear', name:'Linear', category:'Project management', description:'Issues, projects, comments and team workflows.', website:'https://linear.app', status:'ready', url:'https://mcp.linear.app/mcp/readonly', auth:'bearer', credential:'Linear API key', docs:'https://linear.app/docs/mcp', note:'Read-only endpoint preset.' },
   { id:'supabase', name:'Supabase', category:'Database', description:'Inspect project schemas and Supabase platform resources.', website:'https://supabase.com', status:'ready', url:'https://mcp.supabase.com/mcp?read_only=true', auth:'bearer', credential:'Supabase personal access token', docs:'https://supabase.com/docs/guides/ai-tools/mcp', note:'Read-only URL preset; scope access to a project.' },
   { id:'context7', name:'Context7', category:'Documentation', description:'Current, version-aware library documentation.', website:'https://context7.com', status:'ready', url:'https://mcp.context7.com/mcp', auth:'none', docs:'https://github.com/upstash/context7', note:'Anonymous access has lower limits.' },
@@ -14,6 +18,7 @@ const ready: ConnectorEntry[] = [
   { id:'neon', name:'Neon', category:'Database', description:'Manage Postgres projects, branches, endpoints, schemas and queries.', website:'https://neon.tech', status:'ready', url:'https://mcp.neon.tech/mcp?category=projects&category=branches&category=endpoints&category=querying&category=schema', auth:'bearer', credential:'Neon API key', docs:'https://github.com/neondatabase/mcp-server-neon', note:'Review write-capable tools and scope the API key.' },
   { id:'firecrawl', name:'Firecrawl', category:'Web research', description:'Search, scrape and parse public web pages.', website:'https://firecrawl.dev', status:'ready', url:'https://mcp.firecrawl.dev/v2/mcp', auth:'none', docs:'https://github.com/firecrawl/firecrawl-mcp-server', note:'Keyless hosted tier is rate-limited.' },
   { id:'google-maps', name:'Google Maps', category:'Maps & places', description:'Place search and Maps grounding tools.', website:'https://maps.google.com', status:'ready', url:'https://mapstools.googleapis.com/mcp', auth:'x-goog-api-key', credential:'Google Maps Experience API key', docs:'https://developers.google.com/maps/ai/maps-experience-agent-tools', note:'Enable Maps Experience agent tools and restrict the API key.' },
+  { id:'cognee', name:'Cognee', category:'Memory & knowledge', description:'Semantic memory, knowledge graphs, recall and durable agent context.', website:'https://www.cognee.ai', status:'directory', auth:'none', docs:'https://github.com/topoteretes/cognee/blob/main/cognee-mcp/README.md', note:'Cognee Cloud requires an API key and a running Cognee MCP server. Deploy the Streamable HTTP transport at /mcp; protect its public HTTPS endpoint with authentication before connecting Neftis.' },
 ];
 
 const directory: [string,string,string,string,string][] = [
@@ -118,7 +123,7 @@ const directory: [string,string,string,string,string][] = [
   ['docusaurus','Docusaurus','Documentation','Documentation websites and versioned docs.','https://docusaurus.io'],
 ];
 
-const clean = directory.slice(0, 91).map(([id,name,category,description,website]) => ({
+const clean = directory.slice(0, 91).filter(([id]) => !ready.some((item) => item.id === id)).map(([id,name,category,description,website]) => ({
   id: id.trim(), name, category, description, website, status: 'directory' as const, auth: 'none' as const,
 }));
 export const CONNECTOR_CATALOG: ConnectorEntry[] = [...ready, ...clean];

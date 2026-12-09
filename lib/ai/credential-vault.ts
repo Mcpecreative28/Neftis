@@ -3,7 +3,7 @@ import { and, count, eq, inArray } from 'drizzle-orm';
 import { db } from '../database';
 import { aiConnections, type AiConnection } from '../database/schema';
 
-export type StoredModel = { id: string; ok: boolean | null; note: string };
+export type StoredModel = { id: string; ok: boolean | null; note: string; kind?: string; capabilities?: string[]; confidence?: 'name-based' | 'inferred' };
 export type SafeAiConnection = {
   id: string; label: string; baseUrl: string; model: string; models: StoredModel[];
   on: boolean; state: 'new' | 'ok' | 'bad'; note: string; balance: string;

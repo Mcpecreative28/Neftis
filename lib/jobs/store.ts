@@ -56,3 +56,30 @@ export async function getJobForUser(jobId: string, userId: string) {
   const rows = await database()`SELECT id, status, events, response_text, thinking_text, error, stats, workflow_run_id, created_at, updated_at, completed_at FROM neftis_jobs.ai_jobs WHERE id = ${jobId}::uuid AND user_id = ${userId} LIMIT 1`;
   return rows[0] ?? null;
 }
+
+export type UsageRecord = { id: string; at: string; inTok: number; outTok: number; via: string };
+
+export async function getUsageForUser(userId: string, since: Date): Promise<UsageRecord[]> {
+  const rows = await database()`SELECT id, stats, completed_at
+    FROM neftis_jobs.ai_jobs
+    WHERE user_id = ${userId}::uuid
+      AND status = 'completed'
+      AND completed_at >= ${since.toISOString()}::timestamptz
+      AND stats IS NOT NULL
+    ORDER BY completed_at ASC
+    LIMIT 10000`;
+  return rows.flatMap((row) => {
+    const raw = row.stats;
+    const stats = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Record<string, unknown> | null;
+    if (!stats || !row.completed_at) return [];
+    const input = Number(stats.inTok);
+    const output = Number(stats.outTok);
+    return [{
+      id: String(row.id),
+      at: new Date(row.completed_at as string | Date).toISOString(),
+      inTok: Number.isFinite(input) ? Math.max(0, Math.floor(input)) : 0,
+      outTok: Number.isFinite(output) ? Math.max(0, Math.floor(output)) : 0,
+      via: typeof stats.via === 'string' ? stats.via.slice(0, 180) : '',
+    }];
+  });
+}

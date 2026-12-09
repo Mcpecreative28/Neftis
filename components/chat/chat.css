@@ -217,3 +217,10 @@
 @media(max-width:380px){
   .nf-header-model-stack{width:calc(100vw - 112px)}
 }
+
+/* Workspace navigation stays above the scrollable conversation history. */
+.nf-page-nav{flex:0 0 auto;max-height:min(52vh,390px);overflow-y:auto;overscroll-behavior:contain}
+.nf-page-nav a,.nf-page-nav button{min-height:38px}
+.nf-page-nav a:focus-visible,.nf-page-nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.nf-history-heading{flex:0 0 auto}
+.nf-history-list{overscroll-behavior:contain;scrollbar-gutter:stable}

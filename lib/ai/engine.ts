@@ -31,7 +31,6 @@ const NUDGE: Record<Level, string> = {
   high: 'Reason carefully, check your work and consider edge cases before you answer.',
   max: 'Reason as deeply as you can: explore alternatives, verify each step and double-check the final answer before you reply.',
 };
-const SKIP = /embed|whisper|tts|dall-e|moderation|image|audio|realtime|transcribe|davinci|babbage|guard/i;
 const trim = (s: string) => s.replace(/\/+$/, '');
 function apiUrl(base: string, path: string, query: Record<string, string> = {}): string {
   const url = new URL(base);
@@ -359,60 +358,35 @@ function modelRows(payload: unknown, depth = 0): ModelRecord[] {
   return [];
 }
 
-function modelStrings(value: unknown): string[] {
-  if (typeof value === 'string') return [value.toLowerCase()];
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    if (typeof item === 'string') return [item.toLowerCase()];
-    if (!item || typeof item !== 'object') return [];
-    const obj = item as Record<string, unknown>;
-    return [obj.path, obj.url, obj.id, obj.name, obj.type]
-      .filter((x): x is string => typeof x === 'string')
-      .map((x) => x.toLowerCase());
-  });
+export type ModelKind = 'chat' | 'image-generation' | 'video-generation' | 'audio' | 'embedding' | 'reranking' | 'moderation' | 'unknown';
+export type ModelCapability = 'text' | 'vision' | 'image-generation' | 'video-generation' | 'audio-input' | 'audio-output' | 'embeddings' | 'reranking' | 'moderation';
+
+export function classifyModel(id: string): { kind: ModelKind; capabilities: ModelCapability[]; confidence: 'name-based' | 'inferred' } {
+  const name = id.toLowerCase();
+  if (/dall[-_ ]?e|gpt[-_]?image|imagen|stable[-_ ]?diffusion|flux[-_./]|recraft|ideogram|imagegen|image[-_ ]?generation/.test(name)) {
+    return { kind: 'image-generation', capabilities: ['image-generation'], confidence: 'name-based' };
+  }
+  if (/sora|veo[-_./]|runway|kling|pika|luma[-_./]|wan[-_./].*video|video[-_ ]?generation/.test(name)) {
+    return { kind: 'video-generation', capabilities: ['video-generation'], confidence: 'name-based' };
+  }
+  if (/embed(ding)?|text[-_ ]?embedding/.test(name)) return { kind: 'embedding', capabilities: ['embeddings'], confidence: 'name-based' };
+  if (/rerank|re[-_ ]?rank/.test(name)) return { kind: 'reranking', capabilities: ['reranking'], confidence: 'name-based' };
+  if (/moderation|omni[-_ ]?moderation/.test(name)) return { kind: 'moderation', capabilities: ['moderation'], confidence: 'name-based' };
+  if (/whisper|transcri|asr|speech[-_ ]?to[-_ ]?text/.test(name)) return { kind: 'audio', capabilities: ['audio-input'], confidence: 'name-based' };
+  if (/tts|text[-_ ]?to[-_ ]?speech|speech[-_ ]?generation|audio[-_ ]?generation|musicgen|eleven[-_ ]?labs/.test(name)) return { kind: 'audio', capabilities: ['audio-output'], confidence: 'name-based' };
+  const vision = /gpt-4o|gpt-4\.1|gemini|claude-3|claude-sonnet|claude-opus|llava|pixtral|qwen.*vl|internvl|vision/.test(name);
+  const audio = /audio|voice|speech/.test(name);
+  const capabilities: ModelCapability[] = ['text', ...(vision ? ['vision' as const] : []), ...(audio ? ['audio-input' as const, 'audio-output' as const] : [])];
+  return { kind: 'chat', capabilities, confidence: vision || audio ? 'name-based' : 'inferred' };
 }
 
-function isAimlChatModel(model: ModelRecord): boolean {
-  const type = typeof model.type === 'string' ? model.type.toLowerCase().replace(/_/g, '-') : '';
-  const endpoints = modelStrings(model.endpoints);
-  const features = [
-    ...modelStrings(model.features),
-    ...modelStrings(model.capabilities),
-    ...modelStrings(model.supported_endpoints),
-    ...modelStrings(model.endpoint),
-    ...modelStrings(model.api_endpoint),
-    ...modelStrings(model.supported_endpoint),
-    ...modelStrings(model.capability),
-    ...modelStrings(model.task),
-  ];
-  const hasChatEndpoint = [...endpoints, ...features].some((x) =>
-    /chat[-/]completions?|openai\/chat-completion/.test(x)
-  );
-  const explicitChatType = model.is_chat_model === true || type === 'chat' ||
-    /(^|[/.-])chat[-/]?completion(s)?($|[/.-])/.test(type) ||
-    /^chatcompletion(s)?$/.test(type) ||
-    type === 'openai/chat-completion' || type === 'openai/chat-completions';
-  const explicitlyNonChat = /embedding|image|audio|speech|transcri|moderation|rerank|response-api/.test(type);
-  if (explicitlyNonChat && !hasChatEndpoint) return false;
-  // The catalog's chat-completion type is itself sufficient. Some catalog
-  // revisions omit endpoint/features, while others expose either capability.
-  return explicitChatType || hasChatEndpoint;
-}
-
-function modelIds(payload: unknown, aimlApi: boolean, kind: Kind): string[] {
-  const rows = modelRows(payload);
-  const eligible = aimlApi
-    ? rows.filter(isAimlChatModel)
-    : rows.filter((model) => kind !== 'gemini' ||
-        !Array.isArray(model.supportedGenerationMethods) ||
-        model.supportedGenerationMethods.includes('generateContent'));
-  const ids = [...new Set(eligible
+function modelIds(payload: unknown): string[] {
+  return [...new Set(modelRows(payload)
     .map((model) => {
       const value = model.id ?? model.modelId ?? model.model_id ?? model.model ?? model.slug ?? model.name ?? model.model_name;
       return typeof value === 'string' ? value.replace(/^models\//, '').trim() : '';
     })
     .filter(Boolean))];
-  return kind === 'openai' ? ids.filter((id) => !SKIP.test(id)) : ids;
 }
 
 export async function listModels(kind: Kind, base: string, key: string): Promise<string[]> {
@@ -423,7 +397,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
     const url = kind === 'gemini' ? apiUrl(b, 'models', { pageSize: '1000' }) : kind === 'anthropic' ? apiUrl(b, 'models', { limit: '1000' }) : apiUrl(b, 'models');
     const res = await safeFetch(url, { method: 'GET', headers: authHeaders(kind, key), timeoutMs: 20000, maxResponseBytes: 1_000_000 });
     if (!res.ok) throw new RouteError(res.status === 401 ? 'The key was rejected (401)' : await errorOf(res), res.status, false);
-    return modelIds(await res.json().catch(() => ({})), false, kind);
+    return modelIds(await res.json().catch(() => ({})));
   }
 
   // AI/ML API exposes a public catalog at /models. Do not send the user's
@@ -435,7 +409,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
       method: 'GET', headers: { Accept: 'application/json' }, timeoutMs: 20000, maxResponseBytes: 2_000_000,
     });
     if (catalog.ok) {
-      const ids = modelIds(await catalog.json().catch(() => null), true, kind);
+      const ids = modelIds(await catalog.json().catch(() => null));
       if (ids.length) return ids;
       catalogErrors.push('Public catalog returned no recognizable chat models');
     } else {
@@ -464,7 +438,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
         await res.body?.cancel().catch(() => {});
         continue;
       }
-      const ids = modelIds(await res.json().catch(() => null), false, kind);
+      const ids = modelIds(await res.json().catch(() => null));
       if (ids.length) return ids;
       fallbackErrors.push(url.replace(origin, '') + ' returned no model IDs');
     } catch (error) {
