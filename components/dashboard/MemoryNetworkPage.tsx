@@ -20,7 +20,7 @@ const memoryId: Record<string, string> = {
 };
 function memoryText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return memoryId[value] ?? value;
-  return Object.entries(memoryId).find(([english, indonesian]) => indonesian === value)?.[0] ?? value;
+  return Object.entries(memoryId).find(([, indonesian]) => indonesian === value)?.[0] ?? value;
 }
 
 const words = (value: string) => new Set(value.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter((word) => word.length > 3).slice(0, 80));
