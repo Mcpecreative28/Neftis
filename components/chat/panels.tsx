@@ -295,6 +295,18 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
 
 const SHARPEN = 'You improve instructions written for an AI assistant. Rewrite the instruction so it is specific, unambiguous and well structured. Keep the author intent and the original language. Return only the rewritten instruction, with no preface.';
 
+const SKILL_TEMPLATES = [
+  { name: 'Code review', category: 'Engineering', description: 'Find defects, security risks and maintainability issues.', text: 'Review the supplied code as a senior engineer. Prioritize correctness, security, data integrity and regressions. Report only actionable findings with severity, file/line evidence, impact and a concrete fix. Distinguish confirmed defects from questions. If no issue is found, say so and mention remaining test gaps.' },
+  { name: 'Research analyst', category: 'Research', description: 'Build evidence-led research with clear source quality.', text: 'Research the question using primary sources first. Separate verified facts, interpretation and uncertainty. Compare conflicting evidence, preserve dates and definitions, cite each material claim, and end with concise findings and open questions. Never invent sources or statistics.' },
+  { name: 'Technical writer', category: 'Writing', description: 'Turn complex work into clear, maintainable documentation.', text: 'Write technical documentation for the intended reader. Explain the actual workflow, inputs, outputs, constraints and failure modes. Use concise headings, accurate examples and consistent terminology. Do not invent commands, configuration, features or prerequisites.' },
+  { name: 'Bug triage', category: 'Engineering', description: 'Trace symptoms to a reproducible root cause.', text: 'Triage the reported bug. Extract expected and observed behavior, identify reproduction steps, rank likely causes using evidence, inspect the earliest incorrect boundary, and propose the smallest root fix with regression tests. Do not claim a fix is verified until the tests run.' },
+  { name: 'Product spec', category: 'Product', description: 'Convert an idea into testable requirements.', text: 'Turn the product idea into a concise specification: user problem, target users, outcomes, scope, non-goals, user journeys, edge cases, data and permission rules, acceptance criteria, rollout and measurable success signals. Flag unresolved decisions instead of guessing.' },
+  { name: 'Security review', category: 'Security', description: 'Assess trust boundaries, abuse paths and mitigations.', text: 'Review the system using a threat-model mindset. Identify assets, actors, trust boundaries, entry points, authorization checks, data exposure, injection and abuse scenarios. Rank findings by realistic impact and exploitability. Recommend specific mitigations and verification tests; do not overstate theoretical risks.' },
+  { name: 'Data analyst', category: 'Data', description: 'Analyze datasets with reproducible calculations.', text: 'Analyze the supplied data without changing its meaning. Check schema, missing values, duplicates, units and outliers. State the population and assumptions, show reproducible calculations, distinguish correlation from causation, and summarize limitations alongside findings.' },
+  { name: 'Learning coach', category: 'Learning', description: 'Teach concepts through examples and active recall.', text: 'Teach the topic at the learner’s current level. Start with the core idea, use a concrete example, explain common mistakes, then ask one short practice question. Give feedback that explains the reasoning and gradually increase difficulty.' },
+] as const;
+
+
 export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: {
   t: T; skills: Skill[]; setSkills: (s: Skill[]) => void; ask: (system: string, user: string, files?: import('./files').Att[]) => Promise<string>; toast: (s: string) => void; onImportRepo: (url: string) => Promise<void>;
 }) {
@@ -336,6 +348,14 @@ export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: 
       setBusy('');
     }
   };
+  const installTemplate = (template: typeof SKILL_TEMPLATES[number]) => {
+    if (skills.some((skill) => skill.name.trim().toLowerCase() === template.name.toLowerCase())) {
+      toast(template.name + ' is already installed.');
+      return;
+    }
+    setSkills([...skills, { id: crypto.randomUUID(), name: template.name, text: template.text, on: true, source: 'template:' + template.category }]);
+    toast(template.name + ' added to Skills.');
+  };
   const add = () => {
     if (!draft.name.trim() || !draft.text.trim()) return;
     setSkills([...skills, { id: crypto.randomUUID(), name: draft.name.trim(), text: draft.text.trim(), on: true }]);
@@ -372,6 +392,15 @@ export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: 
         <div className='nf-skill-source-actions'><button type='button' className={ghost} disabled={busy === 'file'} onClick={() => fileRef.current?.click()}>{busy === 'file' ? <Spinner /> : <Icon name='file-up' />}Import dokumen</button><span>Markdown, TXT, PDF, JSON, YAML, CSV, dan teks</span><input ref={fileRef} type='file' hidden accept='.md,.mdx,.txt,.pdf,.json,.yaml,.yml,.csv,.toml,.xml,.html,.js,.ts,.py,.sh' onChange={(e) => void addFile(e.target.files?.[0])} /></div>
         <p className='nf-skill-command'>Via chat: <code>/skills install https://github.com/owner/repository</code></p>
       </section>
+      <details className='nf-skill-templates'>
+        <summary><span><strong>Starter templates</strong><small>Ready-to-use workflows for common tasks</small></span><b>{SKILL_TEMPLATES.length} templates</b></summary>
+        <div className='nf-skill-template-grid'>
+          {SKILL_TEMPLATES.map((template) => <article key={template.name}>
+            <span>{template.category}</span><strong>{template.name}</strong><p>{template.description}</p>
+            <button type='button' onClick={() => installTemplate(template)}><Icon name='plus' /> Add skill</button>
+          </article>)}
+        </div>
+      </details>
       <div className='nf-skill-section-head'><div><h3>Your skills</h3><p>{skills.length} installed · {skills.filter((skill) => skill.on).length} active</p></div><span className='nf-skill-count'>{skills.length.toString().padStart(2, '0')}</span></div>
       {skills.length === 0 && <div className='nf-empty-state'><Icon name='layers' /><strong>Belum ada skill</strong><span>Import repository, tambahkan dokumen, atau buat skill sendiri.</span></div>}
       <div className='nf-skill-list'>
