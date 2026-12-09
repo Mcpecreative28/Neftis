@@ -224,3 +224,22 @@
 .nf-page-nav a:focus-visible,.nf-page-nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .nf-history-heading{flex:0 0 auto}
 .nf-history-list{overscroll-behavior:contain;scrollbar-gutter:stable}
+
+
+/* Native Neftis workspace navigation */
+.nf aside{background:color-mix(in srgb,var(--panel) 96%,var(--bg))!important}
+.nf .nf-new-chat{min-height:44px;border-radius:14px}
+.nf .nf-page-nav{gap:3px;padding:8px 0;border-bottom:1px solid var(--line)}
+.nf .nf-nav-item{min-height:42px;width:100%;color:var(--mute)!important;text-decoration:none;transition:background .16s ease,color .16s ease,border-color .16s ease}
+.nf .nf-nav-item:hover{background:var(--panel2)!important;color:var(--fg)!important}
+.nf .nf-nav-item.is-active{background:color-mix(in srgb,var(--acc) 11%,var(--panel2))!important;color:var(--fg)!important}
+.nf .nf-nav-item.is-active svg{color:var(--acc)}
+.nf .nf-nav-caption{padding:12px 12px 5px;color:var(--mute);font-size:9px;font-weight:700;letter-spacing:.14em}
+.nf .nf-history-heading{padding-top:7px}
+.nf .nf-history-list>div{min-height:40px}
+.nf .nf-history-list>div button:first-child{min-height:40px}
+@media(max-width:767px){
+ .nf aside{padding:calc(env(safe-area-inset-top,0px) + 14px) 13px calc(env(safe-area-inset-bottom,0px) + 12px)}
+ .nf .nf-page-nav{max-height:44vh;overflow-y:auto}
+ .nf .nf-nav-item{min-height:44px}
+}
