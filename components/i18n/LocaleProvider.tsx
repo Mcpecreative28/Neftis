@@ -27,7 +27,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('nf-locale');
+    const saved = localStorage.getItem('nf-locale') ?? localStorage.getItem('nf-public-language');
     const next = saved === 'id' || saved === 'en' ? saved : 'system';
     setPreferenceState(next);
     setLocale(next === 'system' ? systemLocale() : next);
