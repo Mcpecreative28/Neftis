@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useLocale } from '@/components/i18n/LocaleProvider';
 
 type UsageEvent = { id: string; at: string; inTok: number; outTok: number; via: string };
 type Bucket = { key: string; label: string; input: number; output: number; total: number };
@@ -15,11 +16,7 @@ export default function UsageAnalytics() {
   const [usage, setUsage] = useState<UsageEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [locale, setLocale] = useState<'id' | 'en'>('en');
-
-  useEffect(() => {
-    setLocale(navigator.language.toLowerCase().startsWith('id') ? 'id' : 'en');
-  }, []);
+  const { locale } = useLocale();
 
   useEffect(() => {
     let active = true;
