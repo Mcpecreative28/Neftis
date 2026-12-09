@@ -486,6 +486,7 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs, toast }: { mcps: 
   })).filter((server) => server.tools.length > 0);
   const toggleBuiltin = (id: string) => setPrefs({ ...prefs, builtinPlugins: enabled.includes(id) ? enabled.filter((item) => item !== id) : [...enabled, id] });
   const toggleServer = async (server: McpServer) => {
+    if (busy) return;
     setBusy(server.id);
     try {
       const response = await fetch('/api/mcp/' + encodeURIComponent(server.id), {
@@ -500,6 +501,7 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs, toast }: { mcps: 
     } finally { setBusy(''); }
   };
   const toggleTool = async (server: McpServer, toolName: string) => {
+    if (busy) return;
     const enabledTools = server.tools.filter((tool) => tool.name !== toolName ? tool.enabled !== false : tool.enabled === false).map((tool) => tool.name);
     setBusy(server.id + ':' + toolName);
     try {
@@ -544,10 +546,10 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs, toast }: { mcps: 
         </section>
       )}
       {(category === 'All' || category === 'Connected') && visibleServers.map((server) => (
-        <section className='nf-plugin-group' key={server.id}>
+        <section className='nf-plugin-group' key={server.id} aria-busy={busy === server.id}>
           <header><div><strong>{server.name}</strong><small>{server.tools.length} tools · {server.on ? 'Connected' : 'Paused'}</small></div><div className='nf-plugin-server-actions'><Switch on={server.on} label={'Enable ' + server.name} onChange={() => void toggleServer(server)} /><Link href='/connectors'>Manage</Link></div></header>
           <div className='nf-plugin-grid'>
-            {server.tools.map((tool) => <article className='nf-plugin-card' key={tool.name}>
+            {server.tools.map((tool) => <article className='nf-plugin-card' key={tool.name} aria-busy={busy === server.id + ':' + tool.name}>
               <span className='nf-plugin-tool-icon'><Icon name='terminal' /></span>
               <div className='nf-plugin-card-copy'><strong>{tool.name}</strong><small>{tool.description || 'No description provided by the server.'}</small><span>{server.name}</span></div>
               <Switch on={tool.enabled !== false} label={'Enable ' + tool.name} onChange={() => void toggleTool(server, tool.name)} />
