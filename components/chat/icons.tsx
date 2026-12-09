@@ -63,7 +63,7 @@ const P: Record<string, ReactNode> = {
 
 export function Icon({ name, className = 'size-5', stroke = 1.7 }: { name: string; className?: string; stroke?: number }) {
   return (
-    <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={stroke} strokeLinecap='round' strokeLinejoin='round' className={className} aria-hidden='true'>
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={stroke} strokeLinecap='round' strokeLinejoin='round' className={className} aria-hidden='true'>
       {P[name] ?? <circle cx='12' cy='12' r='8' />}
     </svg>
   );
@@ -71,7 +71,7 @@ export function Icon({ name, className = 'size-5', stroke = 1.7 }: { name: strin
 
 export function Spinner({ className = 'size-4' }: { className?: string }) {
   return (
-    <svg viewBox='0 0 24 24' fill='none' className={className + ' nf-spin'} aria-hidden='true'>
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' className={className + ' nf-spin'} aria-hidden='true'>
       <circle cx='12' cy='12' r='9' stroke='currentColor' strokeOpacity='.25' strokeWidth='3' />
       <path d='M21 12a9 9 0 0 0-9-9' stroke='currentColor' strokeWidth='3' strokeLinecap='round' />
     </svg>
@@ -82,7 +82,7 @@ const stop = (c: string) => ({ stopColor: c });
 
 export function Logo({ className = 'size-8' }: { className?: string; spin?: boolean }) {
   return (
-    <svg viewBox='0 0 48 48' className={className} aria-hidden='true'>
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' className={className} aria-hidden='true'>
       <path d='M8 38V10h7.2l17.6 20V10H40v28h-7.1L15.2 18V38H8Z' fill='var(--fg)' />
       <path d='M29.5 10H40v10.5L29.5 10Z' fill='var(--acc)' />
       <path d='M8 38h7.2v-7.1L8 38Z' fill='var(--acc2)' />
@@ -93,7 +93,7 @@ export function Logo({ className = 'size-8' }: { className?: string; spin?: bool
 /** Small orbiting dots shown while the model is working. */
 export function ThinkOrb({ className = 'size-5' }: { className?: string }) {
   return (
-    <svg viewBox='0 0 24 24' className={className} aria-hidden='true'>
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' className={className} aria-hidden='true'>
       <g className='nf-orbit' style={{ transformOrigin: '12px 12px', animationDuration: '2.2s' }}>
         <circle cx='12' cy='4' r='2.2' className='fill-[var(--acc)]' />
         <circle cx='19' cy='15' r='2' className='fill-[var(--acc2)]' />
@@ -106,7 +106,7 @@ export function ThinkOrb({ className = 'size-5' }: { className?: string }) {
 
 export function AssistantOrb({ active = false, className = 'size-7' }: { active?: boolean; className?: string }) {
   return (
-    <svg viewBox='0 0 40 40' className={'nf-ai-orb ' + (active ? 'is-active ' : '') + className} aria-hidden='true'>
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' className={'nf-ai-orb ' + (active ? 'is-active ' : '') + className} aria-hidden='true'>
       <circle cx='20' cy='20' r='18' fill='var(--panel2)' />
       <ellipse className='nf-ai-orb-a' cx='15' cy='16' rx='8' ry='10' fill='var(--acc)' />
       <ellipse className='nf-ai-orb-b' cx='25' cy='23' rx='8' ry='7' fill='var(--acc2)' />
