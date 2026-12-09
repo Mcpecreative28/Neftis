@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Icon, Logo } from '@/components/chat/icons';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './public-site.css';
@@ -73,6 +73,7 @@ const copy = {
 } as const;
 
 export function PublicSiteShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const pathname = usePathname();
   const { locale, preference, setPreference } = useLocale();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,7 +108,7 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
         <header className='topbar'>
           <div className='breadcrumbs'><span>NEFTIS</span><i>/</i><strong>{tx(locale, nav.find((item) => item.href === pathname)?.label ?? 'Explore')}</strong></div>
           <div className='topbar-actions'>
-            <form className='search-trigger' onSubmit={(event) => { event.preventDefault(); if (query.trim()) window.location.href = '/tools?q=' + encodeURIComponent(query.trim()); }}><Icon name='search' /><input aria-label={t.search} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></form>
+            <form className='search-trigger' onSubmit={(event) => { event.preventDefault(); if (query.trim()) router.push('/tools?q=' + encodeURIComponent(query.trim())); }}><Icon name='search' /><input aria-label={t.search} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></form>
             <label className='icon-button' title={t.language}><Icon name='globe' /><select aria-label={t.language} value={preference} onChange={(event) => setPreference(event.target.value as 'system' | Locale)}><option value='system'>{tx(locale, 'System language')}</option><option value='id'>ID</option><option value='en'>EN</option></select></label>
             <Link href='/login' className='sign-in-button'>{t.signIn}</Link>
             <button className='icon-button mobile-menu' type='button' aria-label={tx(locale, 'Open menu')} aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}><Icon name='menu' /></button>
