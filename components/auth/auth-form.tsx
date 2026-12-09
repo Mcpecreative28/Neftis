@@ -4,12 +4,23 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
+import { useLocale } from "@/components/i18n/LocaleProvider";
+
+
+const authId: Record<string, string> = {
+  'Create your space.':'Buat ruang kerjamu.','Welcome back.':'Selamat datang kembali.','One account for your tools, conversations, and discoveries.':'Satu akun untuk alat, percakapan, dan hal yang kamu temukan.','Sign in to continue to your private Neftis workspace.':'Masuk untuk melanjutkan ke ruang kerja Neftis milikmu.','OR WITH EMAIL':'ATAU DENGAN EMAIL','Display name':'Nama tampilan','Email address':'Alamat email','Password':'Kata sandi','Please wait…':'Tunggu sebentar…','Create account':'Buat akun','Sign in':'Masuk','Check your email':'Periksa email kamu','Enter the 6-digit verification code sent to ':'Masukkan kode verifikasi 6 digit yang dikirim ke ','Email verification code':'Kode verifikasi email','Verifying…':'Memverifikasi…','Verify email':'Verifikasi email','Resend code':'Kirim ulang kode','Already have an account?':'Sudah punya akun?','New to Neftis?':'Baru di Neftis?','Create an account':'Buat akun','PRIVATE BY DEFAULT':'PRIVAT SEJAK AWAL','NEFTIS / ACCOUNT':'NEFTIS / AKUN','Neftis home':'Beranda Neftis','System language':'Bahasa sistem','Follow device':'Ikuti perangkat','Indonesia':'Indonesia','English':'Inggris','Language':'Bahasa',
+};
+function authText(locale: 'id' | 'en', value: string) {
+  if (locale === 'id') return authId[value] ?? value;
+  return Object.entries(authId).find(([english, indonesian]) => indonesian === value)?.[0] ?? value;
+}
 
 type AuthFormProps = {
   mode: "login" | "register";
 };
 
 export default function AuthForm({ mode }: AuthFormProps) {
+  const { locale, preference, setPreference } = useLocale();
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -94,22 +105,22 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <span />
         <span />
       </div>
-      <Link className="auth-brand" href="/" aria-label="Neftis home">
+      <Link className="auth-brand" href="/" aria-label={authText(locale, 'Neftis home')}>
         <span className="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 25V7l18 18V7" stroke="currentColor" strokeWidth="4" strokeLinecap="square" strokeLinejoin="miter"/><path d="M21 7h4v4" stroke="#A85F43" strokeWidth="3"/></svg></span>
         <span>NEFTIS</span>
       </Link>
 
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="auth-card-top">
-          <span className="section-kicker">NEFTIS / ACCOUNT</span>
+          <span className="section-kicker">{authText(locale, 'NEFTIS / ACCOUNT')}</span>
           <span className="auth-index">01 — 02</span>
         </div>
         <div className="auth-symbol" aria-hidden="true">✳</div>
-        <h1 id="auth-title">{isRegister ? "Create your space." : "Welcome back."}</h1>
+        <h1 id="auth-title">{authText(locale, isRegister ? 'Create your space.' : 'Welcome back.')}</h1>
         <p className="auth-lead">
           {isRegister
-            ? "One account for your tools, conversations, and discoveries."
-            : "Sign in to continue to your private Neftis workspace."}
+            ? authText(locale, 'One account for your tools, conversations, and discoveries.')
+            : authText(locale, 'Sign in to continue to your private Neftis workspace.')}
         </p>
 
         <div className="auth-social-grid">
@@ -121,12 +132,12 @@ export default function AuthForm({ mode }: AuthFormProps) {
           </button>
         </div>
 
-        <div className="auth-divider"><span>OR WITH EMAIL</span></div>
+        <div className="auth-divider"><span>{authText(locale, 'OR WITH EMAIL')}</span></div>
 
         <form className="auth-fields" onSubmit={submit}>
           {isRegister && !awaitingVerification && (
             <label>
-              <span>Display name</span>
+              <span>{authText(locale, 'Display name')}</span>
               <input
                 autoComplete="name"
                 value={name}
@@ -137,12 +148,12 @@ export default function AuthForm({ mode }: AuthFormProps) {
             </label>
           )}
           <label>
-            <span>Email address</span>
+            <span>{authText(locale, 'Email address')}</span>
             <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required readOnly={awaitingVerification} />
           </label>
           {!awaitingVerification && (
             <label>
-              <span>Password</span>
+              <span>{authText(locale, 'Password')}</span>
               <input
                 type="password"
                 autoComplete={isRegister ? "new-password" : "current-password"}
@@ -158,7 +169,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
           {!awaitingVerification && (
             <button className="auth-submit" type="submit" disabled={pending}>
-              {pending ? "Please wait…" : isRegister ? "Create account" : "Sign in"}
+              {pending ? authText(locale, 'Please wait…') : authText(locale, isRegister ? 'Create account' : 'Sign in')}
               <span aria-hidden="true">↗</span>
             </button>
           )}
@@ -166,21 +177,22 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
         {awaitingVerification ? (
         <section className="auth-verification" aria-live="polite">
-          <strong>Check your email</strong>
-          <p>Enter the 6-digit verification code sent to {email.trim()}.</p>
-          <input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
-          <button className="auth-submit" type="button" disabled={pending || verificationCode.length !== 6} onClick={() => void verifyEmail()}>{pending ? "Verifying…" : "Verify email"}<span aria-hidden="true">↗</span></button>
-          <button className="auth-resend" type="button" disabled={pending} onClick={() => void resendVerification()}>Resend code</button>
+          <strong>{authText(locale, 'Check your email')}</strong>
+          <p>{authText(locale, 'Enter the 6-digit verification code sent to ')}{email.trim()}.</p>
+          <input aria-label={authText(locale, 'Email verification code')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+          <button className="auth-submit" type="button" disabled={pending || verificationCode.length !== 6} onClick={() => void verifyEmail()}>{pending ? authText(locale, 'Verifying…') : authText(locale, 'Verify email')}<span aria-hidden="true">↗</span></button>
+          <button className="auth-resend" type="button" disabled={pending} onClick={() => void resendVerification()} >{authText(locale, 'Resend code')}</button>
         </section>
       ) : (
         <p className="auth-switch">
-          {isRegister ? "Already have an account?" : "New to Neftis?"}{" "}
-          <Link href={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create an account"}</Link>
+          {authText(locale, isRegister ? 'Already have an account?' : 'New to Neftis?')}{" "}
+          <Link href={isRegister ? "/login" : "/register"}>{authText(locale, isRegister ? 'Sign in' : 'Create an account')}</Link>
         </p>
       )}      </section>
 
+      <div className='auth-language'><label>{authText(locale, 'Language')}<select value={preference} onChange={(event) => setPreference(event.target.value as 'system' | 'id' | 'en')}><option value='system'>{authText(locale, 'Follow device')}</option><option value='id'>Indonesia</option><option value='en'>English</option></select></label></div>
       <footer className="auth-footer">
-        <span>PRIVATE BY DEFAULT</span>
+        <span>{authText(locale, 'PRIVATE BY DEFAULT')}</span>
         <span>NEFTIS / DIGITAL COMMONS</span>
       </footer>
     </main>
