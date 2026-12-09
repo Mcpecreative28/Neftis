@@ -37,45 +37,31 @@ export default function UsageAnalytics() {
 
   const t = copy[locale];
   const series = useMemo(() => {
-    const now = new Date();
+    const now = Date.now();
     const hourly = days === 1;
     const count = hourly ? 24 : days;
-    const start = new Date(now);
-    if (hourly) {
-      start.setMinutes(0, 0, 0);
-      start.setHours(start.getHours() - 23);
-    } else {
-      start.setHours(0, 0, 0, 0);
-      start.setDate(start.getDate() - (days - 1));
-    }
+    const interval = hourly ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+    const start = now - count * interval;
     const buckets: Bucket[] = Array.from({ length: count }, (_, index) => {
-      const date = new Date(start);
-      if (hourly) date.setHours(date.getHours() + index);
-      else date.setDate(date.getDate() + index);
-      const key = hourly
-        ? String(date.getTime())
-        : [date.getFullYear(), date.getMonth(), date.getDate()].join('-');
+      const date = new Date(start + index * interval);
       const label = hourly
         ? index % 4 === 0 ? new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { hour: 'numeric' }).format(date) : ''
         : days === 7 || index % (days === 30 ? 5 : 15) === 0
           ? new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short' }).format(date)
           : '';
-      return { key, label, input: 0, output: 0, total: 0 };
+      return { key: String(index), label, input: 0, output: 0, total: 0 };
     });
-    const positions = new Map(buckets.map((bucket, index) => [bucket.key, index]));
     for (const event of usage) {
-      const date = new Date(event.at);
-      if (Number.isNaN(date.getTime())) continue;
-      const key = hourly
-        ? String(new Date(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()).getTime())
-        : [date.getFullYear(), date.getMonth(), date.getDate()].join('-');
-      const index = positions.get(key);
-      if (index === undefined) continue;
+      const at = new Date(event.at).getTime();
+      if (!Number.isFinite(at)) continue;
+      const index = Math.floor((at - start) / interval);
+      if (index < 0 || index >= buckets.length) continue;
       buckets[index].input += event.inTok;
       buckets[index].output += event.outTok;
       buckets[index].total += event.inTok + event.outTok;
     }
     return buckets;
+
   }, [days, usage, locale]);
 
   const totals = useMemo(() => usage.reduce((sum, item) => ({
