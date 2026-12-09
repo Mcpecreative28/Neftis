@@ -358,46 +358,6 @@ function modelRows(payload: unknown, depth = 0): ModelRecord[] {
   return [];
 }
 
-function modelStrings(value: unknown): string[] {
-  if (typeof value === 'string') return [value.toLowerCase()];
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    if (typeof item === 'string') return [item.toLowerCase()];
-    if (!item || typeof item !== 'object') return [];
-    const obj = item as Record<string, unknown>;
-    return [obj.path, obj.url, obj.id, obj.name, obj.type]
-      .filter((x): x is string => typeof x === 'string')
-      .map((x) => x.toLowerCase());
-  });
-}
-
-function isAimlChatModel(model: ModelRecord): boolean {
-  const type = typeof model.type === 'string' ? model.type.toLowerCase().replace(/_/g, '-') : '';
-  const endpoints = modelStrings(model.endpoints);
-  const features = [
-    ...modelStrings(model.features),
-    ...modelStrings(model.capabilities),
-    ...modelStrings(model.supported_endpoints),
-    ...modelStrings(model.endpoint),
-    ...modelStrings(model.api_endpoint),
-    ...modelStrings(model.supported_endpoint),
-    ...modelStrings(model.capability),
-    ...modelStrings(model.task),
-  ];
-  const hasChatEndpoint = [...endpoints, ...features].some((x) =>
-    /chat[-/]completions?|openai\/chat-completion/.test(x)
-  );
-  const explicitChatType = model.is_chat_model === true || type === 'chat' ||
-    /(^|[/.-])chat[-/]?completion(s)?($|[/.-])/.test(type) ||
-    /^chatcompletion(s)?$/.test(type) ||
-    type === 'openai/chat-completion' || type === 'openai/chat-completions';
-  const explicitlyNonChat = /embedding|image|audio|speech|transcri|moderation|rerank|response-api/.test(type);
-  if (explicitlyNonChat && !hasChatEndpoint) return false;
-  // The catalog's chat-completion type is itself sufficient. Some catalog
-  // revisions omit endpoint/features, while others expose either capability.
-  return explicitChatType || hasChatEndpoint;
-}
-
 export type ModelKind = 'chat' | 'image-generation' | 'video-generation' | 'audio' | 'embedding' | 'reranking' | 'moderation' | 'unknown';
 export type ModelCapability = 'text' | 'vision' | 'image-generation' | 'video-generation' | 'audio-input' | 'audio-output' | 'embeddings' | 'reranking' | 'moderation';
 
@@ -425,7 +385,7 @@ function modelIds(payload: unknown): string[] {
       return typeof value === 'string' ? value.replace(/^models\\//, '').trim() : '';
     })
     .filter(Boolean))];
-
+}
 
 export async function listModels(kind: Kind, base: string, key: string): Promise<string[]> {
   const b = trim(base);
