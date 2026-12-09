@@ -36,7 +36,7 @@ function authorizationMetadataCandidates(issuerRaw: string) {
 }
 
 function signedState(payload: Json) {
-  const secret = process.env.NEON_AUTH_COOKIE_SECRET;
+  const secret = process.env.NEFTIS_MCP_OAUTH_STATE_SECRET || process.env.NEON_AUTH_COOKIE_SECRET;
   if (!secret || secret.length < 32) throw new Error('OAuth state signing is not configured.');
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const stateKey = createHmac('sha256', secret).update('neftis:mcp-oauth-state:v1').digest();
