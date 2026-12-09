@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLocale } from '@/components/i18n/LocaleProvider';
 import Link from 'next/link';
 import { fromDoc } from './files';
 import { hostOf, normalizeBaseUrl } from '../../lib/ai/meta';
@@ -8,6 +9,15 @@ import { Icon, Spinner } from './icons';
 import { Dropdown, IconBtn, Panel, Switch, field, ghost, primary } from './ui';
 import type { Key, T } from './i18n';
 import type { Conn, McpServer, Prefs, Skill } from './types';
+
+
+const panelId: Record<string, string> = {
+  'Skills library':'Pustaka skills','Kumpulan kemampuan yang dapat dipakai ulang oleh asisten.':'Reusable capabilities that the assistant can apply.','Import dari GitHub':'Impor dari GitHub','Ambil skill, Master Skill, dan domain playbook Markdown dari repository publik.':'Import skills, Master Skills and domain playbooks from public repositories.','Install OMNI pack':'Pasang paket OMNI','Import dokumen':'Impor dokumen','Markdown, TXT, PDF, JSON, YAML, CSV, dan teks':'Markdown, TXT, PDF, JSON, YAML, CSV and text','Starter templates':'Template awal','Ready-to-use workflows for common tasks':'Alur kerja siap pakai untuk tugas umum','templates':'template','Add skill':'Tambah skill','Your skills':'Skills kamu','installed':'terpasang','active':'aktif','Belum ada skill':'Belum ada skill','Import repository, tambahkan dokumen, atau buat skill sendiri.':'Import repository, add a document, or create your own skill.','Nama skill':'Nama skill','Aktifkan ':'Aktifkan ','Hapus skill':'Hapus skill','Tutup editor':'Tutup editor','Edit instruksi':'Edit instruksi','Improve with AI':'Perbaiki dengan AI','Source':'Sumber','Apply':'Terapkan','Discard':'Buang','Create a skill':'Buat skill','Skill name':'Nama skill','Describe the workflow, rules, and expected output…':'Jelaskan alur kerja, aturan, dan hasil yang diharapkan…','Save skill':'Simpan skill','Via chat:':'Lewat chat:','Plugins':'Plugin','Tools available to the assistant during a conversation.':'Alat yang tersedia bagi asisten selama percakapan.','TOOL WORKSPACE':'RUANG KERJA ALAT','Extend what Neftis can do':'Perluas kemampuan Neftis','Enable built-ins or connect services to expose their tools.':'Aktifkan alat bawaan atau hubungkan layanan untuk menambahkan alatnya.','Connect':'Hubungkan','Available':'Tersedia','Enabled':'Aktif','Connected':'Terhubung','Search tools and plugins':'Cari alat dan plugin','Filter plugins':'Filter plugin','All':'Semua','Utility':'Utilitas','Developer':'Developer','Neftis tools':'Alat Neftis','tools':'alat','Run in the Neftis runtime':'Berjalan di Neftis','BUILT-IN':'BAWAAN','Paused':'Dijeda','Manage':'Kelola','No description provided by the server.':'Server tidak memberikan deskripsi.','No matching tools':'Tidak ada alat yang cocok','Try another search or category.':'Coba kata kunci atau kategori lain.','No connected tools yet':'Belum ada alat terhubung','Add a service from the connector directory.':'Tambahkan layanan dari direktori konektor.','Browse connectors':'Jelajahi konektor','No connectors yet':'Belum ada konektor','Add an MCP server endpoint to discover its available tools.':'Tambahkan endpoint server MCP untuk menemukan alat yang tersedia.','Your connected MCP servers will appear here with their discovered tools and connection controls.':'Server MCP yang terhubung akan tampil bersama alat dan kontrolnya.','Use endpoint':'Gunakan endpoint','Connected servers':'Server terhubung','Search tools and plugins':'Cari alat dan plugin',
+};
+function panelText(locale: 'id' | 'en', value: string) {
+  if (locale === 'id') return panelId[value] ?? value;
+  return Object.entries(panelId).find(([english, indonesian]) => indonesian === value)?.[0] ?? value;
+}
 
 async function post<R>(url: string, body: unknown): Promise<R> {
   const res = await fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -278,7 +288,7 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
       {mcps.length === 0 && <div className='nf-empty-state'><Icon name='network' /><strong>No connectors yet</strong><span>Add an MCP server endpoint to discover its available tools.</span></div>}
       <div className='nf-connector-list'>
         {mcps.map((server) => <article className='nf-connector-card' key={server.id}>
-          <header><span className='nf-connector-server-icon'><Icon name='server' /></span><div><strong>{server.name}</strong><small>{hostOf(server.url)} · {server.tools.length} tools</small></div><Switch on={server.on} label={'Enable ' + server.name} onChange={() => setMcps(mcps.map((item) => item.id === server.id ? { ...item, on: !item.on } : item))} /><IconBtn label='Remove connector' onClick={() => setMcps(mcps.filter((item) => item.id !== server.id))}><Icon name='trash' /></IconBtn></header>
+          <header><span className='nf-connector-server-icon'><Icon name='server' /></span><div><strong>{server.name}</strong><small>{hostOf(server.url)} · {server.tools.length} tools</small></div><Switch on={server.on} label={panelText(locale, 'Enable ') + server.name} onChange={() => setMcps(mcps.map((item) => item.id === server.id ? { ...item, on: !item.on } : item))} /><IconBtn label='Remove connector' onClick={() => setMcps(mcps.filter((item) => item.id !== server.id))}><Icon name='trash' /></IconBtn></header>
           <footer><button type='button' onClick={() => setOpen(open === server.id ? '' : server.id)}><Icon name='list' />{open === server.id ? 'Hide tools' : 'View tools'}</button><button type='button' disabled={busy === server.id} onClick={() => void refresh(server)}>{busy === server.id ? <Spinner /> : <Icon name='refresh' />}Refresh discovery</button></footer>
           {open === server.id && <div className='nf-connector-tools'>{server.tools.map((tool) => <div key={tool.name}><strong>{tool.name}</strong><small>{tool.description || 'No description provided.'}</small></div>)}</div>}
         </article>)}
@@ -310,6 +320,7 @@ const SKILL_TEMPLATES = [
 export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: {
   t: T; skills: Skill[]; setSkills: (s: Skill[]) => void; ask: (system: string, user: string, files?: import('./files').Att[]) => Promise<string>; toast: (s: string) => void; onImportRepo: (url: string) => Promise<void>;
 }) {
+  const { locale } = useLocale();
   const [draft, setDraft] = useState({ name: '', text: '' });
   const [repoUrl, setRepoUrl] = useState('');
   const [busy, setBusy] = useState('');
@@ -385,37 +396,37 @@ export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: 
     }
   };
   return (
-    <Panel title='Skills library' sub='Kumpulan kemampuan yang dapat dipakai ulang oleh asisten.' active='skills'>
+    <Panel title={panelText(locale, 'Skills library')} sub={panelText(locale, 'Kumpulan kemampuan yang dapat dipakai ulang oleh asisten.')} active='skills'>
       <section className='nf-skill-import'>
-        <div className='nf-skill-import-head'><span className='nf-skill-import-icon'><Icon name='github' /></span><div><strong>Import dari GitHub</strong><small>Ambil skill, Master Skill, dan domain playbook Markdown dari repository publik.</small></div><button type='button' className={ghost} disabled={busy === 'omni'} onClick={() => void installOmni()}>{busy === 'omni' ? <Spinner /> : <Icon name='download' />}Install OMNI pack</button></div>
-        <div className='nf-skill-import-row'><input className={field} value={repoUrl} placeholder='https://github.com/owner/repository' inputMode='url' onChange={(e) => setRepoUrl(e.target.value)} /><button type='button' className={primary} disabled={busy === 'repo' || !repoUrl.trim()} onClick={() => void install()}>{busy === 'repo' ? <Spinner /> : <Icon name='download' />}Import</button></div>
-        <div className='nf-skill-source-actions'><button type='button' className={ghost} disabled={busy === 'file'} onClick={() => fileRef.current?.click()}>{busy === 'file' ? <Spinner /> : <Icon name='file-up' />}Import dokumen</button><span>Markdown, TXT, PDF, JSON, YAML, CSV, dan teks</span><input ref={fileRef} type='file' hidden accept='.md,.mdx,.txt,.pdf,.json,.yaml,.yml,.csv,.toml,.xml,.html,.js,.ts,.py,.sh' onChange={(e) => void addFile(e.target.files?.[0])} /></div>
-        <p className='nf-skill-command'>Via chat: <code>/skills install https://github.com/owner/repository</code></p>
+        <div className='nf-skill-import-head'><span className='nf-skill-import-icon'><Icon name='github' /></span><div><strong>{panelText(locale, 'Import dari GitHub')}</strong><small>{panelText(locale, 'Ambil skill, Master Skill, dan domain playbook Markdown dari repository publik.')}</small></div><button type='button' className={ghost} disabled={busy === 'omni'} onClick={() => void installOmni()}>{busy === 'omni' ? <Spinner /> : <Icon name='download' />}Install OMNI pack</button></div>
+        <div className='nf-skill-import-row'><input className={field} value={repoUrl} placeholder='https://github.com/owner/repository' inputMode='url' onChange={(e) => setRepoUrl(e.target.value)} /><button type='button' className={primary} disabled={busy === 'repo' || !repoUrl.trim()} onClick={() => void install()} >{busy === 'repo' ? <Spinner /> : <Icon name='download' />}{panelText(locale, 'Import')}</button></div>
+        <div className='nf-skill-source-actions'><button type='button' className={ghost} disabled={busy === 'file'} onClick={() => fileRef.current?.click()} >{busy === 'file' ? <Spinner /> : <Icon name='file-up' />}{panelText(locale, 'Import dokumen')}</button><span>{panelText(locale, 'Markdown, TXT, PDF, JSON, YAML, CSV, dan teks')}</span><input ref={fileRef} type='file' hidden accept='.md,.mdx,.txt,.pdf,.json,.yaml,.yml,.csv,.toml,.xml,.html,.js,.ts,.py,.sh' onChange={(e) => void addFile(e.target.files?.[0])} /></div>
+        <p className='nf-skill-command'>{panelText(locale, 'Via chat:')} <code>/skills install https://github.com/owner/repository</code></p>
       </section>
       <details className='nf-skill-templates'>
-        <summary><span><strong>Starter templates</strong><small>Ready-to-use workflows for common tasks</small></span><b>{SKILL_TEMPLATES.length} templates</b></summary>
+        <summary><span><strong>{panelText(locale, 'Starter templates')}</strong><small>{panelText(locale, 'Ready-to-use workflows for common tasks')}</small></span><b>{SKILL_TEMPLATES.length} {panelText(locale, 'templates')}</b></summary>
         <div className='nf-skill-template-grid'>
           {SKILL_TEMPLATES.map((template) => <article key={template.name}>
             <span>{template.category}</span><strong>{template.name}</strong><p>{template.description}</p>
-            <button type='button' onClick={() => installTemplate(template)}><Icon name='plus' /> Add skill</button>
+            <button type='button' onClick={() => installTemplate(template)}><Icon name='plus' /> {panelText(locale, 'Add skill')}</button>
           </article>)}
         </div>
       </details>
-      <div className='nf-skill-section-head'><div><h3>Your skills</h3><p>{skills.length} installed · {skills.filter((skill) => skill.on).length} active</p></div><span className='nf-skill-count'>{skills.length.toString().padStart(2, '0')}</span></div>
-      {skills.length === 0 && <div className='nf-empty-state'><Icon name='layers' /><strong>Belum ada skill</strong><span>Import repository, tambahkan dokumen, atau buat skill sendiri.</span></div>}
+      <div className='nf-skill-section-head'><div><h3>{panelText(locale, 'Your skills')}</h3><p>{skills.length} {panelText(locale, 'installed')} · {skills.filter((skill) => skill.on).length} {panelText(locale, 'active')}</p></div><span className='nf-skill-count'>{skills.length.toString().padStart(2, '0')}</span></div>
+      {skills.length === 0 && <div className='nf-empty-state'><Icon name='layers' /><strong>{panelText(locale, 'Belum ada skill')}</strong><span>{panelText(locale, 'Import repository, tambahkan dokumen, atau buat skill sendiri.')}</span></div>}
       <div className='nf-skill-list'>
         {skills.map((skill) => (
           <article key={skill.id} className='nf-skill-card'>
-            <div className='nf-skill-card-top'><span className='nf-skill-symbol'><Icon name='spark' /></span><div className='nf-skill-card-title'><input aria-label='Nama skill' value={skill.name} onChange={(e) => upd(skill.id, { name: e.target.value })} /><small>{skill.source ? skill.source.startsWith('https://') ? 'GitHub repository' : 'Imported document' : 'Custom skill'}{skill.file ? ' · ' + skill.file : ''}</small></div><Switch on={skill.on} label={'Aktifkan ' + skill.name} onChange={() => upd(skill.id, { on: !skill.on })} /><IconBtn label='Hapus skill' onClick={() => setSkills(skills.filter((item) => item.id !== skill.id))}><Icon name='trash' /></IconBtn></div>
-            <div className='nf-skill-card-actions'><button type='button' onClick={() => setExpanded(expanded === skill.id ? null : skill.id)}>{expanded === skill.id ? 'Tutup editor' : 'Edit instruksi'}</button><button type='button' disabled={busy === skill.id} onClick={() => void sharpen(skill)}>{busy === skill.id ? 'Merapikan…' : 'Improve with AI'}</button>{skill.source?.startsWith('https://') && <a href={skill.source} target='_blank' rel='noreferrer'>Source <Icon name='external-link' /></a>}</div>
+            <div className='nf-skill-card-top'><span className='nf-skill-symbol'><Icon name='spark' /></span><div className='nf-skill-card-title'><input aria-label={panelText(locale, 'Nama skill')} value={skill.name} onChange={(e) => upd(skill.id, { name: e.target.value })} /><small>{skill.source ? skill.source.startsWith('https://') ? 'GitHub repository' : 'Imported document' : 'Custom skill'}{skill.file ? ' · ' + skill.file : ''}</small></div><Switch on={skill.on} label={panelText(locale, 'Aktifkan ') + skill.name} onChange={() => upd(skill.id, { on: !skill.on })} /><IconBtn label={panelText(locale, 'Hapus skill')} onClick={() => setSkills(skills.filter((item) => item.id !== skill.id))}><Icon name='trash' /></IconBtn></div>
+            <div className='nf-skill-card-actions'><button type='button' onClick={() => setExpanded(expanded === skill.id ? null : skill.id)}>{panelText(locale, expanded === skill.id ? 'Tutup editor' : 'Edit instruksi')}</button><button type='button' disabled={busy === skill.id} onClick={() => void sharpen(skill)}>{busy === skill.id ? 'Merapikan…' : 'Improve with AI'}</button>{skill.source?.startsWith('https://') && <a href={skill.source} target='_blank' rel='noreferrer' >{panelText(locale, 'Source')} <Icon name='external-link' /></a>}</div>
             {expanded === skill.id && <textarea className={field + ' nf-skill-editor'} value={skill.text} onChange={(e) => upd(skill.id, { text: e.target.value })} />}
-            {sug[skill.id] && <div className='nf-skill-suggestion'><pre>{sug[skill.id]}</pre><div><button type='button' onClick={() => { upd(skill.id, { text: sug[skill.id] }); setSug((current) => ({ ...current, [skill.id]: '' })); }}>Apply</button><button type='button' onClick={() => setSug((current) => ({ ...current, [skill.id]: '' }))}>Discard</button></div></div>}
+            {sug[skill.id] && <div className='nf-skill-suggestion'><pre>{sug[skill.id]}</pre><div><button type='button' onClick={() => { upd(skill.id, { text: sug[skill.id] }); setSug((current) => ({ ...current, [skill.id]: '' })); }} >{panelText(locale, 'Apply')}</button><button type='button' onClick={() => setSug((current) => ({ ...current, [skill.id]: '' }))} >{panelText(locale, 'Discard')}</button></div></div>}
           </article>
         ))}
       </div>
       <details className='nf-skill-create'>
-        <summary><Icon name='plus' /> Create a skill</summary>
-        <div className='flex flex-col gap-2.5 pt-3'><input className={field} value={draft.name} placeholder='Skill name' onChange={(e) => setDraft({ ...draft, name: e.target.value })} /><textarea className={field + ' min-h-28 resize-y'} value={draft.text} placeholder='Describe the workflow, rules, and expected output…' onChange={(e) => setDraft({ ...draft, text: e.target.value })} /><button type='button' className={primary + ' self-start'} disabled={!draft.name.trim() || !draft.text.trim()} onClick={add}><Icon name='plus' />Save skill</button></div>
+        <summary><Icon name='plus' /> {panelText(locale, 'Create a skill')}</summary>
+        <div className='flex flex-col gap-2.5 pt-3'><input className={field} value={draft.name} placeholder={panelText(locale, 'Skill name')} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /><textarea className={field + ' min-h-28 resize-y'} value={draft.text} placeholder={panelText(locale, 'Describe the workflow, rules, and expected output…')} onChange={(e) => setDraft({ ...draft, text: e.target.value })} /><button type='button' className={primary + ' self-start'} disabled={!draft.name.trim() || !draft.text.trim()} onClick={add} ><Icon name='plus' />{panelText(locale, 'Save skill')}</button></div>
       </details>
     </Panel>
   );
@@ -474,6 +485,7 @@ export function PersonalityPanel({ t, prefs, setPrefs }: { t: T; prefs: Prefs; s
   );
 }
 export function PluginsPanel({ mcps, setMcps, prefs, setPrefs, toast }: { mcps: McpServer[]; setMcps: (m: McpServer[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (message: string) => void }) {
+  const { locale } = useLocale();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [busy, setBusy] = useState('');
@@ -547,24 +559,24 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs, toast }: { mcps: 
   };
   const filters = ['All', 'Utility', 'Developer', 'Connected'];
   return (
-    <Panel title='Plugins' sub='Tools available to the assistant during a conversation.' active='plugins'>
+    <Panel title={panelText(locale, 'Plugins')} sub={panelText(locale, 'Tools available to the assistant during a conversation.')} active='plugins'>
       <section className='nf-plugin-hero'>
         <div className='nf-plugin-hero-mark'><Icon name='puzzle' /></div>
-        <div><span className='nf-section-eyebrow'>TOOL WORKSPACE</span><h3>Extend what Neftis can do</h3><p>Enable built-ins or connect services to expose their tools.</p></div>
-        <Link href='/connectors' className='nf-plugin-add-link'><Icon name='plus' />Connect</Link>
+        <div><span className='nf-section-eyebrow'>{panelText(locale, 'TOOL WORKSPACE')}</span><h3>{panelText(locale, 'Extend what Neftis can do')}</h3><p>{panelText(locale, 'Enable built-ins or connect services to expose their tools.')}</p></div>
+        <Link href='/connectors' className='nf-plugin-add-link'><Icon name='plus' />{panelText(locale, 'Connect')}</Link>
       </section>
       <div className='nf-plugin-metrics'>
-        <div><strong>{total}</strong><span>Available</span></div>
-        <div><strong>{active}</strong><span>Enabled</span></div>
-        <div><strong>{mcps.filter((server) => server.on).length}</strong><span>Connected</span></div>
+        <div><strong>{total}</strong><span>{panelText(locale, 'Available')}</span></div>
+        <div><strong>{active}</strong><span>{panelText(locale, 'Enabled')}</span></div>
+        <div><strong>{mcps.filter((server) => server.on).length}</strong><span>{panelText(locale, 'Connected')}</span></div>
       </div>
-      <label className='nf-plugin-search'><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Search tools and plugins' aria-label='Search tools and plugins' /></label>
-      <div className='nf-plugin-filters' role='group' aria-label='Filter plugins'>
-        {filters.map((filter) => <button type='button' key={filter} aria-pressed={category === filter} onClick={() => setCategory(filter)}>{filter}</button>)}
+      <label className='nf-plugin-search'><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={panelText(locale, 'Search tools and plugins')} aria-label={panelText(locale, 'Search tools and plugins')} /></label>
+      <div className='nf-plugin-filters' role='group' aria-label={panelText(locale, 'Filter plugins')}>
+        {filters.map((filter) => <button type='button' key={filter} aria-pressed={category === filter} onClick={() => setCategory(filter)}>{panelText(locale, filter)}</button>)}
       </div>
       {(category === 'All' || category === 'Utility' || category === 'Developer') && visibleBuiltins.length > 0 && (
         <section className='nf-plugin-group'>
-          <header><div><strong>Neftis tools</strong><small>{visibleBuiltins.length} tools · Run in the Neftis runtime</small></div><span className='nf-plugin-source-tag'>BUILT-IN</span></header>
+          <header><div><strong>{panelText(locale, 'Neftis tools')}</strong><small>{visibleBuiltins.length} {panelText(locale, 'tools')} · {panelText(locale, 'Run in the Neftis runtime')}</small></div><span className='nf-plugin-source-tag'>{panelText(locale, 'BUILT-IN')}</span></header>
           <div className='nf-plugin-grid'>
             {visibleBuiltins.map((plugin) => <article className='nf-plugin-card' key={plugin.id}>
               <span className='nf-plugin-tool-icon'><Icon name={plugin.icon} /></span>
@@ -576,18 +588,18 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs, toast }: { mcps: 
       )}
       {(category === 'All' || category === 'Connected') && visibleServers.map((server) => (
         <section className='nf-plugin-group' key={server.id} aria-busy={busy === server.id}>
-          <header><div><strong>{server.name}</strong><small>{server.tools.length} tools · {server.on ? 'Connected' : 'Paused'}</small></div><div className='nf-plugin-server-actions'><Switch on={server.on} label={'Enable ' + server.name} onChange={() => void toggleServer(server)} /><Link href='/connectors'>Manage</Link></div></header>
+          <header><div><strong>{server.name}</strong><small>{server.tools.length} {panelText(locale, 'tools')} · {panelText(locale, server.on ? 'Connected' : 'Paused')}</small></div><div className='nf-plugin-server-actions'><Switch on={server.on} label={'Enable ' + server.name} onChange={() => void toggleServer(server)} /><Link href='/connectors'>{panelText(locale, 'Manage')}</Link></div></header>
           <div className='nf-plugin-grid'>
             {server.tools.map((tool) => <article className='nf-plugin-card' key={tool.name} aria-busy={busy === server.id + ':' + tool.name}>
               <span className='nf-plugin-tool-icon'><Icon name='terminal' /></span>
-              <div className='nf-plugin-card-copy'><strong>{tool.name}</strong><small>{tool.description || 'No description provided by the server.'}</small><span>{server.name}</span></div>
-              <Switch on={tool.enabled !== false} label={'Enable ' + tool.name} onChange={() => void toggleTool(server, tool.name)} />
+              <div className='nf-plugin-card-copy'><strong>{tool.name}</strong><small>{tool.description || panelText(locale, 'No description provided by the server.')}</small><span>{server.name}</span></div>
+              <Switch on={tool.enabled !== false} label={panelText(locale, 'Enable ') + tool.name} onChange={() => void toggleTool(server, tool.name)} />
             </article>)}
           </div>
         </section>
       ))}
-      {visibleBuiltins.length === 0 && visibleServers.length === 0 && !(mcps.length === 0 && category === 'Connected') && <div className='nf-empty-state'><Icon name='search' /><strong>No matching tools</strong><span>Try another search or category.</span></div>}
-      {mcps.length === 0 && category === 'Connected' && <div className='nf-empty-state'><Icon name='network' /><strong>No connected tools yet</strong><span>Add a service from the connector directory.</span><Link href='/connectors'>Browse connectors <Icon name='arrow-right' /></Link></div>}
+      {visibleBuiltins.length === 0 && visibleServers.length === 0 && !(mcps.length === 0 && category === 'Connected') && <div className='nf-empty-state'><Icon name='search' /><strong>{panelText(locale, 'No matching tools')}</strong><span>{panelText(locale, 'Try another search or category.')}</span></div>}
+      {mcps.length === 0 && category === 'Connected' && <div className='nf-empty-state'><Icon name='network' /><strong>{panelText(locale, 'No connected tools yet')}</strong><span>{panelText(locale, 'Add a service from the connector directory.')}</span><Link href='/connectors'>{panelText(locale, 'Browse connectors')} <Icon name='arrow-right' /></Link></div>}
     </Panel>
   );
 }
