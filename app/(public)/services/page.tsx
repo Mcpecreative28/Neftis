@@ -1,5 +1,5 @@
-import { ServicesPage } from '@/components/public/PublicSite';
+import { redirect } from "next/navigation";
 
-export default function ServicesRoute() {
-  return <ServicesPage />;
+export default function ServicesPage() {
+  redirect("/dashboard");
 }
