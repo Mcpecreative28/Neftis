@@ -119,7 +119,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <h1 id="auth-title">{authText(locale, isRegister ? 'Create your space.' : 'Welcome back.')}</h1>
         <p className="auth-lead">
           {isRegister
-            ? authText(locale, 'One account for your tools, conversations, and discoveries.')
+            ? authText(locale, 'One account for your conversations and AI workspace.')
             : authText(locale, 'Sign in to continue to your private Neftis workspace.')}
         </p>
 
