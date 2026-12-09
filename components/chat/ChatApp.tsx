@@ -798,19 +798,29 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           <Logo className='size-8' />
           <span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span>
         </div>
-        <button onClick={newChat} className={primary + ' justify-center'}><Icon name='plus' className='size-5' />{t('newChat')}</button>
-        <nav className='nf-page-nav flex flex-col gap-0.5 border-y border-[var(--line)] py-2' aria-label='Workspace pages'>
-          <a href='/dashboard' className='flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-[var(--mute)]! transition hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!'>
-            <Icon name='dashboard' className='size-[18px]' />Dashboard
+        <button onClick={newChat} className={primary + ' nf-new-chat justify-center'}><Icon name='plus' className='size-5' />{t('newChat')}</button>
+        <nav className='nf-page-nav flex flex-col gap-1 py-1' aria-label='Workspace pages'>
+          <button onClick={() => openView('chat')} aria-current={view === 'chat' ? 'page' : undefined} className={'nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === 'chat' ? 'is-active' : '')}>
+            <Icon name='chat' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Obrolan' : 'Chat'}
+          </button>
+          <a href='/projects' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+            <Icon name='briefcase' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Proyek' : 'Projects'}
           </a>
+          <a href='/artifacts' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+            <Icon name='layers' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Pustaka' : 'Library'}
+          </a>
+          <div className='nf-nav-caption'>{lang.toLowerCase().startsWith('id') ? 'PENGATURAN AI' : 'AI WORKSPACE'}</div>
           {NAV.map((n) => (
-            <button key={n.id} onClick={() => openView(n.id)} aria-current={view === n.id ? 'page' : undefined} className={'flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ' + (view === n.id ? 'bg-[var(--panel2)] text-[var(--fg)]!' : 'text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!')}>
-              <Icon name={n.icon} className={'size-[18px] ' + (view === n.id ? 'text-[var(--acc)]' : '')} />
-              {n.id === 'models' ? 'API keys' : t(n.key)}
+            <button key={n.id} onClick={() => openView(n.id)} aria-current={view === n.id ? 'page' : undefined} className={'nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === n.id ? 'is-active' : '')}>
+              <Icon name={n.icon} className='size-[18px]' />
+              {n.id === 'models' ? (lang.toLowerCase().startsWith('id') ? 'API key & model' : 'API keys & models') : t(n.key)}
             </button>
           ))}
+          <a href='/settings' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+            <Icon name='settings' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Pengaturan' : 'Settings'}
+          </a>
         </nav>
-        {projects.length > 0 && <div className='px-1'><Dropdown value={activeProjectId} options={projectOpts} onChange={setActiveProjectId} label='Project' icon='doc' fullWidth /></div>}
+        {projects.length > 0 && <div className='px-1'><Dropdown value={activeProjectId} options={projectOpts} onChange={setActiveProjectId} label={lang.toLowerCase().startsWith('id') ? 'Proyek aktif' : 'Active project'} icon='folder' fullWidth /></div>}
         <div className='nf-history-heading flex items-center justify-between px-2 pt-1'>
           <span className='text-[10px] font-semibold uppercase tracking-[.14em] text-[var(--mute)]'>{lang.toLowerCase().startsWith('id') ? 'Riwayat chat' : 'Chat history'}</span>
           <span className='text-[10px] tabular-nums text-[var(--mute)]'>{shown.length}</span>
@@ -850,9 +860,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
               <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='right' up variant='reasoning' />
             </div>
             {!authPending && (
-              <a aria-label={signedIn ? 'Dashboard' : 'Masuk atau daftar'} title={signedIn ? 'Dashboard' : 'Masuk / Daftar'} href={signedIn ? '/dashboard' : '/login?next=%2Fdashboard'} className='nf-account-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
-                <Icon name={signedIn ? 'dashboard' : 'log-in'} className='size-4' />
-                {signedIn ? 'Dashboard' : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
+              <a aria-label={signedIn ? 'Dashboard' : 'Masuk atau daftar'} title={signedIn ? 'Dashboard' : 'Masuk / Daftar'} href={signedIn ? '/settings' : '/login?next=%2Fdashboard'} className='nf-account-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
+                <Icon name={signedIn ? 'settings' : 'log-in'} className='size-4' />
+                {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Pengaturan' : 'Settings') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
               </a>
             )}
           </div>

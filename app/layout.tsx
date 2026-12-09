@@ -4,8 +4,8 @@ import "./auth-controls.css";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 
 export const metadata: Metadata = {
-  title: "Neftis — Digital Commons",
-  description: "An open digital ecosystem for AI, tools, community, and knowledge.",
+  title: "Neftis — AI Workspace",
+  description: "A personal AI workspace for chat, models, projects, skills and connected tools.",
   applicationName: "Neftis",
 };
 
