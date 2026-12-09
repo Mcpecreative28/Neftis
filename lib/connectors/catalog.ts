@@ -1,7 +1,7 @@
 export type ConnectorEntry = {
   id: string; name: string; category: string; description: string; website: string;
   status: 'ready' | 'directory'; url?: string; auth: 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none';
-  credential?: string; docs?: string; note?: string;
+  credential?: string; docs?: string; note?: string; oauth?: boolean;
 };
 
 const ready: ConnectorEntry[] = [
@@ -14,6 +14,7 @@ const ready: ConnectorEntry[] = [
   { id:'neon', name:'Neon', category:'Database', description:'Manage Postgres projects, branches, endpoints, schemas and queries.', website:'https://neon.tech', status:'ready', url:'https://mcp.neon.tech/mcp?category=projects&category=branches&category=endpoints&category=querying&category=schema', auth:'bearer', credential:'Neon API key', docs:'https://github.com/neondatabase/mcp-server-neon', note:'Review write-capable tools and scope the API key.' },
   { id:'firecrawl', name:'Firecrawl', category:'Web research', description:'Search, scrape and parse public web pages.', website:'https://firecrawl.dev', status:'ready', url:'https://mcp.firecrawl.dev/v2/mcp', auth:'none', docs:'https://github.com/firecrawl/firecrawl-mcp-server', note:'Keyless hosted tier is rate-limited.' },
   { id:'google-maps', name:'Google Maps', category:'Maps & places', description:'Place search and Maps grounding tools.', website:'https://maps.google.com', status:'ready', url:'https://mapstools.googleapis.com/mcp', auth:'x-goog-api-key', credential:'Google Maps Experience API key', docs:'https://developers.google.com/maps/ai/maps-experience-agent-tools', note:'Enable Maps Experience agent tools and restrict the API key.' },
+  { id:'cognee', name:'Cognee', category:'Memory & knowledge', description:'Semantic memory, knowledge graphs, recall and durable agent context.', website:'https://www.cognee.ai', status:'ready', url:'https://mcp.aws.cognee.ai/mcp', auth:'none', oauth:true, docs:'https://docs.cognee.ai/cognee-cloud/connections/cloud-mcp', note:'Authorize your Cognee Cloud account. Neftis exposes its remember, recall and forget tools after authorization.' },
 ];
 
 const directory: [string,string,string,string,string][] = [
