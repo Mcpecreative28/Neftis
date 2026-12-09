@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
+import UsageAnalytics from './UsageAnalytics';
 import './dashboard.css';
 
 type LocalMessage = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
@@ -163,6 +164,8 @@ export default function DashboardApp() {
             <article className='nd-metric'><span>Tokens recorded</span><strong>{loaded ? metrics.tokens.toLocaleString() : '—'}</strong><small>Provider-reported usage</small></article>
             <article className='nd-metric'><span>Verified providers</span><strong>{loaded && !connectionLoadError ? metrics.models : '—'}</strong><small>With an available selected model</small></article>
           </div>
+
+          <UsageAnalytics />
 
           <div className='nd-columns'>
             <section className='nd-panel nd-recent'>
