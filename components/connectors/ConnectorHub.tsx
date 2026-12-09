@@ -11,6 +11,7 @@ type Props = { selectedId?: string; servers: SavedServer[]; setServers: Dispatch
 const host = (url: string) => { try { return new URL(url).host; } catch { return url; } };
 
 export default function ConnectorHub({ selectedId, servers, setServers }: Props) {
+  const { locale } = useLocale();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [showForm, setShowForm] = useState(false);
@@ -87,6 +88,9 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
     finally { setBusy(''); }
   };
   const toggleEnabled = async (server: SavedServer) => {
+    if (busy) return;
+    setBusy('toggle:' + server.id);
+    try {
     const response = await fetch('/api/mcp/' + encodeURIComponent(server.id), {
       method: 'PATCH', credentials: 'same-origin', cache: 'no-store',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: !server.on }),
@@ -94,13 +98,23 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
     if (!response.ok) { setNotice('Could not update connection status.'); return; }
     const data = await response.json() as { connection: SavedServer };
     setServers((current) => current.map((entry) => entry.id === server.id ? data.connection : entry));
+    } catch { setNotice('Could not update connection status.'); }
+    finally { setBusy(''); }
   };
   const remove = async (id: string) => {
+    if (busy) return;
+    setBusy('remove:' + id);
+    try {
     const response = await fetch('/api/mcp/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) { setNotice('Could not disconnect this connector.'); return; }
     setServers((current) => current.filter((server) => server.id !== id));
+    } catch { setNotice('Could not disconnect this connector.'); }
+    finally { setBusy(''); }
   };
   const toggleTool = async (serverId: string, toolName: string) => {
+    if (busy) return;
+    setBusy('tool:' + serverId + ':' + toolName);
+    try {
     const server = servers.find((item) => item.id === serverId);
     if (!server) return;
     const enabledTools = server.tools.filter((tool) => tool.name !== toolName ? tool.enabled !== false : tool.enabled === false).map((tool) => tool.name);
@@ -108,6 +122,8 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
     if (!response.ok) { setNotice('Could not update enabled tools.'); return; }
     const data = await response.json() as { connection: SavedServer };
     setServers((current) => current.map((item) => item.id === serverId ? data.connection : item));
+    } catch { setNotice('Could not update enabled tools.'); }
+    finally { setBusy(''); }
   };
 
   return <section className="ch-page">
@@ -121,7 +137,7 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
         <div className="ch-brand"><span>{selected.name.slice(0,2).toUpperCase()}</span><div><small>{selected.category}</small><h2>{selected.name}</h2></div><span className={selected.status === 'ready' ? 'ch-status ready' : 'ch-status'}>{selected.status === 'ready' ? 'MCP template' : 'Directory listing'}</span></div>
         <p className="ch-description">{selected.description}</p>
         <div className="ch-facts"><div><small>Connection type</small><strong>{selected.status === 'ready' ? 'Remote MCP · HTTPS' : 'Custom endpoint required'}</strong></div><div><small>Authentication</small><strong>{selected.status === 'ready' ? selected.oauth ? 'OAuth · account authorization' : selected.auth === 'none' ? 'No auth' : selected.auth === 'bearer' ? 'Bearer token' : selected.auth === 'x-api-key' ? 'X-API-Key' : 'Google API key header' : 'Depends on provider'}</strong></div><div><small>Neftis support</small><strong>{selected.status === 'ready' ? selected.oauth ? 'OAuth authorization' : 'Template available' : 'Not yet verified'}</strong></div></div>
-        {selected.status === 'ready' ? <div className="ch-endpoint"><small>Official remote endpoint</small><code>{selected.url}</code><p>{selected.note}</p><div className="ch-connect-actions"><button className="ch-primary" onClick={() => window.location.assign('/api/mcp/oauth/start?url=' + encodeURIComponent(selected.url ?? '') + '&catalogId=' + encodeURIComponent(selected.id))}>{selected.oauth ? 'Authorize with ' + selected.name : 'Connect with account'} <span>↗</span></button>{selected.auth === 'none' && !selected.oauth && <button onClick={() => void connect({ name: selected.name, url: selected.url ?? '', token: '', auth: 'none' })}>Connect without account</button>}<button onClick={() => applyTemplate(selected)}>Manual setup</button></div></div> : <div className="ch-unavailable"><strong>Custom endpoint needed</strong><p>{selected.id === 'cognee' ? 'Cognee Cloud requires a Cognee API key and a running MCP server. Deploy Cognee with Streamable HTTP at /mcp (for example, --transport http --path /mcp), configure COGNEE_SERVICE_URL and COGNEE_API_KEY on that server, then add its HTTPS endpoint here. Put it behind an authenticated reverse proxy; never expose an unauthenticated public MCP endpoint or put the API key in its URL. Neftis can then discover remember, recall and forget.' : 'This service is listed for discovery, but Neftis does not have a verified official MCP endpoint and authentication preset for it yet. Use the provider’s official integration documentation before adding a server URL.'}</p><a href={selected.website} target="_blank" rel="noreferrer">Visit official website ↗</a><button onClick={() => { setForm({ name: selected.name, url: '', token: '', auth: 'bearer' }); setShowForm(true); }}>Add a custom MCP endpoint</button></div>}
+        {selected.status === 'ready' ? <div className="ch-endpoint"><small>Official remote endpoint</small><code>{selected.url}</code><p>{selected.note}</p><div className="ch-connect-actions">{selected.oauth ? <button className="ch-primary" onClick={() => window.location.assign('/api/mcp/oauth/start?url=' + encodeURIComponent(selected.url ?? '') + '&catalogId=' + encodeURIComponent(selected.id))}>Authorize with {selected.name} <span>↗</span></button> : selected.auth === 'none' ? <button className="ch-primary" onClick={() => void connect({ name: selected.name, url: selected.url ?? '', token: '', auth: 'none' })}>Connect now <span>↗</span></button> : <button className="ch-primary" onClick={() => applyTemplate(selected)}>Use connection template</button>}<button onClick={() => applyTemplate(selected)}>Manual setup</button></div></div> : <div className="ch-unavailable"><strong>Custom endpoint needed</strong><p>{selected.id === 'cognee' ? 'Cognee Cloud requires a Cognee API key and a running MCP server. Deploy Cognee with Streamable HTTP at /mcp (for example, --transport http --path /mcp), configure COGNEE_SERVICE_URL and COGNEE_API_KEY on that server, then add its HTTPS endpoint here. Put it behind an authenticated reverse proxy; never expose an unauthenticated public MCP endpoint or put the API key in its URL. Neftis can then discover remember, recall and forget.' : 'This service is listed for discovery, but Neftis does not have a verified official MCP endpoint and authentication preset for it yet. Use the provider’s official integration documentation before adding a server URL.'}</p><a href={selected.website} target="_blank" rel="noreferrer">Visit official website ↗</a><button onClick={() => { setForm({ name: selected.name, url: '', token: '', auth: 'bearer' }); setShowForm(true); }}>Add a custom MCP endpoint</button></div>}
         <div className="ch-links">{selected.website && <a href={selected.website} target="_blank" rel="noreferrer">Official website ↗</a>}{selected.docs && <a href={selected.docs} target="_blank" rel="noreferrer">MCP setup guide ↗</a>}</div>
       </div>
       <aside className="ch-detail-side"><h3>Connection overview</h3><div className="ch-side-stat"><strong>{selectedServers.length}</strong><span>Saved connections</span></div><div className="ch-side-stat"><strong>{selectedServers.reduce((n,s)=>n+s.tools.length,0)}</strong><span>Discovered tools</span></div><div className="ch-side-stat"><strong>{selectedServers.reduce((n,s)=>n+s.tools.filter(t=>t.enabled!==false).length,0)}</strong><span>Enabled tools</span></div></aside>
@@ -136,8 +152,8 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
         <div className="ch-section-head"><div><small>LIVE CONNECTION DATA</small><h3>Connected instances</h3></div><span>{selectedServers.length} saved</span></div>
         {selectedServers.length===0 ? <div className="ch-empty">No account connection exists for {selected.name} yet.</div> : selectedServers.map((server)=><article className="ch-instance" key={server.id}>
           <div className="ch-instance-head"><div><strong>{server.name}</strong><small>{host(server.url)} · {server.tools.length} tools</small></div><span className={server.on?'ch-status ready':'ch-status'}>{server.on?'Enabled':'Paused'}</span></div>
-          <div className="ch-instance-actions"><button onClick={()=>void toggleEnabled(server)}>{server.on?'Pause':'Enable'}</button><button disabled={busy===server.id} onClick={()=>void refresh(server)}>{busy===server.id?'Refreshing…':'Refresh tools'}</button><button onClick={()=>remove(server.id)}>Disconnect</button></div>
-          <div className="ch-tool-list">{server.tools.map((tool)=><div className="ch-tool" key={tool.name}><div><strong>{tool.name}</strong><small>{tool.description||'No description supplied.'}</small></div><button aria-pressed={tool.enabled!==false} onClick={()=>toggleTool(server.id,tool.name)}>{tool.enabled===false?'Disabled':'Enabled'}</button></div>)}</div>
+          <div className="ch-instance-actions"><button disabled={Boolean(busy)} onClick={()=>void toggleEnabled(server)}>{busy === 'toggle:' + server.id ? 'Saving…' : server.on?'Pause':'Enable'}</button><button disabled={busy===server.id} onClick={()=>void refresh(server)}>{busy===server.id?'Refreshing…':'Refresh tools'}</button><button disabled={Boolean(busy)} onClick={()=>remove(server.id)}>{busy === 'remove:' + server.id ? 'Disconnecting…' : 'Disconnect'}</button></div>
+          <div className="ch-tool-list">{server.tools.map((tool)=><div className="ch-tool" key={tool.name}><div><strong>{tool.name}</strong><small>{tool.description||'No description supplied.'}</small></div><button disabled={Boolean(busy)} aria-pressed={tool.enabled!==false} onClick={()=>toggleTool(server.id,tool.name)}>{busy === 'tool:' + server.id + ':' + tool.name ? 'Saving…' : tool.enabled===false?'Disabled':'Enabled'}</button></div>)}</div>
         </article>)}
       </section>
     </section> : <>
