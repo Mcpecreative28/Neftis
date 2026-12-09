@@ -804,7 +804,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
             <Icon name='chat' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Obrolan' : 'Chat'}
           </button>
           <a href='/projects' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
-            <Icon name='folder' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Proyek' : 'Projects'}
+            <Icon name='briefcase' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Proyek' : 'Projects'}
           </a>
           <a href='/artifacts' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='layers' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Pustaka' : 'Library'}
