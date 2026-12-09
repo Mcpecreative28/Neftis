@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 
   try {
     const usage = await getUsageForUser(user.id, since);
-    return NextResponse.json({ usage, days }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ usage, days, now: new Date().toISOString() }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[Neftis usage] Read failed', error instanceof Error ? error.message : 'unknown');
     return NextResponse.json({ error: 'Usage analytics are temporarily unavailable.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
