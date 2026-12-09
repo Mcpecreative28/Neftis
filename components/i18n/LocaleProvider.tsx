@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 
 export type AppLocale = 'id' | 'en';
 export type LocalePreference = 'system' | AppLocale;
@@ -16,40 +16,45 @@ const LocaleContext = createContext<LocaleContextValue>({
   preference: 'system',
   setPreference: () => {},
 });
+const listeners = new Set<() => void>();
 
 function systemLocale(): AppLocale {
   return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('id') ? 'id' : 'en';
 }
 
+function getLocaleSnapshot(): string {
+  const saved = localStorage.getItem('nf-locale') ?? localStorage.getItem('nf-public-language');
+  const preference: LocalePreference = saved === 'id' || saved === 'en' ? saved : 'system';
+  const locale = preference === 'system' ? systemLocale() : preference;
+  return preference + '|' + locale;
+}
+
+function subscribe(callback: () => void) {
+  listeners.add(callback);
+  window.addEventListener('storage', callback);
+  window.addEventListener('languagechange', callback);
+  return () => {
+    listeners.delete(callback);
+    window.removeEventListener('storage', callback);
+    window.removeEventListener('languagechange', callback);
+  };
+}
+
+function notifyLocaleChange() {
+  listeners.forEach((callback) => callback());
+}
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<LocalePreference>('system');
-  const [locale, setLocale] = useState<AppLocale>('en');
-  const [ready, setReady] = useState(false);
+  const snapshot = useSyncExternalStore(subscribe, getLocaleSnapshot, () => 'system|en');
+  const [preference, locale] = snapshot.split('|') as [LocalePreference, AppLocale];
 
   useEffect(() => {
-    const saved = localStorage.getItem('nf-locale') ?? localStorage.getItem('nf-public-language');
-    const next = saved === 'id' || saved === 'en' ? saved : 'system';
-    setPreferenceState(next);
-    setLocale(next === 'system' ? systemLocale() : next);
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    document.documentElement.lang = locale === 'id' ? 'id' : 'en';
-  }, [locale, ready]);
-
-  useEffect(() => {
-    if (!ready || preference !== 'system') return;
-    const update = () => setLocale(systemLocale());
-    window.addEventListener('languagechange', update);
-    return () => window.removeEventListener('languagechange', update);
-  }, [preference, ready]);
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const setPreference = useCallback((value: LocalePreference) => {
-    setPreferenceState(value);
     localStorage.setItem('nf-locale', value);
-    setLocale(value === 'system' ? systemLocale() : value);
+    notifyLocaleChange();
   }, []);
 
   const value = useMemo(() => ({ locale, preference, setPreference }), [locale, preference, setPreference]);
