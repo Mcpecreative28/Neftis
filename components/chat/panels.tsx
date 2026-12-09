@@ -227,6 +227,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
 }
 
 export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[]; setMcps: (m: McpServer[]) => void; toast: (s: string) => void }) {
+  const { locale } = useLocale();
   const [form, setForm] = useState({ name: '', url: '', token: '', auth: 'bearer' as 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none' });
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState('');
