@@ -12,7 +12,7 @@ const authId: Record<string, string> = {
 };
 function authText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return authId[value] ?? value;
-  return Object.entries(authId).find(([english, indonesian]) => indonesian === value)?.[0] ?? value;
+  return Object.entries(authId).find(([, indonesian]) => indonesian === value)?.[0] ?? value;
 }
 
 type AuthFormProps = {
