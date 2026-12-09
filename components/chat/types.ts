@@ -19,7 +19,7 @@ export type Msg = { role: 'user' | 'assistant'; content: string; prefix?: string
 
 export type Chat = { id: string; title: string; messages: Msg[]; err?: string; jobId?: string; jobStatus?: 'queued' | 'running' | 'completed' | 'failed' };
 
-export type ModelInfo = { id: string; ok: boolean | null; note: string };
+export type ModelInfo = { id: string; ok: boolean | null; note: string; kind?: string; capabilities?: string[]; confidence?: 'name-based' | 'inferred' };
 
 export type Conn = {
   id: string;
