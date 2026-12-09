@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
+import './workspace-pages.css';
 
 type MemoryNode = { id: string; label: string; kind: 'chat' | 'project' | 'skill' | 'model'; detail: string; source: string; terms: string[]; links?: string[] };
 type Edge = { from: string; to: string; weight: number };
