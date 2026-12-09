@@ -34,9 +34,9 @@ export function Dropdown({
       const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
       const above = Math.max(0, r.top - 12);
       const below = Math.max(0, viewportHeight - r.bottom - 12);
-      const placeUp = up ? above >= 120 || above > below : below < 220 && above > below;
-      const available = placeUp ? above : below;
-      const maxHeight = Math.max(80, Math.min(320, viewportHeight * 0.38, available));
+      const placeUp = up || (below < 220 && above > below);
+      const available = Math.max(0, (placeUp ? above : below) - 8);
+      const maxHeight = Math.max(64, Math.min(320, viewportHeight * 0.42, available));
       setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight });
     };
     const onDown = (e: PointerEvent) => {
@@ -83,9 +83,9 @@ export function Dropdown({
           const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
           const above = Math.max(0, r.top - 12);
           const below = Math.max(0, viewportHeight - r.bottom - 12);
-          const placeUp = up ? above >= 120 || above > below : below < 220 && above > below;
-          const available = placeUp ? above : below;
-          const maxHeight = Math.max(80, Math.min(320, viewportHeight * 0.38, available));
+          const placeUp = up || (below < 220 && above > below);
+          const available = Math.max(0, (placeUp ? above : below) - 8);
+          const maxHeight = Math.max(64, Math.min(320, viewportHeight * 0.42, available));
           setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight });
           setOpen(true);
         }}
@@ -97,7 +97,7 @@ export function Dropdown({
         <Icon name='chevron' className={'size-4 shrink-0 opacity-60 transition ' + (open ? 'rotate-180' : '')} />
       </button>
       {open && pos && host && createPortal(
-        <div ref={menuRef} style={{ ...themeVars, position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight, transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 99999 } as CSSProperties} className='nf-pop nf-select-menu rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 text-[var(--fg)] shadow-2xl shadow-black/20'>
+        <div ref={menuRef} style={{ ...themeVars, position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight, transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 99999 } as CSSProperties} className='nf-select-menu rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 text-[var(--fg)] shadow-2xl shadow-black/20'>
           {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[11px] font-semibold uppercase tracking-[.12em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs text-[var(--mute)]'>{cur?.hint ?? ''}</div></div>}
           <div role='listbox' style={{ maxHeight: Math.max(56, pos.maxHeight - (variant === 'reasoning' ? 58 : 16)), overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
             {options.map((o) => <button key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled} onClick={() => { onChange(o.value); setOpen(false); }} className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[var(--panel2)]' : '')}><span className='min-w-0'><span className='block truncate'>{o.label}</span>{o.hint && <span className='block truncate text-[11px] text-[var(--mute)]'>{o.hint}</span>}</span>{o.mark === 'lock' ? <Icon name='lock' className='size-4 shrink-0 text-[var(--mute)]' /> : o.value === value || o.mark === 'ok' ? <Icon name='check' className='size-4 shrink-0 text-[var(--acc2)]' /> : null}</button>)}

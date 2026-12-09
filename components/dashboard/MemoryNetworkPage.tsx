@@ -30,6 +30,7 @@ export default function MemoryNetworkPage() {
   const { data: session, isPending } = authClient.useSession();
   const [nodes, setNodes] = useState<MemoryNode[]>([]);
   const [selected, setSelected] = useState<string>('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cognee, setCognee] = useState<{ connected: boolean; enabled: boolean; tools: number }>({ connected: false, enabled: false, tools: 0 });
 
   useEffect(() => {
