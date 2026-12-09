@@ -207,7 +207,7 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
 
   useEffect(() => { const timer = window.setTimeout(() => unlock('visit'), 0); return () => window.clearTimeout(timer); }, []);
 
-  if (pathname === '/ai') return children;
+  if (pathname === '/' || pathname === '/ai') return children;
 
 
   return (
