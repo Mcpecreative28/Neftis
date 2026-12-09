@@ -384,7 +384,7 @@ function modelIds(payload: unknown): string[] {
   return [...new Set(modelRows(payload)
     .map((model) => {
       const value = model.id ?? model.modelId ?? model.model_id ?? model.model ?? model.slug ?? model.name ?? model.model_name;
-      return typeof value === 'string' ? value.replace(/^models\\//, '').trim() : '';
+      return typeof value === 'string' ? value.replace(/^models\//, '').trim() : '';
     })
     .filter(Boolean))];
 }
