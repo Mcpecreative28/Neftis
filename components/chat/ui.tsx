@@ -34,9 +34,9 @@ export function Dropdown({
       const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
       const above = Math.max(0, r.top - 12);
       const below = Math.max(0, viewportHeight - r.bottom - 12);
-      const placeUp = up || (below < 220 && above > below);
-      const available = Math.max(0, (placeUp ? above : below) - 8);
-      const maxHeight = Math.max(64, Math.min(320, viewportHeight * 0.42, available));
+      const placeUp = up ? above >= 120 || above > below : below < 220 && above > below;
+      const available = placeUp ? above : below;
+      const maxHeight = Math.max(80, Math.min(320, viewportHeight * 0.38, available));
       setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight });
     };
     const onDown = (e: PointerEvent) => {
@@ -83,9 +83,9 @@ export function Dropdown({
           const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
           const above = Math.max(0, r.top - 12);
           const below = Math.max(0, viewportHeight - r.bottom - 12);
-          const placeUp = up || (below < 220 && above > below);
-          const available = Math.max(0, (placeUp ? above : below) - 8);
-          const maxHeight = Math.max(64, Math.min(320, viewportHeight * 0.42, available));
+          const placeUp = up ? above >= 120 || above > below : below < 220 && above > below;
+          const available = placeUp ? above : below;
+          const maxHeight = Math.max(80, Math.min(320, viewportHeight * 0.38, available));
           setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight });
           setOpen(true);
         }}
