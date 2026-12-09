@@ -91,7 +91,19 @@ export async function GET() {
   const user = await getAuthenticatedUser();
   if (!user) return bad('Authentication required', 401);
   try {
-    const connections = await listUserAiConnections(user.id);
+    const saved = await listUserAiConnections(user.id);
+    const connections = saved.map((connection) => ({
+      ...connection,
+      models: connection.models.map((model) => {
+        const detected = classifyModel(model.id);
+        return {
+          ...model,
+          kind: model.kind ?? detected.kind,
+          capabilities: model.capabilities ?? detected.capabilities,
+          confidence: model.confidence ?? detected.confidence,
+        };
+      }),
+    }));
     return NextResponse.json({ connections }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return bad('Could not load saved AI connections.', 500);
