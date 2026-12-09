@@ -20,8 +20,6 @@ export default function UsageAnalytics() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setFailed(false);
     void fetch('/api/usage?days=' + days, { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error('usage unavailable');
@@ -91,7 +89,7 @@ export default function UsageAnalytics() {
     <div className='nd-panel-head nd-usage-head'>
       <div><h2>{t.title}</h2><p>{t.subtitle}</p></div>
       <div className='nd-usage-period' role='group' aria-label={t.range}>
-        {([1, 7, 30, 90] as const).map((value) => <button type='button' key={value} className={days === value ? 'active' : ''} aria-pressed={days === value} onClick={() => setDays(value)}>{value === 1 ? t.day : value === 7 ? t.week : value === 30 ? t.month : t.quarter}</button>)}
+        {([1, 7, 30, 90] as const).map((value) => <button type='button' key={value} className={days === value ? 'active' : ''} aria-pressed={days === value} onClick={() => { if (days !== value) { setLoading(true); setFailed(false); setDays(value); } }}>{value === 1 ? t.day : value === 7 ? t.week : value === 30 ? t.month : t.quarter}</button>)}
       </div>
     </div>
     <div className='nd-usage-totals'>
