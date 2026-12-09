@@ -27,7 +27,7 @@ function readLocal<T>(key: string, fallback: T): T {
 
 const dashboardId: Record<string, string> = {
   'Personality':'Kepribadian','Voice, instructions and AI response style':'Gaya bicara, instruksi, dan respons AI','Skills':'Skills','Reusable knowledge and task workflows':'Pengetahuan dan alur kerja yang bisa digunakan ulang','Connectors':'Konektor','External services and MCP servers':'Layanan eksternal dan server MCP','Plugins':'Plugin','Tools available to your assistant':'Alat yang tersedia untuk asisten','API keys':'API key','Kelola kunci provider AI yang tersimpan':'Kelola API key provider AI','Model Library':'Pustaka model','Verified models and active selection':'Model terverifikasi dan pilihan aktif','Memory network':'Jaringan memori','Connections across saved work':'Relasi antarpekerjaan tersimpan',
-  'Overview':'Ringkasan','Activity':'Aktivitas','Projects':'Proyek','Artifacts':'Artefak','AI workspace':'Ruang kerja AI','Settings':'Pengaturan','ASSISTANT':'ASISTEN','Personal workspace':'Ruang kerja pribadi','Welcome back,':'Selamat datang kembali,','Your AI setup, recent work and connected tools.':'Pengaturan AI, pekerjaan terbaru, dan alat yang terhubung.','Start a conversation':'Mulai percakapan','API keys unavailable':'API key tidak tersedia','AI provider ready':'Provider AI siap','Connect an AI provider':'Hubungkan provider AI','The account vault could not be loaded. Browser data was left untouched.':'Penyimpanan akun tidak dapat dimuat. Data browser tetap aman.','A verified model is available in your workspace.':'Model terverifikasi tersedia di ruang kerjamu.','Add an API key to start using your preferred models.':'Tambahkan API key untuk mulai memakai model pilihanmu.','Check API keys':'Periksa API key','Manage providers':'Kelola provider','Connect provider':'Hubungkan provider',
+  'Overview':'Ringkasan','Activity':'Aktivitas','Projects':'Proyek','Artifacts':'Artefak','AI workspace':'Ruang kerja AI','Settings':'Pengaturan','ASSISTANT':'ASISTEN','Personal workspace':'Ruang kerja pribadi','New chat':'Chat baru','Active skills':'Skills aktif','Thinking':'Penalaran','Manage skills':'Kelola skills','Manage plugins':'Kelola plugin','Configure personality':'Atur kepribadian','New chat':'Chat baru','Active skills':'Skills aktif','Thinking':'Penalaran','Manage skills':'Kelola skills','Manage plugins':'Kelola plugin','Configure personality':'Atur kepribadian','Welcome back,':'Selamat datang kembali,','Your AI setup, recent work and connected tools.':'Pengaturan AI, pekerjaan terbaru, dan alat yang terhubung.','Start a conversation':'Mulai percakapan','API keys unavailable':'API key tidak tersedia','AI provider ready':'Provider AI siap','Connect an AI provider':'Hubungkan provider AI','The account vault could not be loaded. Browser data was left untouched.':'Penyimpanan akun tidak dapat dimuat. Data browser tetap aman.','A verified model is available in your workspace.':'Model terverifikasi tersedia di ruang kerjamu.','Add an API key to start using your preferred models.':'Tambahkan API key untuk mulai memakai model pilihanmu.','Check API keys':'Periksa API key','Manage providers':'Kelola provider','Connect provider':'Hubungkan provider',
   'Conversations':'Percakapan','Messages':'Pesan','Tokens recorded':'Token tercatat','Verified providers':'Provider terverifikasi','Saved on this device':'Tersimpan di perangkat ini','Across saved conversations':'Dari semua percakapan tersimpan','Provider-reported usage':'Penggunaan dari laporan provider','With an available selected model':'Dengan model pilihan yang tersedia',
   'Recent conversations':'Percakapan terbaru','Pick up where you left off.':'Lanjutkan dari aktivitas terakhir.','All activity':'Semua aktivitas','Untitled conversation':'Percakapan tanpa judul','No messages yet':'Belum ada pesan','No conversations yet':'Belum ada percakapan','Your recent chats will appear here.':'Percakapan terbaru akan muncul di sini.','Open AI workspace':'Buka ruang kerja AI','Assistant setup':'Pengaturan asisten','Your current configuration.':'Konfigurasi saat ini.','Balanced':'Seimbang','response style':'gaya respons','reasoning mode':'mode penalaran','Active skills':'Skills aktif','enabled':'aktif','Available tools':'Alat tersedia','Configure your workspace':'Atur ruang kerjamu','Connect services and shape how Neftis works.':'Hubungkan layanan dan atur cara kerja Neftis.','Conversation history, skills and connection settings shown here are stored in this browser. Token totals include only usage reported by providers.':'Riwayat percakapan, skills, dan koneksi yang tampil di sini tersimpan di browser ini. Total token hanya menghitung laporan dari provider.',
 };
@@ -104,7 +104,7 @@ export default function DashboardApp() {
     return {
       conversations: chats.length,
       messages: messages.length,
-      tokens,
+      
       models,
       skills: skills.filter((skill) => skill.on).length,
       tools: tools + (prefs.builtinPlugins?.length ?? 0),
@@ -152,7 +152,7 @@ export default function DashboardApp() {
           <div className='nd-nav-divider' />
           <p className='nd-nav-label'>{dashboardText(locale, 'ASSISTANT')}</p>
           <nav className='nd-nav'>
-            {sections.map((section) => <Link key={section.href} href={section.href}><Icon name={section.icon} / >{dashboardText(locale, section.title)}</Link>)}
+            {sections.map((section) => <Link key={section.href} href={section.href}><Icon name={section.icon} />{dashboardText(locale, section.title)}</Link>)}
           </nav>
           <div className='nd-sidebar-foot'><span className='nd-status-dot' />{dashboardText(locale, 'Personal workspace')}</div>
         </aside>
@@ -172,7 +172,7 @@ export default function DashboardApp() {
           <div className='nd-metrics'>
             <article className='nd-metric'><span>{dashboardText(locale, 'Conversations')}</span><strong>{loaded ? metrics.conversations : '—'}</strong><small>{dashboardText(locale, 'Saved on this device')}</small></article>
             <article className='nd-metric'><span>{dashboardText(locale, 'Messages')}</span><strong>{loaded ? metrics.messages : '—'}</strong><small>{dashboardText(locale, 'Across saved conversations')}</small></article>
-            <article className='nd-metric'><span>{dashboardText(locale, 'Tokens recorded')}</span><strong>{loaded ? metrics.tokens.toLocaleString() : '—'}</strong><small>{dashboardText(locale, 'Provider-reported usage')}</small></article>
+            <article className='nd-metric'><span>{dashboardText(locale, 'Active skills')}</span><strong>{loaded ? metrics.skills : '—'}</strong><small>{dashboardText(locale, 'Enabled in this workspace')}</small></article>
             <article className='nd-metric'><span>{dashboardText(locale, 'Verified providers')}</span><strong>{loaded && !connectionLoadError ? metrics.models : '—'}</strong><small>{dashboardText(locale, 'With an available selected model')}</small></article>
           </div>
 
@@ -190,17 +190,17 @@ export default function DashboardApp() {
             <section className='nd-panel nd-assistant-panel'>
               <div className='nd-panel-head'><div><h2>{dashboardText(locale, 'Assistant setup')}</h2><p>{dashboardText(locale, 'Your current configuration.')}</p></div><Link href='/settings'>Settings <Icon name='chevron' /></Link></div>
               <div className='nd-setup-summary'>
-                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>Personality</strong><small>{prefs.preset || 'Balanced'} response style</small></span><Link href='/personality' aria-label='Configure personality'><Icon name='chevron' /></Link></div>
-                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>Thinking</strong><small>{thinkingLabel} reasoning mode</small></span><Link href='/ai' aria-label='Change thinking level'><Icon name='chevron' /></Link></div>
-                <div><span className='nd-setup-icon'><Icon name='spark' /></span><span><strong>Active skills</strong><small>{loaded ? metrics.skills : '—'} enabled</small></span><Link href='/skills' aria-label='Manage skills'><Icon name='chevron' /></Link></div>
-                <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>Available tools</strong><small>{loaded && !connectionLoadError ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label='Manage plugins'><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>{dashboardText(locale, 'Personality')}</strong><small>{prefs.preset || 'Balanced'} response style</small></span><Link href='/personality' aria-label={dashboardText(locale, 'Configure personality')}><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>{dashboardText(locale, 'Thinking')}</strong><small>{thinkingLabel} reasoning mode</small></span><Link href='/ai' aria-label='Change thinking level'><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='spark' /></span><span><strong>{dashboardText(locale, 'Active skills')}</strong><small>{loaded ? metrics.skills : '—'} enabled</small></span><Link href='/skills' aria-label={dashboardText(locale, 'Manage skills')}><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>{dashboardText(locale, 'Available tools')}</strong><small>{loaded && !connectionLoadError ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label={dashboardText(locale, 'Manage plugins')}><Icon name='chevron' /></Link></div>
               </div>
             </section>
           </div>
 
           <section className='nd-tools-section'>
             <div className='nd-panel-head'><div><h2>{dashboardText(locale, 'Configure your workspace')}</h2><p>{dashboardText(locale, 'Connect services and shape how Neftis works.')}</p></div></div>
-            <div className='nd-section-grid'>{sections.map((section) => <Link href={section.href} key={section.href} className='nd-section-card'><span><Icon name={section.icon} /></span><div><strong>{section.title}</strong><small>{section.detail}</small></div><Icon name='chevron' /></Link>)}</div>
+            <div className='nd-section-grid'>{sections.map((section) => <Link href={section.href} key={section.href} className='nd-section-card'><span><Icon name={section.icon} /></span><div><strong >{dashboardText(locale, section.title)}</strong><small>{dashboardText(locale, section.detail)}</small></div><Icon name='chevron' /></Link>)}</div>
           </section>
           <p className='nd-footnote'>{dashboardText(locale, 'Conversation history, skills and connection settings shown here are stored in this browser. Token totals include only usage reported by providers.')}</p>
         </section>
