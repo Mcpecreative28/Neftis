@@ -15,16 +15,21 @@ export default function MemoryNetworkPage() {
   const { data: session, isPending } = authClient.useSession();
   const [nodes, setNodes] = useState<MemoryNode[]>([]);
   const [selected, setSelected] = useState<string>('');
+  const [cognee, setCognee] = useState<{ connected: boolean; enabled: boolean; tools: number }>({ connected: false, enabled: false, tools: 0 });
 
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
-          const [aiResponse] = await Promise.all([
+          const [aiResponse, mcpResponse] = await Promise.all([
             fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' }),
+            fetch('/api/mcp', { credentials: 'same-origin', cache: 'no-store' }),
           ]);
           const ai = aiResponse.ok ? await aiResponse.json() as { connections?: Array<{ id: string; label: string; on?: boolean; model?: string; models?: Array<{ id: string; ok?: boolean }> }> } : { connections: [] };
+          const mcp = mcpResponse.ok ? await mcpResponse.json() as { connections?: Array<{ catalogId?: string; on?: boolean; tools?: Array<{ enabled?: boolean }> }> } : { connections: [] };
+          const memory = (mcp.connections ?? []).find((connection) => connection.catalogId === 'cognee');
+          if (active) setCognee({ connected: Boolean(memory), enabled: Boolean(memory?.on), tools: memory?.tools?.filter((tool) => tool.enabled !== false).length ?? 0 });
           const chats = JSON.parse(localStorage.getItem('nf-chats') || '[]') as Array<{ id: string; title?: string; messages?: Array<{ role?: string; content?: string; stats?: { via?: string } }> }>;
           const projects = JSON.parse(localStorage.getItem('nf-projects') || '[]') as Array<{ id: string; name: string; description?: string; chatIds?: string[] }>;
           const skills = JSON.parse(localStorage.getItem('nf-skills') || '[]') as Array<{ id: string; name: string; text?: string; on?: boolean }>;
@@ -82,6 +87,11 @@ export default function MemoryNetworkPage() {
         </nav><div className='nw-side-foot'><span />{session.user.email}</div></aside>
         <section className='nw-content'>
           <div className='nw-heading'><div><p>AI SYSTEM / CONTEXT GRAPH</p><h1>Memory network</h1><span>Relasi yang dibangun dari percakapan, proyek, skills, dan model tersimpan.</span></div></div>
+          <section className='nw-panel nm-cognee-card'>
+            <div className='nm-cognee-mark'><Icon name='network' /></div>
+            <div className='nm-cognee-copy'><span>SEMANTIC MEMORY</span><h2>Cognee</h2><p>{cognee.connected ? cognee.enabled ? 'Cognee Cloud is connected and its enabled memory tools are available to Neftis.' : 'Cognee is linked but paused. Enable its connector to let Neftis use semantic recall.' : 'Connect Cognee Cloud to add persistent knowledge-graph memory and semantic recall.'}</p>{cognee.connected && <small>{cognee.tools} enabled tools</small>}</div>
+            <Link href='/connectors/cognee' className='nw-primary'>{cognee.connected ? 'Manage connection' : 'Connect Cognee'}</Link>
+          </section>
           <div className='nm-overview'><article><span>Conversations</span><strong>{counts.chat}</strong></article><article><span>Projects</span><strong>{counts.project}</strong></article><article><span>Skills</span><strong>{counts.skill}</strong></article><article><span>Models</span><strong>{counts.model}</strong></article></div>
           <section className='nw-panel nmem-panel'>
             <div className='nw-panel-head'><div><h2>Workspace graph</h2><p>Garis menunjukkan percakapan yang ditautkan ke proyek/model atau berbagi istilah relevan.</p></div><span className='nw-count'>{graph.edges.length}</span></div>
@@ -90,7 +100,7 @@ export default function MemoryNetworkPage() {
             </div> : <div className='nw-empty'><Icon name='network' /><strong>Memory graph is empty</strong><p>Mulai percakapan, buat proyek, atau aktifkan skill untuk membangun jaringan konteks.</p><Link href='/ai'>Open AI workspace <Icon name='chevron' /></Link></div>}
           </section>
           {active && <section className='nw-panel nmem-detail'><div><small>{active.source}</small><h2>{active.label}</h2><p>{active.detail || 'No additional detail stored.'}</p></div><span className={'nmem-kind nmem-' + active.kind}>{active.kind}</span></section>}
-          <p className='nw-footnote'>Data dibaca dari penyimpanan browser ini. Relasi berasal dari tautan proyek/model dan kemiripan kata; ini belum semantic memory atau sinkronisasi lintas perangkat.</p>
+          <p className='nw-footnote'>Grafik ini merangkum percakapan, proyek, skill, dan model lokal. Memori semantik lintas sesi tersedia melalui Cognee setelah akun Cognee diotorisasi dan konektornya aktif.</p>
         </section>
       </div>
     </main>
