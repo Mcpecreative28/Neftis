@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 
 type UsageEvent = { id: string; at: string; inTok: number; outTok: number; via: string };
+type UsageResponse = { usage?: UsageEvent[]; now?: string };
 type Bucket = { key: string; label: string; input: number; output: number; total: number };
 
 const copy = {
@@ -14,6 +15,7 @@ const copy = {
 export default function UsageAnalytics() {
   const [days, setDays] = useState<1 | 7 | 30 | 90>(7);
   const [usage, setUsage] = useState<UsageEvent[]>([]);
+  const [asOf, setAsOf] = useState('');
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const { locale } = useLocale();
@@ -23,10 +25,10 @@ export default function UsageAnalytics() {
     void fetch('/api/usage?days=' + days, { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error('usage unavailable');
-        return response.json() as Promise<{ usage?: UsageEvent[] }>;
+        return response.json() as Promise<UsageResponse>;
       })
       .then((data) => {
-        if (active) setUsage(Array.isArray(data.usage) ? data.usage : []);
+        if (active) { setUsage(Array.isArray(data.usage) ? data.usage : []); setAsOf(typeof data.now === 'string' ? data.now : ''); }
       })
       .catch(() => {
         if (active) { setUsage([]); setFailed(true); }
@@ -37,7 +39,8 @@ export default function UsageAnalytics() {
 
   const t = copy[locale];
   const series = useMemo(() => {
-    const now = Date.now();
+    const now = Date.parse(asOf);
+    if (!Number.isFinite(now)) return [];
     const hourly = days === 1;
     const count = hourly ? 24 : days;
     const interval = hourly ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
@@ -62,7 +65,7 @@ export default function UsageAnalytics() {
     }
     return buckets;
 
-  }, [days, usage, locale]);
+  }, [days, usage, locale, asOf]);
 
   const totals = useMemo(() => usage.reduce((sum, item) => ({
     input: sum.input + item.inTok,
