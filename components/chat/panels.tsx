@@ -428,9 +428,10 @@ export function PersonalityPanel({ t, prefs, setPrefs }: { t: T; prefs: Prefs; s
     </Panel>
   );
 }
-export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServer[]; setMcps: (m: McpServer[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void }) {
+export function PluginsPanel({ mcps, setMcps, prefs, setPrefs, toast }: { mcps: McpServer[]; setMcps: (m: McpServer[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (message: string) => void }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
+  const [busy, setBusy] = useState('');
   const builtins = [
     { id: 'calculator', name: 'Calculator', detail: 'Arithmetic, percentages and powers', icon: 'calculator', category: 'Utility' },
     { id: 'datetime', name: 'Date & time', detail: 'Current time and timezone conversion', icon: 'clock', category: 'Utility' },
@@ -468,6 +469,35 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
       (!normalized || (tool.name + ' ' + tool.description + ' ' + server.name).toLowerCase().includes(normalized))),
   })).filter((server) => server.tools.length > 0);
   const toggleBuiltin = (id: string) => setPrefs({ ...prefs, builtinPlugins: enabled.includes(id) ? enabled.filter((item) => item !== id) : [...enabled, id] });
+  const toggleServer = async (server: McpServer) => {
+    setBusy(server.id);
+    try {
+      const response = await fetch('/api/mcp/' + encodeURIComponent(server.id), {
+        method: 'PATCH', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: !server.on }),
+      });
+      const result = await response.json() as { connection?: McpServer; error?: string };
+      if (!response.ok || !result.connection) throw new Error(result.error || 'Could not update connector.');
+      setMcps(mcps.map((item) => item.id === server.id ? result.connection! : item));
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not update connector.');
+    } finally { setBusy(''); }
+  };
+  const toggleTool = async (server: McpServer, toolName: string) => {
+    const enabledTools = server.tools.filter((tool) => tool.name !== toolName ? tool.enabled !== false : tool.enabled === false).map((tool) => tool.name);
+    setBusy(server.id + ':' + toolName);
+    try {
+      const response = await fetch('/api/mcp/' + encodeURIComponent(server.id), {
+        method: 'PATCH', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabledTools }),
+      });
+      const result = await response.json() as { connection?: McpServer; error?: string };
+      if (!response.ok || !result.connection) throw new Error(result.error || 'Could not update tool.');
+      setMcps(mcps.map((item) => item.id === server.id ? result.connection! : item));
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not update tool.');
+    } finally { setBusy(''); }
+  };
   const filters = ['All', 'Utility', 'Developer', 'Connected'];
   return (
     <Panel title='Plugins' sub='Tools available to the assistant during a conversation.' active='plugins'>
@@ -499,12 +529,12 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs }: { mcps: McpServ
       )}
       {(category === 'All' || category === 'Connected') && visibleServers.map((server) => (
         <section className='nf-plugin-group' key={server.id}>
-          <header><div><strong>{server.name}</strong><small>{server.tools.length} tools · {server.on ? 'Connected' : 'Paused'}</small></div><Link href='/connectors'>Manage</Link></header>
+          <header><div><strong>{server.name}</strong><small>{server.tools.length} tools · {server.on ? 'Connected' : 'Paused'}</small></div><div className='nf-plugin-server-actions'><Switch on={server.on} label={'Enable ' + server.name} onChange={() => void toggleServer(server)} /><Link href='/connectors'>Manage</Link></div></header>
           <div className='nf-plugin-grid'>
             {server.tools.map((tool) => <article className='nf-plugin-card' key={tool.name}>
               <span className='nf-plugin-tool-icon'><Icon name='terminal' /></span>
               <div className='nf-plugin-card-copy'><strong>{tool.name}</strong><small>{tool.description || 'No description provided by the server.'}</small><span>{server.name}</span></div>
-              <Switch on={tool.enabled !== false} label={'Enable ' + tool.name} onChange={() => setMcps(mcps.map((item) => item.id !== server.id ? item : { ...item, tools: item.tools.map((entry) => entry.name === tool.name ? { ...entry, enabled: entry.enabled === false } : entry) }))} />
+              <Switch on={tool.enabled !== false} label={'Enable ' + tool.name} onChange={() => void toggleTool(server, tool.name)} />
             </article>)}
           </div>
         </section>
