@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
@@ -107,6 +107,8 @@ export function ProjectsPage() {
   const [description, setDescription] = useState('');
   const [instructions, setInstructions] = useState('');
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState('');
+  const importRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -121,27 +123,78 @@ export function ProjectsPage() {
     try { localStorage.setItem('nf-projects', JSON.stringify(next)); } catch { /* storage may be unavailable */ }
   }
 
-  function createProject(event: FormEvent<HTMLFormElement>) {
+  function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanName = name.trim();
     if (!cleanName) return;
-    persist([{ id: crypto.randomUUID(), name: cleanName, description: description.trim(), instructions: instructions.trim(), createdAt: Date.now() }, ...projects]);
+    if (editingId) {
+      persist(projects.map((project) => project.id === editingId
+        ? { ...project, name: cleanName, description: description.trim(), instructions: instructions.trim() }
+        : project));
+    } else {
+      persist([{ id: crypto.randomUUID(), name: cleanName, description: description.trim(), instructions: instructions.trim(), createdAt: Date.now() }, ...projects]);
+    }
     setName('');
     setDescription('');
+    setInstructions('');
+    setEditingId('');
     setCreating(false);
+  }
+
+  function editProject(project: Project) {
+    setEditingId(project.id);
+    setName(project.name);
+    setDescription(project.description);
+    setInstructions(project.instructions ?? '');
+    setCreating(true);
+  }
+
+  function exportProjects() {
+    const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), projects }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'neftis-projects.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importProjects(file?: File) {
+    if (!file || file.size > 1_000_000) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as { projects?: unknown } | unknown;
+      const rows = Array.isArray(parsed) ? parsed : parsed && typeof parsed === 'object' && 'projects' in parsed ? (parsed as { projects: unknown }).projects : [];
+      if (!Array.isArray(rows)) throw new Error('Format backup proyek tidak valid.');
+      const imported = rows.filter((row): row is Record<string, unknown> =>
+        Boolean(row && typeof row === 'object' && !Array.isArray(row) && typeof (row as Record<string, unknown>).name === 'string'))
+        .slice(0, 100)
+        .map((row) => ({
+          id: typeof row.id === 'string' && row.id.length <= 100 ? row.id : crypto.randomUUID(),
+          name: String(row.name).trim().slice(0, 72),
+          description: typeof row.description === 'string' ? row.description.slice(0, 240) : '',
+          instructions: typeof row.instructions === 'string' ? row.instructions.slice(0, 4000) : '',
+          createdAt: typeof row.createdAt === 'number' && Number.isFinite(row.createdAt) ? row.createdAt : Date.now(),
+          chatIds: Array.isArray(row.chatIds) ? row.chatIds.filter((id): id is string => typeof id === 'string').slice(0, 200) : [],
+        })).filter((project) => project.name);
+      const existingIds = new Set(projects.map((project) => project.id));
+      const additions = imported.filter((project) => !existingIds.has(project.id));
+      persist([...additions, ...projects].slice(0, 200));
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Gagal mengimpor backup proyek.');
+    }
   }
 
   return <WorkspaceFrame title='Projects' eyebrow='WORKSPACE / ORGANIZATION'>
     <section className='nw-panel'>
-      <div className='nw-panel-head'><div><h2>Ruang kerja proyek</h2><p>Kumpulkan percakapan dan pekerjaan berdasarkan tujuan.</p></div><button className='nw-primary' onClick={() => setCreating((value) => !value)}><Icon name='plus' />Proyek baru</button></div>
-      {creating && <form className='nw-project-form' onSubmit={createProject}>
+      <div className='nw-panel-head'><div><h2>Ruang kerja proyek</h2><p>Kumpulkan percakapan dan pekerjaan berdasarkan tujuan.</p></div><div className='nw-project-toolbar'><Link href='/connectors/cognee' className='nw-secondary'>Cognee memory</Link><button className='nw-secondary' onClick={() => importRef.current?.click()}>Import</button><input ref={importRef} type='file' accept='application/json,.json' hidden onChange={(event) => { void importProjects(event.target.files?.[0]); event.target.value = ''; }} />{projects.length > 0 && <button className='nw-secondary' onClick={exportProjects}>Export</button>}<button className='nw-primary' onClick={() => { setEditingId(''); setName(''); setDescription(''); setInstructions(''); setCreating((value) => !value); }}><Icon name='plus' />Proyek baru</button></div></div>
+      {creating && <form className='nw-project-form' onSubmit={saveProject}>
         <label>Nama proyek<input value={name} onChange={(event) => setName(event.target.value)} maxLength={72} required placeholder='Contoh: Riset produk' /></label>
         <label>Deskripsi<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={240} rows={2} placeholder='Tujuan proyek' /></label>
         <label>Instruksi proyek<textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={4000} rows={4} placeholder='Konteks, aturan, dan preferensi yang harus dipakai AI di proyek ini' /></label>
-        <div className='nw-form-actions'><button type='button' className='nw-secondary' onClick={() => setCreating(false)}>Batal</button><button type='submit' className='nw-primary' disabled={!name.trim()}>Buat proyek</button></div>
+        <div className='nw-form-actions'><button type='button' className='nw-secondary' onClick={() => { setCreating(false); setEditingId(''); }}>Batal</button><button type='submit' className='nw-primary' disabled={!name.trim()}>{editingId ? 'Simpan perubahan' : 'Buat proyek'}</button></div>
       </form>}
       {projects.length ? <div className='nw-project-grid'>{projects.map((project) => <article className='nw-project-card' key={project.id}>
-        <div className='nw-project-icon'><Icon name='doc' /></div><div className='nw-project-title'><h3>{project.name}</h3><p>{project.description || 'Belum ada deskripsi.'}</p>{project.instructions && <small className='nw-project-instructions'>{project.instructions}</small>}</div><details className='nw-project-links'><summary>{(project.chatIds ?? []).length} conversations linked</summary><div>{chats.slice(0, 20).map((chat) => <label key={chat.id}><input type='checkbox' checked={(project.chatIds ?? []).includes(chat.id)} onChange={(event) => persist(projects.map((item) => item.id !== project.id ? item : { ...item, chatIds: event.target.checked ? [...(item.chatIds ?? []), chat.id] : (item.chatIds ?? []).filter((id) => id !== chat.id) }))} /><span>{chat.title || 'Untitled conversation'}</span></label>)}</div></details><div className='nw-project-foot'><time>{dateLabel(project.createdAt)}</time><Link href={'/ai?project=' + encodeURIComponent(project.id)} className='nw-project-open'>Buka proyek</Link><button aria-label={'Hapus proyek ' + project.name} onClick={() => persist(projects.filter((item) => item.id !== project.id))}><Icon name='trash' /></button></div>
+        <div className='nw-project-icon'><Icon name='doc' /></div><div className='nw-project-title'><h3>{project.name}</h3><p>{project.description || 'Belum ada deskripsi.'}</p>{project.instructions && <small className='nw-project-instructions'>{project.instructions}</small>}</div><details className='nw-project-links'><summary>{(project.chatIds ?? []).length} conversations linked</summary><div>{chats.slice(0, 20).map((chat) => <label key={chat.id}><input type='checkbox' checked={(project.chatIds ?? []).includes(chat.id)} onChange={(event) => persist(projects.map((item) => item.id !== project.id ? item : { ...item, chatIds: event.target.checked ? [...(item.chatIds ?? []), chat.id] : (item.chatIds ?? []).filter((id) => id !== chat.id) }))} /><span>{chat.title || 'Untitled conversation'}</span></label>)}</div></details><div className='nw-project-foot'><time>{dateLabel(project.createdAt)}</time><button type='button' className='nw-secondary' onClick={() => editProject(project)}>Edit</button><Link href={'/ai?project=' + encodeURIComponent(project.id)} className='nw-project-open'>Buka proyek</Link><button aria-label={'Hapus proyek ' + project.name} onClick={() => persist(projects.filter((item) => item.id !== project.id))}><Icon name='trash' /></button></div>
       </article>)}</div> : <div className='nw-empty'><Icon name='doc' /><strong>Belum ada proyek</strong><p>Buat ruang pertama untuk mengatur pekerjaanmu.</p><button className='nw-text-button' onClick={() => setCreating(true)}>Buat proyek <Icon name='chevron' /></button></div>}
     </section>
   </WorkspaceFrame>;
