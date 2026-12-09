@@ -161,6 +161,22 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
             <Switch on={c.on} label={t('mEnabled')} onChange={() => void persist(c.id, { enabled: !c.on })} />
             <IconBtn label={t('remove')} onClick={() => void remove(c.id)}><Icon name='trash' className='size-4' /></IconBtn>
           </div>
+          <div className='nf-model-capability-summary'>
+            {(['chat', 'image-generation', 'video-generation', 'audio', 'embedding', 'reranking', 'moderation'] as const).map((kind) => {
+              const count = c.models.filter((model) => (model.kind ?? 'chat') === kind).length;
+              return count ? <span key={kind}>{kind.replace('-', ' ')} <b>{count}</b></span> : null;
+            })}
+          </div>
+          <details className='nf-model-catalog'>
+            <summary>{c.models.length} discovered models · View capabilities</summary>
+            <div className='nf-model-catalog-list'>
+              {c.models.slice(0, 60).map((model) => <div key={model.id}>
+                <strong>{model.id}</strong>
+                <span>{(model.kind ?? 'chat').replace('-', ' ')}</span>
+                <small>{model.confidence === 'name-based' ? 'Name detected' : 'Inferred'}{model.ok === true ? ' · Chat verified' : model.note ? ' · ' + model.note : ''}</small>
+              </div>)}
+            </div>
+          </details>
           <p className='mt-1 truncate text-xs text-[var(--mute)]'>
             {hostOf(c.baseUrl)} / {t('mModels', { n: c.models.filter((m) => m.ok === true).length })}
             {c.balance ? ' / ' + t('mBalance') + ' ' + c.balance : ''}
