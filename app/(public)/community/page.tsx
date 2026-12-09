@@ -1,5 +1,5 @@
-import { CommunityPage } from '@/components/public/PublicSite';
+import { redirect } from "next/navigation";
 
-export default function CommunityRoute() {
-  return <CommunityPage />;
+export default function CommunityPage() {
+  redirect("/dashboard");
 }
