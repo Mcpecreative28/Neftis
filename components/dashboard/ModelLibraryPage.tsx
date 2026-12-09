@@ -14,7 +14,7 @@ const modelId: Record<string, string> = {
 };
 function modelText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return modelId[value] ?? value;
-  return Object.entries(modelId).find(([english, indonesian]) => indonesian === value)?.[0] ?? value;
+  return Object.entries(modelId).find(([, indonesian]) => indonesian === value)?.[0] ?? value;
 }
 
 function hostOf(value: string) { try { return new URL(value).hostname; } catch { return value; } }
