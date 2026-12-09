@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type AppLocale = 'id' | 'en';
 export type LocalePreference = 'system' | AppLocale;
@@ -46,13 +46,13 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('languagechange', update);
   }, [preference, ready]);
 
-  const setPreference = (value: LocalePreference) => {
+  const setPreference = useCallback((value: LocalePreference) => {
     setPreferenceState(value);
     localStorage.setItem('nf-locale', value);
     setLocale(value === 'system' ? systemLocale() : value);
-  };
+  }, []);
 
-  const value = useMemo(() => ({ locale, preference, setPreference }), [locale, preference]);
+  const value = useMemo(() => ({ locale, preference, setPreference }), [locale, preference, setPreference]);
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 
