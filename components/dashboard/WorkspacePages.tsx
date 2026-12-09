@@ -176,8 +176,12 @@ export function ProjectsPage() {
           createdAt: typeof row.createdAt === 'number' && Number.isFinite(row.createdAt) ? row.createdAt : Date.now(),
           chatIds: Array.isArray(row.chatIds) ? row.chatIds.filter((id): id is string => typeof id === 'string').slice(0, 200) : [],
         })).filter((project) => project.name);
-      const existingIds = new Set(projects.map((project) => project.id));
-      const additions = imported.filter((project) => !existingIds.has(project.id));
+      const seen = new Set(projects.map((project) => project.id));
+      const additions = imported.filter((project) => {
+        if (seen.has(project.id)) return false;
+        seen.add(project.id);
+        return true;
+      });
       persist([...additions, ...projects].slice(0, 200));
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Gagal mengimpor backup proyek.');
