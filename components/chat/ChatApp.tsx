@@ -11,6 +11,7 @@ import { makeT, type Key } from './i18n';
 import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
 import ConnectorHub from '@/components/connectors/ConnectorHub';
 import { authClient } from '@/lib/auth/client';
+import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
 import './chat.css';
 import './extras.css';
@@ -203,6 +204,7 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
 
 export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
   const router = useRouter();
+  const { locale: deviceLocale } = useLocale();
   const { data: authSession, isPending: authPending } = authClient.useSession();
   const signedIn = Boolean(authSession?.user);
   const [lang, setLang] = useState('en');
@@ -267,9 +269,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setLang(locale === 'auto' ? (typeof navigator !== 'undefined' ? navigator.language : 'en') : locale), 0);
+    const timer = window.setTimeout(() => setLang(locale === 'auto' ? deviceLocale : locale), 0);
     return () => window.clearTimeout(timer);
-  }, [locale]);
+  }, [locale, deviceLocale]);
 
   useEffect(() => {
     if (!ready || authPending || !signedIn) return;
