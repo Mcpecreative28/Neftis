@@ -799,12 +799,27 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           <span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span>
         </div>
         <button onClick={newChat} className={primary + ' justify-center'}><Icon name='plus' className='size-5' />{t('newChat')}</button>
+        <nav className='nf-page-nav flex flex-col gap-0.5 border-y border-[var(--line)] py-2' aria-label='Workspace pages'>
+          <a href='/dashboard' className='flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-[var(--mute)]! transition hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!'>
+            <Icon name='dashboard' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Dashboard' : 'Dashboard'}
+          </a>
+          {NAV.map((n) => (
+            <button key={n.id} onClick={() => openView(n.id)} aria-current={view === n.id ? 'page' : undefined} className={'flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ' + (view === n.id ? 'bg-[var(--panel2)] text-[var(--fg)]!' : 'text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!')}>
+              <Icon name={n.icon} className={'size-[18px] ' + (view === n.id ? 'text-[var(--acc)]' : '')} />
+              {n.id === 'models' ? 'API keys' : t(n.key)}
+            </button>
+          ))}
+        </nav>
         {projects.length > 0 && <div className='px-1'><Dropdown value={activeProjectId} options={projectOpts} onChange={setActiveProjectId} label='Project' icon='doc' fullWidth /></div>}
-        <div className='relative'>
-          <Icon name='search' className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--mute)]' />
+        <div className='nf-history-heading flex items-center justify-between px-2 pt-1'>
+          <span className='text-[10px] font-semibold uppercase tracking-[.14em] text-[var(--mute)]'>{lang.toLowerCase().startsWith('id') ? 'Riwayat chat' : 'Chat history'}</span>
+          <span className='text-[10px] tabular-nums text-[var(--mute)]'>{shown.length}</span>
+        </div>
+        <div className='relative px-1'>
+          <Icon name='search' className='pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[var(--mute)]' />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={field + ' py-2! pl-9! text-sm'} />
         </div>
-        <div className='-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1'>
+        <div className='nf-history-list -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1'>
           {shown.map((c, i) => (
             <div key={c.id} style={{ animationDelay: Math.min(i, 8) * 35 + 'ms' }} className={'nf-rise group flex items-center rounded-xl transition ' + (c.id === activeId && view === 'chat' ? 'bg-[var(--panel2)]' : 'hover:bg-[var(--panel2)]/70')}>
               <button onClick={() => { setPausedJobId(null); setActiveId(c.id); setView('chat'); setMenu(false); setEditing(null); }} className='flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-sm text-[var(--fg)]!'>
@@ -818,17 +833,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           ))}
           {ready && chats.length === 0 && <p className='px-3 text-sm text-[var(--mute)]'>{t('noChats')}</p>}
         </div>
-        <nav className='flex flex-col gap-0.5 border-t border-[var(--line)] pt-2'>
-          <a href='/dashboard' className='flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-[var(--mute)]! transition hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!'>
-            <Icon name='dashboard' className='size-[18px]' />Dashboard
-          </a>
-          {NAV.map((n) => (
-            <button key={n.id} onClick={() => openView(n.id)} className={'flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ' + (view === n.id ? 'bg-[var(--panel2)] text-[var(--fg)]!' : 'text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!')}>
-              <Icon name={n.icon} className={'size-[18px] ' + (view === n.id ? 'text-[var(--acc)]' : '')} />
-              {n.id === 'models' ? 'API keys' : t(n.key)}
-            </button>
-          ))}
-        </nav>
       </aside>
       {menu && <div className='absolute inset-0 z-10 bg-black/50 backdrop-blur-sm md:hidden' onClick={() => setMenu(false)} />}
 
