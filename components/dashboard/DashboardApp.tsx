@@ -98,7 +98,6 @@ export default function DashboardApp() {
 
   const metrics = useMemo(() => {
     const messages = chats.flatMap((chat) => chat.messages ?? []);
-    const tokens = messages.reduce((total, message) => total + (message.stats?.inTok ?? 0) + (message.stats?.outTok ?? 0), 0);
     const models = connections.filter((connection) => connection.on && connection.model && connection.models?.some((model) => model.id === connection.model && model.ok === true)).length;
     const tools = mcps.reduce((total, server) => total + (server.on ? (server.tools ?? []).filter((tool) => tool.enabled !== false).length : 0), 0);
     return {
