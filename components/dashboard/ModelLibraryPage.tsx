@@ -6,6 +6,7 @@ import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
 import type { Conn } from '@/components/chat/types';
 import { useLocale } from '@/components/i18n/LocaleProvider';
+import './workspace-pages.css';
 
 
 const modelId: Record<string, string> = {
