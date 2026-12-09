@@ -75,9 +75,12 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
   if (listErr && manual && results.get(manual)?.ok !== true) throw new Error(results.get(manual)?.note || listErr);
   const models = ids.slice(0, 200).map((id) => {
     const detected = classifyModel(id);
-    return results.get(id) ?? previous.find((model) => model.id === id) ?? {
-      id, ok: null, note: 'Not tested yet.',
-      kind: detected.kind, capabilities: detected.capabilities, confidence: detected.confidence,
+    const saved = previous.find((model) => model.id === id);
+    return results.get(id) ?? {
+      id, ok: saved?.ok ?? null, note: saved?.note ?? 'Not tested yet.',
+      kind: saved?.kind ?? detected.kind,
+      capabilities: saved?.capabilities ?? detected.capabilities,
+      confidence: saved?.confidence ?? detected.confidence,
     };
   });
   const balance = await balanceOf(baseUrl, key);
