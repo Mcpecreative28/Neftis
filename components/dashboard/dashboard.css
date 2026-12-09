@@ -42,3 +42,22 @@
 .nd-usage-legend{display:flex;justify-content:flex-end;gap:14px;margin-top:10px}
 .nd-usage-legend span{display:flex;align-items:center;gap:6px;color:var(--nd-muted);font-size:9px}
 @media(max-width:560px){.nd-usage-head{display:grid}.nd-usage-period{width:100%;justify-content:space-between}.nd-usage-period button{flex:1;padding:0 4px;font-size:9px}.nd-usage-totals{gap:12px}.nd-usage-totals>div:first-child{width:100%;margin:0}.nd-usage-chart{gap:2px}.nd-usage-column small{font-size:7px}}
+
+
+/* Consistent responsive workspace surfaces */
+.nd-shell{isolation:isolate}
+.nd-topbar{position:sticky;top:0;z-index:25;backdrop-filter:saturate(125%) blur(14px)}
+.nd-sidebar{z-index:10;max-height:calc(100vh - 66px);overflow-y:auto;overscroll-behavior:contain}
+.nd-content{min-width:0}
+.nd-card,.nd-panel,.nd-usage-panel{border-color:var(--nd-line)}
+.nd-shell :is(button,a,input,textarea,select):focus-visible{outline:2px solid var(--nd-accent);outline-offset:3px}
+.nd-shell :is(button,a){touch-action:manipulation}
+.nd-mobile-menu{z-index:35;max-height:min(72vh,560px);overflow:auto;overscroll-behavior:contain}
+@media(max-width:640px){
+ .nd-topbar{position:sticky;top:0;padding-inline:12px}
+ .nd-layout{min-height:calc(100dvh - 58px)}
+ .nd-content{padding:20px 14px 36px}
+ .nd-sidebar{max-height:calc(100dvh - 58px)}
+ .nd-mobile-menu{position:fixed;top:64px;right:12px;left:12px;width:auto;max-height:calc(100dvh - 82px)}
+}
+@media(prefers-reduced-motion:reduce){.nd-shell *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}

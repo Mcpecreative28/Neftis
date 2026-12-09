@@ -809,3 +809,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media(max-width:760px){.topbar-actions{gap:5px}.sign-in-button,.sign-up-button{height:35px;padding-inline:9px;font-size:9px}}
 
 .auth-verification{display:grid;gap:11px;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.auth-verification strong{font-size:14px;color:var(--text)}.auth-verification p{margin:0;color:var(--muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere}.auth-verification input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);text-align:center;font:600 22px/1 ui-monospace,monospace;letter-spacing:.35em}.auth-resend{justify-self:center;padding:7px 12px;color:var(--accent);font-size:11px;font-weight:650}.auth-resend:disabled{opacity:.5}
+
+
+/* Product-wide control and surface consistency */
+:root{--focus-ring:color-mix(in srgb,var(--accent) 72%,white)}
+:where(button,a,input,textarea,select,[role=button]):focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+:where(button,a){touch-action:manipulation}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

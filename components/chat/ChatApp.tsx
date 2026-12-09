@@ -27,6 +27,7 @@ type Rec = {
 
 const DEFAULT_PREFS: Prefs = { preset: 'default', about: '', custom: '', plugins: { time: true, lang: true, brief: false }, builtinPlugins: ['calculator', 'datetime', 'json', 'text'], maxOut: '' };
 const AI_PREFIXES: Record<string, { label: string; instruction: string }> = {
+  work: { label: 'Work', instruction: 'Act as a task-focused work partner. First clarify the desired outcome from the request, then structure substantial tasks into a concise plan with ordered steps and dependencies. Execute the work using available tools and supplied context rather than merely describing how the user could do it. Keep progress updates factual, surface blockers early, preserve source evidence, and distinguish completed work from pending work. Deliver concrete results, verification evidence, and remaining risks. For small requests, skip unnecessary planning and answer directly.' },
   explain: { label: 'Explain', instruction: 'Explain the topic clearly from first principles. Define unfamiliar terms and use a concrete example.' },
   code: { label: 'Code', instruction: 'Work as a careful software engineer. Provide runnable code, explain important decisions, and include relevant tests or verification.' },
   research: { label: 'Research', instruction: 'Research the question systematically. Separate verified facts from assumptions, note uncertainty, and cite sources when available.' },
@@ -789,6 +790,10 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         <nav className='nf-page-nav flex flex-col gap-1 py-1' aria-label='Workspace pages'>
           <button onClick={() => openView('chat')} aria-current={view === 'chat' ? 'page' : undefined} className={'nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === 'chat' ? 'is-active' : '')}>
             <Icon name='chat' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Obrolan' : 'Chat'}
+          </button>
+          <button onClick={() => { openView('chat'); setSelectedPrefix('work'); }} aria-current={view === 'chat' && selectedPrefix === 'work' ? 'page' : undefined} className={'nf-nav-item nf-work-nav flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === 'chat' && selectedPrefix === 'work' ? 'is-active' : '')}>
+            <Icon name='briefcase' className='size-[18px]' />Work
+            <span className='nf-work-badge'>{lang.toLowerCase().startsWith('id') ? 'MODE' : 'MODE'}</span>
           </button>
           <a href='/projects' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='briefcase' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Proyek' : 'Projects'}
