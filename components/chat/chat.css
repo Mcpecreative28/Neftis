@@ -243,3 +243,22 @@
  .nf .nf-page-nav{max-height:44vh;overflow-y:auto}
  .nf .nf-nav-item{min-height:44px}
 }
+
+
+/* Work mode and shared workspace polish */
+.nf .nf-work-nav{background:color-mix(in srgb,var(--acc) 6%,transparent);border:1px solid color-mix(in srgb,var(--acc) 18%,var(--line))}
+.nf .nf-work-nav svg{color:var(--acc)}
+.nf .nf-work-badge{margin-left:auto;padding:2px 6px;border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:5px;color:var(--acc);font-size:8px;font-weight:700;letter-spacing:.08em}
+.nf .nf-ai-prefix-tag{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:4px 8px;border:1px solid color-mix(in srgb,var(--acc) 28%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--acc) 8%,var(--panel));color:var(--acc);font-size:10px;font-weight:650}
+.nf .nf-ai-prefix-tag svg{width:12px;height:12px}
+.nf .nf-bubble{line-height:1.72}
+.nf .nf-bubble :is(h1,h2,h3){letter-spacing:-.025em;line-height:1.25}
+.nf .nf-bubble :is(pre,table){border-radius:12px}
+.nf .nf-history-list{padding-bottom:8px}
+.nf :is(button,a,input,textarea,[role=button]):focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+@media(max-width:767px){
+ .nf .nf-page-nav{padding-bottom:10px}
+ .nf .nf-work-nav{min-height:46px}
+ .nf .nf-history-heading{margin-top:2px}
+}
+@media(prefers-reduced-motion:reduce){.nf .nf-work-nav{transition:none}}
