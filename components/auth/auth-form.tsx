@@ -8,7 +8,7 @@ import { useLocale } from "@/components/i18n/LocaleProvider";
 
 
 const authId: Record<string, string> = {
-  'Create your space.':'Buat ruang kerjamu.','Welcome back.':'Selamat datang kembali.','One account for your tools, conversations, and discoveries.':'Satu akun untuk alat, percakapan, dan hal yang kamu temukan.','Sign in to continue to your private Neftis workspace.':'Masuk untuk melanjutkan ke ruang kerja Neftis milikmu.','OR WITH EMAIL':'ATAU DENGAN EMAIL','Display name':'Nama tampilan','Email address':'Alamat email','Password':'Kata sandi','Please wait…':'Tunggu sebentar…','Create account':'Buat akun','Sign in':'Masuk','Check your email':'Periksa email kamu','Enter the 6-digit verification code sent to ':'Masukkan kode verifikasi 6 digit yang dikirim ke ','Email verification code':'Kode verifikasi email','Verifying…':'Memverifikasi…','Verify email':'Verifikasi email','Resend code':'Kirim ulang kode','Already have an account?':'Sudah punya akun?','New to Neftis?':'Baru di Neftis?','Create an account':'Buat akun','PRIVATE BY DEFAULT':'PRIVAT SEJAK AWAL','NEFTIS / ACCOUNT':'NEFTIS / AKUN','Neftis home':'Beranda Neftis','System language':'Bahasa sistem','Follow device':'Ikuti perangkat','Indonesia':'Indonesia','English':'Inggris','Language':'Bahasa',
+  'Create your space.':'Buat ruang kerjamu.','Welcome back.':'Selamat datang kembali.','One account for your conversations and AI workspace.':'Satu akun untuk percakapan dan ruang kerja AI Neftis.','Sign in to continue to your private Neftis workspace.':'Masuk untuk melanjutkan ke ruang kerja Neftis milikmu.','OR WITH EMAIL':'ATAU DENGAN EMAIL','Display name':'Nama tampilan','Email address':'Alamat email','Password':'Kata sandi','Please wait…':'Tunggu sebentar…','Create account':'Buat akun','Sign in':'Masuk','Check your email':'Periksa email kamu','Enter the 6-digit verification code sent to ':'Masukkan kode verifikasi 6 digit yang dikirim ke ','Email verification code':'Kode verifikasi email','Verifying…':'Memverifikasi…','Verify email':'Verifikasi email','Resend code':'Kirim ulang kode','Already have an account?':'Sudah punya akun?','New to Neftis?':'Baru di Neftis?','Create an account':'Buat akun','PRIVATE BY DEFAULT':'PRIVAT SEJAK AWAL','NEFTIS / ACCOUNT':'NEFTIS / AKUN','Neftis home':'Beranda Neftis','System language':'Bahasa sistem','Follow device':'Ikuti perangkat','Indonesia':'Indonesia','English':'Inggris','Language':'Bahasa',
 };
 function authText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return authId[value] ?? value;
@@ -106,7 +106,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <span />
       </div>
       <Link className="auth-brand" href="/" aria-label={authText(locale, 'Neftis home')}>
-        <span className="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 25V7l18 18V7" stroke="currentColor" strokeWidth="4" strokeLinecap="square" strokeLinejoin="miter"/><path d="M21 7h4v4" stroke="#A85F43" strokeWidth="3"/></svg></span>
+        <span className="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 25V7l18 18V7" stroke="currentColor" strokeWidth="4" strokeLinecap="square" strokeLinejoin="miter"/><path d="M21 7h4v4" stroke="var(--accent)" strokeWidth="3"/></svg></span>
         <span>NEFTIS</span>
       </Link>
 
@@ -193,7 +193,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <div className='auth-language'><label>{authText(locale, 'Language')}<select value={preference} onChange={(event) => setPreference(event.target.value as 'system' | 'id' | 'en')}><option value='system'>{authText(locale, 'Follow device')}</option><option value='id'>Indonesia</option><option value='en'>English</option></select></label></div>
       <footer className="auth-footer">
         <span>{authText(locale, 'PRIVATE BY DEFAULT')}</span>
-        <span>NEFTIS / DIGITAL COMMONS</span>
+        <span>NEFTIS / AI WORKSPACE</span>
       </footer>
     </main>
   );
