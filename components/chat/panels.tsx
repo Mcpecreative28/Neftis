@@ -16,7 +16,7 @@ const panelId: Record<string, string> = {
 };
 function panelText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return panelId[value] ?? value;
-  return Object.entries(panelId).find(([english, indonesian]) => indonesian === value)?.[0] ?? value;
+  return Object.entries(panelId).find(([, indonesian]) => indonesian === value)?.[0] ?? value;
 }
 
 async function post<R>(url: string, body: unknown): Promise<R> {
