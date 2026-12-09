@@ -227,7 +227,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [atts, setAtts] = useState<Att[]>([]);
   const [attErr, setAttErr] = useState('');
   const [reading, setReading] = useState(false);
-  const [attachOpen, setAttachOpen] = useState(false);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pausedJobId, setPausedJobId] = useState<string | null>(null);
@@ -239,13 +238,10 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [speaking, setSpeaking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
-  const attachRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [runStartedAt, setRunStartedAt] = useState(0);
   const recRef = useRef<Rec | null>(null);
-  const imgRef = useRef<HTMLInputElement>(null);
-  const vidRef = useRef<HTMLInputElement>(null);
-  const docRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const tm = setTimeout(() => {
@@ -329,15 +325,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     el.style.height = 'auto';
     el.style.height = Math.min(el.scrollHeight, 200) + 'px';
   }, [input]);
-  useEffect(() => {
-    if (!attachOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!attachRef.current?.contains(e.target as Node)) setAttachOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [attachOpen]);
-
   const toast = (text: string, action?: Toast['action']) => {
     const id = crypto.randomUUID();
     setToasts((ts) => [...ts.slice(-2), { id, text, action }]);
@@ -974,26 +961,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                 />
                 <div className='nf-composer-controls mt-2 flex items-center gap-2'>
                   <Dropdown value={selectedPrefix} options={prefixOpts} onChange={setSelectedPrefix} label='AI mode' icon='spark' align='left' up />
-                  <div ref={attachRef} className='relative'>
-                    <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => setAttachOpen((o) => !o)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='clip' /></button>
-                    {attachOpen && (
-                      <div className='nf-pop absolute bottom-full left-0 z-50 mb-2 w-52 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-2xl shadow-black/40'>
-                        {[
-                          { icon: 'image', name: t('photo'), r: imgRef },
-                          { icon: 'video', name: t('video'), r: vidRef },
-                          { icon: 'doc', name: t('document'), r: docRef },
-                        ].map((o) => (
-                          <button key={o.icon} type='button' onClick={() => { setAttachOpen(false); o.r.current?.click(); }} className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-[var(--fg)]! transition hover:bg-[var(--panel2)]'>
-                            <span className='grid size-8 place-items-center rounded-lg bg-[var(--acc)]/15 text-[var(--acc)]'><Icon name={o.icon} className='size-4' /></span>
-                            {o.name}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <input ref={imgRef} type='file' accept='image/*' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
-                    <input ref={vidRef} type='file' accept='video/*' onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
-                    <input ref={docRef} type='file' accept='.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
-                  </div>
+                  <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => fileRef.current?.click()} className='nf-attach-trigger grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='plus' className='size-5' /></button>
+                  <input ref={fileRef} type='file' accept='image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
 
                   <div className='flex-1' />
                   {busy ? (
