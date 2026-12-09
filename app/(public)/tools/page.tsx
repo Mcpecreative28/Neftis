@@ -1,5 +1,5 @@
-import { ToolsPage } from '@/components/public/PublicSite';
+import { redirect } from "next/navigation";
 
-export default function ToolsRoute() {
-  return <ToolsPage />;
+export default function ToolsPage() {
+  redirect("/dashboard");
 }

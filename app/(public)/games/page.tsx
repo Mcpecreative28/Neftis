@@ -1,5 +1,5 @@
-import { GamesPage } from '@/components/public/PublicSite';
+import { redirect } from "next/navigation";
 
-export default function GamesRoute() {
-  return <GamesPage />;
+export default function GamesPage() {
+  redirect("/dashboard");
 }

@@ -1,5 +1,5 @@
-import { AchievementsPage } from '@/components/public/PublicSite';
+import { redirect } from "next/navigation";
 
-export default function AchievementsRoute() {
-  return <AchievementsPage />;
+export default function AchievementsPage() {
+  redirect("/dashboard");
 }

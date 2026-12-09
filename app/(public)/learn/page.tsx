@@ -1,5 +1,5 @@
-import { LearnPage } from '@/components/public/PublicSite';
+import { redirect } from "next/navigation";
 
-export default function LearnRoute() {
-  return <LearnPage />;
+export default function LearnPage() {
+  redirect("/dashboard");
 }
