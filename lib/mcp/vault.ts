@@ -3,8 +3,18 @@ import { and, count, eq, inArray } from 'drizzle-orm';
 import { db } from '../database';
 import { mcpConnections, type McpConnection } from '../database/schema';
 import { mcpConnect, type McpTool } from '../ai/mcp';
+import { assertSafeUrl, safeFetch } from '../security/safe-fetch';
 
 export type McpAuth = 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none';
+type OAuthSecret = {
+  kind: 'oauth2';
+  accessToken: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  tokenEndpoint: string;
+  clientId: string;
+  resource?: string;
+};
 const KEY_VERSION = 'v1';
 
 function encryptionKey(): Buffer {
@@ -20,7 +30,7 @@ function encryptionKey(): Buffer {
 }
 
 function aad(userId: string, connectionId: string) {
-  return Buffer.from(`neftis:mcp:${KEY_VERSION}:${userId}:${connectionId}`, 'utf8');
+  return Buffer.from('neftis:mcp:' + KEY_VERSION + ':' + userId + ':' + connectionId, 'utf8');
 }
 
 function encryptSecret(userId: string, connectionId: string, secret: string) {
@@ -42,6 +52,51 @@ function decryptSecret(record: McpConnection): string {
   ]).toString('utf8');
 }
 
+function parseOAuthSecret(raw: string): OAuthSecret | null {
+  try {
+    const value = JSON.parse(raw) as Partial<OAuthSecret>;
+    if (value.kind !== 'oauth2' || typeof value.accessToken !== 'string' ||
+        typeof value.tokenEndpoint !== 'string' || typeof value.clientId !== 'string') return null;
+    return value as OAuthSecret;
+  } catch { return null; }
+}
+
+async function accessTokenFor(record: McpConnection): Promise<string> {
+  const raw = decryptSecret(record);
+  const bundle = parseOAuthSecret(raw);
+  if (!bundle) return raw;
+  if (!bundle.expiresAt || bundle.expiresAt > Date.now() + 45_000) return bundle.accessToken;
+  if (!bundle.refreshToken) throw new Error('The connector authorization expired. Reconnect this service to continue.');
+  assertSafeUrl(bundle.tokenEndpoint);
+  const form = new URLSearchParams({
+    grant_type: 'refresh_token',
+    refresh_token: bundle.refreshToken,
+    client_id: bundle.clientId,
+    ...(bundle.resource ? { resource: bundle.resource } : {}),
+  });
+  const response = await safeFetch(bundle.tokenEndpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: form.toString(),
+    timeoutMs: 15000,
+    maxResponseBytes: 100_000,
+  });
+  const payload = await response.json().catch(() => null) as { access_token?: string; refresh_token?: string; expires_in?: number } | null;
+  if (!response.ok || !payload || typeof payload.access_token !== 'string') {
+    throw new Error('The connector authorization expired. Reconnect this service to continue.');
+  }
+  const next: OAuthSecret = {
+    ...bundle,
+    accessToken: payload.access_token,
+    refreshToken: typeof payload.refresh_token === 'string' ? payload.refresh_token : bundle.refreshToken,
+    expiresAt: typeof payload.expires_in === 'number' ? Date.now() + payload.expires_in * 1000 : undefined,
+  };
+  const encrypted = encryptSecret(record.userId, record.id, JSON.stringify(next));
+  await db.update(mcpConnections).set({ ...encrypted, updatedAt: new Date() })
+    .where(and(eq(mcpConnections.id, record.id), eq(mcpConnections.userId, record.userId)));
+  return next.accessToken;
+}
+
 export type SafeMcpConnection = {
   id: string; name: string; url: string; auth: McpAuth; on: boolean;
   tools: (McpTool & { enabled: boolean })[]; catalogId?: string;
@@ -61,12 +116,12 @@ export async function listUserMcpConnections(userId: string): Promise<SafeMcpCon
 }
 
 export async function createUserMcpConnection(input: {
-  userId: string; name: string; url: string; token: string; auth: McpAuth; catalogId?: string;
+  userId: string; name: string; url: string; token: string; auth: McpAuth; catalogId?: string; secretValue?: string;
 }) {
   const [usage] = await db.select({ total: count() }).from(mcpConnections).where(eq(mcpConnections.userId, input.userId));
   if (usage.total >= 6) throw new Error('MCP connection limit reached (6 per account).');
   const id = randomUUID();
-  const secret = encryptSecret(input.userId, id, input.token);
+  const secret = encryptSecret(input.userId, id, input.secretValue ?? input.token);
   const discovered = await mcpConnect(input.url, input.token, input.auth);
   const [record] = await db.insert(mcpConnections).values({
     id, userId: input.userId, name: input.name || discovered.name || new URL(input.url).hostname,
@@ -101,26 +156,28 @@ export async function resolveMcpConnectionsForChat(userId: string, requested: { 
   if (!ids.length) return [];
   const rows = await db.select().from(mcpConnections).where(and(eq(mcpConnections.userId, userId), inArray(mcpConnections.id, ids)));
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return requested.filter((item) => uuid.test(item.id)).flatMap((item) => {
+  const resolved: { name: string; url: string; token: string; auth: McpAuth; tools: { name: string; description: string; schema: Record<string, unknown> }[] }[] = [];
+  for (const item of requested) {
+    if (!uuid.test(item.id)) continue;
     const record = byId.get(item.id);
-    if (!record || !record.enabled) return [];
+    if (!record || !record.enabled) continue;
     const allowed = new Set(record.enabledTools);
     const requestedNames = new Set(item.tools);
     const tools = record.tools.filter((tool) => allowed.has(tool.name) && requestedNames.has(tool.name));
-    if (!tools.length) return [];
-    return [{
-      name: record.name, url: record.url, token: decryptSecret(record),
+    if (!tools.length) continue;
+    resolved.push({
+      name: record.name, url: record.url, token: await accessTokenFor(record),
       auth: record.auth as McpAuth,
       tools: tools.map((tool) => ({ name: tool.name, description: tool.description, schema: tool.schema })),
-    }];
-  });
+    });
+  }
+  return resolved;
 }
-
 
 export async function refreshUserMcpConnection(userId: string, id: string) {
   const [record] = await db.select().from(mcpConnections).where(and(eq(mcpConnections.id, id), eq(mcpConnections.userId, userId))).limit(1);
   if (!record) return null;
-  const token = decryptSecret(record);
+  const token = await accessTokenFor(record);
   const discovered = await mcpConnect(record.url, token, record.auth as McpAuth);
   const names = new Set(discovered.tools.map((tool) => tool.name));
   const enabledTools = record.enabledTools.filter((name) => names.has(name));
