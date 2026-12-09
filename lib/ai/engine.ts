@@ -375,7 +375,9 @@ export function classifyModel(id: string): { kind: ModelKind; capabilities: Mode
   if (/whisper|transcri|asr|speech[-_ ]?to[-_ ]?text/.test(name)) return { kind: 'audio', capabilities: ['audio-input'], confidence: 'name-based' };
   if (/tts|text[-_ ]?to[-_ ]?speech|speech[-_ ]?generation|audio[-_ ]?generation|musicgen|eleven[-_ ]?labs/.test(name)) return { kind: 'audio', capabilities: ['audio-output'], confidence: 'name-based' };
   const vision = /gpt-4o|gpt-4\.1|gemini|claude-3|claude-sonnet|claude-opus|llava|pixtral|qwen.*vl|internvl|vision/.test(name);
-  return { kind: 'chat', capabilities: vision ? ['text', 'vision'] : ['text'], confidence: vision ? 'name-based' : 'inferred' };
+  const audio = /audio|voice|speech/.test(name);
+  const capabilities: ModelCapability[] = ['text', ...(vision ? ['vision' as const] : []), ...(audio ? ['audio-input' as const, 'audio-output' as const] : [])];
+  return { kind: 'chat', capabilities, confidence: vision || audio ? 'name-based' : 'inferred' };
 }
 
 function modelIds(payload: unknown): string[] {
