@@ -125,7 +125,7 @@ export default function DashboardApp() {
         <Link href='/ai' className='nd-brand'><Logo className='nd-logo' /><span>Neftis</span></Link>
         <div className='nd-top-actions'>
           <Link href='/ai' className='nd-top-link'><Icon name='plus' />{dashboardText(locale, 'New chat')}</Link>
-          <Link href='/settings' className='nd-icon-link' aria-label={dashboardText(locale, 'Settings')}><Icon name='personality' /></Link>
+          <Link href='/settings' className='nd-icon-link' aria-label={dashboardText(locale, 'Settings')}><Icon name='settings' /></Link>
           <button type='button' className='nd-icon-link nd-menu-trigger' aria-label='Open workspace navigation' aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button>
           <span className='nd-avatar' title={name}>{name.trim().slice(0, 1).toUpperCase()}</span>
         </div>
