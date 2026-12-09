@@ -3,7 +3,7 @@ import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { consumeRateLimit } from '../../../lib/security/rate-limit';
-import { balanceOf, listModels, probe } from '../../../lib/ai/engine';
+import { balanceOf, classifyModel, listModels, probe } from '../../../lib/ai/engine';
 import { hostKind, resolveBaseUrl } from '../../../lib/ai/meta';
 import {
   assertCredentialVaultConfigured, createUserAiConnection, getUserAiConnection,
@@ -39,19 +39,47 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
     listErr = error instanceof Error ? error.message : 'Could not list models';
     if (!manual) throw new Error(listErr);
   }
-  const asked = Array.isArray(test) ? test.filter((value): value is string => typeof value === 'string') : ids.slice(0, 12);
-  const want = [...(manual ? [manual] : []), ...asked].filter((id, index, all) => MODEL.test(id) && all.indexOf(id) === index).slice(0, 12);
+  if (manual && !ids.includes(manual)) ids = [manual, ...ids];
+  const asked = Array.isArray(test)
+    ? test.filter((value): value is string => typeof value === 'string')
+    : ids.filter((id) => classifyModel(id).kind === 'chat').slice(0, 12);
+  const want = [...(manual && classifyModel(manual).kind === 'chat' ? [manual] : []), ...asked]
+    .filter((id, index, all) => MODEL.test(id) && classifyModel(id).kind === 'chat' && all.indexOf(id) === index)
+    .slice(0, 12);
   const results = new Map<string, StoredModel>();
+  for (const id of ids.slice(0, 200)) {
+    const detected = classifyModel(id);
+    if (detected.kind !== 'chat') {
+      results.set(id, {
+        id, ok: null,
+        note: 'Detected ' + detected.kind + '; chat endpoint verification is not applicable.',
+        kind: detected.kind, capabilities: detected.capabilities, confidence: detected.confidence,
+      });
+    }
+  }
   for (let i = 0; i < want.length; i += 4) {
     await Promise.all(want.slice(i, i + 4).map(async (id) => {
       const result = await probe(kind, baseUrl, key, id);
       const old = previous.find((model) => model.id === id);
-      results.set(id, { id, ok: result.ok === null && old?.ok === true ? true : result.ok, note: result.note || old?.note || '' });
+      const detected = classifyModel(id);
+      results.set(id, {
+        id, ok: result.ok === null && old?.ok === true ? true : result.ok,
+        note: result.note || old?.note || '',
+        kind: detected.kind, capabilities: detected.capabilities, confidence: detected.confidence,
+      });
     }));
   }
+  if (manual && classifyModel(manual).kind !== 'chat') {
+    throw new Error('Model terdeteksi sebagai ' + classifyModel(manual).kind + ', bukan model chat. Model ini belum bisa dipilih untuk percakapan.');
+  }
   if (listErr && manual && results.get(manual)?.ok !== true) throw new Error(results.get(manual)?.note || listErr);
-  if (manual && !ids.includes(manual)) ids = [manual, ...ids];
-  const models = ids.slice(0, 200).map((id) => results.get(id) ?? previous.find((model) => model.id === id) ?? { id, ok: null, note: '' });
+  const models = ids.slice(0, 200).map((id) => {
+    const detected = classifyModel(id);
+    return results.get(id) ?? previous.find((model) => model.id === id) ?? {
+      id, ok: null, note: 'Not tested yet.',
+      kind: detected.kind, capabilities: detected.capabilities, confidence: detected.confidence,
+    };
+  });
   const balance = await balanceOf(baseUrl, key);
   return { kind, models, balance: balance?.text ?? '', empty: balance?.empty ?? false };
 }
