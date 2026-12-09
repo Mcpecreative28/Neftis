@@ -801,7 +801,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         <button onClick={newChat} className={primary + ' justify-center'}><Icon name='plus' className='size-5' />{t('newChat')}</button>
         <nav className='nf-page-nav flex flex-col gap-0.5 border-y border-[var(--line)] py-2' aria-label='Workspace pages'>
           <a href='/dashboard' className='flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-[var(--mute)]! transition hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!'>
-            <Icon name='dashboard' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Dashboard' : 'Dashboard'}
+            <Icon name='dashboard' className='size-[18px]' />Dashboard
           </a>
           {NAV.map((n) => (
             <button key={n.id} onClick={() => openView(n.id)} aria-current={view === n.id ? 'page' : undefined} className={'flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ' + (view === n.id ? 'bg-[var(--panel2)] text-[var(--fg)]!' : 'text-[var(--mute)]! hover:bg-[var(--panel2)]/70 hover:text-[var(--fg)]!')}>
