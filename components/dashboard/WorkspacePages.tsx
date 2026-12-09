@@ -57,28 +57,22 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
   }
 
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';
+  const activePath = title === 'Activity' ? '/activity' : title === 'Projects' ? '/projects' : title === 'Artifacts' ? '/artifacts' : title === 'Overview' ? '/dashboard' : '';
+  const navigation = [['/dashboard','Overview'],['/ai','AI Workspace'],['/activity','Activity'],['/projects','Projects'],['/artifacts','Artifacts'],['/providers','API keys'],['/models','Model Library'],['/memory','Memory network'],['/personality','Personality'],['/connectors','Connectors'],['/skills','Skills'],['/plugins','Plugins'],['/settings','Settings']];
   return (
     <main className='nw-shell'>
       <header className='nw-topbar'>
         <Link href='/dashboard' className='nw-brand'><Logo className='nw-logo' /><span>Neftis</span></Link>
         <div className='nw-top-actions'><span className='nw-user'>{name}</span><Link href='/settings' aria-label={workspaceText(locale, 'Settings')} className='nw-icon-link'><Icon name='personality' /></Link><button type='button' aria-label='Buka navigasi' aria-expanded={mobileMenuOpen} className='nw-icon-link nw-menu-trigger' onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button></div>
         {mobileMenuOpen && <nav className='nw-mobile-menu' aria-label='Navigasi workspace'>
-          {[['/dashboard','Overview'],['/ai','AI Workspace'],['/activity','Activity'],['/projects','Projects'],['/artifacts','Artifacts'],['/providers','API keys'],['/models','Model Library'],['/personality','Personality'],['/connectors','Connectors'],['/skills','Skills'],['/plugins','Plugins'],['/settings','Settings']].map(([href,label]) => <Link key={href} href={href}>{workspaceText(locale, label)}</Link>)}
+          {navigation.map(([href,label]) => <Link key={href} href={href} aria-current={activePath === href ? 'page' : undefined}>{workspaceText(locale, label)}</Link>)}
         </nav>}
       </header>
       <div className='nw-layout'>
         <aside className='nw-sidebar'>
           <div className='nw-side-label'>{workspaceText(locale, 'Workspace').toUpperCase()}</div>
           <nav>
-            <Link href='/dashboard' ><Icon name='dashboard' />{workspaceText(locale, 'Overview')}</Link>
-            <Link href='/activity' className={title === 'Activity' ? 'active' : ''} ><Icon name='chat' />{workspaceText(locale, 'Activity')}</Link>
-            <Link href='/projects' className={title === 'Projects' ? 'active' : ''} ><Icon name='doc' />{workspaceText(locale, 'Projects')}</Link>
-            <Link href='/artifacts' className={title === 'Artifacts' ? 'active' : ''} ><Icon name='layers' />{workspaceText(locale, 'Artifacts')}</Link>
-            <Link href='/ai' ><Icon name='spark' />{workspaceText(locale, 'AI Workspace')}</Link>
-            <Link href='/providers' ><Icon name='key' />{workspaceText(locale, 'API keys')}</Link>
-            <Link href='/models' ><Icon name='network' />{workspaceText(locale, 'Model Library')}</Link>
-            <Link href='/memory' ><Icon name='network' />{workspaceText(locale, 'Memory network')}</Link>
-            <Link href='/settings' ><Icon name='personality' />{workspaceText(locale, 'Settings')}</Link>
+            {navigation.map(([href,label]) => <Link key={href} href={href} className={activePath === href ? 'active' : ''} aria-current={activePath === href ? 'page' : undefined}><Icon name={href === '/dashboard' ? 'dashboard' : href === '/ai' ? 'spark' : href === '/activity' ? 'chat' : href === '/projects' ? 'doc' : href === '/artifacts' ? 'layers' : href === '/providers' ? 'key' : href === '/models' || href === '/memory' ? 'network' : 'personality'} />{workspaceText(locale, label)}</Link>)}
           </nav>
           <div className='nw-side-foot'><span />{session.user.email}</div>
         </aside>

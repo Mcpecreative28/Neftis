@@ -9,7 +9,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import './dashboard.css';
 
 type LocalMessage = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
-type LocalChat = { id: string; title: string; messages?: LocalMessage[]; updatedAt?: number | string };
+type LocalChat = { id: string; title: string; messages?: LocalMessage[]; createdAt?: number | string; updatedAt?: number | string };
 type LocalConnection = { on?: boolean; model?: string; models?: Array<{ id?: string; ok?: boolean | null }> };
 type LocalMcp = { on?: boolean; tools?: Array<{ enabled?: boolean }> };
 type LocalSkill = { on?: boolean };
@@ -70,7 +70,7 @@ const dashboardId: Record<string, string> = {
   'Messages':'Pesan',
   'Tokens recorded':'Token tercatat',
   'Verified providers':'Provider terverifikasi',
-  'Saved on this device':'Tersimpan di perangkat ini',
+  'Stored in this browser':'Tersimpan di perangkat ini',
   'Across saved conversations':'Dari semua percakapan tersimpan',
   'Provider-reported usage':'Penggunaan dari laporan provider',
   'With an available selected model':'Dengan model pilihan yang tersedia',
@@ -91,7 +91,7 @@ const dashboardId: Record<string, string> = {
   'Available tools':'Alat tersedia',
   'Configure your workspace':'Atur ruang kerjamu',
   'Connect services and shape how Neftis works.':'Hubungkan layanan dan atur cara kerja Neftis.',
-  'Conversation history, skills and connection settings shown here are stored in this browser. Token totals include only usage reported by providers.':'Riwayat percakapan, skills, dan koneksi yang tampil di sini tersimpan di browser ini. Total token hanya menghitung laporan dari provider.',
+  'Conversation history, skills and connection settings shown here are stored in this browser. Token totals include only usage reported by providers.':'Riwayat percakapan dan sebagian preferensi tersimpan di browser ini. Data provider dibaca dari akun; token hanya dihitung jika provider melaporkannya.',
 
 };
 function dashboardText(locale: 'id' | 'en', value: string) { return locale === 'id' ? (dashboardId[value] ?? value) : value; }
@@ -178,7 +178,11 @@ export default function DashboardApp() {
   }
 
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';
-  const recent = chats.slice(0, 5);
+  const recent = [...chats].sort((a, b) => {
+    const dateA = new Date(a.updatedAt ?? a.createdAt ?? 0).getTime();
+    const dateB = new Date(b.updatedAt ?? b.createdAt ?? 0).getTime();
+    return (Number.isFinite(dateB) ? dateB : 0) - (Number.isFinite(dateA) ? dateA : 0);
+  }).slice(0, 5);
   const connected = connections.find((connection) => connection.on && connection.model && connection.models?.some((model) => model.id === connection.model && model.ok === true));
   const thinkingLabel = thinking === 'auto' ? 'Adaptive' : thinking.charAt(0).toUpperCase() + thinking.slice(1);
 

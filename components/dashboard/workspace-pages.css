@@ -145,3 +145,8 @@
  .nw-user{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){.nw-shell *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* Clear current location in both desktop and mobile workspace navigation. */
+.nw-sidebar nav a[aria-current='page'],.nw-mobile-menu a[aria-current='page']{background:var(--nw-soft);color:var(--nw-text)}
+.nw-sidebar nav a[aria-current='page']{box-shadow:inset 2px 0 0 var(--nw-accent)}
+.nw-mobile-menu a[aria-current='page']{font-weight:700}
