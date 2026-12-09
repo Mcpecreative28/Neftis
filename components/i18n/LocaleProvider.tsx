@@ -19,7 +19,7 @@ const LocaleContext = createContext<LocaleContextValue>({
 const listeners = new Set<() => void>();
 
 function systemLocale(): AppLocale {
-  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('id') ? 'id' : 'en';
+  return typeof navigator !== 'undefined' && (navigator.languages?.[0] ?? navigator.language).toLowerCase().startsWith('id') ? 'id' : 'en';
 }
 
 function getLocaleSnapshot(): string {
