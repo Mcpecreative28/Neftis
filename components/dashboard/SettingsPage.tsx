@@ -15,7 +15,7 @@ const settingsId: Record<string, string> = {
 };
 function settingsText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return settingsId[value] ?? value;
-  return Object.entries(settingsId).find(([english, indonesian]) => indonesian === value)?.[0] ?? value;
+  return Object.entries(settingsId).find(([, indonesian]) => indonesian === value)?.[0] ?? value;
 }
 
 const areas = [
