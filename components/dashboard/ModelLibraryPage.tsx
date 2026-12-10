@@ -6,6 +6,7 @@ import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
 import type { Conn } from '@/components/chat/types';
 import { useLocale } from '@/components/i18n/LocaleProvider';
+import { useRememberedState } from '@/lib/use-remembered-state';
 import './workspace-pages.css';
 
 
@@ -26,7 +27,7 @@ export default function ModelLibraryPage() {
   const [connections, setConnections] = useState<Conn[]>([]);
   const [connectionLoadError, setConnectionLoadError] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useRememberedState('models:search-query', '');
   const [selected, setSelected] = useState<{ connection: string; model: string } | null>(null);
   const [routing, setRouting] = useState<Record<string, { connectionId: string; modelId: string }>>({});
   const tasks = [{ id: 'chat', label: modelText(locale, 'General chat') }, { id: 'code', label: modelText(locale, 'Code & engineering') }, { id: 'research', label: modelText(locale, 'Research & analysis') }, { id: 'image', label: modelText(locale, 'Image') }, { id: 'video', label: modelText(locale, 'Video') }, { id: 'music', label: modelText(locale, 'Music') }, { id: 'document', label: modelText(locale, 'Documents') }];
