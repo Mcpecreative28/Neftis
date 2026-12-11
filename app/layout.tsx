@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./auth-controls.css";
+import "./polish.css";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { NavigationMemory } from "@/components/navigation/NavigationMemory";
 
