@@ -1,91 +1,91 @@
-# Neftis V6 — Foundation architecture
+# Neftis V2 — Product and system architecture
 
-## Status
-This document describes the intended rebuild on `rebuild/platform-foundation`. It is an implementation contract, not a claim that the listed services are already connected. The current V6 UI remains a client-side preview until each backend phase is implemented and tested.
+## Product contract
 
-## Product boundaries
-- Public areas: overview, tools, games, knowledge, community, and services.
-- Account areas: dashboard, profile, settings, AI connections, and private media library.
-- AI chat, provider credentials, usage records, uploads, and personal history require an authenticated account.
-- Do not add creator-personal-profile content to the public product.
+Neftis is a **ChatApp-first AI workspace**. The primary experience is the conversation workspace; Work, Research, memory, model selection, projects, files, skills, plugins, and connectors extend that experience rather than becoming unrelated public-facing products.
 
-## Target application structure
+Do not reintroduce the previous Aifalx/AifalxzGen1 visual direction or the old Neftis V1 product structure. In particular, do not add Tools, Learn, Community, Games, Achievements, public service directories, creator-profile pages, or a generic multi-page dashboard shell.
 
-```text
-app/
-├── (public)/                 # public routes; URL group is invisible
-│   ├── page.tsx
-│   ├── tools/ games/ learn/ community/ services/
-│   └── ai/
-├── (auth)/                   # login and registration
-├── dashboard/ profile/
-├── settings/                 # appearance, language, security, AI connections
-├── admin/
-└── api/
-    ├── auth/ ai/ providers/ user/ uploads/
-components/
-├── ui/ layout/ ai/ dashboard/ settings/ uploads/
-lib/
-├── auth/ database/ crypto/ security/ validation/ rate-limit/
-├── ai/                       # provider adapters, gateway, discovery, usage
-└── storage/                  # R2 client, validation, processing
- drizzle/                     # schema and migrations
- public/ tests/ docs/
-```
+## Current application areas
 
-This structure extends the agreed route map; it must not replace it with a different top-level architecture.
+- `/ai` — primary ChatApp workspace; chat, Work mode, model/reasoning selection, history, composer and connected capabilities.
+- `/dashboard` — account/workspace overview.
+- `/activity` — saved conversation activity.
+- `/projects` and `/artifacts` — project context and generated work.
+- `/providers` and `/models` — user-owned API connections, verification, model discovery and routing.
+- `/memory` — memory controls and graph/semantic-memory status.
+- `/skills`, `/plugins`, `/connectors`, `/personality` — assistant capabilities and configuration.
+- `/settings` — account and workspace preferences.
+- `/login` — existing authentication entry point.
 
-## Stack decisions
-- Next.js App Router + React + TypeScript; deploy to Vercel.
-- Neon Managed Better Auth for email/password sessions and social OAuth; auth-owned tables stay in the `neon_auth` schema.
-- Neon PostgreSQL with Drizzle ORM for application profiles, provider connections, conversations, usage, and file metadata. Application tables reference the managed auth user ID.
-- Cloudflare R2 for private binary objects; Neon stores metadata and ownership, not file bytes.
-- Provider adapter layer: Gemini native API, OpenAI-compatible endpoints (including validated custom Base URL), Anthropic native API, and future protocol adapters.
-- Cloudflare WAF/rate limiting at the edge; application-level per-user limits and quotas remain authoritative.
+Work is a mode/session inside ChatApp, not a standalone dashboard product. Keep navigation focused and consistent across mobile and desktop.
 
-## Authentication implementation
-- The current auth integration uses Neon's `@neon/auth` Next.js server and client SDKs.
-- `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` are server-only configuration; never expose the cookie secret to the browser.
-- Email/password is enabled on the development project. Google shared OAuth is for development only; production should use an OAuth app owned by Neftis.
-- GitHub OAuth requires a Neftis-owned GitHub OAuth App and must be configured in Neon Auth. Its client secret is stored by Neon, not in the Next.js environment.
-- Protected routes include `/ai`, `/dashboard`, `/profile`, `/settings`, and `/admin`.
+## Technology and deployment
 
-## AI provider credentials
-- Support multiple provider connections per account.
-- Support encrypted persistent credentials and session-only temporary credentials; the user chooses the storage mode for each connection.
-- Encrypt secrets with authenticated encryption (AES-256-GCM); keep the master key in server environment variables, never in the database.
-- Never return stored secrets to the browser, include them in logs, or expose them to another account.
-- Session-only secrets need server-side TTL storage; do not rely on Vercel function memory.
-- Custom Base URLs require HTTPS, strict host/IP validation, private and metadata address blocking, safe redirect handling, and DNS-rebinding defenses to prevent SSRF.
-- Provider/model usage must be attributed to the user, connection, and model. Do not claim a provider call is available until the provider connection is tested.
+- Next.js App Router, React and TypeScript.
+- Vercel Production deployment; keep the existing deployment workflow and CI gates.
+- Neon PostgreSQL and the existing Neon Auth integration.
+- Vercel Workflow SDK for durable background work.
+- Cloudflare services may be used for appropriate edge/storage/security workloads; do not add infrastructure without a measured need.
+- Rust is not part of the current application migration plan. Keep the existing TypeScript/Next.js runtime unless profiling demonstrates a concrete bottleneck.
 
-## Upload and camera subsystem
-- Accepted initial families: PDF and common office/text data documents; JPEG/PNG/WebP/GIF images; MP4/WebM video. Validate exact extensions, MIME, file signatures, size, and count on the server. The client accept attribute is only a convenience.
-- Camera capture uses browser media permissions and must offer a file-picker fallback when camera access is unavailable or denied.
-- Upload UI supports multi-select, preview, remove/replace, progress, cancel, retry, and clear error states.
-- Use short-lived signed upload/download URLs; objects remain private. Verify ownership on every metadata and download operation.
-- Persist file metadata (owner, object key, original name, detected MIME, size, checksum, status, timestamps) in Neon. Never accept an object key or owner ID as authorization from the client.
-- Enforce per-file, per-request, and per-account storage quotas. Add malware scanning/quarantine before files become usable by AI.
-- Document processing is isolated by format and size. Extract text server-side; do not execute macros or embedded content.
-- Image understanding is available only for vision-capable provider/model connections. Video understanding requires explicit frame/audio extraction and limits; do not silently upload full media to providers.
-- Deletion removes metadata and object data, with retryable cleanup for partial failures.
+## Authentication and data boundaries
 
-## Security invariants
-- Authenticated server-side authorization on every private operation; deny by default.
-- Strict account isolation in database queries and storage access.
-- HttpOnly, Secure (production), SameSite cookies; OAuth state/PKCE; session revocation and rotation.
-- Validate inputs and content; enforce request body, upload, concurrency, and rate limits.
-- Protect against CSRF, XSS, SQL injection, SSRF, path traversal, MIME spoofing, and secret leakage.
-- Redact tokens, provider keys, signed URLs, and sensitive prompts from logs.
-- Admin permissions are separate from normal account permissions and must be checked server-side.
+- Preserve Google, GitHub and email/password authentication.
+- Private chat, provider credentials, projects, memory and user-specific usage require authenticated server-side authorization.
+- Never trust a browser-supplied user ID, provider URL, model credential or API key.
+- Maintain strict account isolation for every database read/write and workflow lookup.
 
-## Implementation sequence
-1. Stabilize App Router and preserve the existing V6 visual shell.
-2. Add typed environment validation, Neon/Drizzle schema, migrations, and Better Auth.
-3. Add encrypted provider connections and provider adapter/gateway with per-user usage accounting.
-4. Add private R2 uploads, media metadata, camera capture UI, and document/image/video processing.
-5. Add dashboard/profile/settings, quotas, admin controls, community persistence, and automated tests.
-6. Verify production build, lint, migrations, auth flows, account isolation, quota enforcement, and upload security before merging to main.
+## Provider and routing contract
 
-## Verification policy
-A commit is not considered production-ready merely because GitHub accepted it. Report build/lint/test results only after actually running them. Keep this branch isolated until the user approves a merge.
+1. The user enters a provider Base URL and API key, or a key-only value when the provider can be identified unambiguously.
+2. Normalize and validate the URL; reject credentials embedded in URLs and unsafe/private destinations.
+3. Detect API protocol from the verified Base URL/provider profile. Do not silently classify an ambiguous key as OpenAI.
+4. Discover the model catalog when the endpoint supports it; allow an explicit model ID when catalog discovery is unsupported.
+5. Filter by task capability, probe the selected model, and show the verification result before it becomes active.
+6. Store user-owned credentials encrypted in the server-side vault. Never return decrypted secrets to the client or log them.
+7. Route requests only through enabled, verified connections owned by the current account. Fallback to another user-owned connection only when safe to do so; do not switch providers after a partial response has already streamed.
+8. FreeLLMAPI is an optional server-side fallback for accounts that have **no saved BYOK connection**. It must be isolated from browser clients and must never expose upstream keys. It is not a replacement for the Neftis API form.
+
+## Work sessions and long-running tasks
+
+- A long Work task is a durable session, not a single long HTTP request.
+- Use Vercel Workflow steps as durability boundaries. Persist progress/checkpoints, make side effects idempotent, and resume from the last completed step.
+- The target session budget is approximately one hour, subject to provider limits, model context/output limits, plan/runtime limits and account quotas.
+- Use bounded model/tool steps, checkpointed conversation/task state, cancellation/stop semantics, retry/backoff and a clear session deadline.
+- The UI must show actual task progress, elapsed session time, current stage, retries and completion state. Do not expose private chain-of-thought; show concise progress summaries and tool activity instead.
+- A browser refresh or temporary network loss must not erase a running session. Reconnect to the same job/session ID and resume polling.
+
+## Memory contract
+
+Distinguish these layers in UI and implementation:
+- **Conversation history:** saved messages and chat metadata; device-local storage must be labelled as such.
+- **Persistent account memory:** explicit, user-controlled facts/preferences stored server-side with provenance and deletion controls.
+- **Semantic memory:** optional Cognee-backed retrieval/knowledge graph, available only when the account has connected and enabled it.
+
+Do not describe the current local conversation graph as persistent cross-device memory. Memory retrieval should be scoped to the authenticated user, surfaced with provenance, and removable by the user. Do not silently store sensitive information.
+
+## UI/UX and asset policy
+
+- Build one coherent workspace design system across ChatApp, account pages, settings, and authentication.
+- Prioritize typography, spacing, hierarchy, alignment, navigation clarity and responsive behavior over decorative effects.
+- Keep mobile and desktop equally usable. Avoid default browser selects, arbitrary card grids, heavy blur, radial glow, excessive gradients, large animated orbs, and motion that does not communicate state.
+- Prefer existing, maintained, permissively licensed assets:
+  - [Tabler Icons](https://github.com/tabler/tabler-icons) — primary interface icon family; MIT; use the tree-shakeable React package.
+  - [SVGL](https://github.com/pheralb/svgl) — provider/service brand logos; MIT project license; respect individual brand/trademark identity.
+  - [Simple Icons](https://github.com/simple-icons/simple-icons) — brand SVGs; CC0 icon files.
+  - [shadcn/ui](https://github.com/shadcn-ui/ui) — accessible, composable UI primitives; MIT; copy only the primitives needed and adapt them to the existing theme.
+  - [assistant-ui](https://github.com/assistant-ui/assistant-ui) — AI chat interaction primitives; MIT; evaluate as a presentation layer/custom-backend adapter, not as a replacement for Neftis auth, BYOK, workflow or API routes.
+- Use CSS transitions and small state indicators by default. Avoid adding a heavyweight animation runtime unless a measured interaction requirement justifies it.
+- Keep asset attribution/license notices where required. Do not copy logos as generic decorative icons.
+
+## Verification requirements
+
+Before merging a material change:
+- Run lint and production build.
+- Test provider form with key-only known formats, explicit Base URLs, bare hostnames, unknown/ambiguous keys, catalog failure and manual model entry.
+- Verify key ownership, encrypted storage, fallback ordering and the no-BYOK-only FreeLLMAPI gate.
+- Test Work session start, progress persistence, timeout/retry, refresh/reconnect, stop/cancel, resume and one-hour deadline behavior.
+- Verify memory scopes, provenance, user controls and account isolation.
+- Review mobile and desktop layouts and keyboard/accessibility behavior.
+- Report build verification separately from live provider/runtime/browser verification. Never claim untested capabilities are complete.
