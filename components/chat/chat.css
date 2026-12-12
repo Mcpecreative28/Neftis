@@ -375,3 +375,40 @@
  .nf .nf-think-activity i,.nf .nf-think-step-pulse,.nf .nf-think-live:before{animation:none}
  .nf .nf-think-chevron{transition:none}
 }
+
+
+/* Editorial welcome state: a clear starting point, not a grid of generic feature tiles. */
+.nf .nf-welcome{width:min(100%,48rem);padding:clamp(24px,7vh,72px) 10px 28px;gap:28px}
+.nf .nf-welcome-copy{display:grid;justify-items:start;gap:11px;max-width:38rem}
+.nf .nf-welcome-kicker{display:flex;align-items:center;gap:9px;color:var(--mute);font-size:9px;font-weight:750;letter-spacing:.16em}
+.nf .nf-welcome-kicker svg{display:block;flex:none}
+.nf .nf-welcome-title{margin:0;color:var(--fg);font-size:clamp(30px,5vw,44px);font-weight:650;letter-spacing:-.055em;line-height:1.06;text-wrap:balance}
+.nf .nf-welcome-copy>p{max-width:30rem;margin:0;color:var(--mute);font-size:13px;line-height:1.65}
+.nf .nf-suggestion-list{display:grid;border-top:1px solid var(--line)}
+.nf .nf-suggestion-card{display:grid;grid-template-columns:28px 34px minmax(0,1fr) 18px;align-items:center;gap:12px;min-height:68px;padding:11px 5px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--fg);text-align:left;transition:background .16s ease,padding .16s ease}
+.nf .nf-suggestion-card:hover{padding-inline:10px;background:color-mix(in srgb,var(--panel2) 62%,transparent);transform:none}
+.nf .nf-suggestion-card:active{transform:none}
+.nf .nf-suggestion-index{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}
+.nf .nf-suggestion-icon{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--mute)}
+.nf .nf-suggestion-icon svg{display:block}
+.nf .nf-suggestion-copy{display:grid;min-width:0;gap:3px}
+.nf .nf-suggestion-copy strong{color:var(--fg);font-size:12px;font-weight:650}
+.nf .nf-suggestion-copy small{overflow:hidden;color:var(--mute);font-size:10px;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+.nf .nf-suggestion-arrow{width:15px;height:15px;color:var(--dim);transition:color .16s ease,transform .16s ease}
+.nf .nf-suggestion-card:hover .nf-suggestion-arrow{color:var(--acc);transform:translateX(2px)}
+.nf .nf-welcome-mark:after{display:none;animation:none}
+.nf .nf-working-status{display:flex;align-items:center;gap:11px;min-height:32px;color:var(--mute);font-size:12px}
+.nf .nf-working-indicator{display:flex;align-items:center;gap:3px;height:14px}
+.nf .nf-working-indicator i{display:block;width:3px;height:6px;border-radius:2px;background:var(--acc);animation:nf-think-bars .9s ease-in-out infinite}
+.nf .nf-working-indicator i:nth-child(2){animation-delay:.14s}
+.nf .nf-working-indicator i:nth-child(3){animation-delay:.28s}
+@media(max-width:767px){
+ .nf .nf-welcome{padding:clamp(24px,7vh,52px) 4px 20px;gap:22px}
+ .nf .nf-suggestion-card{grid-template-columns:22px 30px minmax(0,1fr) 16px;gap:9px;min-height:64px}
+ .nf .nf-suggestion-copy small{max-width:100%;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .nf .nf-suggestion-card,.nf .nf-suggestion-arrow{transition:none}
+ .nf .nf-suggestion-card:hover .nf-suggestion-arrow{transform:none}
+ .nf .nf-working-indicator i{animation:none}
+}

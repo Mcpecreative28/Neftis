@@ -1,7 +1,7 @@
 const en = {
   newChat: 'New chat', search: 'Search', chats: 'Chats', noChats: 'No chats yet',
   personality: 'Personality', connectors: 'Connectors', skills: 'Skills', plugins: 'Plugins', models: 'API and models',
-  ask: 'Ask anything', placeholder: 'Message Neftis', send: 'Send', stop: 'Stop', attach: 'Attach', photo: 'Photo', video: 'Video', document: 'Document',
+  ask: 'Ask anything', welcomeHint: 'Start with a question, a task, or a file.', placeholder: 'Message Neftis', send: 'Send', stop: 'Stop', attach: 'Attach', photo: 'Photo', video: 'Video', document: 'Document',
   format: 'Format', dictate: 'Dictate', listen: 'Read aloud', menu: 'Menu', thinkLevel: 'Thinking level',
   tAuto: 'Auto', hAuto: 'Let the provider choose its native reasoning depth', tOff: 'Off', tLow: 'Light', tMed: 'Balanced', tHigh: 'Deep', tMax: 'Maximum',
   hOff: 'Use the model default', hLow: 'A small reasoning budget', hMed: 'A balanced reasoning budget', hHigh: 'A larger reasoning budget', hMax: 'The highest supported reasoning budget',
@@ -35,7 +35,7 @@ export type T = (k: Key, p?: Record<string, string | number>) => string;
 const id: Record<Key, string> = {
   newChat: 'Chat baru', search: 'Cari', chats: 'Chat', noChats: 'Belum ada chat',
   personality: 'Personality', connectors: 'Konektor', skills: 'Skills', plugins: 'Plugin', models: 'API dan model',
-  ask: 'Tanya apa saja', placeholder: 'Kirim pesan ke Neftis', send: 'Kirim', stop: 'Berhenti', attach: 'Lampirkan', photo: 'Foto', video: 'Video', document: 'Dokumen',
+  ask: 'Tanya apa saja', welcomeHint: 'Mulai dengan pertanyaan, tugas, atau file.', placeholder: 'Kirim pesan ke Neftis', send: 'Kirim', stop: 'Berhenti', attach: 'Lampirkan', photo: 'Foto', video: 'Video', document: 'Dokumen',
   format: 'Format', dictate: 'Dikte', listen: 'Bacakan', menu: 'Menu', thinkLevel: 'Level berpikir',
   tAuto: 'Otomatis', hAuto: 'Biarkan provider memilih kedalaman penalaran', tOff: 'Nonaktif', tLow: 'Ringan', tMed: 'Seimbang', tHigh: 'Mendalam', tMax: 'Maksimum',
   hOff: 'Gunakan pengaturan model', hLow: 'Anggaran penalaran kecil', hMed: 'Anggaran penalaran seimbang', hHigh: 'Anggaran penalaran lebih besar', hMax: 'Anggaran tertinggi yang didukung model',
