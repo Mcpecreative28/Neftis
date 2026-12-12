@@ -782,9 +782,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   return (
     <div className={'nf ' + (embedded ? 'nf-embedded' : '')}>
       <aside className={'nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 ' + (menu ? 'max-md:translate-x-0' : 'max-md:-translate-x-full')}>
-        <div className='flex items-center gap-2.5 px-2 pt-1'>
-          <Logo className='size-8' />
-          <span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span>
+        <div className='flex items-center justify-between gap-2.5 px-2 pt-1'>
+          <div className='flex min-w-0 items-center gap-2.5'><Logo className='size-8' /><span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span></div>
+          <button type='button' aria-label={lang.toLowerCase().startsWith('id') ? 'Tutup navigasi' : 'Close navigation'} onClick={() => setMenu(false)} className='nf-sidebar-close grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--line)] text-[var(--mute)] hover:bg-[var(--panel2)] md:hidden'><Icon name='x' className='size-4' /></button>
         </div>
         <button onClick={newChat} className={primary + ' nf-new-chat justify-center'}><Icon name='plus' className='size-5' />{t('newChat')}</button>
         <nav className='nf-page-nav flex flex-col gap-1 py-1' aria-label='Workspace pages'>
@@ -852,7 +852,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
               <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='right' up variant='reasoning' />
             </div>
             {!authPending && (
-              <a aria-label={signedIn ? 'Dashboard' : 'Masuk atau daftar'} title={signedIn ? 'Dashboard' : 'Masuk / Daftar'} href={signedIn ? '/settings' : '/login?next=%2Fdashboard'} className='nf-account-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
+              <a aria-label={signedIn ? 'Dashboard' : 'Masuk atau daftar'} title={signedIn ? 'Dashboard' : 'Masuk / Daftar'} href={signedIn ? '/settings' : '/login?next=%2Fdashboard'} className='nf-account-link nf-settings-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
                 <Icon name={signedIn ? 'settings' : 'log-in'} className='size-4' />
                 {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Pengaturan' : 'Settings') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
               </a>

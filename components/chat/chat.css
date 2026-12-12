@@ -262,3 +262,17 @@
  .nf .nf-history-heading{margin-top:2px}
 }
 @media(prefers-reduced-motion:reduce){.nf .nf-work-nav{transition:none}}
+
+
+/* Header settings control and predictable mobile drawer dismissal. */
+.nf .nf-settings-link{width:40px;min-width:40px;padding:0;border-color:color-mix(in srgb,var(--acc) 28%,var(--line));background:color-mix(in srgb,var(--acc) 7%,var(--panel2))}
+.nf .nf-settings-link svg{width:18px;height:18px;color:var(--acc)}
+.nf .nf-settings-link:hover{background:color-mix(in srgb,var(--acc) 14%,var(--panel2));border-color:var(--acc)}
+.nf .nf-sidebar-close{background:var(--panel2);color:var(--mute)}
+.nf .nf-sidebar-close:hover{color:var(--fg);border-color:var(--acc)}
+@media(max-width:767px){.nf .nf-sidebar-close{display:grid}.nf aside{z-index:40}.nf aside nav{scrollbar-gutter:stable}}
+
+
+/* Dropdown portals own their placement transform; keep the entrance animation opacity-only. */
+.nf-select-menu{animation:nf-select-menu-in .14s ease-out both;transform-origin:bottom left}
+@keyframes nf-select-menu-in{from{opacity:0}to{opacity:1}}
