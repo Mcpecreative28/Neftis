@@ -48,16 +48,24 @@ export async function POST(req: Request) {
     const model = clip(item.model, 120);
     return id && MODEL.test(model) ? [{ id, model }] : [];
   }) : [];
+  let savedConnections;
   let routes: Route[] = [];
   try {
-    routes = await resolveAiConnectionsForChat(user.id, requestedRoutes);
+    savedConnections = await listUserAiConnections(user.id);
+    const effectiveRoutes = requestedRoutes.length ? requestedRoutes : savedConnections
+      .filter((connection) => connection.on && !connection.empty)
+      .flatMap((connection) => {
+        const selected = connection.models.find((model) => model.id === connection.model && model.ok === true)
+          ?? connection.models.find((model) => model.ok === true);
+        return selected ? [{ id: connection.id, model: selected.id }] : [];
+      });
+    routes = await resolveAiConnectionsForChat(user.id, effectiveRoutes);
   } catch {
     return fail('Could not securely load your AI provider connections.', 500);
   }
   let usingFreePool = false;
   if (routes.length === 0) {
     try {
-      const savedConnections = await listUserAiConnections(user.id);
       if (savedConnections.length > 0) return fail('API key tersimpan, tetapi belum ada koneksi dan model aktif yang terverifikasi. Periksa pengaturan API key milikmu.', 400);
       const freeRoute = getFreeLlmRoute();
       if (freeRoute) {
