@@ -2,11 +2,11 @@ import {
   IconAlignLeft, IconAffiliate, IconArrowRight, IconArrowUp, IconBook, IconBriefcase,
   IconBrandGithub, IconBraces, IconBulb, IconCalculator, IconChartLine, IconCheck,
   IconChevronDown, IconClock, IconCode, IconCompass, IconCopy, IconDownload,
-  IconExternalLink, IconEye, IconEyeOff, IconFileText, IconHeart, IconHierarchy,
+  IconExternalLink, IconEye, IconEyeOff, IconFileText, IconHeart,
   IconKey, IconLayoutDashboard, IconList, IconLock, IconLogin2, IconMenu2,
   IconMessageCircle, IconMicrophone, IconMoodSmile, IconPalette, IconPaperclip,
   IconPencil, IconPhoto, IconPlug, IconPlus, IconPuzzle, IconRefresh, IconSchool,
-  IconSearch, IconServer, IconSettings, IconSparkles, IconSpeakerphone, IconSquare,
+  IconSearch, IconServer, IconSettings, IconSparkles, IconSquare,
   IconStack2, IconTerminal2, IconTextSize, IconTrash, IconUpload, IconUser,
   IconUserCog, IconVideo, IconVolume2, IconWand, IconX,
 } from '@tabler/icons-react';
@@ -82,7 +82,6 @@ export function Spinner({ className = 'size-4' }: { className?: string }) {
   return <span className={className + ' nf-spin inline-block rounded-full border-2 border-current border-r-transparent'} aria-hidden='true' />;
 }
 
-const stop = (c: string) => ({ stopColor: c });
 
 export function Logo({ className = 'size-8' }: { className?: string; spin?: boolean }) {
   return (
