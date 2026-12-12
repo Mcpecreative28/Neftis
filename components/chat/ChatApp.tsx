@@ -857,8 +857,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
               </a>
             )}
             {signedIn && (
-              <button type='button' className='nf-theme-toggle' aria-label={theme === 'dark' ? (lang === 'id' ? 'Aktifkan tema terang' : 'Switch to light theme') : (lang === 'id' ? 'Aktifkan tema gelap' : 'Switch to dark theme')} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-                <Icon name={theme === 'dark' ? 'sun' : 'moon'} className='size-4' />
+              <button type='button' className='nf-theme-toggle' aria-label={isLightTheme ? (lang === 'id' ? 'Aktifkan tema gelap' : 'Switch to dark theme') : (lang === 'id' ? 'Aktifkan tema terang' : 'Switch to light theme')} title={isLightTheme ? 'Dark theme' : 'Light theme'} onClick={() => setTheme(isLightTheme ? 'dark' : 'light')}>
+                <Icon name={isLightTheme ? 'moon' : 'sun'} className='size-4' />
               </button>
             )}
           </div>
