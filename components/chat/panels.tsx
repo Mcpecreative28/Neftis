@@ -142,7 +142,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
     setBusy(c.id);
     try {
       const untested = c.models.filter((m) => m.ok === null).map((m) => m.id);
-      const ids = (untested.length ? untested : c.models.map((m) => m.id)).slice(0, 12);
+      const ids = (untested.length ? untested : c.models.map((m) => m.id)).slice(0, 4);
       const d = await post<VerifyRes>('/api/verify', { id: c.id, test: ids });
       if (d._status === 401) { setAuthRequired(true); return; }
       if (!d.ok || !d.connection) { patch(c.id, { state: 'bad', note: d.error ?? '' }); toast(d.error || t('mBad')); return; }

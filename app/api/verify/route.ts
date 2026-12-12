@@ -42,10 +42,10 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
   if (manual && !ids.includes(manual)) ids = [manual, ...ids];
   const asked = Array.isArray(test)
     ? test.filter((value): value is string => typeof value === 'string')
-    : ids.filter((id) => classifyModel(id).kind === 'chat').slice(0, 12);
+    : ids.filter((id) => classifyModel(id).kind === 'chat').slice(0, 4);
   const want = [...(manual && classifyModel(manual).kind === 'chat' ? [manual] : []), ...asked]
     .filter((id, index, all) => MODEL.test(id) && classifyModel(id).kind === 'chat' && all.indexOf(id) === index)
-    .slice(0, 12);
+    .slice(0, 4);
   const results = new Map<string, StoredModel>();
   for (const id of ids.slice(0, 200)) {
     const detected = classifyModel(id);
