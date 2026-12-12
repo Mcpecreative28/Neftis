@@ -864,12 +864,12 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           <>
             <div className='flex-1 overflow-y-auto px-4 py-4'>
               {messages.length === 0 ? (
-                <div className='mx-auto flex max-w-2xl flex-col items-center gap-6 pt-[10vh] text-center'>
-                  <div className='nf-rise'><Logo className='size-16' /></div>
+                <div className='nf-welcome mx-auto flex max-w-2xl flex-col items-center gap-6 pt-[10vh] text-center'>
+                  <div className='nf-welcome-mark nf-rise'><Logo className='size-16' /></div>
                   <h2 className='nf-gradtext nf-rise text-3xl font-semibold tracking-tight md:text-4xl' style={{ animationDelay: '70ms' }}>{t('ask')}</h2>
                   <div className='grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4'>
                     {IDEAS.map((x, i) => (
-                      <button key={x.t} onClick={() => { setInput(t(x.p)); taRef.current?.focus(); }} style={{ animationDelay: 160 + i * 60 + 'ms' }} className='nf-rise group flex flex-col items-start gap-2 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/60 p-3.5 text-left text-[var(--fg)]! transition hover:-translate-y-0.5 hover:border-[var(--acc)]'>
+                      <button key={x.t} onClick={() => { setInput(t(x.p)); taRef.current?.focus(); }} style={{ animationDelay: 160 + i * 60 + 'ms' }} className='nf-suggestion-card nf-rise group flex flex-col items-start gap-2 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/60 p-3.5 text-left text-[var(--fg)]! transition hover:-translate-y-0.5 hover:border-[var(--acc)]'>
                         <span className='grid size-9 place-items-center rounded-xl bg-[var(--acc)]/15 text-[var(--acc)] transition group-hover:scale-110'><Icon name={x.icon} className='size-[18px]' /></span>
                         <span className='text-sm font-medium'>{t(x.t)}</span>
                       </button>
@@ -883,7 +883,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                     const live = busy && isLast && m.role === 'assistant';
                     if (m.role === 'user') {
                       return (
-                        <div key={i} className='nf-rise ml-auto flex max-w-[88%] flex-col items-end gap-1.5'>
+                        <div key={i} className='nf-message-row nf-message-row-user nf-rise ml-auto flex max-w-[88%] flex-col items-end gap-1.5'>
                           {m.files && m.files.length > 0 && <div className='flex flex-wrap justify-end gap-1.5'>{m.files.map((f) => <Chip key={f.id} a={f} />)}</div>}
                           {editing?.i === i ? (
                             <div className='flex w-full min-w-[min(80vw,28rem)] flex-col gap-2'>
@@ -896,8 +896,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                           ) : (
                             <>
                               {m.prefix && AI_PREFIXES[m.prefix] && <span className='nf-ai-prefix-tag'><Icon name='spark' />{AI_PREFIXES[m.prefix].label}</span>}
-                              <div className='rounded-2xl rounded-br-md border border-[var(--acc)]/30 bg-[var(--acc)]/12 px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]'>{m.content}</div>
-                              <div className='flex'>
+                              <div className='nf-user-bubble rounded-2xl rounded-br-md border border-[var(--acc)]/30 bg-[var(--acc)]/12 px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]'>{m.content}</div>
+                              <div className='nf-message-actions flex'>
                                 {!busy && <IconBtn label={t('edit')} onClick={() => setEditing({ i, text: m.content })}><Icon name='pen' className='size-4' /></IconBtn>}
                                 <IconBtn label={t('copy')} onClick={() => copy(m.content)}><Icon name='copy' className='size-4' /></IconBtn>
                                 <IconBtn label={t('saveSkill')} onClick={() => addSkill(m.content.slice(0, 30), m.content)}><Icon name='spark' className='size-4' /></IconBtn>
@@ -908,11 +908,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                       );
                     }
                     return (
-                      <div key={i} className='nf-rise flex gap-3'>
+                      <div key={i} className='nf-message-row nf-message-row-assistant nf-rise flex gap-3'>
                         <AssistantOrb active={live} className='mt-1 size-7 shrink-0' />
                         <div className='min-w-0 flex-1'>
                           {(m.steps?.length ?? 0) > 0 && <Think steps={m.steps ?? []} think={m.think ?? ''} live={live} elapsed={elapsed} t={t} />}
-                          {m.content && <div className='nf-bubble'><Markdown text={m.content} copyLabel={t('copy')} copiedLabel={t('copied')} /></div>}
+                          {m.content && <div className={'nf-bubble ' + (live ? 'nf-bubble-live' : '')}><Markdown text={m.content} copyLabel={t('copy')} copiedLabel={t('copied')} /></div>}
                           {isLast && chat?.err && !busy && (
                             <div className='nf-pop mt-2 flex items-center gap-3 rounded-2xl border border-[var(--acc3)]/40 bg-[var(--acc3)]/10 px-3.5 py-2.5 text-sm'>
                               <Icon name='x' className='size-4 shrink-0 text-[var(--acc3)]' />
@@ -921,7 +921,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                             </div>
                           )}
                           {!live && m.content && (
-                            <div className='mt-1 flex flex-wrap items-center'>
+                            <div className='nf-message-actions mt-1 flex flex-wrap items-center'>
                               <IconBtn label={t('copy')} onClick={() => copy(m.content)}><Icon name='copy' className='size-4' /></IconBtn>
                               <IconBtn label={t('saveMd')} onClick={() => saveMd(m.content)}><Icon name='download' className='size-4' /></IconBtn>
                               <IconBtn label={t('listen')} active={speaking} onClick={() => speak(m.content)}><Icon name='speaker' className='size-4' /></IconBtn>
@@ -934,7 +934,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                     );
                   })}
                   {busy && last?.role === 'user' && (
-                    <div className='flex items-center gap-3 text-sm text-[var(--mute)]'><Logo className='size-7' /><Spinner className='size-4 text-[var(--acc)]' />{t('working')}</div>
+                    <div className='nf-working-status flex items-center gap-3 text-sm text-[var(--mute)]'><Logo className='size-7' /><span className='nf-working-dots' aria-hidden='true'><i /><i /><i /></span>{t('working')}</div>
                   )}
                   <div ref={endRef} />
                 </div>
@@ -946,7 +946,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                 onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
                 onDragLeave={() => setDrag(false)}
                 onDrop={(e) => { e.preventDefault(); setDrag(false); void addFiles(Array.from(e.dataTransfer.files)); }}
-                className={'nf-glass rounded-3xl border p-3 shadow-2xl shadow-black/30 transition focus-within:border-[var(--acc)]/70 focus-within:ring-4 focus-within:ring-[var(--acc)]/15 ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
+                className={'nf-composer-shell nf-glass rounded-3xl border p-3 shadow-2xl shadow-black/30 transition focus-within:border-[var(--acc)]/70 focus-within:ring-4 focus-within:ring-[var(--acc)]/15 ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
               >
                 {(atts.length > 0 || reading || attErr) && (
                   <div className='nf-pop mb-2.5 flex flex-wrap items-center gap-2'>
@@ -962,7 +962,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); }
                   }}
-                  className='block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
+                  className='nf-composer-input block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
                 />
                 <div className='nf-composer-controls mt-2 flex items-center gap-2'>
                   <Dropdown value={selectedPrefix} options={prefixOpts} onChange={setSelectedPrefix} label='AI mode' icon='spark' align='left' up />
