@@ -414,3 +414,8 @@
 }
 
 .nf .nf-suggestion-card>span:first-child,.nf .nf-suggestion-card:hover>span:first-child{transform:none}
+
+.nf .nf-theme-toggle{display:grid;width:36px;height:36px;flex:none;place-items:center;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--mute);transition:color .16s ease,border-color .16s ease,background-color .16s ease}
+.nf .nf-theme-toggle:hover{color:var(--fg);border-color:var(--acc)}
+.nf .nf-theme-toggle svg{display:block;width:16px;height:16px}
+@media(max-width:520px){.nf .nf-theme-toggle{width:34px;height:34px}}

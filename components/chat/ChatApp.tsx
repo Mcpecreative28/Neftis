@@ -12,6 +12,7 @@ import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './pane
 import ConnectorHub from '@/components/connectors/ConnectorHub';
 import { authClient } from '@/lib/auth/client';
 import { useLocale } from '@/components/i18n/LocaleProvider';
+import { useTheme } from '@/components/theme/ThemeProvider';
 import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
 import './chat.css';
 import './extras.css';
@@ -206,6 +207,8 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
 export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
   const router = useRouter();
   const { locale: deviceLocale } = useLocale();
+  const { theme, setTheme } = useTheme();
+  const isLightTheme = theme === 'light' || (theme === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches);
   const { data: authSession, isPending: authPending } = authClient.useSession();
   const signedIn = Boolean(authSession?.user);
   const [lang, setLang] = useState('en');
@@ -854,6 +857,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                 <Icon name={signedIn ? 'settings' : 'log-in'} className='size-4' />
                 {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Pengaturan' : 'Settings') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
               </a>
+            )}
+            {signedIn && (
+              <button type='button' className='nf-theme-toggle' aria-label={isLightTheme ? (lang === 'id' ? 'Aktifkan tema gelap' : 'Switch to dark theme') : (lang === 'id' ? 'Aktifkan tema terang' : 'Switch to light theme')} title={isLightTheme ? 'Dark theme' : 'Light theme'} onClick={() => setTheme(isLightTheme ? 'dark' : 'light')}>
+                <Icon name={isLightTheme ? 'moon' : 'sun'} className='size-4' />
+              </button>
             )}
           </div>
         </header>
