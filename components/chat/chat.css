@@ -276,3 +276,54 @@
 /* Dropdown portals own their placement transform; keep the entrance animation opacity-only. */
 .nf-select-menu{animation:nf-select-menu-in .14s ease-out both;transform-origin:bottom left}
 @keyframes nf-select-menu-in{from{opacity:0}to{opacity:1}}
+
+
+/* Conversation polish: readable message rhythm, restrained motion and clear streaming feedback. */
+.nf .nf-message-row{width:100%;animation:nf-message-enter .34s cubic-bezier(.2,.75,.25,1) both}
+@keyframes nf-message-enter{from{opacity:0;transform:translate3d(0,9px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.nf .nf-message-row-user{max-width:88%;margin-left:auto}
+.nf .nf-user-bubble{max-width:100%;line-height:1.65;background:color-mix(in srgb,var(--acc) 9%,var(--panel));border-color:color-mix(in srgb,var(--acc) 24%,var(--line));box-shadow:inset 0 1px 0 color-mix(in srgb,white 5%,transparent)}
+.nf .nf-message-row-assistant{align-items:flex-start}
+.nf .nf-message-row-assistant>.min-w-0{min-width:0}
+.nf .nf-message-row-assistant .nf-bubble{max-width:100%;font-size:14px;line-height:1.78;letter-spacing:.002em}
+.nf .nf-bubble-live:after{display:inline-block;width:7px;height:1.05em;margin-left:3px;vertical-align:-.16em;border-radius:2px;background:var(--acc);content:"";animation:nf-stream-caret 1s steps(2,end) infinite}
+@keyframes nf-stream-caret{50%{opacity:0}}
+.nf .nf-message-actions{min-height:30px;gap:2px;opacity:.64;transition:opacity .2s cubic-bezier(.2,.75,.25,1)}
+.nf .nf-message-row:hover .nf-message-actions,.nf .nf-message-row:focus-within .nf-message-actions{opacity:1}
+.nf .nf-message-actions [data-tip]{border-radius:9px;transition:background .18s,color .18s,transform .18s}
+.nf .nf-message-actions [data-tip]:hover{background:var(--panel2);transform:translateY(-1px)}
+.nf .nf-welcome{padding-inline:14px}
+.nf .nf-welcome-mark{position:relative;display:grid;place-items:center;width:76px;height:76px;border:1px solid color-mix(in srgb,var(--acc) 26%,var(--line));border-radius:25px;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--acc) 13%,var(--panel2)),var(--panel));box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 3%,transparent),inset 0 1px 0 color-mix(in srgb,white 8%,transparent)}
+.nf .nf-welcome-mark:after{position:absolute;inset:-7px;border:1px solid color-mix(in srgb,var(--acc) 13%,transparent);border-radius:30px;content:"";animation:nf-welcome-ring 4s cubic-bezier(.2,.75,.25,1) infinite}
+@keyframes nf-welcome-ring{0%,100%{transform:scale(.98);opacity:.42}50%{transform:scale(1.045);opacity:.9}}
+.nf .nf-welcome h2{max-width:100%;text-wrap:balance}
+.nf .nf-suggestion-card{min-height:112px;position:relative;overflow:hidden;transition:transform .24s cubic-bezier(.2,.75,.25,1),border-color .24s,background .24s}
+.nf .nf-suggestion-card:hover{background:color-mix(in srgb,var(--acc) 5%,var(--panel));transform:translateY(-3px)}
+.nf .nf-suggestion-card:active{transform:translateY(-1px) scale(.99)}
+.nf .nf-suggestion-card>span:first-child{transition:transform .28s cubic-bezier(.2,.75,.25,1),background .2s}
+.nf .nf-suggestion-card:hover>span:first-child{transform:translateY(-2px) rotate(-4deg)}
+.nf .nf-working-status{min-height:34px}
+.nf .nf-working-dots{display:inline-flex;align-items:center;gap:4px}
+.nf .nf-working-dots i{width:5px;height:5px;border-radius:50%;background:var(--acc);opacity:.45;animation:nf-dots 1.15s ease-in-out infinite}
+.nf .nf-working-dots i:nth-child(2){animation-delay:.15s}
+.nf .nf-working-dots i:nth-child(3){animation-delay:.3s}
+.nf .nf-composer-shell{position:relative;isolation:isolate;transition:border-color .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s cubic-bezier(.2,.75,.25,1),transform .24s cubic-bezier(.2,.75,.25,1)}
+.nf .nf-composer-shell:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 9%,transparent),0 12px 36px color-mix(in srgb,#000 12%,transparent)}
+.nf .nf-composer-input{min-height:42px;line-height:1.6;scrollbar-width:thin}
+.nf .nf-composer-input:focus{outline:none}
+.nf .nf-composer-action{transition:transform .2s cubic-bezier(.2,.75,.25,1),background .2s,border-color .2s,box-shadow .2s}
+.nf .nf-composer-action:hover{transform:translateY(-1px)}
+.nf .nf-composer-action:active{transform:scale(.96)}
+.nf .nf-attach-trigger:hover{background:color-mix(in srgb,var(--acc) 8%,var(--panel2))}
+@media(max-width:767px){
+ .nf .nf-message-row-user{max-width:94%}
+ .nf .nf-message-row-assistant{gap:10px}
+ .nf .nf-message-row-assistant .nf-bubble{font-size:14px;line-height:1.72}
+ .nf .nf-message-actions{opacity:.82}
+ .nf .nf-welcome{padding-top:7vh}
+ .nf .nf-suggestion-card{min-height:100px;padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .nf .nf-message-row,.nf .nf-welcome-mark:after,.nf .nf-bubble-live:after,.nf .nf-working-dots i{animation:none}
+ .nf .nf-suggestion-card,.nf .nf-composer-shell,.nf .nf-composer-action{transition:none}
+}
