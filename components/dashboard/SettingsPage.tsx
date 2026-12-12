@@ -5,13 +5,14 @@ import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
 import { useLocale } from '@/components/i18n/LocaleProvider';
+import { ACCENT_OPTIONS, useTheme, type ThemeMode } from '@/components/theme/ThemeProvider';
 import './settings-page.css';
 
 
 const settingsId: Record<string, string> = {
   'Personality':'Kepribadian','Gaya respons, konteks pengguna, dan instruksi khusus.':'Response style, user context and custom instructions.','Connectors':'Konektor','Hubungkan server MCP dan kelola tools eksternal.':'Connect MCP servers and manage external tools.','Skills':'Skills','Buat dan aktifkan instruksi modular untuk AI.':'Create and enable reusable AI instructions.','Plugins':'Plugin','Atur perilaku bawaan asisten Neftis.':'Configure Neftis assistant tools.','API keys':'API key','Hubungkan provider dan verifikasi akses.':'Connect providers and verify access.','Model Library':'Pustaka model','Pilih model aktif dan lihat model terverifikasi.':'Choose the active model and view verified models.','Memory network':'Jaringan memori','Lihat relasi dari percakapan, proyek, dan skills.':'Explore relationships between chats, projects and skills.',
   'ACCOUNT':'AKUN','Overview':'Ringkasan','Activity':'Aktivitas','Projects':'Proyek','Artifacts':'Artefak','AI workspace':'Ruang kerja AI','Settings':'Pengaturan','WORKSPACE / ACCOUNT':'RUANG KERJA / AKUN','Pengaturan asisten dan koneksi dalam satu tempat.':'Assistant and connection settings in one place.','Assistant setup':'Pengaturan asisten','Setiap bagian memiliki pengaturan dan statusnya sendiri.':'Each area has its own settings and status.','Preferensi Personality dan perilaku asisten tetap tersimpan melalui pengaturan AI Workspace pada perangkat ini.':'Personality preferences and assistant behavior are saved through AI Workspace settings on this device.',
-  'Language':'Bahasa','System language':'Bahasa sistem','Follow this device automatically':'Ikuti bahasa perangkat secara otomatis','English':'Inggris','Indonesia':'Indonesia','Language preference':'Preferensi bahasa','Your interface language follows your device unless you choose a language here.':'Bahasa antarmuka mengikuti perangkat kecuali kamu memilih bahasa di sini.',
+  'Language':'Bahasa','Appearance':'Tampilan','Theme':'Tema','Accent color':'Warna aksen','System':'Sistem','Light':'Terang','Dark':'Gelap','System language':'Bahasa sistem','Follow this device automatically':'Ikuti bahasa perangkat secara otomatis','English':'Inggris','Indonesia':'Indonesia','Language preference':'Preferensi bahasa','Your interface language follows your device unless you choose a language here.':'Bahasa antarmuka mengikuti perangkat kecuali kamu memilih bahasa di sini.',
 };
 function settingsText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return settingsId[value] ?? value;
@@ -30,6 +31,7 @@ const areas = [
 
 export default function SettingsPage() {
   const { locale, preference, setPreference } = useLocale();
+  const { theme, accent, setTheme, setAccent } = useTheme();
   const { data: session, isPending } = authClient.useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -75,6 +77,23 @@ export default function SettingsPage() {
                   <span><Icon name={area.icon} /><span><strong>{settingsText(locale, area.title)}</strong><small>{settingsText(locale, area.detail)}</small></span></span>
                   <Icon name='chevron' />
                 </Link>
+              ))}
+            </div>
+          </section>
+          <section className='ns-section ns-appearance'>
+            <div className='ns-section-heading'><div><h2>{settingsText(locale, 'Appearance')}</h2><p>{settingsText(locale, 'Theme')}</p></div></div>
+            <div className='ns-theme-options' role='group' aria-label={settingsText(locale, 'Theme')}>
+              {(['system','light','dark'] as ThemeMode[]).map((value) => (
+                <button key={value} type='button' className={theme === value ? 'is-active' : ''} aria-pressed={theme === value} onClick={() => setTheme(value)}>
+                  <Icon name={value === 'system' ? 'monitor' : value === 'light' ? 'sun' : 'moon'} />
+                  <span>{settingsText(locale, value === 'system' ? 'System' : value === 'light' ? 'Light' : 'Dark')}</span>
+                </button>
+              ))}
+            </div>
+            <div className='ns-accent-heading'><strong>{settingsText(locale, 'Accent color')}</strong><span>{ACCENT_OPTIONS.find((item) => item.id === accent)?.label}</span></div>
+            <div className='ns-accent-options' role='group' aria-label={settingsText(locale, 'Accent color')}>
+              {ACCENT_OPTIONS.map((item) => (
+                <button key={item.id} type='button' className={accent === item.id ? 'is-active' : ''} aria-label={item.label} aria-pressed={accent === item.id} title={item.label} style={{ '--ns-swatch': item.dark } as React.CSSProperties} onClick={() => setAccent(item.id)} />
               ))}
             </div>
           </section>

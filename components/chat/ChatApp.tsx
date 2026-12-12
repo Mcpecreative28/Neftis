@@ -12,6 +12,7 @@ import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './pane
 import ConnectorHub from '@/components/connectors/ConnectorHub';
 import { authClient } from '@/lib/auth/client';
 import { useLocale } from '@/components/i18n/LocaleProvider';
+import { useTheme } from '@/components/theme/ThemeProvider';
 import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
 import './chat.css';
 import './extras.css';
@@ -854,6 +855,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                 <Icon name={signedIn ? 'settings' : 'log-in'} className='size-4' />
                 {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Pengaturan' : 'Settings') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
               </a>
+            )}
+            {signedIn && (
+              <button type='button' className='nf-theme-toggle' aria-label={theme === 'dark' ? (lang === 'id' ? 'Aktifkan tema terang' : 'Switch to light theme') : (lang === 'id' ? 'Aktifkan tema gelap' : 'Switch to dark theme')} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                <Icon name={theme === 'dark' ? 'sun' : 'moon'} className='size-4' />
+              </button>
             )}
           </div>
         </header>

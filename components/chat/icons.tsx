@@ -1,12 +1,12 @@
 import {
-  IconAlignLeft, IconAffiliate, IconArrowRight, IconArrowUp, IconBook, IconBriefcase,
+  IconAlignLeft, IconAffiliate, IconArrowRight, IconArrowUp, IconBook, IconBriefcase, IconDeviceDesktop,
   IconBrandGithub, IconBraces, IconBulb, IconCalculator, IconChartLine, IconCheck,
   IconChevronDown, IconClock, IconCode, IconCompass, IconCopy, IconDownload,
   IconExternalLink, IconEye, IconEyeOff, IconFileText, IconHeart,
   IconKey, IconLayoutDashboard, IconList, IconLock, IconLogin2, IconMenu2,
   IconMessageCircle, IconMicrophone, IconMoodSmile, IconPalette, IconPaperclip,
   IconPencil, IconPhoto, IconPlug, IconPlus, IconPuzzle, IconRefresh, IconSchool,
-  IconSearch, IconServer, IconSettings, IconSparkles, IconSquare,
+  IconSearch, IconServer, IconSettings, IconSparkles, IconSquare, IconSun, IconMoon,
   IconStack2, IconTerminal2, IconTextSize, IconTrash, IconUpload, IconUser,
   IconUserCog, IconVideo, IconVolume2, IconWand, IconX,
 } from '@tabler/icons-react';
@@ -71,6 +71,9 @@ const icons: Record<string, ComponentType<IconProps>> = {
   compass: IconCompass,
   book: IconBook,
   'align-left': IconAlignLeft,
+  sun: IconSun,
+  moon: IconMoon,
+  monitor: IconDeviceDesktop,
 };
 
 export function Icon({ name, className = 'size-5', stroke = 1.7 }: { name: string; className?: string; stroke?: number }) {
