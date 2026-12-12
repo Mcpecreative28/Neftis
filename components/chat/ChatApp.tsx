@@ -207,6 +207,8 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
 export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
   const router = useRouter();
   const { locale: deviceLocale } = useLocale();
+  const { theme, setTheme } = useTheme();
+  const isLightTheme = theme === 'light' || (theme === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches);
   const { data: authSession, isPending: authPending } = authClient.useSession();
   const signedIn = Boolean(authSession?.user);
   const [lang, setLang] = useState('en');
