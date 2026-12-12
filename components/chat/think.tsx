@@ -1,9 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Icon, Spinner, ThinkOrb } from './icons';
+import { Icon } from './icons';
 import type { T } from './i18n';
 import type { Step } from './types';
+
+function ActivityMark() {
+  return <span className='nf-think-activity' aria-hidden='true'><i /><i /><i /></span>;
+}
 
 export function Think({ steps, think, live, elapsed, t }: { steps: Step[]; think: string; live: boolean; elapsed: number; t: T }) {
   const [open, setOpen] = useState<boolean | null>(null);
@@ -19,15 +23,25 @@ export function Think({ steps, think, live, elapsed, t }: { steps: Step[]; think
   return (
     <section className='nf-think-panel'>
       <button type='button' aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className='nf-think-toggle'>
-        <span className='nf-think-mark'>{live ? <ThinkOrb className='size-5' /> : failed ? <Icon name='x' className='size-4' /> : <Icon name='check' className='size-4' />}</span>
-        <span className='nf-think-heading'><strong>{heading}</strong><small>{completed} completed{errors ? ' · ' + errors + ' failed' : ''} · {seconds}s</small></span>
-        {live && <span className='nf-think-live'><Spinner className='size-3' />LIVE</span>}
+        <span className={'nf-think-mark ' + (live ? 'is-live' : failed ? 'is-failed' : 'is-done')}>
+          {live ? <ActivityMark /> : failed ? <Icon name='x' /> : <Icon name='check' />}
+        </span>
+        <span className='nf-think-heading'>
+          <strong>{heading}</strong>
+          <small>{completed} completed{errors ? ' · ' + errors + ' failed' : ''} · {seconds}s</small>
+        </span>
+        {live && <span className='nf-think-live'>WORKING</span>}
         <Icon name='chevron' className={'nf-think-chevron ' + (isOpen ? 'is-open' : '')} />
       </button>
       {isOpen && <ol className='nf-think-timeline'>{steps.map((step, index) => (
         <li key={step.id} className={'nf-think-step is-' + step.state}>
-          <span className='nf-think-step-mark'>{step.state === 'run' ? <Spinner className='size-3.5' /> : step.state === 'err' ? <Icon name='x' className='size-3.5' /> : <Icon name='check' className='size-3.5' />}</span>
-          <span className='nf-think-step-copy'><strong>{step.text}</strong>{step.detail && <small>{step.detail}</small>}</span>
+          <span className='nf-think-step-mark'>
+            {step.state === 'run' ? <span className='nf-think-step-pulse' /> : step.state === 'err' ? <Icon name='x' /> : <Icon name='check' />}
+          </span>
+          <span className='nf-think-step-copy'>
+            <strong>{step.text}</strong>
+            {step.detail && <small>{step.detail}</small>}
+          </span>
           {step.ms !== undefined && step.ms > 0 && <time>{step.ms < 1000 ? step.ms + ' ms' : (step.ms / 1000).toFixed(1) + ' s'}</time>}
           {index < steps.length - 1 && <span className='nf-think-connector' />}
         </li>

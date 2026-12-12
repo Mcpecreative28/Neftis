@@ -61,3 +61,8 @@
  .nd-mobile-menu{position:fixed;top:64px;right:12px;left:12px;width:auto;max-height:calc(100dvh - 82px)}
 }
 @media(prefers-reduced-motion:reduce){.nd-shell *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* Icon-only controls use a true square grid so the SVG stays optically centered. */
+.nd-icon-link{display:grid;place-items:center;line-height:0}
+.nd-icon-link svg{display:block;width:16px;height:16px;flex:none;margin:0}
