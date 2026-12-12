@@ -412,3 +412,5 @@
  .nf .nf-suggestion-card:hover .nf-suggestion-arrow{transform:none}
  .nf .nf-working-indicator i{animation:none}
 }
+
+.nf .nf-suggestion-card>span:first-child,.nf .nf-suggestion-card:hover>span:first-child{transform:none}
