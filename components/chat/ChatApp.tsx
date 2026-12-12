@@ -129,11 +129,11 @@ const NAV: { id: View; key: Key; icon: string }[] = [
   { id: 'plugins', key: 'plugins', icon: 'puzzle' },
   { id: 'models', key: 'models', icon: 'plug' },
 ];
-const IDEAS: { icon: string; t: Key; p: Key }[] = [
-  { icon: 'code', t: 'i1t', p: 'i1p' },
-  { icon: 'pen', t: 'i2t', p: 'i2p' },
-  { icon: 'search', t: 'i3t', p: 'i3p' },
-  { icon: 'spark', t: 'i4t', p: 'i4p' },
+const IDEAS: { icon: string; t: Key; p: Key; d: Key }[] = [
+  { icon: 'code', t: 'i1t', p: 'i1p', d: 'i1d' },
+  { icon: 'pen', t: 'i2t', p: 'i2p', d: 'i2d' },
+  { icon: 'search', t: 'i3t', p: 'i3p', d: 'i3d' },
+  { icon: 'spark', t: 'i4t', p: 'i4p', d: 'i4d' },
 ];
 
 function read<T>(key: string, fallback: T): T {
@@ -873,7 +873,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                       <button key={x.t} onClick={() => { setInput(t(x.p)); taRef.current?.focus(); }} className='nf-suggestion-card group'>
                         <span className='nf-suggestion-index'>{String(i + 1).padStart(2, '0')}</span>
                         <span className='nf-suggestion-icon'><Icon name={x.icon} className='size-[17px]' /></span>
-                        <span className='nf-suggestion-copy'><strong>{t(x.t)}</strong><small>{t(x.p)}</small></span>
+                        <span className='nf-suggestion-copy'><strong>{t(x.t)}</strong><small>{t(x.d)}</small></span>
                         <Icon name='arrow-right' className='nf-suggestion-arrow' />
                       </button>
                     ))}
