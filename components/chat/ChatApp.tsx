@@ -129,11 +129,11 @@ const NAV: { id: View; key: Key; icon: string }[] = [
   { id: 'plugins', key: 'plugins', icon: 'puzzle' },
   { id: 'models', key: 'models', icon: 'plug' },
 ];
-const IDEAS: { icon: string; t: Key; p: Key }[] = [
-  { icon: 'code', t: 'i1t', p: 'i1p' },
-  { icon: 'pen', t: 'i2t', p: 'i2p' },
-  { icon: 'search', t: 'i3t', p: 'i3p' },
-  { icon: 'spark', t: 'i4t', p: 'i4p' },
+const IDEAS: { icon: string; t: Key; p: Key; d: Key }[] = [
+  { icon: 'code', t: 'i1t', p: 'i1p', d: 'i1d' },
+  { icon: 'pen', t: 'i2t', p: 'i2p', d: 'i2d' },
+  { icon: 'search', t: 'i3t', p: 'i3p', d: 'i3d' },
+  { icon: 'spark', t: 'i4t', p: 'i4p', d: 'i4d' },
 ];
 
 function read<T>(key: string, fallback: T): T {
@@ -862,14 +862,19 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           <>
             <div className='flex-1 overflow-y-auto px-4 py-4'>
               {messages.length === 0 ? (
-                <div className='nf-welcome mx-auto flex max-w-2xl flex-col items-center gap-6 pt-[10vh] text-center'>
-                  <div className='nf-welcome-mark nf-rise'><Logo className='size-16' /></div>
-                  <h2 className='nf-gradtext nf-rise text-3xl font-semibold tracking-tight md:text-4xl' style={{ animationDelay: '70ms' }}>{t('ask')}</h2>
-                  <div className='grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4'>
+                <div className='nf-welcome mx-auto flex max-w-3xl flex-col items-stretch gap-7 pt-[9vh] text-left'>
+                  <div className='nf-welcome-copy'>
+                    <div className='nf-welcome-kicker'><Logo className='size-5' />NEFTIS / AI WORKSPACE</div>
+                    <h2 className='nf-welcome-title'>{t('ask')}</h2>
+                    <p>{t('welcomeHint')}</p>
+                  </div>
+                  <div className='nf-suggestion-list'>
                     {IDEAS.map((x, i) => (
-                      <button key={x.t} onClick={() => { setInput(t(x.p)); taRef.current?.focus(); }} style={{ animationDelay: 160 + i * 60 + 'ms' }} className='nf-suggestion-card nf-rise group flex flex-col items-start gap-2 rounded-2xl border border-[var(--line)] bg-[var(--panel)]/60 p-3.5 text-left text-[var(--fg)]! transition hover:-translate-y-0.5 hover:border-[var(--acc)]'>
-                        <span className='grid size-9 place-items-center rounded-xl bg-[var(--acc)]/15 text-[var(--acc)] transition group-hover:scale-110'><Icon name={x.icon} className='size-[18px]' /></span>
-                        <span className='text-sm font-medium'>{t(x.t)}</span>
+                      <button key={x.t} onClick={() => { setInput(t(x.p)); taRef.current?.focus(); }} className='nf-suggestion-card group'>
+                        <span className='nf-suggestion-index'>{String(i + 1).padStart(2, '0')}</span>
+                        <span className='nf-suggestion-icon'><Icon name={x.icon} className='size-[17px]' /></span>
+                        <span className='nf-suggestion-copy'><strong>{t(x.t)}</strong><small>{t(x.d)}</small></span>
+                        <Icon name='arrow-right' className='nf-suggestion-arrow' />
                       </button>
                     ))}
                   </div>
@@ -932,7 +937,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                     );
                   })}
                   {busy && last?.role === 'user' && (
-                    <div className='nf-working-status flex items-center gap-3 text-sm text-[var(--mute)]'><Logo className='size-7' /><span className='nf-working-dots' aria-hidden='true'><i /><i /><i /></span>{t('working')}</div>
+                    <div className='nf-working-status' role='status' aria-live='polite'><span className='nf-working-indicator' aria-hidden='true'><i /><i /><i /></span><span>{t('working')}</span></div>
                   )}
                   <div ref={endRef} />
                 </div>
