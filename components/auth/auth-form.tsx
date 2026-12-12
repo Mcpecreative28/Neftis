@@ -101,10 +101,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <main className="auth-page">
-      <div className="auth-atmosphere" aria-hidden="true">
-        <span />
-        <span />
-      </div>
       <Link className="auth-brand" href="/" aria-label={authText(locale, 'Neftis home')}>
         <span className="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 25V7l18 18V7" stroke="currentColor" strokeWidth="4" strokeLinecap="square" strokeLinejoin="miter"/><path d="M21 7h4v4" stroke="var(--accent)" strokeWidth="3"/></svg></span>
         <span>NEFTIS</span>
