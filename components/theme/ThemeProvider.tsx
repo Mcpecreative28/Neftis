@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type AccentName = 'lime' | 'ocean' | 'coral' | 'violet' | 'amber' | 'teal';
@@ -30,6 +30,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 const THEME_KEY = 'neftis:theme:v1';
 const ACCENT_KEY = 'neftis:accent:v1';
+const listeners = new Set<() => void>();
 
 function isTheme(value: string | null): value is ThemeMode {
   return value === 'system' || value === 'light' || value === 'dark';
@@ -39,20 +40,32 @@ function isAccent(value: string | null): value is AccentName {
   return ACCENT_OPTIONS.some((item) => item.id === value);
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>('system');
-  const [accent, setAccentState] = useState<AccentName>('lime');
+function getSnapshot() {
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    const savedAccent = localStorage.getItem(ACCENT_KEY);
+    return (isTheme(savedTheme) ? savedTheme : 'system') + '|' + (isAccent(savedAccent) ? savedAccent : 'lime');
+  } catch {
+    return 'system|lime';
+  }
+}
 
-  useEffect(() => {
-    try {
-      const savedTheme = localStorage.getItem(THEME_KEY);
-      const savedAccent = localStorage.getItem(ACCENT_KEY);
-      if (isTheme(savedTheme)) setThemeState(savedTheme);
-      if (isAccent(savedAccent)) setAccentState(savedAccent);
-    } catch {
-      // Theme preferences are optional; the default palette remains usable.
-    }
-  }, []);
+function subscribe(callback: () => void) {
+  listeners.add(callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    listeners.delete(callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+function notify() {
+  listeners.forEach((callback) => callback());
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'system|lime');
+  const [theme, accent] = snapshot.split('|') as [ThemeMode, AccentName];
 
   useEffect(() => {
     const root = document.documentElement;
@@ -71,13 +84,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme, accent]);
 
   const setTheme = useCallback((value: ThemeMode) => {
-    setThemeState(value);
     try { localStorage.setItem(THEME_KEY, value); } catch { /* optional */ }
+    notify();
   }, []);
 
   const setAccent = useCallback((value: AccentName) => {
-    setAccentState(value);
     try { localStorage.setItem(ACCENT_KEY, value); } catch { /* optional */ }
+    notify();
   }, []);
 
   const value = useMemo(() => ({ theme, accent, setTheme, setAccent }), [theme, accent, setTheme, setAccent]);
