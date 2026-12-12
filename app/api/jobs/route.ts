@@ -57,16 +57,24 @@ export async function POST(request: Request) {
     return id && /^[A-Za-z0-9._:\\/@+-]{1,120}$/.test(model) ? [{ id, model }] : [];
   }) : [];
 
+  let savedConnections;
   let routes: Route[] = [];
   try {
-    routes = await resolveAiConnectionsForChat(userId, requestedRoutes);
+    savedConnections = await listUserAiConnections(userId);
+    const effectiveRoutes = requestedRoutes.length ? requestedRoutes : savedConnections
+      .filter((connection) => connection.on && !connection.empty)
+      .flatMap((connection) => {
+        const selected = connection.models.find((model) => model.id === connection.model && model.ok === true)
+          ?? connection.models.find((model) => model.ok === true);
+        return selected ? [{ id: connection.id, model: selected.id }] : [];
+      });
+    routes = await resolveAiConnectionsForChat(userId, effectiveRoutes);
   } catch {
     return NextResponse.json({ error: 'Could not securely load your AI provider connections.' }, { status: 500 });
   }
 
   if (routes.length === 0) {
     try {
-      const savedConnections = await listUserAiConnections(userId);
       if (savedConnections.length > 0) return NextResponse.json({ error: 'API key tersimpan, tetapi belum ada koneksi dan model aktif yang terverifikasi. Periksa pengaturan API key milikmu.' }, { status: 400 });
       const freeRoute = getFreeLlmRoute();
       if (!freeRoute) return NextResponse.json({ error: 'Hubungkan API key milikmu atau layanan AI gratis belum tersedia.' }, { status: 400 });
