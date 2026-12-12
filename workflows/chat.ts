@@ -93,6 +93,7 @@ async function executeChatJob(jobId: string) {
   'use step';
   console.log('[Neftis jobs] Starting chat job', jobId);
   const attempt = await beginJobAttempt(jobId);
+  if (attempt === null) return;
   let pendingEvents: Record<string, unknown>[] = [];
   let pendingText = '';
   let pendingThinking = '';

@@ -19,9 +19,12 @@ export async function setWorkflowRun(jobId: string, runId: string) {
 }
 
 export async function beginJobAttempt(jobId: string) {
-  const rows = await database()`UPDATE neftis_jobs.ai_jobs SET status = 'running', attempt = attempt + 1, events = '[]'::jsonb, response_text = '', thinking_text = '', error = NULL, stats = NULL, updated_at = now() WHERE id = ${jobId}::uuid RETURNING attempt`;
-  if (!rows[0]) throw new Error('Job not found.');
-  return Number(rows[0].attempt);
+  const rows = await database()`UPDATE neftis_jobs.ai_jobs SET status = 'running', attempt = attempt + 1, events = '[]'::jsonb, response_text = '', thinking_text = '', error = NULL, stats = NULL, updated_at = now() WHERE id = ${jobId}::uuid AND status = 'queued' RETURNING attempt`;
+  return rows[0] ? Number(rows[0].attempt) : null;
+}
+
+export async function cancelJobForUser(jobId: string, userId: string) {
+  await database()`UPDATE neftis_jobs.ai_jobs SET status = 'canceled', completed_at = now(), updated_at = now() WHERE id = ${jobId}::uuid AND user_id = ${userId}::uuid AND status IN ('queued', 'running')`;
 }
 
 export async function readJobPayload(jobId: string) {
