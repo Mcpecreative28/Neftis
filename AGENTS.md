@@ -19,6 +19,15 @@ Neftis uses a selective, evidence-driven agent workflow adapted from KAVETH / OM
 - `reverse-engineering`: authorized software and protocol analysis.
 - `superpowers-interop`: non-duplicative integration with separately installed Superpowers.
 
+## Neftis V2 product boundary (highest priority for repository work)
+- Neftis is a ChatApp-first AI workspace. The signed-in home experience opens directly into ChatApp; Work is a mode/session inside that workspace, not a separate product shell.
+- Do not import, reproduce, adapt, or reference Aifalx/AifalxzGen1 layouts, copy, brand elements, page structures, or the old Neftis V1 product direction. No Tools, Learn, Community, Games, Achievements, public service directories, or unrelated shell pages.
+- Preserve the existing Neftis auth, encrypted BYOK vault, provider form, database, and routing contracts. Do not replace them with mock/demo flows or a different backend during a visual redesign.
+- FreeLLMAPI is an optional server-side fallback only for accounts with no saved BYOK connection. Never expose its upstream provider keys or route accounts with saved keys into the free pool.
+- Work may run as a durable session with checkpoints; a long session is not one unbounded HTTP request. Never claim a one-hour Work session until the workflow is segmented, resumable, bounded, and runtime-tested.
+- Memory must distinguish device-local chat history, persistent account memory, and optional Cognee semantic memory. Never present a local graph as cross-device persistent memory.
+- Use the repository's adopted Tabler icon system and approved open-source asset libraries before drawing replacement icons. Avoid heavy decorative animation, glass blur, radial glow, and generic feature-card grids.
+
 ## Neftis-specific constraints
 - Preserve the existing Base URL + API Key → provider detection → model catalog → compatibility filtering → probe → model selection flow.
 - Do not mix model-discovery changes into UI-only work without coordinating the separate model-discovery branch.
