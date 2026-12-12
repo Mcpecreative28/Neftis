@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { resolveMcpConnectionsForChat } from '../../../lib/mcp/vault';
-import { resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
+import { listUserAiConnections, resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
 import { getFreeLlmRoute } from '../../../lib/ai/free-route';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { consumeRateLimit } from '../../../lib/security/rate-limit';
@@ -57,6 +57,8 @@ export async function POST(req: Request) {
   let usingFreePool = false;
   if (routes.length === 0) {
     try {
+      const savedConnections = await listUserAiConnections(user.id);
+      if (savedConnections.length > 0) return fail('API key tersimpan, tetapi belum ada koneksi dan model aktif yang terverifikasi. Periksa pengaturan API key milikmu.', 400);
       const freeRoute = getFreeLlmRoute();
       if (freeRoute) {
         const freeLimit = await consumeRateLimit(user.id, 'free-ai-24h', 20, 86400);

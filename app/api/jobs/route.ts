@@ -4,7 +4,7 @@ import { auth } from '../../../lib/auth/server';
 import { encryptJobPayload } from '../../../lib/jobs/crypto';
 import { createJob, markJobStartFailed, setWorkflowRun } from '../../../lib/jobs/store';
 import { processChatJob } from '../../../workflows/chat';
-import { resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
+import { listUserAiConnections, resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
 import { getFreeLlmRoute } from '../../../lib/ai/free-route';
 import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
@@ -66,6 +66,8 @@ export async function POST(request: Request) {
 
   if (routes.length === 0) {
     try {
+      const savedConnections = await listUserAiConnections(userId);
+      if (savedConnections.length > 0) return NextResponse.json({ error: 'API key tersimpan, tetapi belum ada koneksi dan model aktif yang terverifikasi. Periksa pengaturan API key milikmu.' }, { status: 400 });
       const freeRoute = getFreeLlmRoute();
       if (!freeRoute) return NextResponse.json({ error: 'Hubungkan API key milikmu atau layanan AI gratis belum tersedia.' }, { status: 400 });
       const freeLimit = await consumeRateLimit(userId, 'free-ai-24h', 20, 86400);
