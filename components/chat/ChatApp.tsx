@@ -410,7 +410,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   });
 
   const ask = async (system: string, user: string, files: Att[] = []) => {
-    if (getRoutes().length === 0) throw new Error(t('noConn'));
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body([{ role: 'user', content: user, ...(files.length ? { files } : {}) }], system, 'off') });
     if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
     let text = '';
@@ -425,7 +424,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   const run = async (id: string, history: Msg[], existingJobId?: string) => {
     if (!signedIn) { router.push('/login?next=%2Fdashboard'); return; }
-    if (getRoutes(taskForPrefix(history[history.length - 1]?.prefix)).length === 0) { setView('models'); toast(t('noConn')); return; }
     setChats((cs) => (cs.some((c) => c.id === id)
       ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
       : [{ id, title: titleOf(history), messages: history, ...(existingJobId ? { jobId: existingJobId, jobStatus: 'running' as const } : {}) }, ...cs]));

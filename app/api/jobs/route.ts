@@ -4,6 +4,10 @@ import { auth } from '../../../lib/auth/server';
 import { encryptJobPayload } from '../../../lib/jobs/crypto';
 import { createJob, markJobStartFailed, setWorkflowRun } from '../../../lib/jobs/store';
 import { processChatJob } from '../../../workflows/chat';
+import { resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
+import { getFreeLlmRoute } from '../../../lib/ai/free-route';
+import { consumeRateLimit } from '../../../lib/security/rate-limit';
+import { isSameOriginMutation } from '../../../lib/security/request-origin';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -12,6 +16,11 @@ export async function POST(request: Request) {
   const { data: session } = await auth.getSession();
   const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+  const requestLimit = await consumeRateLimit(userId, 'work-jobs', 10, 60);
+  if (!requestLimit.allowed) {
+    return NextResponse.json({ error: 'Terlalu banyak tugas Work. Coba lagi sebentar.' }, { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter), 'Cache-Control': 'no-store' } });
+  }
 
   const missing = [
     ...(!process.env.NEFTIS_JOBS_DATABASE_URL ? ['NEFTIS_JOBS_DATABASE_URL'] : []),
