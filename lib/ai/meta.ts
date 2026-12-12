@@ -1,7 +1,8 @@
 export type Kind = 'openai' | 'anthropic' | 'gemini';
 
 export function normalizeBaseUrl(raw: string): string {
-  const u = new URL(raw.trim());
+  const input = raw.trim();
+  const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(input) ? input : 'https://' + input);
   if (u.username || u.password) throw new Error('Credentials do not belong in the Base URL.');
   if ([...u.searchParams.keys()].some((name) => /api[_-]?key|token|secret|password|credential|authorization|auth/i.test(name))) {
     throw new Error('Remove credentials from the URL and use the API key field.');
@@ -46,5 +47,6 @@ export function resolveBaseUrl(raw: string, apiKey: string): string {
   if (key.startsWith('AIza')) return 'https://generativelanguage.googleapis.com/v1beta';
   if (key.startsWith('sk-or-v1-')) return 'https://openrouter.ai/api/v1';
   if (key.startsWith('gsk_')) return 'https://api.groq.com/openai/v1';
-  return 'https://api.openai.com/v1';
+  if (/^sk-(?:proj-|svcacct-)[A-Za-z0-9_-]{20,}$/.test(key)) return 'https://api.openai.com/v1';
+  throw new Error('Provider tidak dapat dikenali dari format API key ini. Masukkan Base URL provider agar Neftis tidak salah mengirim key ke layanan lain.');
 }
