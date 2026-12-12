@@ -1,9 +1,38 @@
-/* Lapisan visual bersama untuk semua halaman Neftis */
-body :is(.nd-shell,.nw-shell,.ns-shell,.ch-page,.auth-page){background-image:radial-gradient(900px 420px at 85% -10%,color-mix(in srgb,var(--violet) 13%,transparent),transparent),radial-gradient(700px 360px at 0 0,color-mix(in srgb,var(--accent) 7%,transparent),transparent)}
-body :is(.nd-topbar,.nw-topbar,.ns-topbar,.ch-top){position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 78%,transparent);backdrop-filter:blur(16px)}
-body :is(.nd-panel,.nd-section-card,.nd-metric,.nw-panel,.nw-project-card,.ns-section,.ch-card,.auth-card){border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,color-mix(in srgb,var(--surface-2) 55%,var(--surface)),var(--surface));box-shadow:0 12px 32px #0003}
-body :is(.nd-section-card,.nw-project-card,.ch-card){transition:border-color .18s,transform .18s}
-body :is(.nd-section-card,.nw-project-card,.ch-card):hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));transform:translateY(-2px)}
-body :is(.nd-primary,.nw-primary,.ch-primary,.auth-submit){border-radius:12px;box-shadow:0 6px 20px color-mix(in srgb,var(--accent) 20%,transparent)}
-body :is(a,button,input,textarea,select):focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){body *{transition:none!important}}
+/* Shared visual baseline: quiet surfaces, clear borders, no glass blur or decorative glow. */
+body :is(.nd-shell,.nw-shell,.ns-shell,.ch-page,.auth-page){
+  background-image:none!important;
+}
+body :is(.nd-topbar,.nw-topbar,.ns-topbar,.ch-top){
+  background:var(--surface)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border-bottom:1px solid var(--line);
+}
+body :is(.nd-section-card,.nw-project-card,.ch-card){
+  box-shadow:none;
+  transition:border-color .16s ease,background-color .16s ease;
+}
+body :is(.nd-section-card,.nw-project-card,.ch-card):hover{
+  border-color:color-mix(in srgb,var(--accent) 34%,var(--line));
+  transform:none;
+}
+body :is(.nd-primary,.nw-primary,.ch-primary,.auth-submit){
+  box-shadow:none;
+}
+body :is(.nd-icon-link,.nw-icon-link,.ns-icon-link) svg{
+  display:block;
+  flex:none;
+}
+body :is(.nd-shell,.nw-shell,.ns-shell,.ch-page,.auth-page) :is(button,a,input,textarea,select):focus-visible{
+  outline:2px solid color-mix(in srgb,var(--accent) 68%,white);
+  outline-offset:2px;
+}
+@media(prefers-reduced-motion:reduce){
+  body :is(.nd-shell,.nw-shell,.ns-shell,.ch-page,.auth-page) *,
+  body :is(.nd-shell,.nw-shell,.ns-shell,.ch-page,.auth-page) *::before,
+  body :is(.nd-shell,.nw-shell,.ns-shell,.ch-page,.auth-page) *::after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
