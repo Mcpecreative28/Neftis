@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon, Logo } from '@/components/chat/icons';
@@ -93,7 +93,7 @@ export default function SettingsPage() {
             <div className='ns-accent-heading'><strong>{settingsText(locale, 'Accent color')}</strong><span>{ACCENT_OPTIONS.find((item) => item.id === accent)?.label}</span></div>
             <div className='ns-accent-options' role='group' aria-label={settingsText(locale, 'Accent color')}>
               {ACCENT_OPTIONS.map((item) => (
-                <button key={item.id} type='button' className={accent === item.id ? 'is-active' : ''} aria-label={item.label} aria-pressed={accent === item.id} title={item.label} style={{ '--ns-swatch': item.dark } as React.CSSProperties} onClick={() => setAccent(item.id)} />
+                <button key={item.id} type='button' className={accent === item.id ? 'is-active' : ''} aria-label={item.label} aria-pressed={accent === item.id} title={item.label} style={{ '--ns-swatch': item.dark } as CSSProperties} onClick={() => setAccent(item.id)} />
               ))}
             </div>
           </section>
