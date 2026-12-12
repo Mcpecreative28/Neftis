@@ -440,6 +440,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     let text = '';
     let stats: Stats | undefined;
     let failed = '';
+    let canceled = false;
     let curId = '';
     let writing = false;
     const s = String;
@@ -553,7 +554,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           throw new Error(data.error || 'Unable to read background job (' + res.status + ')');
         }
         const snapshot = (await res.json()) as {
-          status: 'queued' | 'running' | 'completed' | 'failed';
+          status: 'queued' | 'running' | 'completed' | 'failed' | 'canceled';
           events?: Ev[];
           text?: string;
           thinking?: string;
@@ -574,9 +575,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         if (snapshot.stats) stats = snapshot.stats;
         schedule();
 
-        if (snapshot.status === 'completed') {
-          break;
-        }
+        if (snapshot.status === 'completed') break;
+        if (snapshot.status === 'canceled') { canceled = true; break; }
         if (snapshot.status === 'failed') {
           failed = snapshot.error || t('failed');
           break;
@@ -591,7 +591,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     }
     if (raf) cancelAnimationFrame(raf);
     if (ctl.signal.aborted) {
-      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: 'running' } : item));
+      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: item.jobStatus === 'canceled' ? 'canceled' : 'running' } : item));
       setBusy(false);
       abortRef.current = null;
       return;
@@ -599,7 +599,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     close();
     if (failed) push({ kind: 'error', text: failed, state: 'err' });
     commit();
-    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined, jobId, jobStatus: failed ? 'failed' : 'completed' } : c)));
+    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined, jobId, jobStatus: canceled ? 'canceled' : failed ? 'failed' : 'completed' } : c)));
     setBusy(false);
     abortRef.current = null;
   };
@@ -974,7 +974,23 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
                   <div className='flex-1' />
                   {busy ? (
-                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={() => { if (chat?.jobId) setPausedJobId(chat.jobId); abortRef.current?.abort(); }} className='nf-composer-action grid size-11 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
+                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={async () => {
+                      const jobId = chat?.jobId;
+                      if (!jobId) { abortRef.current?.abort(); return; }
+                      try {
+                        const response = await fetch('/api/jobs/' + encodeURIComponent(jobId), { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' });
+                        if (!response.ok) {
+                          const data = await response.json().catch(() => ({})) as { error?: string };
+                          throw new Error(data.error || 'Unable to stop this Work session.');
+                        }
+                        setPausedJobId(jobId);
+                        abortRef.current?.abort();
+                        setChats((cs) => cs.map((item) => item.id === chat.id ? { ...item, jobStatus: 'canceled' } : item));
+                        setBusy(false);
+                      } catch (error) {
+                        toast(error instanceof Error ? error.message : 'Unable to stop this Work session.');
+                      }
+                    }} className='nf-composer-action grid size-11 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
                   ) : input.trim() || atts.length > 0 ? (
                     <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={submit} disabled={reading} className='nf-grad nf-composer-action grid size-11 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:scale-105 active:scale-95 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
                   ) : (

@@ -17,7 +17,7 @@ export type Stats = { ms: number; via: string; inTok: number; outTok: number };
 
 export type Msg = { role: 'user' | 'assistant'; content: string; prefix?: string; files?: Att[]; think?: string; steps?: Step[]; stats?: Stats };
 
-export type Chat = { id: string; title: string; messages: Msg[]; err?: string; jobId?: string; jobStatus?: 'queued' | 'running' | 'completed' | 'failed' };
+export type Chat = { id: string; title: string; messages: Msg[]; err?: string; jobId?: string; jobStatus?: 'queued' | 'running' | 'completed' | 'failed' | 'canceled' };
 
 export type ModelInfo = { id: string; ok: boolean | null; note: string; kind?: string; capabilities?: string[]; confidence?: 'name-based' | 'inferred' };
 
