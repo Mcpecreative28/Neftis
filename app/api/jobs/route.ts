@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     const item = value as Record<string, unknown>;
     const id = typeof item.id === 'string' ? item.id.slice(0, 80) : '';
     const model = typeof item.model === 'string' ? item.model.slice(0, 120) : '';
-    return id && /^[A-Za-z0-9._:\\/@+-]{1,120}$/.test(model) ? [{ id, model }] : [];
+    return id && /^[A-Za-z0-9._:\/@+-]{1,120}$/.test(model) ? [{ id, model }] : [];
   }) : [];
 
   let savedConnections;
