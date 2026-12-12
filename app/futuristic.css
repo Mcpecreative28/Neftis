@@ -1,0 +1,218 @@
+/* Neftis futuristic layer — additive, token-driven (works with every theme/scheme).
+   Loaded after globals.css and polish.css; never hardcodes brand colours. */
+
+:root{
+  --nf-glow:color-mix(in srgb,var(--accent) 22%,transparent);
+  --nf-glow-soft:color-mix(in srgb,var(--accent) 10%,transparent);
+  --nf-violet-soft:color-mix(in srgb,var(--violet) 14%,transparent);
+  --nf-cyan-soft:color-mix(in srgb,var(--cyan) 10%,transparent);
+  --nf-edge:color-mix(in srgb,var(--text) 7%,transparent);
+  --nf-ease:cubic-bezier(.22,.8,.24,1);
+  --nf-grad:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 62%,var(--cyan)));
+}
+
+/* ---------- Base: rendering, selection, scrollbars ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:84px;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent;scrollbar-width:thin}
+body{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-wrap:break-word;overscroll-behavior-y:none;position:relative;isolation:isolate}
+::selection{background:color-mix(in srgb,var(--accent) 38%,transparent);color:var(--text)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 38%,transparent);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 55%,transparent);background-clip:content-box;border:3px solid transparent}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- Ambient background: aurora + fine grid (one fixed layer, no blur filters) ---------- */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 88% -8%,var(--nf-violet-soft),transparent 70%),
+    radial-gradient(760px 460px at -6% 6%,var(--nf-glow-soft),transparent 70%),
+    radial-gradient(680px 420px at 50% 112%,var(--nf-cyan-soft),transparent 70%),
+    linear-gradient(var(--nf-edge) 1px,transparent 1px) 0 0/44px 44px,
+    linear-gradient(90deg,var(--nf-edge) 1px,transparent 1px) 0 0/44px 44px;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);opacity:.75}
+[data-scheme="light"] body::before{opacity:.45}
+
+/* ---------- Typography ---------- */
+body :is(h1,h2,h3,.hero-copy h1,.page-intro h1,.nw-heading h1,.ns-heading h1){text-wrap:balance}
+body :is(p,.hero-copy>p,.page-intro p){text-wrap:pretty}
+body :is(.nd-metric strong,.nd-usage-totals strong,.achievement-summary strong,.game-score strong,.ch-side-stat strong){font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+body :is(.hero-copy h1 em,.page-intro h1 em,.assistant-welcome h2 em){background:var(--nf-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;padding-right:.04em}
+body :is(.eyebrow,.section-kicker){text-transform:uppercase}
+
+/* ---------- Surfaces: glass panels with edge light ---------- */
+body :is(.panel,.feature-card,.tool-card,.community-post,.achievement-card,.service-card,.learn-card,.game-panel,.modal,.preference-menu,
+  .nd-panel,.nd-section-card,.nd-metric,.nw-panel,.nw-project-card,.ns-section,.ch-card,.auth-card){
+  border-color:color-mix(in srgb,var(--text) 11%,var(--line));
+  box-shadow:inset 0 1px 0 var(--nf-edge),0 14px 36px color-mix(in srgb,#000 22%,transparent);
+  transition:border-color .22s var(--nf-ease),transform .22s var(--nf-ease),box-shadow .22s var(--nf-ease),background-color .22s}
+body :is(.feature-card,.tool-card,.community-post,.service-card,.achievement-card,.learn-card,.nd-section-card,.nw-project-card,.ch-card):hover{
+  border-color:color-mix(in srgb,var(--accent) 55%,var(--line));
+  box-shadow:inset 0 1px 0 var(--nf-edge),0 18px 44px color-mix(in srgb,#000 28%,transparent),0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent),0 0 36px var(--nf-glow-soft);
+  transform:translateY(-3px)}
+[data-scheme="light"] body :is(.panel,.feature-card,.tool-card,.community-post,.achievement-card,.service-card,.learn-card,.game-panel,.modal,.preference-menu,
+  .nd-panel,.nd-section-card,.nd-metric,.nw-panel,.nw-project-card,.ns-section,.ch-card,.auth-card){
+  box-shadow:inset 0 1px 0 #fff8,0 10px 26px color-mix(in srgb,#1a2030 9%,transparent)}
+
+/* ---------- Navigation: top bars + sidebars ---------- */
+body :is(.topbar,.nd-topbar,.nw-topbar,.ns-topbar,.ch-top){
+  background:color-mix(in srgb,var(--bg) 74%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+  border-bottom-color:color-mix(in srgb,var(--text) 9%,var(--line))}
+body :is(.sidebar,.nd-sidebar,.nw-sidebar,.ns-sidebar){
+  background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 96%,var(--accent)),var(--surface));
+  border-color:color-mix(in srgb,var(--text) 9%,var(--line))}
+body :is(.nav-link,.nd-nav a,.nw-nav a,.ns-links a){position:relative;transition:background-color .18s,color .18s,transform .18s var(--nf-ease)}
+body :is(.nav-link,.nd-nav a,.nw-nav a,.ns-links a):hover{transform:translateX(2px)}
+body :is(.nav-link.active,.nav-link[aria-current="page"],.nd-nav a[aria-current="page"],.nw-nav a[aria-current="page"],.ns-links a[aria-current="page"],.nd-nav a.active,.nw-nav a.active,.ns-links a.active){
+  background:linear-gradient(90deg,var(--nf-glow),transparent 92%);color:var(--accent)}
+body :is(.nav-link.active,.nav-link[aria-current="page"],.nd-nav a[aria-current="page"],.nw-nav a[aria-current="page"],.ns-links a[aria-current="page"],.nd-nav a.active,.nw-nav a.active,.ns-links a.active)::before{
+  content:"";position:absolute;left:0;top:22%;bottom:22%;width:3px;border-radius:0 3px 3px 0;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+[dir="rtl"] body :is(.nav-link,.nd-nav a,.nw-nav a,.ns-links a):hover{transform:translateX(-2px)}
+[dir="rtl"] body :is(.nav-link.active,.nav-link[aria-current="page"])::before{left:auto;right:0;border-radius:3px 0 0 3px}
+body .brand-mark{background:linear-gradient(145deg,var(--nf-glow),transparent);box-shadow:0 0 22px var(--nf-glow-soft),inset 0 1px 0 var(--nf-edge)}
+
+/* ---------- Controls ---------- */
+body :is(.button-primary,.nd-primary,.nw-primary,.ch-primary,.auth-submit,.sign-in-button,.send-button,.filter-tab.active){
+  background:var(--nf-grad);border-color:transparent;color:var(--accent-ink);
+  box-shadow:0 8px 24px var(--nf-glow),inset 0 1px 0 #fff3;transition:transform .18s var(--nf-ease),box-shadow .18s var(--nf-ease),filter .18s}
+body :is(.button-primary,.nd-primary,.nw-primary,.ch-primary,.auth-submit,.sign-in-button,.send-button):hover{transform:translateY(-2px);box-shadow:0 12px 30px var(--nf-glow),inset 0 1px 0 #fff4;filter:saturate(1.08)}
+body :is(.button-primary,.nd-primary,.nw-primary,.ch-primary,.auth-submit,.sign-in-button,.send-button):active{transform:translateY(0) scale(.985)}
+body :is(.button-quiet,.button-outline,.icon-button,.search-trigger,.nd-secondary,.nw-secondary,.ch-secondary){
+  background:color-mix(in srgb,var(--surface) 82%,transparent);border-color:color-mix(in srgb,var(--text) 12%,var(--line));
+  transition:border-color .18s,background-color .18s,color .18s,transform .18s var(--nf-ease)}
+body :is(.button-quiet,.button-outline,.icon-button,.search-trigger,.nd-secondary,.nw-secondary,.ch-secondary):hover{
+  border-color:color-mix(in srgb,var(--accent) 60%,var(--line));background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+body :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]){
+  transition:border-color .18s,box-shadow .18s,background-color .18s}
+body :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px var(--nf-glow-soft)}
+body :is(.chat-composer,.ch-composer):focus-within{border-color:color-mix(in srgb,var(--accent) 65%,var(--line));box-shadow:0 0 0 3px var(--nf-glow-soft),0 14px 40px color-mix(in srgb,#000 22%,transparent)}
+body :is(.ns-switch,.ns-toggle-row) input:checked+*{box-shadow:0 0 14px var(--nf-glow)}
+
+/* ---------- Hero / identity moments ---------- */
+body .hero-art{border-color:color-mix(in srgb,var(--text) 12%,var(--line));box-shadow:inset 0 0 80px var(--nf-glow-soft),0 20px 60px color-mix(in srgb,#000 30%,transparent)}
+body .orbit-core{box-shadow:0 0 70px var(--nf-glow),0 0 140px var(--nf-glow-soft)}
+body .assistant-orb{box-shadow:0 0 34px var(--nf-glow-soft);background:linear-gradient(145deg,var(--nf-glow),transparent)}
+body .chat-bubble.user{background:var(--nf-grad);box-shadow:0 8px 22px var(--nf-glow-soft)}
+body .chat-bubble.assistant{background:color-mix(in srgb,var(--surface-2) 90%,transparent);backdrop-filter:blur(6px)}
+body :is(.status-dot,.pulse-dot,.online-indicator){animation:nf-pulse 2.6s ease-in-out infinite}
+body :is(.achievement-progress div,.nd-usage-bar i){background:var(--nf-grad);box-shadow:0 0 12px var(--nf-glow)}
+
+/* ---------- Motion: one cheap entrance, transform/opacity only ---------- */
+@keyframes nf-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes nf-pulse{0%,100%{opacity:1}50%{opacity:.45}}
+body :is(.content-wrap,.nd-content,.nw-content,.ns-content,.ch-content,.auth-card){animation:nf-rise .45s var(--nf-ease) backwards}
+body :is(.feature-grid,.tools-grid,.service-grid,.achievement-grid,.nd-grid,.nw-project-grid,.ch-grid)>*{animation:nf-rise .5s var(--nf-ease) backwards}
+body :is(.feature-grid,.tools-grid,.service-grid,.achievement-grid,.nd-grid,.nw-project-grid,.ch-grid)>*:nth-child(2){animation-delay:.05s}
+body :is(.feature-grid,.tools-grid,.service-grid,.achievement-grid,.nd-grid,.nw-project-grid,.ch-grid)>*:nth-child(3){animation-delay:.1s}
+body :is(.feature-grid,.tools-grid,.service-grid,.achievement-grid,.nd-grid,.nw-project-grid,.ch-grid)>*:nth-child(4){animation-delay:.15s}
+body :is(.feature-grid,.tools-grid,.service-grid,.achievement-grid,.nd-grid,.nw-project-grid,.ch-grid)>*:nth-child(n+5){animation-delay:.2s}
+
+/* ---------- Performance: skip rendering of off-screen repeated cards ---------- */
+body :is(.tool-card,.community-post,.achievement-card,.service-card,.learn-card,.nw-project-card,.ch-card,.nw-row){content-visibility:auto;contain-intrinsic-size:auto 180px}
+body :is(.page-footer,.nd-footer,.nw-footer){content-visibility:auto;contain-intrinsic-size:auto 80px}
+img,svg,video{max-width:100%}
+img{height:auto}
+
+/* ---------- Mobile: readable sizes, comfortable tap targets, safe areas ---------- */
+@media (max-width:760px){
+  body{font-size:15px}
+  body :is(.feature-card p,.tool-card p,.service-card p,.community-post p,.achievement-card p,.learn-card-body p,.signal-post p,.nw-row-copy small,.ns-field small){font-size:12px;line-height:1.65}
+  body :is(.card-meta,.post-meta,.tool-card-top,.tool-category,.signal-tag,.achievement-state,.section-count,.result-count,.page-footer,.eyebrow,.section-kicker){font-size:10px}
+  body :is(.nav-link,.nd-nav a,.nw-nav a,.ns-links a,.icon-button,.filter-tab,.button,.nd-primary,.nw-primary,.ch-primary,.auth-submit,.search-result){min-height:44px}
+  body :is(.history-item,.prompt-chips button,.text-button,.post-actions button){min-height:40px;font-size:11px}
+  body :is(.content-wrap,.nd-content,.nw-content,.ns-content,.ch-content){padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+  body :is(.sidebar,.nd-sidebar,.nw-sidebar,.ns-sidebar){padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  body :is(.chat-composer,.ch-composer){margin-bottom:calc(13px + env(safe-area-inset-bottom,0px))}
+  body :is(input,textarea,select){font-size:16px} /* prevents iOS zoom on focus */
+  body :is(.feature-card,.tool-card,.community-post,.service-card,.achievement-card,.learn-card,.nd-section-card,.nw-project-card,.ch-card):hover{transform:none}
+}
+@media (hover:none){
+  body :is(.nav-link,.nd-nav a,.nw-nav a,.ns-links a):hover{transform:none}
+}
+@media (min-width:1700px){
+  body :is(.content-wrap,.nd-content,.nw-content,.ns-content,.ch-content){max-width:1600px}
+}
+
+/* ---------- Accessibility: motion + contrast preferences ---------- */
+@media (prefers-reduced-motion:reduce){
+  body *,body *::before,body *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media (prefers-contrast:more){
+  body :is(.panel,.feature-card,.tool-card,.community-post,.nd-panel,.nw-panel,.ns-section,.ch-card,.auth-card){border-color:var(--text)}
+  body::before{opacity:.2}
+}
+@media print{body::before{display:none}body :is(.sidebar,.topbar,.nd-topbar,.nw-topbar,.ns-topbar,.ch-top){position:static;backdrop-filter:none}}
+
+/* ---------- Let the ambient layer show through page shells ---------- */
+body :is(.app-shell,.nd-shell,.nw-shell,.ns-shell,.ch-page,.auth-page,.main-area){background-color:transparent}
+
+/* =====================================================================
+   Chat workspace (.nf) — the main product surface
+   ===================================================================== */
+body .nf{
+  background-image:
+    radial-gradient(900px 520px at 86% -10%,color-mix(in srgb,var(--violet,#a99aff) 13%,transparent),transparent 70%),
+    radial-gradient(720px 440px at -4% 4%,color-mix(in srgb,var(--acc,var(--accent)) 9%,transparent),transparent 70%),
+    radial-gradient(640px 380px at 52% 112%,color-mix(in srgb,var(--cyan,#83d9d2) 8%,transparent),transparent 70%)}
+
+/* Header: model picker + Connect sit in one row on wide screens (was stacked) */
+@media (min-width:700px){
+  body .nf .nf-header-model-stack{flex-direction:row;align-items:center;gap:8px;width:auto;max-width:100%}
+  body .nf .nf-header-model-stack>.relative{width:clamp(150px,18vw,210px);flex:0 1 auto}
+  body .nf .nf-header-model-stack .nf-select-trigger,
+  body .nf .nf-header-model-stack .nf-model-connect{height:38px}
+  body .nf .nf-header-model-stack .nf-model-connect{width:auto;flex:none;padding-inline:14px}
+  body .nf .nf-account-link,body .nf .nf-settings-link{width:auto;min-width:40px;height:38px;padding-inline:12px;font-size:12px;white-space:nowrap}
+  body .nf .nf-settings-link svg{flex:none}
+  body .nf .nf-header-actions{max-width:min(78%,640px);gap:8px}
+}
+
+/* Sidebar */
+body .nf .nf-glass{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel2,var(--surface-2)) 70%,transparent),color-mix(in srgb,var(--panel2,var(--surface-2)) 40%,transparent));
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);backdrop-filter:blur(18px) saturate(1.25);
+  border-color:color-mix(in srgb,var(--fg,var(--text)) 9%,var(--line))}
+body .nf .nf-nav-item{position:relative;transition:background-color .18s,color .18s,transform .18s var(--nf-ease)}
+body .nf .nf-nav-item:hover{transform:translateX(2px)}
+body .nf .nf-nav-item[aria-current="page"],body .nf .nf-nav-item.active,body .nf .nf-nav-item[data-active="true"]{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--acc,var(--accent)) 20%,transparent),transparent 95%)}
+body .nf .nf-nav-item[aria-current="page"]::before,body .nf .nf-nav-item.active::before,body .nf .nf-nav-item[data-active="true"]::before{
+  content:"";position:absolute;left:0;top:24%;bottom:24%;width:3px;border-radius:0 3px 3px 0;background:var(--acc,var(--accent));box-shadow:0 0 14px var(--acc,var(--accent))}
+
+/* Primary actions + gradient text */
+body .nf .nf-grad{box-shadow:0 8px 26px color-mix(in srgb,var(--acc,var(--accent)) 24%,transparent),inset 0 1px 0 #fff3;transition:transform .18s var(--nf-ease),box-shadow .18s var(--nf-ease),filter .18s}
+body .nf .nf-grad:hover{transform:translateY(-1px);box-shadow:0 12px 32px color-mix(in srgb,var(--acc,var(--accent)) 30%,transparent),inset 0 1px 0 #fff4}
+body .nf .nf-gradtext{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--acc,var(--accent)) 28%,transparent))}
+
+/* Controls */
+body .nf .nf-select-trigger{transition:border-color .18s,box-shadow .18s,background-color .18s}
+body .nf .nf-select-trigger:hover,body .nf .nf-select-trigger[aria-expanded="true"]{border-color:var(--acc,var(--accent));box-shadow:0 0 0 3px color-mix(in srgb,var(--acc,var(--accent)) 12%,transparent)}
+body .nf .nf-select-menu{box-shadow:0 24px 60px color-mix(in srgb,#000 38%,transparent),0 0 0 1px color-mix(in srgb,var(--fg,var(--text)) 8%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+body .nf :is(.nf-composer,.nf-composer-controls)+*{scroll-margin-bottom:24px}
+body .nf form:has(textarea):focus-within{border-color:color-mix(in srgb,var(--acc,var(--accent)) 60%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--acc,var(--accent)) 11%,transparent),0 16px 44px color-mix(in srgb,#000 26%,transparent)}
+
+/* Messages */
+body .nf .nf-bubble{box-shadow:inset 0 1px 0 var(--nf-edge)}
+
+/* Cards: suggestions, connectors, plugins, skills, personality presets */
+body .nf :is(.nf-prompt-grid>*,.nf-connector-card,.nf-plugin-card,.nf-plugin-server,.nf-skill-template-grid>*,.nf-personality-presets>*){
+  box-shadow:inset 0 1px 0 var(--nf-edge);transition:border-color .2s var(--nf-ease),transform .2s var(--nf-ease),box-shadow .2s var(--nf-ease),background-color .2s}
+body .nf :is(.nf-prompt-grid>*,.nf-connector-card,.nf-plugin-card,.nf-skill-template-grid>*,.nf-personality-presets>*):hover{
+  transform:translateY(-3px);border-color:color-mix(in srgb,var(--acc,var(--accent)) 55%,var(--line));
+  box-shadow:inset 0 1px 0 var(--nf-edge),0 16px 40px color-mix(in srgb,#000 26%,transparent),0 0 30px color-mix(in srgb,var(--acc,var(--accent)) 10%,transparent)}
+body .nf :is(.nf-prompt-grid,.nf-plugin-grid,.nf-connector-grid,.nf-skill-template-grid)>*{animation:nf-rise .45s var(--nf-ease) backwards}
+body .nf :is(.nf-prompt-grid,.nf-plugin-grid,.nf-connector-grid,.nf-skill-template-grid)>*:nth-child(2){animation-delay:.05s}
+body .nf :is(.nf-prompt-grid,.nf-plugin-grid,.nf-connector-grid,.nf-skill-template-grid)>*:nth-child(3){animation-delay:.1s}
+body .nf :is(.nf-prompt-grid,.nf-plugin-grid,.nf-connector-grid,.nf-skill-template-grid)>*:nth-child(n+4){animation-delay:.15s}
+body .nf :is(.nf-plugin-card,.nf-connector-card,.nf-skill-card){content-visibility:auto;contain-intrinsic-size:auto 160px}
+
+/* Settings pages inside the workspace */
+body .nf :is(.nf-settings-page,.nf-settings-nav){border-color:color-mix(in srgb,var(--fg,var(--text)) 9%,var(--line))}
+body .nf .nf-section-eyebrow{text-transform:uppercase;letter-spacing:.14em}
+body .nf .nf-switch input:checked+*,body .nf .nf-switch[aria-checked="true"]{box-shadow:0 0 14px color-mix(in srgb,var(--acc,var(--accent)) 38%,transparent)}
+
+@media (max-width:699px){
+  body .nf .nf-nav-item,body .nf .nf-select-trigger{min-height:44px}
+  body .nf :is(.nf-prompt-grid>*,.nf-connector-card,.nf-plugin-card):hover{transform:none}
+}
