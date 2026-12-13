@@ -125,6 +125,10 @@ export async function POST(req: Request) {
   const rate = await consumeRateLimit(user.id, scope, scope === 'ai-connect' ? 10 : 20, scope === 'ai-connect' ? 3600 : 60);
   if (!rate.allowed) return NextResponse.json({ ok: false, error: 'Too many verification requests. Try again later.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
 
+  if (Array.isArray(body.test) && body.test.some((value) => typeof value !== 'string' || !MODEL.test(value))) {
+    return bad('Model ID hanya boleh berisi huruf, angka, titik, garis bawah, titik dua, garis miring, @, +, atau -.');
+  }
+
   if (typeof body.id === 'string') {
     if (!UUID.test(body.id)) return bad('Connection not found.', 404);
     try {
@@ -151,7 +155,8 @@ export async function POST(req: Request) {
   let baseUrl = '';
   try { baseUrl = resolveBaseUrl(rawBaseUrl, key); }
   catch { return bad('Enter a valid HTTPS API URL.'); }
-  const manual = typeof body.model === 'string' ? body.model.trim() : '';
+  const manual = typeof body.model === 'string' ? body.model.trim().slice(0, 120) : '';
+  if (manual && !MODEL.test(manual)) return bad('Model ID contains unsupported characters.');
   try { assertSafeUrl(baseUrl); }
   catch (error) { return bad(error instanceof Error ? error.message : 'Invalid base URL.'); }
   let providerVerified = false;
