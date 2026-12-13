@@ -154,8 +154,10 @@ export async function POST(req: Request) {
       emit({ t: 'prep', tools: tools.length });
       let why = '';
       let reported = false;
+      const blockedConnections = new Set<string>();
       for (let i = 0; i < routes.length && !ac.signal.aborted; i++) {
         const r = routes[i];
+        if (blockedConnections.has(r.id)) continue;
         emit({ t: 'route', id: r.id, label: r.label, model: r.model, fallback: i > 0, why });
         try {
           const u = await runRoute(r, opts, emit, ac.signal);
@@ -171,6 +173,7 @@ export async function POST(req: Request) {
           const f = e as RouteError;
           why = f.message;
           emit({ t: 'fail', id: r.id, status: f.status, m: f.message });
+          if ([401, 402, 403].includes(f.status)) blockedConnections.add(r.id);
           if (f.started) {
             emit({ t: 'error', m: timedOut ? REQUEST_TIMEOUT_MESSAGE : f.message });
             reported = true;
