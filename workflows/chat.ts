@@ -98,7 +98,7 @@ export async function processChatJob(jobId: string) {
     let reason = '';
     const blockedConnections = new Set<string>();
     for (let index = 0; index < plan.routeCount; index++) {
-      const connectionId = plan.routeIds[index];
+      const connectionId = plan.routeIds[index] ?? '';
       if (connectionId && blockedConnections.has(connectionId)) continue;
       const result = await executeRouteAttempt(jobId, attempt, index, reason);
       if (result.ok) {
@@ -108,7 +108,7 @@ export async function processChatJob(jobId: string) {
       }
 
       reason = result.message;
-      if ([401, 402, 403].includes(result.status)) blockedConnections.add(connectionId);
+      if (connectionId && [401, 402, 403].includes(result.status)) blockedConnections.add(connectionId);
       if (result.started) break;
     }
 
