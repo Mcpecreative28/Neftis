@@ -1,5 +1,5 @@
 import { safeFetch } from '../security/safe-fetch';
-import { hostOf, type Kind } from './meta';
+import { compatibleBaseCandidates, hostOf, type Kind } from './meta';
 
 export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max';
 export type F = { kind: 'image' | 'pdf' | 'text'; name: string; mime: string; data: string };
@@ -394,24 +394,50 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
   const aimlApi = kind === 'openai' && hostOf(b) === 'api.aimlapi.com';
 
   if (!aimlApi) {
-    const url = kind === 'gemini' ? apiUrl(b, 'models', { pageSize: '1000' }) : kind === 'anthropic' ? apiUrl(b, 'models', { limit: '1000' }) : apiUrl(b, 'models');
-    const res = await safeFetch(url, { method: 'GET', headers: authHeaders(kind, key), timeoutMs: 20000, maxResponseBytes: 1_000_000 });
-    if (!res.ok) throw new RouteError(res.status === 401 ? 'The key was rejected (401)' : await errorOf(res), res.status, false);
-    return modelIds(await res.json().catch(() => ({})));
+    const bases = kind === 'openai' ? compatibleBaseCandidates(b) : [b];
+    const errors: string[] = [];
+    for (const candidate of bases) {
+      const url = kind === 'gemini'
+        ? apiUrl(candidate, 'models', { pageSize: '1000' })
+        : kind === 'anthropic'
+          ? apiUrl(candidate, 'models', { limit: '1000' })
+          : apiUrl(candidate, 'models');
+      try {
+        const res = await safeFetch(url, {
+          method: 'GET', headers: authHeaders(kind, key), timeoutMs: 9000, maxResponseBytes: 1_000_000,
+        });
+        if (res.ok) {
+          const ids = modelIds(await res.json().catch(() => ({})));
+          if (ids.length) return ids;
+          errors.push('HTTP 200 returned no recognizable model IDs at ' + new URL(url).pathname);
+          continue;
+        }
+        const message = await errorOf(res);
+        if (res.status === 401) throw new RouteError('The key was rejected (401)', 401, false);
+        errors.push(new URL(url).pathname + ' HTTP ' + res.status + ': ' + message.slice(0, 90));
+      } catch (error) {
+        if (error instanceof RouteError && error.status === 401) throw error;
+        errors.push(error instanceof Error ? error.message.slice(0, 100) : 'Request failed');
+      }
+    }
+    throw new RouteError(
+      'Could not discover models from this endpoint. ' + errors.join('; ').slice(0, 280) +
+      '. You can still connect by entering a Model ID manually if the provider supports chat completions.',
+      502,
+      false,
+    );
   }
 
-  // AI/ML API exposes a public catalog at /models. Do not send the user's
-  // secret to this endpoint. Catalogs can change shape, so parse arrays and
-  // common wrapped response forms without depending on a single envelope.
+  // AI/ML API exposes a public catalog. Never send the user's secret to it.
   const catalogErrors: string[] = [];
   try {
     const catalog = await safeFetch('https://api.aimlapi.com/models', {
-      method: 'GET', headers: { Accept: 'application/json' }, timeoutMs: 20000, maxResponseBytes: 2_000_000,
+      method: 'GET', headers: { Accept: 'application/json' }, timeoutMs: 12000, maxResponseBytes: 2_000_000,
     });
     if (catalog.ok) {
       const ids = modelIds(await catalog.json().catch(() => null));
       if (ids.length) return ids;
-      catalogErrors.push('Public catalog returned no recognizable chat models');
+      catalogErrors.push('Public catalog returned no recognizable model IDs');
     } else {
       catalogErrors.push('Public catalog HTTP ' + catalog.status);
       await catalog.body?.cancel().catch(() => {});
@@ -420,18 +446,14 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
     catalogErrors.push(error instanceof Error ? error.message : 'Public catalog unavailable');
   }
 
-  // Fallbacks: some account keys expose a filtered OpenAI-compatible model
-  // list even when the public catalog is unavailable or has changed schema.
   const origin = 'https://api.aimlapi.com';
   const candidates = [...new Set([apiUrl(b, 'models'), origin + '/v1/models', origin + '/models'])];
   const fallbackErrors: string[] = [];
   for (const url of candidates) {
     try {
       const res = await safeFetch(url, {
-        method: 'GET',
-        headers: { ...authHeaders('openai', key), Accept: 'application/json' },
-        timeoutMs: 15000,
-        maxResponseBytes: 1_000_000,
+        method: 'GET', headers: { ...authHeaders('openai', key), Accept: 'application/json' },
+        timeoutMs: 9000, maxResponseBytes: 1_000_000,
       });
       if (!res.ok) {
         fallbackErrors.push(url.replace(origin, '') + ' HTTP ' + res.status);
@@ -457,47 +479,47 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
 export async function probe(kind: Kind, base: string, key: string, model: string): Promise<{ ok: boolean | null; note: string }> {
   try {
     const headers = { ...authHeaders(kind, key), 'Content-Type': 'application/json' };
-    let url = apiUrl(base, 'chat/completions');
     let body: Record<string, unknown> = {
       model,
       messages: [{ role: 'user', content: 'Reply with OK.' }],
     };
-
     if (kind === 'anthropic') {
-      url = apiUrl(base, 'messages');
-      body = {
-        model,
-        max_tokens: 8,
-        messages: [{ role: 'user', content: 'Reply with OK.' }],
-      };
+      body = { model, max_tokens: 8, messages: [{ role: 'user', content: 'Reply with OK.' }] };
     } else if (kind === 'gemini') {
-      url = apiUrl(base, 'models/' + encodeURIComponent(model) + ':generateContent');
       body = {
         contents: [{ role: 'user', parts: [{ text: 'Reply with OK.' }] }],
         generationConfig: { maxOutputTokens: 8 },
       };
     }
 
-    const res = await safeFetch(url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-      timeoutMs: 20000,
-      maxResponseBytes: 100_000,
-    });
-    if (res.ok) {
-      await res.body?.cancel().catch(() => {});
-      return { ok: true, note: '' };
+    const bases = kind === 'openai' ? compatibleBaseCandidates(base) : [base];
+    let lastStatus = 0;
+    let lastMessage = '';
+    for (const candidate of bases) {
+      const url = kind === 'anthropic'
+        ? apiUrl(candidate, 'messages')
+        : kind === 'gemini'
+          ? apiUrl(candidate, 'models/' + encodeURIComponent(model) + ':generateContent')
+          : apiUrl(candidate, 'chat/completions');
+      const res = await safeFetch(url, {
+        method: 'POST', headers, body: JSON.stringify(body), timeoutMs: 12000, maxResponseBytes: 100_000,
+      });
+      if (res.ok) {
+        await res.body?.cancel().catch(() => {});
+        return { ok: true, note: '' };
+      }
+      lastStatus = res.status;
+      lastMessage = await errorOf(res);
+      if (res.status === 401) return { ok: false, note: 'API key ditolak (401). Periksa key dan project akun provider.' };
+      if (res.status === 402) return { ok: false, note: 'Kredit atau saldo provider tidak mencukupi.' };
+      if (res.status === 403) return { ok: false, note: ('Akses model ditolak: ' + lastMessage).slice(0, 120) };
+      if (res.status === 429) return { ok: null, note: 'Provider membatasi permintaan (429). Coba lagi sebentar.' };
+      if (![404, 405, 501].includes(res.status)) break;
     }
-    const message = await errorOf(res);
-    if (res.status === 401) return { ok: false, note: 'API key ditolak (401). Periksa key dan project akun provider.' };
-    if (res.status === 402) return { ok: false, note: 'Kredit atau saldo provider tidak mencukupi.' };
-    if (res.status === 403) return { ok: false, note: ('Akses model ditolak: ' + message).slice(0, 100) };
-    if (res.status === 404) return { ok: false, note: ('Model atau endpoint tidak ditemukan: ' + message).slice(0, 100) };
-    if (res.status === 429) return { ok: null, note: 'Provider membatasi permintaan (429). Coba lagi sebentar.' };
-    return { ok: null, note: ('Provider HTTP ' + res.status + ': ' + message).slice(0, 100) };
+    if (lastStatus === 404) return { ok: false, note: ('Model atau endpoint tidak ditemukan: ' + lastMessage).slice(0, 120) };
+    return { ok: null, note: ('Provider HTTP ' + lastStatus + ': ' + lastMessage).slice(0, 120) };
   } catch (error) {
-    return { ok: null, note: error instanceof Error ? error.message.slice(0, 100) : 'Provider tidak dapat dijangkau.' };
+    return { ok: null, note: error instanceof Error ? error.message.slice(0, 120) : 'Provider tidak dapat dijangkau.' };
   }
 }
 
