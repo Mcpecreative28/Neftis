@@ -43,7 +43,7 @@ export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSigna
       }
       if (!req || !res || !res.ok || !res.body) throw new RouteError(res ? await errorOf(res) : 'Provider endpoint unavailable', res?.status ?? 0, started);
       const parsedUrl = new URL(req.url);
-      activeBase = parsedUrl.origin + parsedUrl.pathname.replace(/\\/(?:chat\\/completions|messages|models\\/.*)$/i, '');
+      activeBase = parsedUrl.origin + parsedUrl.pathname.replace(/\/(?:chat\/completions|messages|models\/.*)$/i, '');
       if (round === 0) em({ t: 'connected', ms: Date.now() - t0, status: res.status, limits: limitInfo(res.headers) });
       const rd = await readRound(kind, res.body, em);
       inTok += rd.inTok ?? 0;
