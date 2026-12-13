@@ -38,7 +38,7 @@ export function hostOf(u: string): string {
 export function compatibleBaseCandidates(baseUrl: string): string[] {
   const parsed = new URL(normalizeBaseUrl(baseUrl));
   const path = parsed.pathname.replace(/\/+$/, '');
-  const suffix = path.match(/^(.*?)(?:\/(?:openai\/)?v\d+(?:beta)?|\/api\/v\d+)$/i);
+  const suffix = path.match(/^(.*?)(?:\/api\/v\d+(?:beta)?|\/(?:openai\/)?v\d+(?:beta)?)$/i);
   const prefix = suffix?.[1] ?? '';
   const versioned = /(?:^|\/)(?:v\d+(?:beta)?|openai\/v\d+|api\/v\d+)(?:\/|$)/i.test(path);
   const paths = versioned
