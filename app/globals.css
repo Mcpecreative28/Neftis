@@ -234,3 +234,40 @@ a{color:inherit;text-decoration:none}
  html{scroll-behavior:auto}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Default appearance: clean white workspace. Dark mode is opt-in. */
+:root:not([data-theme="dark"]){
+  color-scheme:light;
+  --bg:#f7f8f6;
+  --surface:#ffffff;
+  --surface-2:#f0f2ee;
+  --line:#e3e6df;
+  --text:#20241f;
+  --muted:#687168;
+  --dim:#8a9288;
+  --accent:#66852b;
+  --accent-ink:#ffffff;
+  --violet:#7161a5;
+  --cyan:#367e78;
+  --danger:#b64d4d;
+  --shadow:0 12px 32px #20291412;
+  --focus-ring:color-mix(in srgb,var(--accent) 72%,#17200c);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101116;
+  --surface:#17191f;
+  --surface-2:#1d2028;
+  --line:#2b2e38;
+  --text:#f0f0ec;
+  --muted:#999da9;
+  --dim:#6e7380;
+  --accent:#d4f36a;
+  --accent-ink:#171a10;
+  --violet:#a99aff;
+  --cyan:#83d9d2;
+  --danger:#ff8e8e;
+  --shadow:0 14px 38px #0003;
+  --focus-ring:color-mix(in srgb,var(--accent) 72%,white);
+}
