@@ -394,7 +394,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
   const aimlApi = kind === 'openai' && hostOf(b) === 'api.aimlapi.com';
 
   if (!aimlApi) {
-    const bases = kind === 'openai' ? compatibleBaseCandidates(b) : [b];
+    const bases = kind === 'openai' ? compatibleBaseCandidates(b).slice(0, 6) : [b];
     const errors: string[] = [];
     for (const candidate of bases) {
       const url = kind === 'gemini'
@@ -404,7 +404,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
           : apiUrl(candidate, 'models');
       try {
         const res = await safeFetch(url, {
-          method: 'GET', headers: authHeaders(kind, key), timeoutMs: 7000, maxResponseBytes: 1_000_000,
+          method: 'GET', headers: authHeaders(kind, key), timeoutMs: 5000, maxResponseBytes: 1_000_000,
         });
         if (res.ok) {
           const ids = modelIds(await res.json().catch(() => ({})));
@@ -492,7 +492,7 @@ export async function probe(kind: Kind, base: string, key: string, model: string
       };
     }
 
-    const bases = kind === 'openai' ? compatibleBaseCandidates(base) : [base];
+    const bases = kind === 'openai' ? compatibleBaseCandidates(base).slice(0, 6) : [base];
     let lastStatus = 0;
     let lastMessage = '';
     for (const candidate of bases) {
@@ -502,7 +502,7 @@ export async function probe(kind: Kind, base: string, key: string, model: string
           ? apiUrl(candidate, 'models/' + encodeURIComponent(model) + ':generateContent')
           : apiUrl(candidate, 'chat/completions');
       const res = await safeFetch(url, {
-        method: 'POST', headers, body: JSON.stringify(body), timeoutMs: 10000, maxResponseBytes: 100_000,
+        method: 'POST', headers, body: JSON.stringify(body), timeoutMs: 4500, maxResponseBytes: 100_000,
       });
       if (res.ok) {
         await res.body?.cancel().catch(() => {});
