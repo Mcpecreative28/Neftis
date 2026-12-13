@@ -86,14 +86,77 @@ function prepare(payload: Record<string, unknown>) {
 
 export async function processChatJob(jobId: string) {
   'use workflow';
-  await executeChatJob(jobId);
+  console.log('[Neftis jobs] Starting durable chat job', jobId);
+
+  const attempt = await startJobAttempt(jobId);
+  if (attempt === null) return;
+
+  try {
+    const plan = await inspectJobPlan(jobId);
+    await recordJobPreparation(jobId, attempt, plan.toolCount);
+
+    let reason = '';
+    for (let index = 0; index < plan.routeCount; index++) {
+      const result = await executeRouteAttempt(jobId, attempt, index, reason);
+      if (result.ok) {
+        await finishJob(jobId, attempt, result.stats);
+        console.log('[Neftis jobs] Completed chat job', jobId);
+        return;
+      }
+
+      reason = result.message;
+      if (result.started) break;
+    }
+
+    const message = reason || 'No usable AI connection is available.';
+    await stopJobWithError(jobId, attempt, message);
+    console.warn('[Neftis jobs] Failed chat job', jobId, message);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Background job failed.';
+    await stopJobWithError(jobId, attempt, message);
+    console.error('[Neftis jobs] Chat job error', jobId, message);
+  }
 }
 
-async function executeChatJob(jobId: string) {
+async function startJobAttempt(jobId: string) {
   'use step';
-  console.log('[Neftis jobs] Starting chat job', jobId);
-  const attempt = await beginJobAttempt(jobId);
-  if (attempt === null) return;
+  return beginJobAttempt(jobId);
+}
+// This state transition is conditional on status='queued'; do not retry it.
+(startJobAttempt as typeof startJobAttempt & { maxRetries: number }).maxRetries = 0;
+
+async function inspectJobPlan(jobId: string) {
+  'use step';
+  const stored = await readJobPayload(jobId);
+  const payload = decryptJobPayload(stored.ciphertext, stored.iv);
+  const { routes, opts } = prepare(payload);
+  if (!routes.length) throw new Error('No usable AI connection is available.');
+  return { routeCount: routes.length, toolCount: opts.tools.length };
+}
+
+async function recordJobPreparation(jobId: string, attempt: number, toolCount: number) {
+  'use step';
+  await appendJobBatch(jobId, attempt, {
+    events: [{ t: 'prep', tools: toolCount }],
+    text: '',
+    thinking: '',
+  });
+}
+(recordJobPreparation as typeof recordJobPreparation & { maxRetries: number }).maxRetries = 0;
+
+type RouteAttemptResult =
+  | { ok: true; stats: { ms: number; via: string; inTok: number; outTok: number } }
+  | { ok: false; started: boolean; message: string };
+
+async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: number, previousError: string): Promise<RouteAttemptResult> {
+  'use step';
+  const startedAt = Date.now();
+  const stored = await readJobPayload(jobId);
+  const payload = decryptJobPayload(stored.ciphertext, stored.iv);
+  const { routes, opts } = prepare(payload);
+  const route = routes[routeIndex];
+  if (!route) return { ok: false, started: false, message: 'AI connection is no longer available.' };
+
   let pendingEvents: Record<string, unknown>[] = [];
   let pendingText = '';
   let pendingThinking = '';
@@ -107,6 +170,7 @@ async function executeChatJob(jobId: string) {
     pendingThinking = '';
     flushChain = flushChain.then(() => appendJobBatch(jobId, attempt, batch));
   };
+
   const emit = (event: Record<string, unknown>) => {
     if (event.t === 'text') pendingText += clip(event.d, 4000);
     else if (event.t === 'think') pendingThinking += clip(event.d, 4000);
@@ -115,51 +179,57 @@ async function executeChatJob(jobId: string) {
   };
 
   const heartbeat = setInterval(flush, 1000);
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 275000);
   try {
-    const stored = await readJobPayload(jobId);
-    const payload = decryptJobPayload(stored.ciphertext, stored.iv);
-    const { routes, opts } = prepare(payload);
-    emit({ t: 'prep', tools: opts.tools.length });
-    const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), 275000);
-    let reason = '';
+    emit({
+      t: 'route',
+      id: route.id,
+      label: route.label,
+      model: route.model,
+      fallback: routeIndex > 0,
+      why: previousError,
+    });
+
     try {
-      for (let index = 0; index < routes.length && !controller.signal.aborted; index++) {
-        const route = routes[index];
-        emit({ t: 'route', id: route.id, label: route.label, model: route.model, fallback: index > 0, why: reason });
-        try {
-          const startedAt = Date.now();
-          const usage = await runRoute(route, opts, emit, controller.signal);
-          emit({ t: 'done', ms: Date.now() - startedAt, via: route.label + ' / ' + route.model, in: usage.inTok, out: usage.outTok });
-          await flushChain;
-          flush();
-          await flushChain;
-          await completeJob(jobId, attempt, { ms: Date.now() - startedAt, via: route.label + ' / ' + route.model, inTok: usage.inTok, outTok: usage.outTok });
-          console.log('[Neftis jobs] Completed chat job', jobId);
-          return;
-        } catch (error) {
-          const failure = error instanceof RouteError ? error : new RouteError(error instanceof Error ? error.message : 'Request failed', 0, false);
-          reason = failure.message;
-          emit({ t: 'fail', id: route.id, status: failure.status, m: failure.message });
-          if (failure.started) break;
-        }
-      }
-      if (controller.signal.aborted) reason = 'The AI provider exceeded the five-minute execution window. Retry the task or split it into smaller steps.';
-      emit({ t: 'error', m: reason || 'No connection available' });
-    } finally {
-      clearTimeout(deadline);
+      const usage = await runRoute(route, opts, emit, controller.signal);
+      const ms = Date.now() - startedAt;
+      emit({ t: 'done', ms, via: route.label + ' / ' + route.model, in: usage.inTok, out: usage.outTok });
+      flush();
+      await flushChain;
+      return {
+        ok: true,
+        stats: { ms, via: route.label + ' / ' + route.model, inTok: usage.inTok, outTok: usage.outTok },
+      };
+    } catch (error) {
+      const failure = error instanceof RouteError
+        ? error
+        : new RouteError(error instanceof Error ? error.message : 'Request failed', 0, false);
+      const message = controller.signal.aborted
+        ? 'The AI provider exceeded the per-connection execution window. The task can continue through another configured connection.'
+        : failure.message;
+      emit({ t: 'fail', id: route.id, status: failure.status, m: message });
+      flush();
+      await flushChain;
+      return { ok: false, started: failure.started, message };
     }
+  } finally {
+    clearTimeout(deadline);
+    clearInterval(heartbeat);
     flush();
     await flushChain;
-    await failJob(jobId, attempt, reason || 'No connection available');
-    console.warn('[Neftis jobs] Failed chat job', jobId, reason);
-  } catch (error) {
-    flush();
-    await flushChain.catch(() => {});
-    const message = error instanceof Error ? error.message : 'Background job failed.';
-    await failJob(jobId, attempt, message);
-    console.error('[Neftis jobs] Chat job error', jobId, message);
-  } finally {
-    clearInterval(heartbeat);
   }
+}
+// Tool calls and streaming writes are externally observable. If a step loses its
+// completion acknowledgement, fail closed rather than replaying those side effects.
+(executeRouteAttempt as typeof executeRouteAttempt & { maxRetries: number }).maxRetries = 0;
+
+async function finishJob(jobId: string, attempt: number, stats: unknown) {
+  'use step';
+  await completeJob(jobId, attempt, stats);
+}
+
+async function stopJobWithError(jobId: string, attempt: number, message: string) {
+  'use step';
+  await failJob(jobId, attempt, message);
 }
