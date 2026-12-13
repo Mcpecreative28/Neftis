@@ -532,8 +532,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           stats = { ms: Number(e.ms), via: s(e.via), inTok: Number(e.in) || 0, outTok: Number(e.out) || 0 };
           break;
         case 'error': {
-          const modelStep = [...steps].reverse().find((x) => x.kind === 'model' && x.state === 'run');
-          if (modelStep && !writing) { modelStep.state = 'err'; modelStep.ms = Date.now() - t0 - modelStep.at; modelStep.detail = s(e.m).slice(0, 240); }
+          const activeStep = [...steps].reverse().find((x) => (x.kind === 'model' || x.kind === 'write') && x.state === 'run');
+          if (activeStep) { activeStep.state = 'err'; activeStep.ms = Date.now() - t0 - activeStep.at; activeStep.detail = s(e.m).slice(0, 240); }
           close();
           failed = s(e.m);
           break;
