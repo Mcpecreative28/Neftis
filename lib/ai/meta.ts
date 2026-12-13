@@ -42,7 +42,9 @@ export function compatibleBaseCandidates(baseUrl: string): string[] {
   const prefix = suffix?.[1] ?? '';
   const versioned = /(?:^|\/)(?:v\d+(?:beta)?|openai\/v\d+|api\/v\d+)(?:\/|$)/i.test(path);
   const paths = versioned
-    ? [path, prefix + '/api/v1', prefix + '/openai/v1', '/v1', '/api/v1', '/']
+    ? prefix
+      ? [path, prefix + '/v1', prefix + '/api/v1', '/v1', '/api/v1', '/']
+      : [path, '/v1', '/api/v1', '/openai/v1', '/']
     : !path || path === '/'
       ? ['/v1', '/api/v1', '/openai/v1', '/']
       : [path, path + '/v1', path + '/api/v1', '/v1', '/api/v1', '/'];
