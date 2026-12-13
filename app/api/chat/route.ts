@@ -173,7 +173,7 @@ export async function POST(req: Request) {
           const f = e as RouteError;
           why = f.message;
           emit({ t: 'fail', id: r.id, status: f.status, m: f.message });
-          if ([401, 402, 403].includes(f.status)) blockedConnections.add(r.id);
+          if ([401, 402].includes(f.status)) blockedConnections.add(r.id);
           if (f.started) {
             emit({ t: 'error', m: timedOut ? REQUEST_TIMEOUT_MESSAGE : f.message });
             reported = true;
