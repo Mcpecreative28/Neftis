@@ -404,7 +404,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
           : apiUrl(candidate, 'models');
       try {
         const res = await safeFetch(url, {
-          method: 'GET', headers: authHeaders(kind, key), timeoutMs: 9000, maxResponseBytes: 1_000_000,
+          method: 'GET', headers: authHeaders(kind, key), timeoutMs: 7000, maxResponseBytes: 1_000_000,
         });
         if (res.ok) {
           const ids = modelIds(await res.json().catch(() => ({})));
@@ -453,7 +453,7 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
     try {
       const res = await safeFetch(url, {
         method: 'GET', headers: { ...authHeaders('openai', key), Accept: 'application/json' },
-        timeoutMs: 9000, maxResponseBytes: 1_000_000,
+        timeoutMs: 7000, maxResponseBytes: 1_000_000,
       });
       if (!res.ok) {
         fallbackErrors.push(url.replace(origin, '') + ' HTTP ' + res.status);
@@ -502,7 +502,7 @@ export async function probe(kind: Kind, base: string, key: string, model: string
           ? apiUrl(candidate, 'models/' + encodeURIComponent(model) + ':generateContent')
           : apiUrl(candidate, 'chat/completions');
       const res = await safeFetch(url, {
-        method: 'POST', headers, body: JSON.stringify(body), timeoutMs: 12000, maxResponseBytes: 100_000,
+        method: 'POST', headers, body: JSON.stringify(body), timeoutMs: 10000, maxResponseBytes: 100_000,
       });
       if (res.ok) {
         await res.body?.cancel().catch(() => {});
