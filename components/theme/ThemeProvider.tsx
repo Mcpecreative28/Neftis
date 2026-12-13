@@ -22,7 +22,7 @@ type ThemeContextValue = {
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: 'system',
+  theme: 'light',
   accent: 'lime',
   setTheme: () => {},
   setAccent: () => {},
@@ -44,9 +44,9 @@ function getSnapshot() {
   try {
     const savedTheme = localStorage.getItem(THEME_KEY);
     const savedAccent = localStorage.getItem(ACCENT_KEY);
-    return (isTheme(savedTheme) ? savedTheme : 'system') + '|' + (isAccent(savedAccent) ? savedAccent : 'lime');
+    return (isTheme(savedTheme) ? savedTheme : 'light') + '|' + (isAccent(savedAccent) ? savedAccent : 'lime');
   } catch {
-    return 'system|lime';
+    return 'light|lime';
   }
 }
 
@@ -64,7 +64,7 @@ function notify() {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'system|lime');
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'light|lime');
   const [theme, accent] = snapshot.split('|') as [ThemeMode, AccentName];
 
   useEffect(() => {
