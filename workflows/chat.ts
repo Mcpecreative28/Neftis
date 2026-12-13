@@ -108,7 +108,7 @@ export async function processChatJob(jobId: string) {
       }
 
       reason = result.message;
-      if (connectionId && [401, 402, 403].includes(result.status)) blockedConnections.add(connectionId);
+      if (connectionId && [401, 402].includes(result.status)) blockedConnections.add(connectionId);
       if (result.started) break;
     }
 
