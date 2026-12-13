@@ -142,6 +142,7 @@ async function recordJobPreparation(jobId: string, attempt: number, toolCount: n
     thinking: '',
   });
 }
+(recordJobPreparation as typeof recordJobPreparation & { maxRetries: number }).maxRetries = 0;
 
 type RouteAttemptResult =
   | { ok: true; stats: { ms: number; via: string; inTok: number; outTok: number } }
