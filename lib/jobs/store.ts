@@ -86,3 +86,70 @@ export async function getUsageForUser(userId: string, since: Date): Promise<Usag
     }];
   });
 }
+
+export type EncryptedJobCheckpoint = {
+  version: 1;
+  ciphertext: string;
+  iv: string;
+  meta: {
+    routeIndex: number;
+    round: number;
+    phase: 'model' | 'tool' | 'awaiting-model' | 'complete';
+    updatedAt: string;
+  };
+};
+
+/**
+ * Stores only an authenticated-encryption envelope in the existing progress
+ * column. Conversation history, tool arguments/results and provider state must
+ * be encrypted by the caller before they cross this persistence boundary.
+ */
+export async function saveJobCheckpoint(
+  jobId: string,
+  attempt: number,
+  checkpoint: Omit<EncryptedJobCheckpoint, 'version' | 'meta'> & {
+    meta: Omit<EncryptedJobCheckpoint['meta'], 'updatedAt'>;
+  },
+) {
+  if (!checkpoint.ciphertext || !checkpoint.iv) throw new Error('Encrypted checkpoint is incomplete.');
+  if (checkpoint.ciphertext.length > 5_500_000) throw new Error('Work checkpoint exceeds the storage limit.');
+  if (!Number.isInteger(checkpoint.meta.routeIndex) || checkpoint.meta.routeIndex < 0) throw new Error('Invalid checkpoint route index.');
+  if (!Number.isInteger(checkpoint.meta.round) || checkpoint.meta.round < 0) throw new Error('Invalid checkpoint round.');
+  if (!['model', 'tool', 'awaiting-model', 'complete'].includes(checkpoint.meta.phase)) throw new Error('Invalid checkpoint phase.');
+
+  const envelope: EncryptedJobCheckpoint = {
+    version: 1,
+    ciphertext: checkpoint.ciphertext,
+    iv: checkpoint.iv,
+    meta: { ...checkpoint.meta, updatedAt: new Date().toISOString() },
+  };
+  const rows = await database()`UPDATE neftis_jobs.ai_jobs
+    SET progress = ${JSON.stringify(envelope)}::jsonb, updated_at = now()
+    WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status = 'running'
+    RETURNING id`;
+  return rows.length > 0;
+}
+
+/** Returns an encrypted checkpoint only for the currently running attempt. */
+export async function readJobCheckpoint(jobId: string, attempt: number): Promise<EncryptedJobCheckpoint | null> {
+  const rows = await database()`SELECT progress FROM neftis_jobs.ai_jobs
+    WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status = 'running'
+    LIMIT 1`;
+  if (!rows[0]) return null;
+
+  const raw = rows[0].progress;
+  const value = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Partial<EncryptedJobCheckpoint> | null;
+  if (!value || value.version !== 1 || typeof value.ciphertext !== 'string' || typeof value.iv !== 'string' || !value.meta) return null;
+  const meta = value.meta as Partial<EncryptedJobCheckpoint['meta']>;
+  if (!Number.isInteger(meta.routeIndex) || !Number.isInteger(meta.round) ||
+      !['model', 'tool', 'awaiting-model', 'complete'].includes(String(meta.phase)) ||
+      typeof meta.updatedAt !== 'string') return null;
+  return value as EncryptedJobCheckpoint;
+}
+
+/** Clears checkpoint material after terminal completion; no plaintext is involved. */
+export async function clearJobCheckpoint(jobId: string, attempt: number) {
+  await database()`UPDATE neftis_jobs.ai_jobs
+    SET progress = '[]'::jsonb, updated_at = now()
+    WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status IN ('completed', 'failed', 'canceled')`;
+}
