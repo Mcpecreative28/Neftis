@@ -46,6 +46,9 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
   const want = [...(manual && classifyModel(manual).kind === 'chat' ? [manual] : []), ...asked]
     .filter((id, index, all) => MODEL.test(id) && classifyModel(id).kind === 'chat' && all.indexOf(id) === index)
     .slice(0, 4);
+  // Keep manually requested model IDs even when the provider's public catalog
+  // omits them, so a successful probe can be saved and selected afterwards.
+  ids = [...new Set([...want, ...ids])].slice(0, 200);
   const results = new Map<string, StoredModel>();
   for (const id of ids.slice(0, 200)) {
     const detected = classifyModel(id);
@@ -72,7 +75,7 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
   if (manual && classifyModel(manual).kind !== 'chat') {
     throw new Error('Model terdeteksi sebagai ' + classifyModel(manual).kind + ', bukan model chat. Model ini belum bisa dipilih untuk percakapan.');
   }
-  if (listErr && manual && results.get(manual)?.ok !== true) throw new Error(results.get(manual)?.note || listErr);
+  if (listErr && manual && !want.some((id) => results.get(id)?.ok === true)) throw new Error(results.get(manual)?.note || listErr);
   const models = ids.slice(0, 200).map((id) => {
     const detected = classifyModel(id);
     const saved = previous.find((model) => model.id === id);
