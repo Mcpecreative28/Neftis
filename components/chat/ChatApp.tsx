@@ -21,10 +21,11 @@ type View = 'chat' | 'personality' | 'connectors' | 'skills' | 'plugins' | 'mode
 const currentTime = () => Date.now();
 type Ev = Record<string, unknown>;
 type ProjectContext = { id: string; name: string; description?: string; instructions?: string; chatIds?: string[] };
-type SpeechResult = { transcript: string; isFinal?: boolean };
+type SpeechResult = { transcript: string };
+type SpeechResultList = ArrayLike<SpeechResult> & { isFinal: boolean };
 type Rec = {
   lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<SpeechResult>> }) => void) | null;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<SpeechResultList> }) => void) | null;
   onend: (() => void) | null; onerror: ((e: { error?: string }) => void) | null;
 };
 
