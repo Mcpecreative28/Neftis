@@ -67,6 +67,11 @@ export function resolveBaseUrl(raw: string, apiKey: string): string {
   if (key.startsWith('AIza')) return 'https://generativelanguage.googleapis.com/v1beta';
   if (key.startsWith('sk-or-v1-')) return 'https://openrouter.ai/api/v1';
   if (key.startsWith('gsk_')) return 'https://api.groq.com/openai/v1';
+  if (key.startsWith('xai-')) return 'https://api.x.ai/v1';
+  if (key.startsWith('pplx-')) return 'https://api.perplexity.ai';
+  if (key.startsWith('hf_')) return 'https://router.huggingface.co/v1';
+  if (key.startsWith('fw_')) return 'https://api.fireworks.ai/inference/v1';
+  if (key.startsWith('csk-')) return 'https://api.cerebras.ai/v1';
   if (/^sk-(?:proj-|svcacct-)[A-Za-z0-9_-]{20,}$/.test(key)) return 'https://api.openai.com/v1';
   throw new Error('Provider tidak dapat dikenali dari format API key ini. Masukkan Base URL provider agar Neftis tidak salah mengirim key ke layanan lain.');
 }
