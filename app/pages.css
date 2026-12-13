@@ -1,0 +1,158 @@
+/* Neftis pages — workspace shell + page layouts after login. Visual only. */
+
+/* ================= Shared shell (dashboard / workspace / settings) ================= */
+@media (min-width:701px){
+  body :is(.nd-layout,.nw-layout,.ns-layout){align-items:start}
+  body :is(.nd-sidebar,.nw-sidebar,.ns-sidebar){position:sticky;top:66px;height:calc(100vh - 66px);overflow-y:auto;align-self:start;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 94%,var(--accent)),var(--surface))}
+  body :is(.nd-content,.nw-content,.ns-content){margin:0 auto;align-self:start}
+}
+@media (min-width:1000px){
+  body :is(.nd-layout,.nw-layout,.ns-layout){grid-template-columns:248px minmax(0,1fr);max-width:1560px}
+  body :is(.nd-content,.nw-content,.ns-content){max-width:1260px}
+}
+body :is(.nd-sidebar,.nw-sidebar,.ns-sidebar) :is(nav a,.nd-nav a){border-radius:12px}
+body :is(.nd-side-label,.nw-side-label,.ns-sidebar>p){letter-spacing:.18em;font-size:10px;padding:2px 12px 10px}
+
+/* Page heading becomes a hero tile */
+body :is(.nd-heading,.nw-heading,.ns-heading){
+  position:relative;gap:18px;padding:clamp(20px,3vw,30px) clamp(18px,3vw,32px);margin-bottom:var(--bt-gap,14px);
+  border:1px solid color-mix(in srgb,var(--text) 11%,var(--line));border-radius:var(--bt-r,22px);
+  background:
+    radial-gradient(80% 160% at 100% 0%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 62%),
+    radial-gradient(60% 120% at 0% 100%,color-mix(in srgb,var(--violet) 9%,transparent),transparent 70%),
+    linear-gradient(180deg,color-mix(in srgb,var(--surface-2) 62%,var(--surface)),var(--surface));
+  box-shadow:inset 0 1px 0 var(--nf-edge,transparent)}
+body :is(.nd-heading,.nw-heading,.ns-heading) h1{font-size:clamp(30px,3.8vw,46px);letter-spacing:-.05em;line-height:1.04}
+body :is(.nd-heading,.nw-heading,.ns-heading) :is(p,span):not(h1 *){max-width:60ch}
+
+/* Panels: head row + body spacing */
+body :is(.nw-panel,.nd-panel) :is(.nw-panel-head,.nd-panel-head){padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid color-mix(in srgb,var(--text) 8%,var(--line))}
+body :is(.nw-panel-head,.nd-panel-head) h2{font-size:17px;letter-spacing:-.025em}
+
+/* Empty states: a proper focal point */
+body :is(.nw-empty,.nd-empty){position:relative;padding:44px 20px;border:1px dashed color-mix(in srgb,var(--text) 16%,var(--line));border-radius:var(--bt-r-sm,16px);
+  background:radial-gradient(60% 90% at 50% 0%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 70%)}
+body .nw-empty>svg{width:42px;height:42px;padding:11px;border-radius:14px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 0 30px color-mix(in srgb,var(--accent) 16%,transparent)}
+body .nw-empty>strong{font-size:15px;margin-top:6px}
+body .nw-empty>p{font-size:12px;max-width:42ch}
+body :is(.nd-empty-mark){width:46px;height:46px;border-radius:15px;background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 0 30px color-mix(in srgb,var(--accent) 16%,transparent)}
+body .nd-empty strong{font-size:14px}
+body .nd-empty p{font-size:12px}
+
+/* ================= Settings: bento ================= */
+@media (min-width:900px){
+  body .ns-content{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--bt-gap,14px);align-content:start}
+  body .ns-content>*{margin:0!important;min-width:0}
+  body .ns-content>.ns-heading,body .ns-content>.ns-section:not(.ns-appearance):not(.ns-language),body .ns-content>.ns-footnote{grid-column:1/-1}
+  body .ns-content>.ns-appearance{grid-column:span 7}
+  body .ns-content>.ns-language{grid-column:span 5}
+}
+body .ns-section{padding:clamp(18px,2.4vw,26px)}
+body .ns-section-heading h2{font-size:17px;letter-spacing:-.025em}
+body .ns-links{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:6px}
+@media (min-width:900px){
+  body .ns-links{grid-template-columns:repeat(12,minmax(0,1fr))}
+  body .ns-links>:nth-child(n){grid-column:span 6}
+  body .ns-links>:nth-child(-n+3){grid-column:span 4}
+  body .ns-links>:last-child:nth-child(even):nth-child(n+4){grid-column:1/-1}
+}
+body .ns-links>a{position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:14px;padding:18px;min-height:132px;
+  border:1px solid color-mix(in srgb,var(--text) 10%,var(--line));border-radius:var(--bt-r-sm,16px);
+  background:radial-gradient(120% 100% at 100% 0%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 60%),color-mix(in srgb,var(--surface-2) 50%,var(--surface));
+  transition:transform .2s var(--nf-ease,ease),border-color .2s,box-shadow .2s}
+body .ns-links>a:nth-child(3n+2){background:radial-gradient(120% 100% at 100% 0%,color-mix(in srgb,var(--violet) 9%,transparent),transparent 60%),color-mix(in srgb,var(--surface-2) 50%,var(--surface))}
+body .ns-links>a:nth-child(3n){background:radial-gradient(120% 100% at 100% 0%,color-mix(in srgb,var(--cyan) 9%,transparent),transparent 60%),color-mix(in srgb,var(--surface-2) 50%,var(--surface))}
+body .ns-links>a:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 16px 36px color-mix(in srgb,#000 18%,transparent)}
+body .ns-links>a>span{flex-direction:column;align-items:flex-start!important;justify-content:flex-start;width:100%;gap:14px}
+body .ns-links>a>span>svg{align-self:flex-start;margin:0}
+body .ns-links>a>span>svg{flex:none;width:38px;height:38px;padding:9px;border-radius:12px;background:color-mix(in srgb,var(--accent) 13%,transparent);box-sizing:border-box}
+body .ns-links strong{font-size:14px;letter-spacing:-.01em}
+body .ns-links small{font-size:11.5px;line-height:1.5}
+body .ns-links>a>svg{position:absolute;top:18px;right:16px;opacity:.55;transition:transform .2s,opacity .2s}
+body .ns-links>a:hover>svg{opacity:1;transform:rotate(-90deg) translateY(3px)}
+body .ns-theme-options{gap:10px}
+body .ns-theme-options>*{padding:14px 10px;border-radius:14px}
+
+/* ================= Dashboard ================= */
+@media (min-width:1101px){
+  body .nd-section-grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+  body .nd-section-grid>:nth-child(n){grid-column:span 6}
+  body .nd-section-grid>:nth-child(-n+3){grid-column:span 4}
+  body .nd-section-grid>:last-child:nth-child(even):nth-child(n+4){grid-column:1/-1}
+  body .nd-section-grid>:last-child:nth-child(odd):nth-child(n+4){grid-column:span 6}
+}
+body .nd-section-card{min-height:130px}
+body .nd-metrics>*{position:relative;overflow:hidden}
+body .nd-metric strong{font-size:clamp(26px,2.6vw,36px)}
+
+/* ================= Chat workspace configuration pages (.nf) ================= */
+body .nf .nf-settings-page{max-width:1240px}
+body .nf .nf-settings-heading{
+  align-items:center;gap:18px;padding:clamp(20px,3vw,30px) clamp(18px,3vw,32px);margin-bottom:var(--bt-gap,14px);
+  border:1px solid color-mix(in srgb,var(--fg,var(--text)) 11%,var(--line));border-radius:var(--bt-r,20px);
+  background:
+    radial-gradient(80% 160% at 100% 0%,color-mix(in srgb,var(--acc,var(--accent)) 15%,transparent),transparent 62%),
+    radial-gradient(60% 120% at 0% 100%,color-mix(in srgb,var(--violet,#a99aff) 9%,transparent),transparent 70%),
+    linear-gradient(180deg,color-mix(in srgb,var(--panel2,var(--surface-2)) 62%,var(--panel,var(--surface))),var(--panel,var(--surface)));
+  box-shadow:inset 0 1px 0 var(--nf-edge,transparent)}
+body .nf .nf-settings-heading h2{font-size:clamp(30px,3.8vw,46px);letter-spacing:-.05em;line-height:1.04}
+body .nf .nf-settings-content{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--bt-gap,14px);align-content:start}
+body .nf .nf-settings-content>*{grid-column:1/-1;min-width:0}
+@media (min-width:1000px){
+  body .nf .nf-settings-content>.nf-skill-import{grid-column:span 7}
+  body .nf .nf-settings-content>.nf-skill-templates{grid-column:span 5;align-self:start}
+}
+
+/* API keys: compact two-column form */
+body .nf .nf-api-add-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;padding:clamp(18px,2.4vw,26px);grid-auto-flow:dense;border-radius:var(--bt-r,20px)}
+body .nf .nf-api-add-form>*{grid-column:1/-1}
+@media (min-width:720px){
+  body .nf .nf-api-add-form>label.nf-api-field:nth-of-type(1),body .nf .nf-api-add-form>label.nf-api-field:nth-of-type(3){grid-column:span 1}
+}
+body .nf .nf-settings-content>label:not(.nf-plugin-search){padding:16px 18px;border:1px solid color-mix(in srgb,var(--fg,var(--text)) 10%,var(--line));border-radius:var(--bt-r-sm,16px);background:color-mix(in srgb,var(--panel2,var(--surface-2)) 50%,var(--panel,var(--surface)))}
+
+/* Plugins: hero, stats, then search + filters on one row, three-up tool grid */
+@media (min-width:1000px){
+  body .nf .nf-settings-content>.nf-plugin-search{grid-column:span 7}
+  body .nf .nf-settings-content>.nf-plugin-filters{grid-column:span 5;align-self:center;justify-content:flex-end;flex-wrap:wrap}
+  body .nf .nf-plugin-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+body .nf .nf-plugin-hero{padding:clamp(18px,2.4vw,26px)}
+body .nf .nf-plugin-metrics>*{padding:18px 20px;border:1px solid color-mix(in srgb,var(--fg,var(--text)) 10%,var(--line));border-radius:var(--bt-r-sm,16px);
+  background:radial-gradient(130% 100% at 100% 0%,color-mix(in srgb,var(--acc,var(--accent)) 9%,transparent),transparent 60%),color-mix(in srgb,var(--panel2,var(--surface-2)) 50%,var(--panel,var(--surface)))}
+
+/* Plugins hero stays compact: mark, copy and action on one row */
+body .nf .nf-plugin-hero{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+
+/* Skills: import on the left, templates + create stacked on the right */
+@media (min-width:1000px){
+  body .nf .nf-settings-content>.nf-skill-import{grid-column:1/8;grid-row:1/span 2}
+  body .nf .nf-settings-content>.nf-skill-templates{grid-column:8/-1;grid-row:1;align-self:start}
+  body .nf .nf-settings-content>.nf-skill-create{grid-column:8/-1;grid-row:2;align-self:start}
+}
+
+/* ================= Chat empty state / Work: bento suggestions ================= */
+body .nf .nf-welcome{width:min(100%,58rem)}
+body .nf .nf-suggestion-list{border-top:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body .nf .nf-suggestion-card{grid-template-columns:36px minmax(0,1fr) 18px;gap:14px;min-height:104px;padding:18px;
+  border:1px solid color-mix(in srgb,var(--fg,var(--text)) 10%,var(--line));border-radius:var(--bt-r,20px);
+  background:radial-gradient(130% 100% at 100% 0%,color-mix(in srgb,var(--acc,var(--accent)) 9%,transparent),transparent 60%),color-mix(in srgb,var(--panel2,var(--surface-2)) 50%,var(--panel,var(--surface)))}
+body .nf .nf-suggestion-card:nth-child(4n+2){background:radial-gradient(130% 100% at 100% 0%,color-mix(in srgb,var(--violet,#a99aff) 10%,transparent),transparent 60%),color-mix(in srgb,var(--panel2,var(--surface-2)) 50%,var(--panel,var(--surface)))}
+body .nf .nf-suggestion-card:nth-child(4n+3){background:radial-gradient(130% 100% at 100% 0%,color-mix(in srgb,var(--cyan,#83d9d2) 10%,transparent),transparent 60%),color-mix(in srgb,var(--panel2,var(--surface-2)) 50%,var(--panel,var(--surface)))}
+body .nf .nf-suggestion-card:hover{padding-inline:18px;border-color:color-mix(in srgb,var(--acc,var(--accent)) 55%,var(--line))}
+body .nf .nf-suggestion-index{display:none}
+@media (min-width:700px){
+  body .nf .nf-suggestion-card:nth-child(4n+1),body .nf .nf-suggestion-card:nth-child(4n+4){grid-column:span 2}
+}
+@media (max-width:699px){
+  body .nf .nf-suggestion-list{grid-template-columns:1fr}
+}
+
+/* Settings tiles: two-up on phones and small tablets */
+@media (max-width:899px){
+  body .ns-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .ns-links>a{min-height:0;padding:14px;gap:10px}
+  body .ns-links>a>span{gap:10px}
+  body .ns-links>:last-child:nth-child(odd){grid-column:1/-1}
+}
