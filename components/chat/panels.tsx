@@ -50,6 +50,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void; loadError?: string;
 }) {
   const [form, setForm] = useState({ base: '', key: '', model: '' });
+  const [manualModels, setManualModels] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
   const [showKey, setShowKey] = useState(false);
@@ -154,6 +155,25 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
     }
   };
 
+  const testManualModel = async (connection: Conn) => {
+    const model = (manualModels[connection.id] ?? '').trim();
+    if (!model || busy) return;
+    setBusy(connection.id + ':manual');
+    try {
+      const result = await post<VerifyRes>('/api/verify', { id: connection.id, test: [model] });
+      if (result._status === 401) { setAuthRequired(true); return; }
+      if (!result.ok || !result.connection) { toast(result.error || 'Model could not be verified.'); return; }
+      patch(connection.id, { ...result.connection, skipUntil: 0 });
+      setManualModels((current) => ({ ...current, [connection.id]: '' }));
+      const verified = result.connection.models.find((item) => item.id === model)?.ok === true;
+      toast(verified ? 'Model verified and added to this connection.' : 'Model was checked but is not available for chat.');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Model verification failed.');
+    } finally {
+      setBusy('');
+    }
+  };
+
 
   return (
     <Panel title='API keys' sub='Kelola koneksi provider AI dan kunci API yang tersimpan di akunmu.' active='models'>
@@ -187,6 +207,22 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
               </div>)}
             </div>
           </details>
+          <div className='mt-2 flex min-w-0 flex-wrap items-center gap-2'>
+            <input
+              className={field + ' min-w-[180px] flex-1'}
+              value={manualModels[c.id] ?? ''}
+              onChange={(event) => setManualModels((current) => ({ ...current, [c.id]: event.target.value }))}
+              onKeyDown={(event) => { if (event.key === 'Enter') void testManualModel(c); }}
+              placeholder='Test another model ID'
+              aria-label={'Test another model ID for ' + c.label}
+              spellCheck={false}
+              autoComplete='off'
+            />
+            <button type='button' className={ghost + ' justify-center py-2!'} disabled={!manualModels[c.id]?.trim() || busy !== ''} onClick={() => void testManualModel(c)}>
+              {busy === c.id + ':manual' ? <Spinner /> : <Icon name='check' className='size-4' />}
+              Verify model
+            </button>
+          </div>
           <p className='mt-1 truncate text-xs text-[var(--mute)]'>
             {hostOf(c.baseUrl)} / {t('mModels', { n: c.models.filter((m) => m.ok === true).length })}
             {c.balance ? ' / ' + t('mBalance') + ' ' + c.balance : ''}
