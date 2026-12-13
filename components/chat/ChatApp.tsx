@@ -21,9 +21,11 @@ type View = 'chat' | 'personality' | 'connectors' | 'skills' | 'plugins' | 'mode
 const currentTime = () => Date.now();
 type Ev = Record<string, unknown>;
 type ProjectContext = { id: string; name: string; description?: string; instructions?: string; chatIds?: string[] };
+type SpeechResult = { transcript: string; isFinal?: boolean };
 type Rec = {
   lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<SpeechResult>> }) => void) | null;
+  onend: (() => void) | null; onerror: ((e: { error?: string }) => void) | null;
 };
 
 const DEFAULT_PREFS: Prefs = { preset: 'default', about: '', custom: '', plugins: { time: true, lang: true, brief: false }, builtinPlugins: ['calculator', 'datetime', 'json', 'text'], maxOut: '' };
@@ -352,17 +354,21 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     if (!signedIn) return [];
     let preference: { connectionId?: string; modelId?: string } | undefined;
     try { preference = JSON.parse(localStorage.getItem('nf-model-routing') || '{}')[task]; } catch { preference = undefined; }
-    const live = conns.filter((c) => c.on && !c.empty).map((c) => {
+    // Keep the selected model first, then retain two verified alternatives
+    // per connection before moving on to the next provider.
+    const live = conns.filter((c) => c.on && !c.empty).flatMap((c) => {
       const verified = c.models.filter((model) => model.ok === true);
-      const preferred = preference?.connectionId === c.id && verified.some((model) => model.id === preference.modelId);
-      const selected = verified.some((model) => model.id === c.model) ? c.model : verified[0]?.id ?? '';
-      const model = preferred ? preference?.modelId ?? selected : selected;
-      return { id: c.id, label: c.label, model, skipUntil: c.skipUntil };
-    }).filter((route) => route.model);
+      const selected = verified.find((model) => model.id === c.model)?.id ?? verified[0]?.id ?? '';
+      const preferred = preference?.connectionId === c.id && verified.some((model) => model.id === preference.modelId)
+        ? preference.modelId ?? selected : selected;
+      const orderedModels = [preferred, ...verified.map((model) => model.id).filter((id) => id !== preferred)].filter(Boolean).slice(0, 3);
+      return orderedModels.map((model) => ({ id: c.id, label: c.label, model, skipUntil: c.skipUntil }));
+    });
     const available = live.filter((route) => route.skipUntil <= Date.now());
     const ordered = available.length ? available : live;
     const preferred = ordered.find((route) => route.id === preference?.connectionId && route.model === preference?.modelId);
-    return (preferred ? [preferred, ...ordered.filter((route) => route !== preferred)] : ordered).map((route) => ({ id: route.id, model: route.model }));
+    return (preferred ? [preferred, ...ordered.filter((route) => route !== preferred)] : ordered)
+      .slice(0, 8).map((route) => ({ id: route.id, model: route.model }));
   };
 
   const buildSystem = (prefix?: string) => {
@@ -483,13 +489,19 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           if (e.limits) patchConn(curId, { limits: s(e.limits) });
           break;
         }
-        case 'think': {
-          const l = steps[steps.length - 1];
-          if (!(l && l.kind === 'think' && l.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
-          think = 'available';
-          writing = false;
+        case 'activity': {
+          if (e.kind === 'model') {
+            close();
+            push({ kind: 'model', text: t('sModelRound', { n: Number(e.round) || 1 }), detail: t('sModelRequest') });
+            writing = false;
+          }
           break;
         }
+        case 'think':
+          // A provider may signal private reasoning tokens. Their contents are
+          // never rendered; visible progress is based on observable work events.
+          think = 'available';
+          break;
         case 'toolprep': {
           const l = steps[steps.length - 1];
           if (!(l && l.kind === 'tool' && !l.key && l.state === 'run')) { close(); push({ kind: 'tool', text: t('sToolPrep') }); }
@@ -723,21 +735,51 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!C) { toast(t('noMic')); return; }
     if (listening) { recRef.current?.stop(); return; }
-    const base = input ? input + ' ' : '';
+
+    const base = input.trimEnd() ? input.trimEnd() + ' ' : '';
     const r = new C();
-    r.lang = navigator.language || 'en';
-    r.interimResults = false;
-    r.continuous = true;
-    r.onresult = (e) => {
-      let s = '';
-      for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript;
-      setInput(base + s);
+    let latest = '';
+    r.lang = lang.toLowerCase().startsWith('id') ? 'id-ID' : (navigator.language || 'en-US');
+    r.interimResults = true;
+    // A single session per tap is more reliable on mobile browsers than
+    // continuous recognition that may silently stop after a pause.
+    r.continuous = false;
+    r.onresult = (event) => {
+      let finalText = '';
+      let interimText = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result[0]?.transcript ?? '';
+        if (result.isFinal) finalText += transcript;
+        else interimText += transcript;
+      }
+      latest = (finalText + interimText).trim();
+      setInput(base + latest);
     };
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
+    r.onend = () => {
+      if (latest) setInput(base + latest);
+      setListening(false);
+      if (recRef.current === r) recRef.current = null;
+    };
+    r.onerror = (event) => {
+      setListening(false);
+      if (recRef.current === r) recRef.current = null;
+      const messages: Record<string, string> = {
+        'not-allowed': t('micPermission'),
+        'service-not-allowed': t('micPermission'),
+        'audio-capture': t('micNoAudio'),
+        network: t('micNetwork'),
+      };
+      if (event.error && event.error !== 'no-speech') toast(messages[event.error] ?? t('micError'));
+    };
     recRef.current = r;
     setListening(true);
-    r.start();
+    try { r.start(); }
+    catch {
+      recRef.current = null;
+      setListening(false);
+      toast(t('micError'));
+    }
   };
 
   const speak = (x: string) => {
@@ -1002,7 +1044,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   ) : input.trim() || atts.length > 0 ? (
                     <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={submit} disabled={reading} className='nf-grad nf-composer-action grid size-11 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:scale-105 active:scale-95 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
                   ) : (
-                    <button type='button' aria-label={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} data-tip={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} onClick={toggleMic} className={'nf-composer-action grid size-11 place-items-center rounded-full border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' className='size-5' /></button>
+                    <button type='button' aria-label={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} data-tip={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} onClick={toggleMic} aria-pressed={listening} className={'nf-composer-action nf-mic-button grid size-11 place-items-center rounded-full border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' className='size-5' /></button>
                   )}
                 </div>
               </div>
