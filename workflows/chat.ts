@@ -96,7 +96,10 @@ export async function processChatJob(jobId: string) {
     await recordJobPreparation(jobId, attempt, plan.toolCount);
 
     let reason = '';
+    const blockedConnections = new Set<string>();
     for (let index = 0; index < plan.routeCount; index++) {
+      const connectionId = plan.routeIds[index];
+      if (connectionId && blockedConnections.has(connectionId)) continue;
       const result = await executeRouteAttempt(jobId, attempt, index, reason);
       if (result.ok) {
         await finishJob(jobId, attempt, result.stats);
@@ -105,6 +108,7 @@ export async function processChatJob(jobId: string) {
       }
 
       reason = result.message;
+      if ([401, 402, 403].includes(result.status)) blockedConnections.add(connectionId);
       if (result.started) break;
     }
 
@@ -131,7 +135,7 @@ async function inspectJobPlan(jobId: string) {
   const payload = decryptJobPayload(stored.ciphertext, stored.iv);
   const { routes, opts } = prepare(payload);
   if (!routes.length) throw new Error('No usable AI connection is available.');
-  return { routeCount: routes.length, toolCount: opts.tools.length };
+  return { routeCount: routes.length, routeIds: routes.map((route) => route.id), toolCount: opts.tools.length };
 }
 
 async function recordJobPreparation(jobId: string, attempt: number, toolCount: number) {
@@ -146,7 +150,7 @@ async function recordJobPreparation(jobId: string, attempt: number, toolCount: n
 
 type RouteAttemptResult =
   | { ok: true; stats: { ms: number; via: string; inTok: number; outTok: number } }
-  | { ok: false; started: boolean; message: string };
+  | { ok: false; started: boolean; status: number; message: string };
 
 async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: number, previousError: string): Promise<RouteAttemptResult> {
   'use step';
@@ -155,7 +159,7 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
   const payload = decryptJobPayload(stored.ciphertext, stored.iv);
   const { routes, opts } = prepare(payload);
   const route = routes[routeIndex];
-  if (!route) return { ok: false, started: false, message: 'AI connection is no longer available.' };
+  if (!route) return { ok: false, started: false, status: 0, message: 'AI connection is no longer available.' };
 
   let pendingEvents: Record<string, unknown>[] = [];
   let pendingText = '';
@@ -211,7 +215,7 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
       emit({ t: 'fail', id: route.id, status: failure.status, m: message });
       flush();
       await flushChain;
-      return { ok: false, started: failure.started, message };
+      return { ok: false, started: failure.started, status: failure.status, message };
     }
   } finally {
     clearTimeout(deadline);
