@@ -29,7 +29,7 @@ export function Think({ steps, think: _think, live, elapsed, t }: { steps: Step[
         </span>
         <span className='nf-think-heading'>
           <strong>{heading}</strong>
-          <small>{completed} {t('completed')}{errors ? ' · ' + errors + ' failed' : ''} · {seconds}s</small>
+          <small>{completed} {t('completed')}{errors ? ' · ' + t('sFailedCount', { n: errors }) : ''} · {seconds}s</small>
         </span>
         {live && <span className='nf-think-live' aria-label={t('working')} />}
         <Icon name='chevron' className={'nf-think-chevron ' + (isOpen ? 'is-open' : '')} />
