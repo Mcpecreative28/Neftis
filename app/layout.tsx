@@ -3,6 +3,7 @@ import "./globals.css";
 import "./auth-controls.css";
 import "./polish.css";
 import "./bento.css";
+import "./workspace.css";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { NavigationMemory } from "@/components/navigation/NavigationMemory";
