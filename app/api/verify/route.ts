@@ -46,6 +46,9 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
   const want = [...(manual && classifyModel(manual).kind === 'chat' ? [manual] : []), ...asked]
     .filter((id, index, all) => MODEL.test(id) && classifyModel(id).kind === 'chat' && all.indexOf(id) === index)
     .slice(0, 4);
+  // Keep manually requested model IDs even when the provider's public catalog
+  // omits them, so a successful probe can be saved and selected afterwards.
+  ids = [...new Set([...want, ...ids])].slice(0, 200);
   const results = new Map<string, StoredModel>();
   for (const id of ids.slice(0, 200)) {
     const detected = classifyModel(id);
@@ -72,7 +75,7 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
   if (manual && classifyModel(manual).kind !== 'chat') {
     throw new Error('Model terdeteksi sebagai ' + classifyModel(manual).kind + ', bukan model chat. Model ini belum bisa dipilih untuk percakapan.');
   }
-  if (listErr && manual && results.get(manual)?.ok !== true) throw new Error(results.get(manual)?.note || listErr);
+  if (listErr && manual && !want.some((id) => results.get(id)?.ok === true)) throw new Error(results.get(manual)?.note || listErr);
   const models = ids.slice(0, 200).map((id) => {
     const detected = classifyModel(id);
     const saved = previous.find((model) => model.id === id);
@@ -122,6 +125,10 @@ export async function POST(req: Request) {
   const rate = await consumeRateLimit(user.id, scope, scope === 'ai-connect' ? 10 : 20, scope === 'ai-connect' ? 3600 : 60);
   if (!rate.allowed) return NextResponse.json({ ok: false, error: 'Too many verification requests. Try again later.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
 
+  if (Array.isArray(body.test) && body.test.some((value) => typeof value !== 'string' || !MODEL.test(value))) {
+    return bad('Model ID hanya boleh berisi huruf, angka, titik, garis bawah, titik dua, garis miring, @, +, atau -.');
+  }
+
   if (typeof body.id === 'string') {
     if (!UUID.test(body.id)) return bad('Connection not found.', 404);
     try {
@@ -148,7 +155,8 @@ export async function POST(req: Request) {
   let baseUrl = '';
   try { baseUrl = resolveBaseUrl(rawBaseUrl, key); }
   catch { return bad('Enter a valid HTTPS API URL.'); }
-  const manual = typeof body.model === 'string' ? body.model.trim() : '';
+  const manual = typeof body.model === 'string' ? body.model.trim().slice(0, 120) : '';
+  if (manual && !MODEL.test(manual)) return bad('Model ID contains unsupported characters.');
   try { assertSafeUrl(baseUrl); }
   catch (error) { return bad(error instanceof Error ? error.message : 'Invalid base URL.'); }
   let providerVerified = false;
@@ -158,7 +166,7 @@ export async function POST(req: Request) {
     if (!unlocked.length) {
       const reason = verified.models.find((model) => model.note)?.note;
       const detail = !verified.models.length
-        ? 'Provider tidak mengembalikan model chat yang kompatibel.'
+        ? 'Provider tidak mengembalikan katalog model yang dikenali. Coba isi Model ID secara manual dan pastikan Base URL menunjuk ke endpoint chat yang kompatibel.'
         : reason || 'Tidak ada model yang menerima permintaan verifikasi.';
       return bad('API key belum dapat dipakai: ' + detail);
     }

@@ -50,6 +50,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void; loadError?: string;
 }) {
   const [form, setForm] = useState({ base: '', key: '', model: '' });
+  const [manualModels, setManualModels] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
   const [showKey, setShowKey] = useState(false);
@@ -154,11 +155,30 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
     }
   };
 
+  const testManualModel = async (connection: Conn) => {
+    const model = (manualModels[connection.id] ?? '').trim();
+    if (!model || busy) return;
+    setBusy(connection.id + ':manual');
+    try {
+      const result = await post<VerifyRes>('/api/verify', { id: connection.id, test: [model] });
+      if (result._status === 401) { setAuthRequired(true); return; }
+      if (!result.ok || !result.connection) { toast(result.error || 'Model could not be verified.'); return; }
+      patch(connection.id, { ...result.connection, skipUntil: 0 });
+      setManualModels((current) => ({ ...current, [connection.id]: '' }));
+      const verified = result.connection.models.find((item) => item.id === model)?.ok === true;
+      toast(verified ? 'Model verified and added to this connection.' : 'Model was checked but is not available for chat.');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Model verification failed.');
+    } finally {
+      setBusy('');
+    }
+  };
+
 
   return (
     <Panel title='API keys' sub='Kelola koneksi provider AI dan kunci API yang tersimpan di akunmu.' active='models'>
       {loadError && <div className='nf-api-load-error' role='alert'>{loadError}</div>}
-      <section className='nf-api-hero'><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Connect an AI provider</h3><p>Neftis detects the provider and lists its models after verification.</p></div><span className='nf-api-auto'>AUTO</span></section>
+      <section className='nf-api-hero'><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Connect an AI provider</h3><p>Neftis checks common gateway paths, discovers available models, and lets you test a Model ID manually. Verified alternatives are tried automatically if a model fails.</p></div><span className='nf-api-auto'>AUTO</span></section>
       {authRequired && <div role='alert' className='rounded-2xl border border-[var(--acc3)]/35 bg-[var(--acc3)]/8 p-4'><div className='text-sm font-semibold text-[var(--fg)]'>Masuk diperlukan</div><p className='mt-1 text-sm text-[var(--mute)]'>Sesi akun belum terdeteksi. Masuk kembali untuk menyimpan dan memverifikasi koneksi API.</p><a href='/login?next=%2Fai' className={primary + ' mt-3'}>Masuk ke Neftis</a></div>}
       {legacyCount > 0 && <section className='nf-api-recovery' role='status'><div><strong>{legacyCount} API key lama ditemukan di browser ini</strong><p>Pindahkan ke akun Neftis agar tersimpan aman dan bisa dipakai lintas perangkat. Data browser baru dihapus setelah semua key berhasil disimpan.</p></div><button type='button' className={primary} disabled={legacyBusy} onClick={() => void recoverLegacy()}>{legacyBusy ? <><Spinner />Memindahkan…</> : 'Pulihkan API keys'}</button></section>}
       {conns.map((c, i) => (
@@ -187,6 +207,22 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
               </div>)}
             </div>
           </details>
+          <div className='mt-2 flex min-w-0 flex-wrap items-center gap-2'>
+            <input
+              className={field + ' min-w-[180px] flex-1'}
+              value={manualModels[c.id] ?? ''}
+              onChange={(event) => setManualModels((current) => ({ ...current, [c.id]: event.target.value }))}
+              onKeyDown={(event) => { if (event.key === 'Enter') void testManualModel(c); }}
+              placeholder='Test another model ID'
+              aria-label={'Test another model ID for ' + c.label}
+              spellCheck={false}
+              autoComplete='off'
+            />
+            <button type='button' className={ghost + ' justify-center py-2!'} disabled={!manualModels[c.id]?.trim() || busy !== ''} onClick={() => void testManualModel(c)}>
+              {busy === c.id + ':manual' ? <Spinner /> : <Icon name='check' className='size-4' />}
+              Verify model
+            </button>
+          </div>
           <p className='mt-1 truncate text-xs text-[var(--mute)]'>
             {hostOf(c.baseUrl)} / {t('mModels', { n: c.models.filter((m) => m.ok === true).length })}
             {c.balance ? ' / ' + t('mBalance') + ' ' + c.balance : ''}
@@ -207,10 +243,10 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
       ))}
 
       <div className='nf-api-add-form'>
-        <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>Masukkan Base URL jika memakai gateway custom. Provider resmi dikenali otomatis dari API key.</small></div></div>
-        <label className='nf-api-field'><span>Base URL <small>Opsional untuk key provider resmi</small></span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
+        <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>Masukkan URL dasar, jalur /v1, atau URL endpoint lengkap. Gateway OpenAI-compatible akan diperiksa melalui beberapa pola endpoint.</small></div></div>
+        <label className='nf-api-field'><span>Base URL <small>Root, /v1, atau endpoint lengkap</small></span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
         <label className='nf-api-field'><span>API key</span><div className='nf-api-key-input'><input className={field} type={showKey ? 'text' : 'password'} value={form.key} placeholder='Paste your API key' autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} /><IconBtn label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}><Icon name={showKey ? 'eyeoff' : 'eye'} /></IconBtn></div></label>
-        <label className='nf-api-field'><span>Model ID <small>Optional fallback</small></span><input className={field} value={form.model} placeholder='Leave empty to discover models' autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} /></label>
+        <label className='nf-api-field'><span>Model ID <small>Opsional · isi manual jika katalog tidak tersedia</small></span><input className={field} value={form.model} placeholder='provider/model-id' autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} /></label>
         <div>
           <button className={primary} disabled={busy === 'add' || !form.key.trim()} onClick={() => void add()}>
             {busy === 'add' ? <><Spinner />{t('mVerifying')}</> : <><Icon name='check' className='size-4' />{t('mVerify')}</>}

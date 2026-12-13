@@ -1,5 +1,5 @@
 import { safeFetch } from '../security/safe-fetch';
-import { hostKind } from './meta';
+import { compatibleBaseCandidates, hostKind } from './meta';
 import { appendTurn, buildHistory, buildRequest, errorOf, limitInfo, readRound, RouteError, type Emit, type Level, type Msg, type Route, type Tool } from './engine';
 import { FILE_GUIDE } from './file-guide';
 import { mcpCall, mcpOpen } from './mcp';
@@ -25,11 +25,25 @@ export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSigna
     let inTok = 0;
     let outTok = 0;
     const sessions = new Map<number, string | null>();
+    const bases = kind === 'openai' ? compatibleBaseCandidates(r.baseUrl) : [r.baseUrl];
+    let activeBase = bases[0] ?? r.baseUrl;
     for (let round = 0; round < 8; round++) {
-      const req = buildRequest(kind, r, { system, history, tools, level: o.level, maxOut: o.maxOut });
+      em({ t: 'activity', kind: 'model', round: round + 1 });
       const t0 = Date.now();
-      const res = await safeFetch(req.url, { headers: req.headers, body: req.body, signal, timeoutMs: 280000, maxResponseBytes: 12_000_000 });
-      if (!res.ok || !res.body) throw new RouteError(await errorOf(res), res.status, started);
+      let req: ReturnType<typeof buildRequest> | null = null;
+      let res: Response | null = null;
+      const candidates = [activeBase, ...bases.filter((base) => base !== activeBase)];
+      for (const candidate of candidates) {
+        const nextReq = buildRequest(kind, { ...r, baseUrl: candidate }, { system, history, tools, level: o.level, maxOut: o.maxOut });
+        const nextRes = await safeFetch(nextReq.url, { headers: nextReq.headers, body: nextReq.body, signal, timeoutMs: 280000, maxResponseBytes: 12_000_000 });
+        req = nextReq;
+        res = nextRes;
+        if (nextRes.ok || ![404, 405, 501].includes(nextRes.status) || candidate === candidates[candidates.length - 1]) break;
+        await nextRes.body?.cancel().catch(() => {});
+      }
+      if (!req || !res || !res.ok || !res.body) throw new RouteError(res ? await errorOf(res) : 'Provider endpoint unavailable', res?.status ?? 0, started);
+      const parsedUrl = new URL(req.url);
+      activeBase = parsedUrl.origin + parsedUrl.pathname.replace(/\/(?:chat\/completions|messages|models\/.*)$/i, '');
       if (round === 0) em({ t: 'connected', ms: Date.now() - t0, status: res.status, limits: limitInfo(res.headers) });
       const rd = await readRound(kind, res.body, em);
       inTok += rd.inTok ?? 0;

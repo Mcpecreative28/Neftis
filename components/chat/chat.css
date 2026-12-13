@@ -541,3 +541,15 @@
 .nf .nf-think-step.is-run .nf-think-step-mark{border-color:color-mix(in srgb,var(--acc) 48%,var(--line));background:color-mix(in srgb,var(--acc) 9%,var(--panel))}
 .nf .nf-think-panel[data-state="done"] .nf-think-progress span{background:var(--acc2)}
 @media(max-width:640px){.nf .nf-think-toggle{min-height:52px;padding:9px 10px!important}.nf .nf-think-timeline{padding-inline:11px!important}.nf .nf-think-step{grid-template-columns:20px minmax(0,1fr) auto;gap:7px!important}}
+
+
+/* Voice dictation: a clear, restrained recording state that remains readable. */
+.nf .nf-mic-button{position:relative;isolation:isolate;overflow:visible}
+.nf .nf-mic-button.is-listening{border-color:color-mix(in srgb,var(--acc3) 65%,var(--line))!important;background:color-mix(in srgb,var(--acc3) 9%,var(--panel2))!important;color:var(--acc3)!important}
+.nf .nf-mic-button.is-listening:before{position:absolute;z-index:0;inset:-5px;border:1px solid color-mix(in srgb,var(--acc3) 42%,transparent);border-radius:50%;content:"";animation:nf-mic-ring 1.45s ease-out infinite}
+.nf .nf-mic-button.is-listening svg{position:relative;z-index:1;animation:nf-mic-beat 1.05s ease-in-out infinite}
+@keyframes nf-mic-ring{0%{transform:scale(.82);opacity:.8}100%{transform:scale(1.28);opacity:0}}
+@keyframes nf-mic-beat{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.nf .nf-think-step[data-kind="model"] .nf-think-step-mark{border-radius:50%}
+.nf .nf-think-step[data-kind="model"].is-run .nf-think-step-mark{background:color-mix(in srgb,var(--acc) 10%,var(--panel))}
+@media(prefers-reduced-motion:reduce){.nf .nf-mic-button.is-listening:before,.nf .nf-mic-button.is-listening svg{animation:none}}

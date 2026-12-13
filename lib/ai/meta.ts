@@ -31,6 +31,26 @@ export function hostOf(u: string): string {
   }
 }
 
+/**
+ * Common OpenAI-compatible gateways disagree about whether /v1 belongs
+ * in the configured base URL. Probe alternate paths on the same origin only.
+ */
+export function compatibleBaseCandidates(baseUrl: string): string[] {
+  const parsed = new URL(normalizeBaseUrl(baseUrl));
+  const path = parsed.pathname.replace(/\/+$/, '');
+  const versioned = /(?:^|\/)(?:v\d+(?:beta)?|openai\/v\d+)(?:\/|$)/i.test(path);
+  const paths = versioned
+    ? [path || '/']
+    : !path || path === '/'
+      ? ['/v1', '/api/v1', '/openai/v1', '/']
+      : [path, path + '/v1', path + '/api/v1'];
+  return [...new Set(paths.map((candidate) => {
+    const next = new URL(parsed.toString());
+    next.pathname = candidate || '/';
+    return next.toString().replace(/\/$/, '');
+  }))].slice(0, 4);
+}
+
 /** The API style is detected from the base URL, so the user only enters a URL and a key. */
 export function hostKind(baseUrl: string): Kind {
   const h = hostOf(baseUrl);
@@ -47,6 +67,12 @@ export function resolveBaseUrl(raw: string, apiKey: string): string {
   if (key.startsWith('AIza')) return 'https://generativelanguage.googleapis.com/v1beta';
   if (key.startsWith('sk-or-v1-')) return 'https://openrouter.ai/api/v1';
   if (key.startsWith('gsk_')) return 'https://api.groq.com/openai/v1';
+  if (key.startsWith('xai-')) return 'https://api.x.ai/v1';
+  if (key.startsWith('pplx-')) return 'https://api.perplexity.ai';
+  if (key.startsWith('hf_')) return 'https://router.huggingface.co/v1';
+  if (key.startsWith('fw_')) return 'https://api.fireworks.ai/inference/v1';
+  if (key.startsWith('csk-')) return 'https://api.cerebras.ai/v1';
+  if (key.startsWith('nvapi-')) return 'https://integrate.api.nvidia.com/v1';
   if (/^sk-(?:proj-|svcacct-)[A-Za-z0-9_-]{20,}$/.test(key)) return 'https://api.openai.com/v1';
   throw new Error('Provider tidak dapat dikenali dari format API key ini. Masukkan Base URL provider agar Neftis tidak salah mengirim key ke layanan lain.');
 }
