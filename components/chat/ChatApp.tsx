@@ -480,6 +480,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         case 'fail': {
           const st = [...steps].reverse().find((x) => x.kind === 'route' && x.state === 'run');
           if (st) { st.state = 'err'; st.ms = Date.now() - t0 - st.at; st.detail = [st.detail, s(e.m)].filter(Boolean).join(' / '); }
+          const modelStep = [...steps].reverse().find((x) => x.kind === 'model' && x.state === 'run');
+          if (modelStep) { modelStep.state = 'err'; modelStep.ms = Date.now() - t0 - modelStep.at; modelStep.detail = s(e.m).slice(0, 240); }
           markConn(s(e.id), Number(e.status), s(e.m));
           break;
         }
@@ -529,10 +531,13 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           close();
           stats = { ms: Number(e.ms), via: s(e.via), inTok: Number(e.in) || 0, outTok: Number(e.out) || 0 };
           break;
-        case 'error':
+        case 'error': {
+          const modelStep = [...steps].reverse().find((x) => x.kind === 'model' && x.state === 'run');
+          if (modelStep && !writing) { modelStep.state = 'err'; modelStep.ms = Date.now() - t0 - modelStep.at; modelStep.detail = s(e.m).slice(0, 240); }
           close();
           failed = s(e.m);
           break;
+        }
         case 'note':
           toast(s(e.m));
           break;
