@@ -158,7 +158,7 @@ export async function POST(req: Request) {
     if (!unlocked.length) {
       const reason = verified.models.find((model) => model.note)?.note;
       const detail = !verified.models.length
-        ? 'Provider tidak mengembalikan model chat yang kompatibel.'
+        ? 'Provider tidak mengembalikan katalog model yang dikenali. Coba isi Model ID secara manual dan pastikan Base URL menunjuk ke endpoint chat yang kompatibel.'
         : reason || 'Tidak ada model yang menerima permintaan verifikasi.';
       return bad('API key belum dapat dipakai: ' + detail);
     }
