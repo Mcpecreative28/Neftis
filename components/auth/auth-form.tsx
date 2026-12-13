@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { nextFromLocation } from "@/lib/auth/next-path";
 import { authClient } from "@/lib/auth/client";
 import { useLocale } from "@/components/i18n/LocaleProvider";
 
@@ -39,7 +40,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
     try {
       const result = isRegister
-        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password, callbackURL: "/dashboard" })
+        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password, callbackURL: nextFromLocation() })
         : await authClient.signIn.email({ email: email.trim(), password });
 
       if (result.error) {
@@ -57,7 +58,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         setAwaitingVerification(true);
         return;
       }
-      router.replace("/dashboard");
+      router.replace(nextFromLocation());
       router.refresh();
     } catch {
       setError("Unable to connect right now. Please try again.");
@@ -71,7 +72,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     try {
       const result = await authClient.emailOtp.verifyEmail({ email: email.trim(), otp: verificationCode.trim() });
       if (result.error) { setError(result.error.message || "Verification failed. Check the code and try again."); return; }
-      router.replace("/dashboard"); router.refresh();
+      router.replace(nextFromLocation()); router.refresh();
     } catch { setError("Verification failed. Check the code and try again."); }
     finally { setPending(false); }
   }
@@ -88,7 +89,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     setError("");
     setPending(true);
     try {
-      const result = await authClient.signIn.social({ provider, callbackURL: "/dashboard" });
+      const result = await authClient.signIn.social({ provider, callbackURL: nextFromLocation() });
       if (result.error) {
         setError(result.error.message || provider + " sign-in could not be started.");
         setPending(false);
