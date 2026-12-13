@@ -154,7 +154,10 @@ export async function POST(req: Request) {
   if (key.length < 8) return bad('Missing API key.');
   let baseUrl = '';
   try { baseUrl = resolveBaseUrl(rawBaseUrl, key); }
-  catch { return bad('Enter a valid HTTPS API URL.'); }
+  catch (error) {
+    const message = error instanceof Error ? error.message : 'Enter a valid HTTPS API URL.';
+    return bad(message);
+  }
   const manual = typeof body.model === 'string' ? body.model.trim().slice(0, 120) : '';
   if (manual && !MODEL.test(manual)) return bad('Model ID contains unsupported characters.');
   try { assertSafeUrl(baseUrl); }

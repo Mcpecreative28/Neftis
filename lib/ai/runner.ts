@@ -22,6 +22,9 @@ export async function runRoute(r: Route, o: Opts, emit: Emit, signal: AbortSigna
     const tools = o.tools;
     const history = buildHistory(kind, o.messages);
     const system = [o.system, FILE_GUIDE].filter(Boolean).join('\n\n');
+    em({ t: 'activity', kind: 'context' });
+    const attachmentCount = o.messages.reduce((count, message) => count + (message.role === 'user' ? (message.files?.length ?? 0) : 0), 0);
+    if (attachmentCount) em({ t: 'activity', kind: 'files', count: attachmentCount });
     let inTok = 0;
     let outTok = 0;
     const sessions = new Map<number, string | null>();

@@ -493,7 +493,15 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           break;
         }
         case 'activity': {
-          if (e.kind === 'model') {
+          if (e.kind === 'context') {
+            close();
+            push({ kind: 'context', text: t('sContext'), detail: t('sContextDetail') });
+            writing = false;
+          } else if (e.kind === 'files') {
+            close();
+            push({ kind: 'files', text: t('sFiles', { n: Number(e.count) || 0 }), detail: t('sFilesDetail') });
+            writing = false;
+          } else if (e.kind === 'model') {
             close();
             push({ kind: 'model', text: t('sModelRound', { n: Number(e.round) || 1 }), detail: t('sModelRequest') });
             writing = false;
