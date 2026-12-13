@@ -339,7 +339,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   const patchConn = (id: string, p: Partial<Conn>) => setConns((cs) => cs.map((c) => (c.id === id ? { ...c, ...p } : c)));
   const markConn = (id: string, status: number, msg: string) => {
-    const hard = status === 401 || status === 402 || status === 403;
+    const hard = status === 401 || status === 402;
     const soft = status === 429 || status >= 500 || status === 0;
     setConns((cs) => cs.map((c) => (c.id !== id ? c : {
       ...c,
