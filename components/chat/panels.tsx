@@ -207,10 +207,10 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
       ))}
 
       <div className='nf-api-add-form'>
-        <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>Masukkan Base URL jika memakai gateway custom. Provider resmi dikenali otomatis dari API key.</small></div></div>
-        <label className='nf-api-field'><span>Base URL <small>Opsional untuk key provider resmi</small></span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
+        <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>Masukkan URL dasar, jalur /v1, atau URL endpoint lengkap. Gateway OpenAI-compatible akan diperiksa melalui beberapa pola endpoint.</small></div></div>
+        <label className='nf-api-field'><span>Base URL <small>Root, /v1, atau endpoint lengkap</small></span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
         <label className='nf-api-field'><span>API key</span><div className='nf-api-key-input'><input className={field} type={showKey ? 'text' : 'password'} value={form.key} placeholder='Paste your API key' autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} /><IconBtn label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}><Icon name={showKey ? 'eyeoff' : 'eye'} /></IconBtn></div></label>
-        <label className='nf-api-field'><span>Model ID <small>Optional fallback</small></span><input className={field} value={form.model} placeholder='Leave empty to discover models' autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} /></label>
+        <label className='nf-api-field'><span>Model ID <small>Opsional · isi manual jika katalog tidak tersedia</small></span><input className={field} value={form.model} placeholder='provider/model-id' autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} /></label>
         <div>
           <button className={primary} disabled={busy === 'add' || !form.key.trim()} onClick={() => void add()}>
             {busy === 'add' ? <><Spinner />{t('mVerifying')}</> : <><Icon name='check' className='size-4' />{t('mVerify')}</>}
