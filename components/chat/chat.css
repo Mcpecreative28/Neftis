@@ -12,7 +12,7 @@
   background:var(--bg);color:var(--fg);
   font:15px/1.55 "DM Sans",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased;caret-color:var(--acc);overscroll-behavior:none;
-  color-scheme:dark;
+  color-scheme:light;
 }
 
 .nf-aurora{display:none!important}
@@ -419,3 +419,105 @@
 .nf .nf-theme-toggle:hover{color:var(--fg);border-color:var(--acc)}
 .nf .nf-theme-toggle svg{display:block;width:16px;height:16px}
 @media(max-width:520px){.nf .nf-theme-toggle{width:34px;height:34px}}
+
+
+/* Chat workspace theme bridge */
+:root[data-theme="dark"] .nf{color-scheme:dark}
+:root:not([data-theme="dark"]) .nf{color-scheme:light}
+
+/* Welcome screen: responsive bento composition */
+.nf .nf-welcome{
+  width:min(100%,960px)!important;
+  max-width:960px!important;
+  padding:clamp(22px,5vh,54px) 14px 26px!important;
+  gap:16px!important;
+}
+.nf .nf-welcome-copy{
+  display:grid;
+  align-content:start;
+  justify-items:start;
+  gap:12px;
+  min-height:190px;
+  padding:clamp(20px,4vw,34px);
+  border:1px solid var(--line);
+  border-radius:24px;
+  background:var(--panel);
+}
+.nf .nf-welcome-kicker{
+  color:var(--mute);
+  font-size:10px;
+  letter-spacing:.12em;
+}
+.nf .nf-welcome-title{
+  font-size:clamp(36px,6vw,58px);
+  font-weight:680;
+  letter-spacing:-.065em;
+  line-height:1;
+}
+.nf .nf-welcome-copy>p{max-width:42rem;font-size:14px}
+.nf .nf-suggestion-list{
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:12px;
+  border:0;
+}
+.nf .nf-suggestion-card{
+  grid-column:span 6;
+  display:grid;
+  grid-template-columns:30px 38px minmax(0,1fr) 18px;
+  align-content:center;
+  gap:12px;
+  min-height:126px;
+  padding:18px;
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:var(--panel);
+  text-align:left;
+  transition:border-color .18s ease,background-color .18s ease;
+}
+.nf .nf-suggestion-card:nth-child(4n+1){grid-column:span 7}
+.nf .nf-suggestion-card:nth-child(4n+2){grid-column:span 5}
+.nf .nf-suggestion-card:nth-child(4n+3){grid-column:span 5}
+.nf .nf-suggestion-card:nth-child(4n){grid-column:span 7}
+.nf .nf-suggestion-card:hover{
+  padding-inline:18px;
+  border-color:color-mix(in srgb,var(--acc) 48%,var(--line));
+  background:color-mix(in srgb,var(--acc) 3%,var(--panel));
+  transform:none;
+}
+.nf .nf-suggestion-icon{
+  width:36px;height:36px;
+  border-radius:11px;
+  background:var(--panel2);
+  color:var(--acc);
+}
+.nf .nf-suggestion-index{font-size:11px}
+.nf .nf-suggestion-copy{gap:5px}
+.nf .nf-suggestion-copy strong{font-size:14px}
+.nf .nf-suggestion-copy small{
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+  font-size:11px;
+  line-height:1.5;
+}
+.nf .nf-suggestion-arrow{width:17px;height:17px}
+@media(max-width:760px){
+  .nf .nf-welcome{padding:clamp(18px,4vh,34px) 2px 20px!important;gap:12px!important}
+  .nf .nf-welcome-copy{min-height:164px;padding:20px;border-radius:20px}
+  .nf .nf-suggestion-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .nf .nf-suggestion-card,
+  .nf .nf-suggestion-card:nth-child(n){grid-column:span 1;grid-template-columns:26px minmax(0,1fr) 16px;gap:8px;min-height:118px;padding:13px}
+  .nf .nf-suggestion-card:hover{padding-inline:13px}
+  .nf .nf-suggestion-index{display:none}
+  .nf .nf-suggestion-icon{grid-column:1;grid-row:1;width:30px;height:30px}
+  .nf .nf-suggestion-copy{grid-column:1/-1;grid-row:2}
+  .nf .nf-suggestion-arrow{grid-column:3;grid-row:1}
+}
+@media(max-width:390px){
+  .nf .nf-suggestion-list{grid-template-columns:1fr}
+  .nf .nf-suggestion-card,
+  .nf .nf-suggestion-card:nth-child(n){min-height:88px;grid-template-columns:30px minmax(0,1fr) 16px}
+  .nf .nf-suggestion-copy{grid-column:2;grid-row:1}
+  .nf .nf-suggestion-icon{grid-column:1;grid-row:1}
+}

@@ -1,165 +1,38 @@
-/* Neftis bento layer — visual only. No markup, logic or data changes.
-   One tile system (radius, padding, surface, tint) + bento span rhythms for card grids.
-   Token-driven, so it follows every theme and light/dark scheme. Loaded last. */
-
-:root{
-  --bt-r:22px;          /* large tile radius */
-  --bt-r-sm:16px;       /* small tile radius */
-  --bt-gap:14px;        /* gap between tiles */
-  --bt-pad:20px;        /* tile padding */
-  --bt-tint:var(--accent);
+/* Neftis bento layout — active V2 workspace and account surfaces only. */
+:root{--bt-radius:20px;--bt-gap:14px}
+body :is(.nd-content,.nw-content,.ns-content,.ch-content){width:min(100% - 32px,1360px);margin-inline:auto}
+body :is(.nd-panel,.nd-section-card,.nd-metric,.nw-panel,.nw-project-card,.ns-section,.ch-card,.ch-detail-main){
+  border-radius:var(--bt-radius);
+  border:1px solid var(--line);
+  background:var(--surface);
+  box-shadow:none;
 }
-
-/* ---------- Page rhythm ---------- */
-body :is(.content-wrap,.nd-content,.nw-content,.ns-content,.ch-content){max-width:1360px;margin-inline:auto}
-body :is(.section-heading){margin:40px 0 var(--bt-gap)}
-body :is(.page-intro){margin:8px 0 26px}
-body :is(.nd-heading,.nw-heading,.ns-heading){margin-bottom:22px}
-
-/* ---------- The tile: one surface for every card-like block ---------- */
-body :is(.panel,.feature-card,.tool-card,.community-post,.achievement-card,.service-card,.learn-card,.game-panel,.signal-post,
-  .nd-panel,.nd-section-card,.nd-metric,.nd-card,.nd-status-card,.nd-usage-panel,
-  .nw-panel,.nw-project-card,.nm-panel,.nmem-panel,.nm-cognee-card,.nmem-cognee-hero,
-  .ns-section,.ch-card,.ch-cognee-hero,.ch-detail-main,.auth-card){
-  --bt-tint:var(--accent);
-  border-radius:var(--bt-r);
-  background:
-    radial-gradient(130% 100% at 100% 0%,color-mix(in srgb,var(--bt-tint) 9%,transparent),transparent 58%),
-    linear-gradient(180deg,color-mix(in srgb,var(--surface-2) 62%,var(--surface)),var(--surface));
+body :is(.nd-panel,.nw-panel,.ns-section,.ch-detail-main){padding:20px}
+body :is(.nd-metrics,.nm-overview,.nmem-stats,.ch-overview){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--bt-gap)}
+body :is(.nd-metrics,.nm-overview,.nmem-stats,.ch-overview)>*{
+  min-width:0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)
 }
-body :is(.nd-panel,.nw-panel,.nm-panel,.nmem-panel,.ns-section,.panel,.nd-usage-panel,.ch-detail-main,.game-panel){padding:var(--bt-pad)}
-body :is(.feature-card,.tool-card,.service-card,.achievement-card,.community-post,.nd-section-card,.nw-project-card,.ch-card){padding:calc(var(--bt-pad) - 2px)}
-body :is(.nd-metric,.nm-overview>*,.nmem-stats>*,.ch-overview>*){padding:16px 18px}
-
-/* Quiet tiles: small secondary blocks inside a tile */
-body :is(.signal-post,.nd-status-card,.nd-user-card){border-radius:var(--bt-r-sm)}
-
-/* Cycle three theme tints so neighbouring tiles feel related, not identical */
-body :is(.feature-grid,.tools-grid,.service-grid,.achievement-grid,.nd-section-grid,.nw-project-grid,.ch-grid,.nd-metrics,.nm-overview,.nmem-stats,.ch-overview,.community-list,.learn-grid)>:nth-child(3n+2){--bt-tint:var(--violet)}
-body :is(.feature-grid,.tools-grid,.service-grid,.achievement-grid,.nd-section-grid,.nw-project-grid,.ch-grid,.nd-metrics,.nm-overview,.nmem-stats,.ch-overview,.community-list,.learn-grid)>:nth-child(3n){--bt-tint:var(--cyan)}
-
-/* ---------- Bento grids ---------- */
-body :is(.feature-grid,.tools-grid,.achievement-grid,.ch-grid,.nd-section-grid,.nw-project-grid){gap:var(--bt-gap);grid-auto-flow:dense}
-
-/* Landing features: 4 tiles → [wide][narrow] / [narrow][wide] */
-body .feature-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
-body .feature-grid>:nth-child(4n+1),body .feature-grid>:nth-child(4n+4){grid-column:span 4}
-body .feature-grid>:nth-child(4n+2),body .feature-grid>:nth-child(4n+3){grid-column:span 2}
-body .feature-card{min-height:210px}
-body .feature-card p{max-width:none}
-
-/* Tools / connectors / achievements: repeating [4 2] [2 2 2] rhythm */
-body :is(.tools-grid,.achievement-grid,.ch-grid){grid-template-columns:repeat(6,minmax(0,1fr))}
-body :is(.tools-grid,.achievement-grid,.ch-grid)>*{grid-column:span 2}
-body :is(.tools-grid,.achievement-grid,.ch-grid)>:nth-child(5n+1){grid-column:span 4}
-body :is(.tools-grid,.ch-grid)>:nth-child(5n+1){min-height:200px}
-
-/* Services: repeating [4 2] / [6] rhythm */
-body .service-grid{gap:var(--bt-gap);grid-template-columns:repeat(6,minmax(0,1fr))}
-body .service-grid>:nth-child(3n+1){grid-column:span 4}
-body .service-grid>:nth-child(3n+2){grid-column:span 2}
-body .service-grid>:nth-child(3n){grid-column:span 6}
-
-/* Learn: keep the featured tile, unify gaps */
-body .learn-grid{gap:var(--bt-gap)}
-body .learn-card{border-radius:var(--bt-r)}
-
-/* Dashboard: metrics row + section tiles [2 2 2] / [3 3] */
-body .nd-metrics{gap:var(--bt-gap)}
-body .nd-metrics>:first-child{--bt-tint:var(--accent);border-color:color-mix(in srgb,var(--accent) 38%,var(--line))}
-body .nd-columns{gap:var(--bt-gap);margin-bottom:var(--bt-gap)}
-body .nd-section-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
-body .nd-section-grid>*{grid-column:span 2}
+body .nd-section-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--bt-gap)}
+body .nd-section-grid>*{grid-column:span 2;min-width:0}
 body .nd-section-grid>:nth-child(5n+4),body .nd-section-grid>:nth-child(5n+5){grid-column:span 3}
-
-/* Projects: [wide] / [half][half] repeating */
-body .nw-project-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-body .nw-project-grid>*{grid-column:span 2}
-body .nw-project-grid>:nth-child(3n+1){grid-column:span 4}
-
-/* Stat strips share one look */
-body :is(.nm-overview,.nmem-stats,.ch-overview){gap:var(--bt-gap)}
-body :is(.nm-overview,.nmem-stats,.ch-overview)>*{border:1px solid color-mix(in srgb,var(--text) 11%,var(--line));border-radius:var(--bt-r-sm);
-  background:radial-gradient(130% 100% at 100% 0%,color-mix(in srgb,var(--bt-tint) 9%,transparent),transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--surface-2) 62%,var(--surface)),var(--surface))}
-
-/* Community feed: even vertical rhythm */
-body .community-list{gap:var(--bt-gap)}
-body .community-post{margin-top:0}
-body .community-compose{border-radius:var(--bt-r)}
-
-/* Settings: sections read as stacked tiles */
+body .nw-project-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--bt-gap)}
+body .nw-project-grid>*{grid-column:span 6;min-width:0}
+body .nw-project-grid>:nth-child(3n+1){grid-column:span 12}
 body .ns-content>*+*{margin-top:var(--bt-gap)}
-
-/* Auth: single centred tile */
-body .auth-card{border-radius:calc(var(--bt-r) + 4px);padding:calc(var(--bt-pad) + 6px)}
-
-/* ---------- Chat workspace (.nf): same tile language ---------- */
-body .nf{--bt-r:20px;--bt-r-sm:14px}
-body .nf :is(.nf-connector-card,.nf-plugin-card,.nf-plugin-server,.nf-api-add-form,.nf-connector-add,.nf-personality-detail,.nf-skill-card,.nf-plugin-hero,.nf-connector-hero,.nf-api-hero){
-  border-radius:var(--bt-r);
-  background:
-    radial-gradient(130% 100% at 100% 0%,color-mix(in srgb,var(--acc,var(--accent)) 8%,transparent),transparent 58%),
-    linear-gradient(180deg,color-mix(in srgb,var(--panel2,var(--surface-2)) 55%,var(--panel,var(--surface))),var(--panel,var(--surface)))}
-body .nf :is(.nf-prompt-grid>*,.nf-personality-presets>*,.nf-connector-suggestions>*,.nf-skill-template-grid>*,.nf-plugin-metrics>*){border-radius:var(--bt-r-sm)}
-body .nf :is(.nf-prompt-grid,.nf-connector-suggestions,.nf-skill-template-grid,.nf-plugin-metrics,.nf-personality-presets){gap:12px}
-
-/* Chat suggestions: 4 prompts → [wide][half][half][wide] on two columns */
-@media (min-width:700px){
-  body .nf .nf-prompt-grid>:nth-child(4n+1),body .nf .nf-prompt-grid>:nth-child(4n+4){grid-column:span 2}
-  body .nf .nf-prompt-grid{grid-auto-flow:dense}
-}
-
-/* ---------- Responsive: collapse spans, keep the tile look ---------- */
-@media (max-width:1100px){
-  body :is(.tools-grid,.ch-grid,.achievement-grid)>*{grid-column:span 3}
-  body :is(.tools-grid,.ch-grid,.achievement-grid)>:nth-child(5n+1){grid-column:span 6}
+body :is(.nd-section-card,.nw-project-card,.ch-card){padding:18px;transition:border-color .18s ease,background-color .18s ease}
+body :is(.nd-section-card,.nw-project-card,.ch-card):hover{border-color:color-mix(in srgb,var(--accent) 42%,var(--line))}
+@media(max-width:900px){
+  body :is(.nd-metrics,.nm-overview,.nmem-stats,.ch-overview){grid-template-columns:repeat(2,minmax(0,1fr))}
   body .nd-section-grid>*{grid-column:span 3}
-  body .nd-section-grid>:nth-child(5n+5){grid-column:span 6}
-  body .service-grid>:nth-child(3n+1),body .service-grid>:nth-child(3n+2){grid-column:span 3}
 }
-@media (max-width:760px){
-  :root{--bt-gap:12px;--bt-pad:16px;--bt-r:20px}
-  body .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  body .feature-grid>:nth-child(n){grid-column:span 1}
-  body .feature-grid>:nth-child(4n+1),body .feature-grid>:nth-child(4n+4){grid-column:span 2}
-  body :is(.tools-grid,.ch-grid,.achievement-grid){grid-template-columns:repeat(2,minmax(0,1fr))}
-  body :is(.tools-grid,.ch-grid,.achievement-grid)>*{grid-column:span 1}
-  body :is(.tools-grid,.ch-grid,.achievement-grid)>:nth-child(5n+1){grid-column:span 2}
+@media(max-width:640px){
+  :root{--bt-gap:10px;--bt-radius:17px}
+  body :is(.nd-content,.nw-content,.ns-content,.ch-content){width:min(100% - 24px,1360px)}
+  body :is(.nd-panel,.nw-panel,.ns-section,.ch-detail-main){padding:15px}
   body .nd-section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  body .nd-section-grid>:nth-child(n){grid-column:span 1}
-  body .nd-section-grid>:nth-child(5n+1){grid-column:span 2}
-  body .service-grid{grid-template-columns:1fr}
-  body .service-grid>*{grid-column:auto!important}
+  body .nd-section-grid>*{grid-column:span 1}
+  body .nd-section-grid>:nth-child(5n+4),body .nd-section-grid>:nth-child(5n+5){grid-column:span 1}
   body .nw-project-grid{grid-template-columns:1fr}
-  body .nw-project-grid>*{grid-column:auto!important}
+  body .nw-project-grid>*{grid-column:auto}
 }
-@media (max-width:420px){
-  body :is(.tools-grid,.ch-grid,.achievement-grid){grid-template-columns:1fr}
-  body :is(.tools-grid,.ch-grid,.achievement-grid)>*{grid-column:auto!important}
-}
-
-@media (prefers-contrast:more){
-  body :is(.nm-overview,.nmem-stats,.ch-overview)>*{border-color:var(--text)}
-}
-
-/* ---------- Orphan fill: the last tile always closes its row (no holes) ---------- */
-@media (min-width:1101px){
-  body :is(.tools-grid,.achievement-grid,.ch-grid)>:last-child:is(:nth-child(5n+1),:nth-child(5n+3)){grid-column:1/-1}
-  body :is(.tools-grid,.achievement-grid,.ch-grid)>:last-child:nth-child(5n+4){grid-column:span 4}
-  body .nd-section-grid>:last-child:is(:nth-child(5n+1),:nth-child(5n+4)){grid-column:1/-1}
-  body .nd-section-grid>:last-child:nth-child(5n+2){grid-column:span 4}
-}
-@media (min-width:761px){
-  body .feature-grid>:last-child:is(:nth-child(4n+1),:nth-child(4n+3)){grid-column:1/-1}
-  body .service-grid>:last-child:nth-child(3n+1){grid-column:1/-1}
-  body .nw-project-grid>:last-child:nth-child(3n+2){grid-column:1/-1}
-}
-@media (min-width:761px) and (max-width:1100px){
-  body :is(.tools-grid,.achievement-grid,.ch-grid)>:last-child:is(:nth-child(5n+2),:nth-child(5n+4)){grid-column:1/-1}
-  body .nd-section-grid>:last-child:is(:nth-child(5n+1),:nth-child(5n+3)){grid-column:1/-1}
-}
-@media (max-width:760px){
-  body :is(.tools-grid,.achievement-grid,.ch-grid)>:last-child:is(:nth-child(5n+2),:nth-child(5n+4)){grid-column:1/-1}
-  body .nd-section-grid>:last-child:is(:nth-child(5n+2),:nth-child(5n+4)){grid-column:1/-1}
-  body .feature-grid>:last-child:nth-child(4n+2){grid-column:1/-1}
-}
+@media(prefers-reduced-motion:reduce){body :is(.nd-section-card,.nw-project-card,.ch-card){transition:none}}
