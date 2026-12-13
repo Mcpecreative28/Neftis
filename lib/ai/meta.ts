@@ -38,17 +38,19 @@ export function hostOf(u: string): string {
 export function compatibleBaseCandidates(baseUrl: string): string[] {
   const parsed = new URL(normalizeBaseUrl(baseUrl));
   const path = parsed.pathname.replace(/\/+$/, '');
-  const versioned = /(?:^|\/)(?:v\d+(?:beta)?|openai\/v\d+)(?:\/|$)/i.test(path);
+  const suffix = path.match(/^(.*?)(?:\/(?:openai\/)?v\d+(?:beta)?|\/api\/v\d+)$/i);
+  const prefix = suffix?.[1] ?? '';
+  const versioned = /(?:^|\/)(?:v\d+(?:beta)?|openai\/v\d+|api\/v\d+)(?:\/|$)/i.test(path);
   const paths = versioned
-    ? [path || '/']
+    ? [path, prefix + '/v1', prefix + '/api/v1', prefix + '/openai/v1', '/v1', '/api/v1', '/openai/v1', '/']
     : !path || path === '/'
       ? ['/v1', '/api/v1', '/openai/v1', '/']
-      : [path, path + '/v1', path + '/api/v1'];
+      : [path, path + '/v1', path + '/api/v1', path + '/openai/v1', '/v1', '/api/v1', '/openai/v1', '/'];
   return [...new Set(paths.map((candidate) => {
     const next = new URL(parsed.toString());
     next.pathname = candidate || '/';
     return next.toString().replace(/\/$/, '');
-  }))].slice(0, 4);
+  }))].slice(0, 8);
 }
 
 /** The API style is detected from the base URL, so the user only enters a URL and a key. */
