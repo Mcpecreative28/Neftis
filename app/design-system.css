@@ -338,3 +338,63 @@ body .auth-switch a,body .auth-resend{color:var(--accent)!important}
   body .auth-page{padding:76px 14px 28px!important}
   body .auth-card{padding:22px!important}
 }
+
+/* Inner panels are grouped by task so settings never become a wall of unrelated cards. */
+body .nf :is(.nf-api-load-error,.nf-empty-state){
+  padding:14px 16px!important;border:1px solid var(--line)!important;border-radius:12px!important;
+  background:var(--surface-2)!important;color:var(--muted)!important;
+}
+body .nf .nf-api-auto{
+  display:inline-flex!important;align-items:center!important;gap:7px!important;padding:6px 9px!important;
+  border:1px solid var(--accent-border)!important;border-radius:8px!important;background:var(--accent-soft)!important;color:var(--accent)!important;
+}
+body .nf .nf-api-form-heading,
+body .nf .nf-connector-directory-head,
+body .nf .nf-connector-list-head,
+body .nf .nf-skill-import-head,
+body .nf .nf-skill-section-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+  padding-bottom:13px!important;margin-bottom:14px!important;border-bottom:1px solid var(--line)!important;
+}
+body .nf .nf-api-field{display:flex!important;flex-direction:column!important;gap:7px!important;min-width:0!important}
+body .nf .nf-api-field>label{color:var(--muted)!important;font-size:11px!important;font-weight:650!important}
+body .nf .nf-api-key-input{width:100%!important;min-height:44px!important}
+body .nf .nf-connector-list{display:grid!important;gap:9px!important}
+body .nf .nf-connector-tools{margin-top:12px!important;padding-top:12px!important;border-top:1px solid var(--line)!important}
+body .nf .nf-skill-import{padding:16px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--surface)!important}
+body .nf .nf-skill-import-row{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
+body .nf .nf-skill-command{display:inline-flex!important;align-items:center!important;padding:5px 8px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:var(--surface-2)!important;color:var(--muted)!important;font:11px ui-monospace,monospace!important}
+body .nf .nf-skill-list{display:grid!important;gap:9px!important;padding:14px!important}
+body .nf .nf-skill-card{padding:14px!important}
+body .nf .nf-skill-card-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important}
+body .nf .nf-skill-create{padding:16px!important}
+body .nf .nf-personality-presets{padding:12px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--surface)!important}
+body .nf .nf-personality-presets>*{
+  min-height:42px!important;padding:9px 10px!important;border:1px solid transparent!important;border-radius:9px!important;
+  background:transparent!important;color:var(--muted)!important;text-align:left!important;
+}
+body .nf .nf-personality-presets>*:hover{background:var(--surface-2)!important;color:var(--text)!important}
+body .nf .nf-personality-presets>*[aria-pressed="true"],body .nf .nf-personality-presets>*.active{
+  border-color:var(--accent-border)!important;background:var(--accent-soft)!important;color:var(--text)!important;
+}
+body .nf .nf-prompt-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+body .nf .nf-prompt-wide{grid-column:1/-1!important}
+body .nf .nf-plugin-search{margin:16px 0 10px!important}
+body .nf .nf-plugin-filters{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin-bottom:16px!important}
+body .nf .nf-plugin-filters>*{
+  min-height:32px!important;padding:6px 10px!important;border:1px solid var(--line)!important;border-radius:999px!important;
+  background:var(--surface)!important;color:var(--muted)!important;font-size:10px!important;
+}
+body .nf .nf-plugin-filters>*[aria-pressed="true"],body .nf .nf-plugin-filters>*.active{
+  border-color:var(--accent-border)!important;background:var(--accent-soft)!important;color:var(--text)!important;
+}
+body .nf .nf-plugin-group{margin-top:22px!important}
+body .nf .nf-plugin-card{display:flex!important;flex-direction:column!important;gap:12px!important;min-height:170px!important;padding:15px!important}
+body .nf .nf-plugin-card-copy{min-width:0!important}
+body .nf .nf-plugin-server-actions{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;margin-top:auto!important}
+@media(max-width:760px){
+  body .nf .nf-api-hero,body .nf .nf-connector-hero,body .nf .nf-plugin-hero{grid-template-columns:auto minmax(0,1fr)!important}
+  body .nf .nf-api-hero>*:last-child,body .nf .nf-connector-hero>*:last-child,body .nf .nf-plugin-hero>*:last-child{grid-column:1/-1!important}
+  body .nf .nf-prompt-grid{grid-template-columns:1fr!important}
+  body .nf .nf-prompt-wide{grid-column:auto!important}
+}
