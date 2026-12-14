@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
-import WorkspaceShell from '@/components/workspace/WorkspaceShell';
+import WorkspaceShell, { BentoGrid } from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
 
@@ -88,7 +88,7 @@ export function ActivityPage() {
   }), [chats]);
 
   return <WorkspaceFrame title='Activity' eyebrow='WORKSPACE / HISTORY'>
-    <section className='nw-panel'>
+    <section className='nw-panel ws-bento-panel'>
       <div className='nw-panel-head'><div><h2>{workspaceText(locale, 'Riwayat percakapan')}</h2><p>{workspaceText(locale, 'Aktivitas yang tersimpan di browser ini.')}</p></div><span className='nw-count'>{rows.length}</span></div>
       {rows.length ? <div className='nw-list'>{rows.map((chat) => <Link key={chat.id} href={'/ai?chat=' + encodeURIComponent(chat.id)} className='nw-row'>
         <span className='nw-row-icon'><Icon name='chat' /></span><span className='nw-row-copy'><strong>{chat.title || workspaceText(locale, 'Percakapan tanpa judul')}</strong><small>{(chat.last?.content || workspaceText(locale, 'Belum ada pesan')).slice(0, 120)}</small></span><time>{dateLabel(chat.date, locale)}</time><Icon name='chevron' />
@@ -195,9 +195,9 @@ export function ProjectsPage() {
         <label>{workspaceText(locale, 'Instruksi proyek')}<textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={4000} rows={4} placeholder={workspaceText(locale, 'Konteks, aturan, dan preferensi yang harus dipakai AI di proyek ini')} /></label>
         <div className='nw-form-actions'><button type='button' className='nw-secondary' onClick={() => { setCreating(false); setEditingId(''); }} >{workspaceText(locale, 'Batal')}</button><button type='submit' className='nw-primary' disabled={!name.trim()}>{workspaceText(locale, editingId ? 'Simpan perubahan' : 'Buat proyek')}</button></div>
       </form>}
-      {projects.length ? <div className='nw-project-grid'>{projects.map((project) => <article className='nw-project-card' key={project.id}>
+      {projects.length ? <BentoGrid className='nw-project-grid'>{projects.map((project) => <article className='nw-project-card ws-bento-card' data-span={6} key={project.id}>
         <div className='nw-project-icon'><Icon name='doc' /></div><div className='nw-project-title'><h3>{project.name}</h3><p>{project.description || workspaceText(locale, 'Belum ada deskripsi.')}</p>{project.instructions && <small className='nw-project-instructions'>{project.instructions}</small>}</div><details className='nw-project-links'><summary>{(project.chatIds ?? []).length} {workspaceText(locale, 'conversations linked')}</summary><div>{chats.slice(0, 20).map((chat) => <label key={chat.id}><input type='checkbox' checked={(project.chatIds ?? []).includes(chat.id)} onChange={(event) => persist(projects.map((item) => item.id !== project.id ? item : { ...item, chatIds: event.target.checked ? [...(item.chatIds ?? []), chat.id] : (item.chatIds ?? []).filter((id) => id !== chat.id) }))} /><span >{chat.title || workspaceText(locale, 'Untitled conversation')}</span></label>)}</div></details><div className='nw-project-foot'><time>{dateLabel(project.createdAt, locale)}</time><button type='button' className='nw-secondary' onClick={() => editProject(project)}>Edit</button><Link href={'/ai?project=' + encodeURIComponent(project.id)} className='nw-project-open' >{workspaceText(locale, 'Buka proyek')}</Link><button aria-label={'Hapus proyek ' + project.name} onClick={() => persist(projects.filter((item) => item.id !== project.id))}><Icon name='trash' /></button></div>
-      </article>)}</div> : <div className='nw-empty'><Icon name='doc' /><strong>{workspaceText(locale, 'Belum ada proyek')}</strong><p>{workspaceText(locale, 'Buat ruang pertama untuk mengatur pekerjaanmu.')}</p><button className='nw-text-button' onClick={() => setCreating(true)}>{workspaceText(locale, 'Buat proyek')} <Icon name='chevron' /></button></div>}
+      </article>)}</BentoGrid> : <div className='nw-empty'><Icon name='doc' /><strong>{workspaceText(locale, 'Belum ada proyek')}</strong><p>{workspaceText(locale, 'Buat ruang pertama untuk mengatur pekerjaanmu.')}</p><button className='nw-text-button' onClick={() => setCreating(true)}>{workspaceText(locale, 'Buat proyek')} <Icon name='chevron' /></button></div>}
     </section>
   </WorkspaceFrame>;
 }
