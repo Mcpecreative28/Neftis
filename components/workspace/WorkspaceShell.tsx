@@ -96,14 +96,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
         </aside>
 
         <main className="ws-main">
-          {!hideHeader && <header className="ws-page-header">
-            <div className="ws-page-title">
-              <p className="ws-eyebrow">{eyebrow || 'WORKSPACE'}</p>
-              <h1>{title}</h1>
-              {description && <p className="ws-page-description">{description}</p>}
-            </div>
-            {actions && <div className="ws-page-actions">{actions}</div>}
-          </header>}
+          {!hideHeader && <WorkspacePageHeader eyebrow={eyebrow || 'WORKSPACE'} title={title} description={description} actions={actions} />}
           <div className="ws-page-body">{children}</div>
         </main>
       </div>
@@ -117,4 +110,18 @@ export function BentoGrid({ children, className = '' }: { children: ReactNode; c
 
 export function BentoPanel({ children, className = '', span = 12 }: { children: ReactNode; className?: string; span?: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 12 }) {
   return <section className={'ws-bento-panel ' + className} data-span={span}>{children}</section>;
+}
+
+
+export function WorkspacePageHeader({ eyebrow, title, description, actions }: { eyebrow: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="ws-page-header">
+      <div className="ws-page-title">
+        <p className="ws-eyebrow">{eyebrow}</p>
+        <h1>{title}</h1>
+        {description && <p className="ws-page-description">{description}</p>}
+      </div>
+      {actions && <div className="ws-page-actions">{actions}</div>}
+    </header>
+  );
 }
