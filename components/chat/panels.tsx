@@ -177,12 +177,12 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
 
   return (
     <Panel title='API keys' sub='Kelola koneksi provider AI dan kunci API yang tersimpan di akunmu.' active='models'>
-      {loadError && <div className='nf-api-load-error' role='alert'>{loadError}</div>}
-      <section className='nf-api-hero'><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Connect an AI provider</h3><p>Neftis checks common gateway paths, discovers available models, and lets you test a Model ID manually. Verified alternatives are tried automatically if a model fails.</p></div><span className='nf-api-auto'>AUTO</span></section>
+      {loadError && <div className='nf-api-load-error nf-bento-panel' data-span={12} role='alert'>{loadError}</div>}
+      <section className='nf-api-hero nf-bento-panel' data-span={12}><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Connect an AI provider</h3><p>Neftis checks common gateway paths, discovers available models, and lets you test a Model ID manually. Verified alternatives are tried automatically if a model fails.</p></div><span className='nf-api-auto'>AUTO</span></section>
       {authRequired && <div role='alert' className='rounded-2xl border border-[var(--acc3)]/35 bg-[var(--acc3)]/8 p-4'><div className='text-sm font-semibold text-[var(--fg)]'>Masuk diperlukan</div><p className='mt-1 text-sm text-[var(--mute)]'>Sesi akun belum terdeteksi. Masuk kembali untuk menyimpan dan memverifikasi koneksi API.</p><a href='/login?next=%2Fai' className={primary + ' mt-3'}>Masuk ke Neftis</a></div>}
-      {legacyCount > 0 && <section className='nf-api-recovery' role='status'><div><strong>{legacyCount} API key lama ditemukan di browser ini</strong><p>Pindahkan ke akun Neftis agar tersimpan aman dan bisa dipakai lintas perangkat. Data browser baru dihapus setelah semua key berhasil disimpan.</p></div><button type='button' className={primary} disabled={legacyBusy} onClick={() => void recoverLegacy()}>{legacyBusy ? <><Spinner />Memindahkan…</> : 'Pulihkan API keys'}</button></section>}
+      {legacyCount > 0 && <section className='nf-api-recovery nf-bento-panel' data-span={12} role='status'><div><strong>{legacyCount} API key lama ditemukan di browser ini</strong><p>Pindahkan ke akun Neftis agar tersimpan aman dan bisa dipakai lintas perangkat. Data browser baru dihapus setelah semua key berhasil disimpan.</p></div><button type='button' className={primary} disabled={legacyBusy} onClick={() => void recoverLegacy()}>{legacyBusy ? <><Spinner />Memindahkan…</> : 'Pulihkan API keys'}</button></section>}
       {conns.map((c, i) => (
-        <div key={c.id} className='nf-rise nf-api-connection'>
+        <div key={c.id} className='nf-rise nf-api-connection nf-bento-panel' data-span={6}>
           <div className='flex items-center gap-1.5'>
             <span className={'mr-1 size-2.5 shrink-0 rounded-full ' + (c.state === 'bad' || c.empty ? 'bg-[var(--acc3)]' : 'bg-[var(--acc2)]')} />
             <input value={c.label} aria-label={t('mName')} onChange={(e) => patch(c.id, { label: e.target.value })} onBlur={(e) => void persist(c.id, { label: e.target.value })} className='min-w-0 flex-1 bg-transparent text-sm font-medium text-[var(--fg)]' />
@@ -242,7 +242,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
         </div>
       ))}
 
-      <div className='nf-api-add-form'>
+      <div className='nf-api-add-form nf-bento-panel' data-span={6}>
         <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>Masukkan URL dasar, jalur /v1, atau URL endpoint lengkap. Gateway OpenAI-compatible akan diperiksa melalui beberapa pola endpoint.</small></div></div>
         <label className='nf-api-field'><span>Base URL <small>Root, /v1, atau endpoint lengkap</small></span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
         <label className='nf-api-field'><span>API key</span><div className='nf-api-key-input'><input className={field} type={showKey ? 'text' : 'password'} value={form.key} placeholder='Paste your API key' autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} /><IconBtn label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}><Icon name={showKey ? 'eyeoff' : 'eye'} /></IconBtn></div></label>
@@ -310,11 +310,11 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
   };
   return (
     <Panel title='Connectors' sub='Connect external tool servers to Neftis. MCP servers expose capabilities that can be selected in Plugins.' active='connectors'>
-      <section className='nf-connector-hero'><div className='nf-connector-hero-icon'><Icon name='network' /></div><div><span className='nf-section-eyebrow'>SUPPORTED CONNECTION</span><h3>Model Context Protocol</h3><p>MCP over HTTPS with JSON or SSE responses. Bearer, X-API-Key and X-Goog-Api-Key authentication.</p></div><span className='nf-connector-protocol'>MCP</span></section>
-      <section className='nf-connector-directory'>
+      <section className='nf-connector-hero nf-bento-panel' data-span={12}><div className='nf-connector-hero-icon'><Icon name='network' /></div><div><span className='nf-section-eyebrow'>SUPPORTED CONNECTION</span><h3>Model Context Protocol</h3><p>MCP over HTTPS with JSON or SSE responses. Bearer, X-API-Key and X-Goog-Api-Key authentication.</p></div><span className='nf-connector-protocol'>MCP</span></section>
+      <section className='nf-connector-directory nf-bento-panel' data-span={12}>
         <div className='nf-connector-directory-head'><div><span className='nf-section-eyebrow'>CONNECTOR DIRECTORY</span><h3>Recommended services</h3><p>Vendor-maintained remote MCP endpoints. OAuth-only services are not listed until Neftis supports OAuth.</p></div><span>{suggestions.length} templates</span></div>
         <div className='nf-connector-suggestions'>
-          {suggestions.map((item) => <article key={item.id} className='nf-connector-suggestion'>
+          {suggestions.map((item) => <article key={item.id} className='nf-connector-suggestion nf-bento-card' data-span={4}>
             <div className='nf-connector-suggestion-icon'><Icon name={item.id === 'github' ? 'github' : item.id === 'linear' ? 'layers' : item.id === 'supabase' ? 'database' : item.id === 'context7' || item.id === 'deepwiki' ? 'book-open' : item.id === 'neon' ? 'database' : item.id === 'firecrawl' ? 'globe' : item.id === 'google-maps' ? 'map-pin' : 'server'} /></div>
             <div className='nf-connector-suggestion-copy'><strong>{item.name}</strong><small>{item.detail}</small><code>{item.url}</code><small>{item.note}</small><a href={item.docs} target='_blank' rel='noreferrer'>Setup documentation <Icon name='external-link' /></a></div>
             <button type='button' onClick={() => applySuggestion(item)}>Use endpoint</button>
@@ -330,7 +330,7 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
           {open === server.id && <div className='nf-connector-tools'>{server.tools.map((tool) => <div key={tool.name}><strong>{tool.name}</strong><small>{tool.description || 'No description provided.'}</small></div>)}</div>}
         </article>)}
       </div>
-      <section className='nf-connector-add'><div className='nf-connector-add-heading'><Icon name='plus' /><div><strong>Add MCP server</strong><small>Remote MCP over HTTPS. Neftis currently supports Bearer, X-API-Key and X-Goog-Api-Key headers.</small></div></div>
+      <section className='nf-connector-add nf-bento-panel' data-span={12}><div className='nf-connector-add-heading'><Icon name='plus' /><div><strong>Add MCP server</strong><small>Remote MCP over HTTPS. Neftis currently supports Bearer, X-API-Key and X-Goog-Api-Key headers.</small></div></div>
         <label>Server URL<input className={field} value={form.url} placeholder='https://your-server.example.com/mcp' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, url: e.target.value })} /></label>
         <label>Display name <span>Optional</span><input className={field} value={form.name} placeholder='e.g. GitHub tools' onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
         <label>Authentication method<Dropdown value={form.auth} options={[{ value: 'bearer', label: 'Authorization: Bearer' }, { value: 'x-api-key', label: 'X-API-Key header' }, { value: 'x-goog-api-key', label: 'X-Goog-Api-Key header' }, { value: 'none', label: 'No authentication' }]} onChange={(value) => setForm({ ...form, auth: value as 'bearer' | 'x-api-key' | 'x-goog-api-key' | 'none' })} label='Authentication method' fullWidth /></label>{form.auth !== 'none' && <label>{form.auth === 'bearer' ? 'Bearer token' : form.auth === 'x-goog-api-key' ? 'Google API key' : 'API key'} <span>Required for this connection</span><input className={field} type='password' value={form.token} placeholder='Paste connection credential' autoComplete='off' onChange={(e) => setForm({ ...form, token: e.target.value })} /></label>}
@@ -434,13 +434,13 @@ export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: 
   };
   return (
     <Panel title={panelText(locale, 'Skills library')} sub={panelText(locale, 'Kumpulan kemampuan yang dapat dipakai ulang oleh asisten.')} active='skills'>
-      <section className='nf-skill-import'>
+      <section className='nf-skill-import nf-bento-panel' data-span={12}>
         <div className='nf-skill-import-head'><span className='nf-skill-import-icon'><Icon name='github' /></span><div><strong>{panelText(locale, 'Import dari GitHub')}</strong><small>{panelText(locale, 'Ambil skill, Master Skill, dan domain playbook Markdown dari repository publik.')}</small></div><button type='button' className={ghost} disabled={busy === 'omni'} onClick={() => void installOmni()}>{busy === 'omni' ? <Spinner /> : <Icon name='download' />}{panelText(locale, 'Install OMNI pack')}</button></div>
         <div className='nf-skill-import-row'><input className={field} value={repoUrl} placeholder='https://github.com/owner/repository' inputMode='url' onChange={(e) => setRepoUrl(e.target.value)} /><button type='button' className={primary} disabled={busy === 'repo' || !repoUrl.trim()} onClick={() => void install()} >{busy === 'repo' ? <Spinner /> : <Icon name='download' />}{panelText(locale, 'Import')}</button></div>
         <div className='nf-skill-source-actions'><button type='button' className={ghost} disabled={busy === 'file'} onClick={() => fileRef.current?.click()} >{busy === 'file' ? <Spinner /> : <Icon name='file-up' />}{panelText(locale, 'Import dokumen')}</button><span>{panelText(locale, 'Markdown, TXT, PDF, JSON, YAML, CSV, dan teks')}</span><input ref={fileRef} type='file' hidden accept='.md,.mdx,.txt,.pdf,.json,.yaml,.yml,.csv,.toml,.xml,.html,.js,.ts,.py,.sh' onChange={(e) => void addFile(e.target.files?.[0])} /></div>
         <p className='nf-skill-command'>{panelText(locale, 'Via chat:')} <code>/skills install https://github.com/owner/repository</code></p>
       </section>
-      <details className='nf-skill-templates'>
+      <details className='nf-skill-templates nf-bento-panel' data-span={12}>
         <summary><span><strong>{panelText(locale, 'Starter templates')}</strong><small>{panelText(locale, 'Ready-to-use workflows for common tasks')}</small></span><b>{SKILL_TEMPLATES.length} {panelText(locale, 'templates')}</b></summary>
         <div className='nf-skill-template-grid'>
           {SKILL_TEMPLATES.map((template) => <article key={template.name}>
@@ -453,7 +453,7 @@ export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: 
       {skills.length === 0 && <div className='nf-empty-state'><Icon name='layers' /><strong>{panelText(locale, 'Belum ada skill')}</strong><span>{panelText(locale, 'Import repository, tambahkan dokumen, atau buat skill sendiri.')}</span></div>}
       <div className='nf-skill-list'>
         {skills.map((skill) => (
-          <article key={skill.id} className='nf-skill-card'>
+          <article key={skill.id} className='nf-skill-card nf-bento-card' data-span={6}>
             <div className='nf-skill-card-top'><span className='nf-skill-symbol'><Icon name='spark' /></span><div className='nf-skill-card-title'><input aria-label={panelText(locale, 'Nama skill')} value={skill.name} onChange={(e) => upd(skill.id, { name: e.target.value })} /><small>{skill.source ? skill.source.startsWith('https://') ? 'GitHub repository' : 'Imported document' : 'Custom skill'}{skill.file ? ' · ' + skill.file : ''}</small></div><Switch on={skill.on} label={panelText(locale, 'Aktifkan ') + skill.name} onChange={() => upd(skill.id, { on: !skill.on })} /><IconBtn label={panelText(locale, 'Hapus skill')} onClick={() => setSkills(skills.filter((item) => item.id !== skill.id))}><Icon name='trash' /></IconBtn></div>
             <div className='nf-skill-card-actions'><button type='button' onClick={() => setExpanded(expanded === skill.id ? null : skill.id)}>{panelText(locale, expanded === skill.id ? 'Tutup editor' : 'Edit instruksi')}</button><button type='button' disabled={busy === skill.id} onClick={() => void sharpen(skill)}>{busy === skill.id ? 'Merapikan…' : panelText(locale, 'Improve with AI')}</button>{skill.source?.startsWith('https://') && <a href={skill.source} target='_blank' rel='noreferrer' >{panelText(locale, 'Source')} <Icon name='external-link' /></a>}</div>
             {expanded === skill.id && <textarea className={field + ' nf-skill-editor'} value={skill.text} onChange={(e) => upd(skill.id, { text: e.target.value })} />}
@@ -461,7 +461,7 @@ export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: 
           </article>
         ))}
       </div>
-      <details className='nf-skill-create'>
+      <details className='nf-skill-create nf-bento-panel' data-span={12}>
         <summary><Icon name='plus' /> {panelText(locale, 'Create a skill')}</summary>
         <div className='flex flex-col gap-2.5 pt-3'><input className={field} value={draft.name} placeholder={panelText(locale, 'Skill name')} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /><textarea className={field + ' min-h-28 resize-y'} value={draft.text} placeholder={panelText(locale, 'Describe the workflow, rules, and expected output…')} onChange={(e) => setDraft({ ...draft, text: e.target.value })} /><button type='button' className={primary + ' self-start'} disabled={!draft.name.trim() || !draft.text.trim()} onClick={add} ><Icon name='plus' />{panelText(locale, 'Save skill')}</button></div>
       </details>
@@ -509,15 +509,15 @@ export function PersonalityPanel({ t, prefs, setPrefs }: { t: T; prefs: Prefs; s
   };
   return (
     <Panel title='Personality studio' sub='Shape how the assistant reasons, communicates, and works with you.' active='personality'>
-      <section className='nf-personality-layout'>
+      <section className='nf-personality-layout nf-bento-panel' data-span={12}>
         <div className='nf-personality-presets'><div className='nf-section-eyebrow'>VOICE PRESETS</div>{styles.map(([id, name, detail, icon]) => <button type='button' key={id} aria-pressed={prefs.preset === id} onClick={() => setPrefs({ ...prefs, preset: id })}><Icon name={icon} /><span><strong>{name}</strong><small>{detail}</small></span>{prefs.preset === id && <Icon name='check' />}</button>)}</div>
         <div className='nf-personality-detail'><div className='nf-section-eyebrow'>ACTIVE PERSONALITY</div><h3>{styles.find((style) => style[0] === prefs.preset)?.[1] ?? 'Balanced'}</h3><p>{styles.find((style) => style[0] === prefs.preset)?.[2] ?? 'Natural and adaptable'}</p>
           <label><span>About you</span><small>Context the assistant can use when relevant.</small><textarea className={field} maxLength={2000} value={prefs.about} placeholder='Your role, interests, experience, preferences…' onChange={(e) => setPrefs({ ...prefs, about: e.target.value })} /></label>
           <label><span>Custom instructions</span><small>Persistent rules that take priority over the selected voice.</small><textarea className={field + ' nf-personality-prompt'} maxLength={6000} value={prefs.custom} placeholder='How should the assistant respond? What should it always or never do?' onChange={(e) => setPrefs({ ...prefs, custom: e.target.value })} /></label>
         </div>
       </section>
-      <details className='nf-prompt-builder'><summary><Icon name='wand' /> Prompt builder</summary><div className='nf-prompt-grid'><label>Role<input className={field} value={builder.role} placeholder='e.g. Senior product engineer' onChange={(e) => setBuilder({ ...builder, role: e.target.value })} /></label><label>Goal<input className={field} value={builder.goal} placeholder='e.g. Ship reliable features' onChange={(e) => setBuilder({ ...builder, goal: e.target.value })} /></label><label>Voice<input className={field} value={builder.voice} placeholder='e.g. Clear, calm, candid' onChange={(e) => setBuilder({ ...builder, voice: e.target.value })} /></label><label>Output format<input className={field} value={builder.format} placeholder='e.g. Summary, steps, code' onChange={(e) => setBuilder({ ...builder, format: e.target.value })} /></label><label className='nf-prompt-wide'>Rules<textarea className={field} value={builder.rules} placeholder='Constraints, quality bar, things to avoid…' onChange={(e) => setBuilder({ ...builder, rules: e.target.value })} /></label><button type='button' className={primary} onClick={build}><Icon name='plus' />Add to instructions</button></div></details>
-      <details className='nf-personality-advanced'><summary>Response preferences</summary><div className='nf-personality-toggles'><div><span><strong>Local context</strong><small>Include local date and time in the assistant context.</small></span><Switch on={prefs.plugins.time} label='Local context' onChange={() => setPrefs({ ...prefs, plugins: { ...prefs.plugins, time: !prefs.plugins.time } })} /></div><div><span><strong>Device language</strong><small>Use your language unless the conversation switches.</small></span><Switch on={prefs.plugins.lang} label='Device language' onChange={() => setPrefs({ ...prefs, plugins: { ...prefs.plugins, lang: !prefs.plugins.lang } })} /></div><div><span><strong>Concise answers</strong><small>Prefer shorter responses by default.</small></span><Switch on={prefs.plugins.brief} label='Concise answers' onChange={() => setPrefs({ ...prefs, plugins: { ...prefs.plugins, brief: !prefs.plugins.brief } })} /></div></div></details>
+      <details className='nf-prompt-builder nf-bento-panel' data-span={12}><summary><Icon name='wand' /> Prompt builder</summary><div className='nf-prompt-grid'><label>Role<input className={field} value={builder.role} placeholder='e.g. Senior product engineer' onChange={(e) => setBuilder({ ...builder, role: e.target.value })} /></label><label>Goal<input className={field} value={builder.goal} placeholder='e.g. Ship reliable features' onChange={(e) => setBuilder({ ...builder, goal: e.target.value })} /></label><label>Voice<input className={field} value={builder.voice} placeholder='e.g. Clear, calm, candid' onChange={(e) => setBuilder({ ...builder, voice: e.target.value })} /></label><label>Output format<input className={field} value={builder.format} placeholder='e.g. Summary, steps, code' onChange={(e) => setBuilder({ ...builder, format: e.target.value })} /></label><label className='nf-prompt-wide'>Rules<textarea className={field} value={builder.rules} placeholder='Constraints, quality bar, things to avoid…' onChange={(e) => setBuilder({ ...builder, rules: e.target.value })} /></label><button type='button' className={primary} onClick={build}><Icon name='plus' />Add to instructions</button></div></details>
+      <details className='nf-personality-advanced nf-bento-panel' data-span={12}><summary>Response preferences</summary><div className='nf-personality-toggles'><div><span><strong>Local context</strong><small>Include local date and time in the assistant context.</small></span><Switch on={prefs.plugins.time} label='Local context' onChange={() => setPrefs({ ...prefs, plugins: { ...prefs.plugins, time: !prefs.plugins.time } })} /></div><div><span><strong>Device language</strong><small>Use your language unless the conversation switches.</small></span><Switch on={prefs.plugins.lang} label='Device language' onChange={() => setPrefs({ ...prefs, plugins: { ...prefs.plugins, lang: !prefs.plugins.lang } })} /></div><div><span><strong>Concise answers</strong><small>Prefer shorter responses by default.</small></span><Switch on={prefs.plugins.brief} label='Concise answers' onChange={() => setPrefs({ ...prefs, plugins: { ...prefs.plugins, brief: !prefs.plugins.brief } })} /></div></div></details>
     </Panel>
   );
 }
@@ -597,25 +597,25 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs, toast }: { mcps: 
   const filters = ['All', 'Utility', 'Developer', 'Connected'];
   return (
     <Panel title={panelText(locale, 'Plugins')} sub={panelText(locale, 'Tools available to the assistant during a conversation.')} active='plugins'>
-      <section className='nf-plugin-hero'>
+      <section className='nf-plugin-hero nf-bento-panel' data-span={12}>
         <div className='nf-plugin-hero-mark'><Icon name='puzzle' /></div>
         <div><span className='nf-section-eyebrow'>{panelText(locale, 'TOOL WORKSPACE')}</span><h3>{panelText(locale, 'Extend what Neftis can do')}</h3><p>{panelText(locale, 'Enable built-ins or connect services to expose their tools.')}</p></div>
         <Link href='/connectors' className='nf-plugin-add-link'><Icon name='plus' />{panelText(locale, 'Connect')}</Link>
       </section>
-      <div className='nf-plugin-metrics'>
+      <div className='nf-plugin-metrics nf-bento-panel' data-span={12}>
         <div><strong>{total}</strong><span>{panelText(locale, 'Available')}</span></div>
         <div><strong>{active}</strong><span>{panelText(locale, 'Enabled')}</span></div>
         <div><strong>{mcps.filter((server) => server.on).length}</strong><span>{panelText(locale, 'Connected')}</span></div>
       </div>
-      <label className='nf-plugin-search'><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={panelText(locale, 'Search tools and plugins')} aria-label={panelText(locale, 'Search tools and plugins')} /></label>
-      <div className='nf-plugin-filters' role='group' aria-label={panelText(locale, 'Filter plugins')}>
+      <label className='nf-plugin-search nf-bento-card' data-span={8}><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={panelText(locale, 'Search tools and plugins')} aria-label={panelText(locale, 'Search tools and plugins')} /></label>
+      <div className='nf-plugin-filters nf-bento-card' data-span={4} role='group' aria-label={panelText(locale, 'Filter plugins')}>
         {filters.map((filter) => <button type='button' key={filter} aria-pressed={category === filter} onClick={() => setCategory(filter)}>{panelText(locale, filter)}</button>)}
       </div>
       {(category === 'All' || category === 'Utility' || category === 'Developer') && visibleBuiltins.length > 0 && (
-        <section className='nf-plugin-group'>
+        <section className='nf-plugin-group nf-bento-panel' data-span={12}>
           <header><div><strong>{panelText(locale, 'Neftis tools')}</strong><small>{visibleBuiltins.length} {panelText(locale, 'tools')} · {panelText(locale, 'Run in the Neftis runtime')}</small></div><span className='nf-plugin-source-tag'>{panelText(locale, 'BUILT-IN')}</span></header>
           <div className='nf-plugin-grid'>
-            {visibleBuiltins.map((plugin) => <article className='nf-plugin-card' key={plugin.id}>
+            {visibleBuiltins.map((plugin) => <article className='nf-plugin-card nf-bento-card' data-span={6} key={plugin.id}>
               <span className='nf-plugin-tool-icon'><Icon name={plugin.icon} /></span>
               <div className='nf-plugin-card-copy'><strong>{plugin.name}</strong><small>{plugin.detail}</small><span>{plugin.category}</span></div>
               <Switch on={enabled.includes(plugin.id)} label={'Enable ' + plugin.name} onChange={() => toggleBuiltin(plugin.id)} />
@@ -624,10 +624,10 @@ export function PluginsPanel({ mcps, setMcps, prefs, setPrefs, toast }: { mcps: 
         </section>
       )}
       {(category === 'All' || category === 'Connected') && visibleServers.map((server) => (
-        <section className='nf-plugin-group' key={server.id} aria-busy={busy === server.id}>
+        <section className='nf-plugin-group nf-bento-panel' data-span={12} key={server.id} aria-busy={busy === server.id}>
           <header><div><strong>{server.name}</strong><small>{server.tools.length} {panelText(locale, 'tools')} · {panelText(locale, server.on ? 'Connected' : 'Paused')}</small></div><div className='nf-plugin-server-actions'><Switch on={server.on} label={'Enable ' + server.name} onChange={() => void toggleServer(server)} /><Link href='/connectors'>{panelText(locale, 'Manage')}</Link></div></header>
           <div className='nf-plugin-grid'>
-            {server.tools.map((tool) => <article className='nf-plugin-card' key={tool.name} aria-busy={busy === server.id + ':' + tool.name}>
+            {server.tools.map((tool) => <article className='nf-plugin-card nf-bento-card' data-span={6} key={tool.name} aria-busy={busy === server.id + ':' + tool.name}>
               <span className='nf-plugin-tool-icon'><Icon name='terminal' /></span>
               <div className='nf-plugin-card-copy'><strong>{tool.name}</strong><small>{tool.description || panelText(locale, 'No description provided by the server.')}</small><span>{server.name}</span></div>
               <Switch on={tool.enabled !== false} label={panelText(locale, 'Enable ') + tool.name} onChange={() => void toggleTool(server, tool.name)} />
