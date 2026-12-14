@@ -202,9 +202,9 @@ export default function DashboardApp() {
 
           <BentoGrid className='nd-metrics'>
             <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Conversations')}</span><strong>{loaded ? metrics.conversations : '—'}</strong><small>{dashboardText(locale, 'Saved on this device')}</small></BentoPanel>
-            <article className='nd-metric'><span>{dashboardText(locale, 'Messages')}</span><strong>{loaded ? metrics.messages : '—'}</strong><small>{dashboardText(locale, 'Across saved conversations')}</small></article>
-            <article className='nd-metric'><span>{dashboardText(locale, 'Active skills')}</span><strong>{loaded ? metrics.skills : '—'}</strong><small>{dashboardText(locale, 'Enabled in this workspace')}</small></article>
-            <article className='nd-metric'><span>{dashboardText(locale, 'Verified providers')}</span><strong>{loaded && !connectionLoadError ? metrics.models : '—'}</strong><small>{dashboardText(locale, 'With an available selected model')}</small></article>
+            <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Messages')}</span><strong>{loaded ? metrics.messages : '—'}</strong><small>{dashboardText(locale, 'Across saved conversations')}</small></BentoPanel>
+            <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Active skills')}</span><strong>{loaded ? metrics.skills : '—'}</strong><small>{dashboardText(locale, 'Enabled in this workspace')}</small></BentoPanel>
+            <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Verified providers')}</span><strong>{loaded && !connectionLoadError ? metrics.models : '—'}</strong><small>{dashboardText(locale, 'With an available selected model')}</small></BentoPanel>
           </BentoGrid>
 
           <UsageAnalytics />
