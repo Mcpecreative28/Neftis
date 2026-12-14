@@ -94,7 +94,7 @@ export default function MemoryNetworkPage() {
   if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
 
   return (
-    <WorkspaceShell className='nw-shell' active='/memory' user={ name: session.user.name || session.user.email || 'Workspace', email: session.user.email } hideHeader>
+    <WorkspaceShell className='nw-shell' active='/memory' user={{ name: session.user.name || session.user.email || 'Workspace', email: session.user.email }} hideHeader>
       <section className='nw-content'>
           <div className='nw-heading'><div><p>{memoryText(locale, 'AI SYSTEM / CONTEXT GRAPH')}</p><h1>{memoryText(locale, 'Memory network')}</h1><span>{memoryText(locale, 'Relasi yang dibangun dari percakapan, proyek, skills, dan model tersimpan.')}</span></div></div>
           <BentoPanel span={12} className='nw-panel nm-cognee-card nmem-cognee-hero'>
