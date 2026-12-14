@@ -73,7 +73,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
         </div>
       </header>
 
-      {mobileOpen && <button className="ws-mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
+      {mobileOpen && <button type="button" className="ws-mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
       <div className="ws-frame">
         <aside className={'ws-sidebar' + (mobileOpen ? ' is-open' : '')}>
           <div className="ws-sidebar-account">
@@ -96,7 +96,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
         </aside>
 
         <main className="ws-main">
-{!hideHeader && <header className="ws-page-header">
+          {!hideHeader && <header className="ws-page-header">
             <div className="ws-page-title">
               <p className="ws-eyebrow">{eyebrow || 'WORKSPACE'}</p>
               <h1>{title}</h1>
