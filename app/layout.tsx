@@ -6,6 +6,7 @@ import "./futuristic.css";
 import "./bento.css";
 import "./refine.css";
 import "./pages.css";
+import "./account-refresh.css";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { NavigationMemory } from "@/components/navigation/NavigationMemory";
