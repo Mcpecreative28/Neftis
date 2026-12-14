@@ -188,7 +188,6 @@ body :is(.ns-content,.nw-content,.nd-content) :is(input,textarea,select){
   min-height:42px!important;border:1px solid var(--line)!important;border-radius:10px!important;
   background:var(--bg)!important;color:var(--text)!important;box-shadow:none!important;
 }
-body .nf textarea,body .ch-page textarea{min-height:100px!important;resize:vertical}
 body .nf :is(input,textarea,select):focus,
 body .ch-page :is(input,textarea,select):focus{
   border-color:var(--accent)!important;outline:3px solid var(--focus)!important;outline-offset:0!important;
@@ -398,3 +397,14 @@ body .nf .nf-plugin-server-actions{display:flex!important;align-items:center!imp
   body .nf .nf-prompt-grid{grid-template-columns:1fr!important}
   body .nf .nf-prompt-wide{grid-column:auto!important}
 }
+
+/* Chat composer is an input surface, not a settings textarea. */
+body .nf .nf-composer-shell textarea,body .nf .nf-composer textarea{
+  min-height:28px!important;max-height:220px!important;padding:7px 4px!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  outline:none!important;resize:none!important;color:var(--text)!important;
+}
+body .nf .nf-composer-shell textarea:focus,body .nf .nf-composer textarea:focus{
+  border:0!important;outline:none!important;box-shadow:none!important;
+}
+body .nf .nf-composer-shell textarea::placeholder,body .nf .nf-composer textarea::placeholder{color:var(--dim)!important}
