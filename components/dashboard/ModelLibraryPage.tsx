@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
-import WorkspaceShell, { BentoGrid, BentoPanel } from '@/components/workspace/WorkspaceShell';
+import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import type { Conn } from '@/components/chat/types';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useRememberedState } from '@/lib/use-remembered-state';
@@ -90,7 +90,7 @@ export default function ModelLibraryPage() {
   return (
     <WorkspaceShell className='nw-shell' active='/models' user={{ name: session.user.name || session.user.email || 'Workspace', email: session.user.email }} hideHeader>
       <section className='nw-content'>
-          <div className='nw-heading'><div><p>{modelText(locale, 'AI SYSTEM / MODEL REGISTRY')}</p><h1>{modelText(locale, 'Model Library')}</h1><span>{modelText(locale, 'Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.')}</span></div><Link className='nw-primary' href='/providers'><Icon name='plus' />{modelText(locale, 'Tambah provider')}</Link></div>
+          <WorkspacePageHeader eyebrow={modelText(locale, 'AI SYSTEM / MODEL REGISTRY')} title={modelText(locale, 'Model Library')} description={modelText(locale, 'Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.')} actions={<Link className='nw-primary' href='/providers'><Icon name='plus' />{modelText(locale, 'Tambah provider')}</Link>} />
           {connectionLoadError && <div className='nm-load-error' role='alert'>API key tersimpan tidak dapat dimuat. Data lama di browser tidak diubah.</div>}
           <BentoGrid className='nm-overview nm-overview-models'><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Verified models')}</span><strong>{verified.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Other discovered')}</span><strong>{pending.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Providers')}</span><strong>{connections.length}</strong></BentoPanel></BentoGrid>
           <BentoGrid className='nm-search-layout'>
