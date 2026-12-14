@@ -74,7 +74,7 @@ export default function UsageAnalytics() {
   const max = Math.max(1, ...series.map((bucket) => bucket.total));
   const number = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
-  return <section className='nd-panel nd-usage-panel' aria-busy={loading}>
+  return <section className='nd-panel nd-usage-panel ws-bento-panel' aria-busy={loading}>
     <div className='nd-panel-head nd-usage-head'>
       <div><h2>{t.title}</h2><p>{t.subtitle}</p></div>
       <div className='nd-usage-period' role='group' aria-label={t.range}>
