@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
-import WorkspaceShell, { BentoGrid } from '@/components/workspace/WorkspaceShell';
+import WorkspaceShell, { BentoGrid, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
 
@@ -62,7 +62,7 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
   return (
     <WorkspaceShell className='nw-shell' active={activePath} user={{ name, email: session.user.email }} hideHeader>
       <section className='nw-content'>
-        <div className='nw-heading'><div><p>{workspaceText(locale, eyebrow)}</p><h1>{workspaceText(locale, title)}</h1></div></div>
+        <WorkspacePageHeader eyebrow={workspaceText(locale, eyebrow)} title={workspaceText(locale, title)} />
         {children}
       </section>
     </WorkspaceShell>
