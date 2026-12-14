@@ -76,6 +76,8 @@
  .ws-bento-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .ws-bento-panel[data-span="3"],.ws-bento-panel[data-span="4"],.ws-bento-panel[data-span="5"],.ws-bento-panel[data-span="6"],.ws-bento-panel[data-span="7"],.ws-bento-panel[data-span="8"],.ws-bento-panel[data-span="9"]{grid-column:span 1}
  .ws-bento-panel[data-span="12"]{grid-column:1/-1}
+ .ws-bento-grid>[data-span="3"],.ws-bento-grid>[data-span="4"],.ws-bento-grid>[data-span="5"],.ws-bento-grid>[data-span="6"],.ws-bento-grid>[data-span="7"],.ws-bento-grid>[data-span="8"],.ws-bento-grid>[data-span="9"]{grid-column:span 1}
+ .ws-bento-grid>[data-span="12"]{grid-column:1/-1}
 }
 @media(max-width:420px){
  .ws-bento-grid{grid-template-columns:1fr}
