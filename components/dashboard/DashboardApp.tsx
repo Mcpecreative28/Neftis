@@ -7,6 +7,7 @@ import { Icon, Logo } from '@/components/chat/icons';
 import UsageAnalytics from './UsageAnalytics';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './dashboard.css';
+import WorkspaceShell from '@/components/workspace/WorkspaceShell';
 
 type LocalMessage = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
 type LocalChat = { id: string; title: string; messages?: LocalMessage[]; createdAt?: number | string; updatedAt?: number | string };
@@ -117,7 +118,6 @@ export default function DashboardApp() {
   const [prefs, setPrefs] = useState<LocalPrefs>({});
   const [thinking, setThinking] = useState('auto');
   const [loaded, setLoaded] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -187,43 +187,8 @@ export default function DashboardApp() {
   const thinkingLabel = thinking === 'auto' ? 'Adaptive' : thinking.charAt(0).toUpperCase() + thinking.slice(1);
 
   return (
-    <main className='nd-shell'>
-      <header className='nd-topbar'>
-        <Link href='/ai' className='nd-brand'><Logo className='nd-logo' /><span>Neftis</span></Link>
-        <div className='nd-top-actions'>
-          <Link href='/ai' className='nd-top-link'><Icon name='plus' />{dashboardText(locale, 'New chat')}</Link>
-          <Link href='/settings' className='nd-icon-link' aria-label={dashboardText(locale, 'Settings')}><Icon name='settings' /></Link>
-          <button type='button' className='nd-icon-link nd-menu-trigger' aria-label='Open workspace navigation' aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button>
-          <span className='nd-avatar' title={name}>{name.trim().slice(0, 1).toUpperCase()}</span>
-        </div>
-      </header>
-      {mobileMenuOpen && <nav className='nd-mobile-menu' aria-label='Workspace navigation'>
-        {[['/dashboard','Overview'],['/activity','Activity'],['/projects','Projects'],['/artifacts','Artifacts'],['/ai','AI workspace'],['/providers','API keys'],['/models','Model Library'],['/personality','Personality'],['/connectors','Connectors'],['/skills','Skills'],['/plugins','Plugins'],['/memory','Memory network'],['/settings','Settings']].map(([href,label]) => <Link key={href} href={href}>{dashboardText(locale, label)}</Link>)}
-      </nav>}
-
-      <div className='nd-layout'>
-        <aside className='nd-sidebar'>
-          <div className='nd-user-card'>
-            <span className='nd-avatar nd-avatar-large'>{name.trim().slice(0, 1).toUpperCase()}</span>
-            <div className='nd-user-meta'><strong>{name}</strong><span>{session.user.email}</span></div>
-          </div>
-          <nav className='nd-nav' aria-label='Main navigation'>
-            <Link className='is-active' href='/dashboard'><Icon name='dashboard' />{dashboardText(locale, 'Overview')}</Link>
-            <Link href='/activity'><Icon name='chat' />{dashboardText(locale, 'Activity')}</Link>
-            <Link href='/projects'><Icon name='doc' />{dashboardText(locale, 'Projects')}</Link>
-            <Link href='/models'><Icon name='network' />{dashboardText(locale, 'Model Library')}</Link>
-            <Link href='/memory'><Icon name='network' />{dashboardText(locale, 'Memory network')}</Link>
-            <Link href='/ai'><Icon name='spark' />{dashboardText(locale, 'AI workspace')}</Link>
-          </nav>
-          <div className='nd-nav-divider' />
-          <p className='nd-nav-label'>{dashboardText(locale, 'ASSISTANT')}</p>
-          <nav className='nd-nav'>
-            {sections.map((section) => <Link key={section.href} href={section.href}><Icon name={section.icon} />{dashboardText(locale, section.title)}</Link>)}
-          </nav>
-          <div className='nd-sidebar-foot'><span className='nd-status-dot' />{dashboardText(locale, 'Personal workspace')}</div>
-        </aside>
-
-        <section className='nd-content'>
+    <WorkspaceShell className='nd-shell' active='/dashboard' user={{ name, email: session.user.email }} hideHeader>
+      <section className='nd-content'>
           <div className='nd-heading'>
             <div><p className='nd-eyebrow'>WORKSPACE / {dashboardText(locale, 'Overview').toUpperCase()}</p><h1>{dashboardText(locale, 'Welcome back,')} {name.split(' ')[0]}.</h1><p>{dashboardText(locale, 'Your AI setup, recent work and connected tools.')}</p></div>
             <Link href='/ai' className='nd-primary'><Icon name='plus' />{dashboardText(locale, 'Start a conversation')}</Link>
@@ -270,7 +235,5 @@ export default function DashboardApp() {
           </section>
           <p className='nd-footnote'>{dashboardText(locale, 'Conversation history, skills and connection settings shown here are stored in this browser. Token totals include only usage reported by providers.')}</p>
         </section>
-      </div>
-    </main>
-  );
+    </WorkspaceShell>
 }
