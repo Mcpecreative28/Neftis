@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
