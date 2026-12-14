@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
-import { Icon, Logo } from '@/components/chat/icons';
+import { Icon } from '@/components/chat/icons';
+import WorkspaceShell from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
 
@@ -46,7 +47,6 @@ function dateLabel(value?: string | number, locale: 'id' | 'en' = 'en') {
 function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: string; children: ReactNode }) {
   const { locale } = useLocale();
   const { data: session, isPending } = authClient.useSession();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fdashboard');
@@ -58,30 +58,14 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
 
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';
   const activePath = title === 'Activity' ? '/activity' : title === 'Projects' ? '/projects' : title === 'Artifacts' ? '/artifacts' : title === 'Overview' ? '/dashboard' : '';
-  const navigation = [['/dashboard','Overview'],['/ai','AI Workspace'],['/activity','Activity'],['/projects','Projects'],['/artifacts','Artifacts'],['/providers','API keys'],['/models','Model Library'],['/memory','Memory network'],['/personality','Personality'],['/connectors','Connectors'],['/skills','Skills'],['/plugins','Plugins'],['/settings','Settings']];
+
   return (
-    <main className='nw-shell'>
-      <header className='nw-topbar'>
-        <Link href='/dashboard' className='nw-brand'><Logo className='nw-logo' /><span>Neftis</span></Link>
-        <div className='nw-top-actions'><span className='nw-user'>{name}</span><Link href='/settings' aria-label={workspaceText(locale, 'Settings')} className='nw-icon-link'><Icon name='personality' /></Link><button type='button' aria-label='Buka navigasi' aria-expanded={mobileMenuOpen} className='nw-icon-link nw-menu-trigger' onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button></div>
-        {mobileMenuOpen && <nav className='nw-mobile-menu' aria-label='Navigasi workspace'>
-          {navigation.map(([href,label]) => <Link key={href} href={href} aria-current={activePath === href ? 'page' : undefined}>{workspaceText(locale, label)}</Link>)}
-        </nav>}
-      </header>
-      <div className='nw-layout'>
-        <aside className='nw-sidebar'>
-          <div className='nw-side-label'>{workspaceText(locale, 'Workspace').toUpperCase()}</div>
-          <nav>
-            {navigation.map(([href,label]) => <Link key={href} href={href} className={activePath === href ? 'active' : ''} aria-current={activePath === href ? 'page' : undefined}><Icon name={href === '/dashboard' ? 'dashboard' : href === '/ai' ? 'spark' : href === '/activity' ? 'chat' : href === '/projects' ? 'doc' : href === '/artifacts' ? 'layers' : href === '/providers' ? 'key' : href === '/models' || href === '/memory' ? 'network' : 'personality'} />{workspaceText(locale, label)}</Link>)}
-          </nav>
-          <div className='nw-side-foot'><span />{session.user.email}</div>
-        </aside>
-        <section className='nw-content'>
-          <div className='nw-heading'><div><p>{workspaceText(locale, eyebrow)}</p><h1>{workspaceText(locale, title)}</h1></div></div>
-          {children}
-        </section>
-      </div>
-    </main>
+    <WorkspaceShell className='nw-shell' active={activePath} user={{ name, email: session.user.email }} hideHeader>
+      <section className='nw-content'>
+        <div className='nw-heading'><div><p>{workspaceText(locale, eyebrow)}</p><h1>{workspaceText(locale, title)}</h1></div></div>
+        {children}
+      </section>
+    </WorkspaceShell>
   );
 }
 
