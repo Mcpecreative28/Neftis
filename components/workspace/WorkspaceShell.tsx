@@ -15,6 +15,7 @@ type WorkspaceShellProps = {
   description?: ReactNode;
   actions?: ReactNode;
   hideHeader?: boolean;
+  className?: string;
   children: ReactNode;
 };
 
@@ -51,13 +52,13 @@ function label(locale: 'id' | 'en', value: string) {
   return locale === 'id' ? (idLabels[value] ?? value) : value;
 }
 
-export default function WorkspaceShell({ active, user, eyebrow, title, description, actions, hideHeader = false, children }: WorkspaceShellProps) {
+export default function WorkspaceShell({ active, user, eyebrow, title, description, actions, hideHeader = false, className = '', children }: WorkspaceShellProps) {
   const { locale } = useLocale();
   const [mobileOpen, setMobileOpen] = useState(false);
   const initial = user.name.trim().slice(0, 1).toUpperCase() || 'N';
 
   return (
-    <div className="ws-root">
+    <div className={"ws-root " + className}>
       <header className="ws-appbar">
         <Link href="/ai" className="ws-brand" aria-label="Neftis AI workspace">
           <Logo className="ws-brand-mark" />
