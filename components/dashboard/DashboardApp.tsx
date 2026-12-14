@@ -236,4 +236,5 @@ export default function DashboardApp() {
           <p className='nd-footnote'>{dashboardText(locale, 'Conversation history, skills and connection settings shown here are stored in this browser. Token totals include only usage reported by providers.')}</p>
         </section>
     </WorkspaceShell>
+  );
 }
