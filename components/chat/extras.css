@@ -31,10 +31,6 @@
 .nf-settings-nav a svg{width:16px;height:16px}
 .nf-settings-nav a:hover{background:var(--panel2);color:var(--fg)}
 .nf-settings-nav a.active{background:var(--fg);color:var(--bg)}
-.nf-settings-heading{display:flex;align-items:end;justify-content:space-between;padding:32px 2px 20px}
-.nf-section-eyebrow{font-size:9px;letter-spacing:.16em;font-weight:750;color:var(--mute)}
-.nf-settings-heading h2{margin:7px 0 3px;font-size:clamp(27px,4vw,38px);font-weight:650;letter-spacing:-.045em;line-height:1.1}
-.nf-settings-heading p{margin:7px 0 0;color:var(--mute);font-size:13px}
 .nf-settings-content{display:flex;flex-direction:column;gap:16px}
 .nf-switch{box-shadow:none!important}
 .nf-switch.is-on{background:var(--acc)!important}
