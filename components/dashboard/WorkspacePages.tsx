@@ -187,7 +187,7 @@ export function ProjectsPage() {
   }
 
   return <WorkspaceFrame title='Projects' eyebrow='WORKSPACE / ORGANIZATION'>
-    <section className='nw-panel'>
+    <section className='nw-panel ws-bento-panel'>
       <div className='nw-panel-head'><div><h2>{workspaceText(locale, 'Ruang kerja proyek')}</h2><p>{workspaceText(locale, 'Kumpulkan percakapan dan pekerjaan berdasarkan tujuan.')}</p></div><div className='nw-project-toolbar'><Link href='/connectors/cognee' className='nw-secondary' >{workspaceText(locale, 'Cognee memory')}</Link><button className='nw-secondary' onClick={() => importRef.current?.click()}>{workspaceText(locale, 'Import')}</button><input ref={importRef} type='file' accept='application/json,.json' hidden onChange={(event) => { void importProjects(event.target.files?.[0]); event.target.value = ''; }} />{projects.length > 0 && <button className='nw-secondary' onClick={exportProjects}>{workspaceText(locale, 'Export')}</button>}<button className='nw-primary' onClick={() => { setEditingId(''); setName(''); setDescription(''); setInstructions(''); setCreating((value) => !value); }}><Icon name='plus' />{workspaceText(locale, 'Proyek baru')}</button></div></div>
       {creating && <form className='nw-project-form' onSubmit={saveProject}>
         <label>{workspaceText(locale, 'Nama proyek')}<input value={name} onChange={(event) => setName(event.target.value)} maxLength={72} required placeholder={locale === 'id' ? 'Contoh: Riset produk' : 'Example: Product research'} /></label>
@@ -226,7 +226,7 @@ export function ArtifactsPage() {
   };
   const visible = items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
   return <WorkspaceFrame title='Artifacts' eyebrow='WORKSPACE / OUTPUTS'>
-    <section className='nw-panel'>
+    <section className='nw-panel ws-bento-panel'>
       <div className='nw-panel-head'><div><h2>{workspaceText(locale, 'Saved artifacts')}</h2><p>{workspaceText(locale, 'File yang disimpan dari hasil percakapan.')}</p></div><span className='nw-count'>{items.length}</span></div>
       <input className='nw-artifact-search' value={query} onChange={(event) => setQuery(event.target.value)} placeholder={workspaceText(locale, 'Cari artefak…')} aria-label={workspaceText(locale, 'Cari artefak')} />
       {visible.length ? <div className='nw-list'>{visible.map((item) => <article className='nw-row' key={item.id}>
