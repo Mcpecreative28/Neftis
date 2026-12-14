@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
-import { Icon, Logo } from '@/components/chat/icons';
+import { Icon } from '@/components/chat/icons';
+import WorkspaceShell from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
 
@@ -30,7 +31,6 @@ export default function MemoryNetworkPage() {
   const { data: session, isPending } = authClient.useSession();
   const [nodes, setNodes] = useState<MemoryNode[]>([]);
   const [selected, setSelected] = useState<string>('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cognee, setCognee] = useState<{ connected: boolean; enabled: boolean; tools: number }>({ connected: false, enabled: false, tools: 0 });
 
   useEffect(() => {
@@ -95,11 +95,8 @@ export default function MemoryNetworkPage() {
   if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
 
   return (
-    <main className='nw-shell'>
-      <header className='nw-topbar'><Link href='/dashboard' className='nw-brand'><Logo className='nw-logo' /><span>Neftis</span></Link><div className='nw-top-actions'><span className='nw-user'>{session.user.name || session.user.email}</span><Link href='/settings' className='nw-icon-link' aria-label={memoryText(locale, 'Settings')} title={memoryText(locale, 'Settings')}><Icon name='settings' /></Link><button type='button' className='nw-icon-link nw-menu-trigger' aria-label={locale === 'id' ? 'Buka navigasi' : 'Open navigation'} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><Icon name={mobileMenuOpen ? 'x' : 'menu'} /></button></div>{mobileMenuOpen && <nav className='nw-mobile-menu' aria-label='Workspace navigation'>{navItems.map(([href,label,icon]) => <Link key={href} href={href} aria-current={href === '/memory' ? 'page' : undefined}>{memoryText(locale, label)}<Icon name={icon} /></Link>)}</nav>}</header>
-      <div className='nw-layout'>
-        <aside className='nw-sidebar'><div className='nw-side-label'>{memoryText(locale, 'WORKSPACE')}</div><nav>{navItems.map(([href,label,icon]) => <Link key={href} href={href} className={href === '/memory' ? 'active' : ''} aria-current={href === '/memory' ? 'page' : undefined}><Icon name={icon} />{memoryText(locale, label)}</Link>)}</nav><div className='nw-side-foot'><span />{session.user.email}</div></aside>
-        <section className='nw-content'>
+    <WorkspaceShell className='nw-shell' active='/memory' user={ name: session.user.name || session.user.email || 'Workspace', email: session.user.email } hideHeader>
+      <section className='nw-content'>
           <div className='nw-heading'><div><p>{memoryText(locale, 'AI SYSTEM / CONTEXT GRAPH')}</p><h1>{memoryText(locale, 'Memory network')}</h1><span>{memoryText(locale, 'Relasi yang dibangun dari percakapan, proyek, skills, dan model tersimpan.')}</span></div></div>
           <section className='nw-panel nm-cognee-card nmem-cognee-hero'>
             <div className='nm-cognee-mark'><Icon name='network' /></div>
@@ -116,7 +113,5 @@ export default function MemoryNetworkPage() {
           {active && <section className='nw-panel nmem-detail'><div><small>{active.source}</small><h2>{active.label}</h2><p>{active.detail || memoryText(locale, 'No additional detail stored.')}</p></div><span className={'nmem-kind nmem-' + active.kind}>{active.kind}</span></section>}
           <p className='nw-footnote'>{memoryText(locale, 'Grafik ini merangkum percakapan, proyek, skill, dan model lokal. Memori semantik lintas sesi tersedia melalui Cognee setelah akun Cognee diotorisasi dan konektornya aktif.')}</p>
         </section>
-      </div>
-    </main>
-  );
+    </WorkspaceShell>
 }
