@@ -6,12 +6,12 @@ import { Icon, Logo } from '@/components/chat/icons';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-shell.css';
 
-type WorkspaceUser = { name: string; email?: string };
+type WorkspaceUser = { name: string; email?: string | null };
 type WorkspaceShellProps = {
   active: string;
   user: WorkspaceUser;
-  eyebrow: string;
-  title: ReactNode;
+  eyebrow?: string;
+  title?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   hideHeader?: boolean;
@@ -97,7 +97,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
         <main className="ws-main">
 {!hideHeader && <header className="ws-page-header">
             <div className="ws-page-title">
-              <p className="ws-eyebrow">{eyebrow}</p>
+              <p className="ws-eyebrow">{eyebrow || 'WORKSPACE'}</p>
               <h1>{title}</h1>
               {description && <p className="ws-page-description">{description}</p>}
             </div>
