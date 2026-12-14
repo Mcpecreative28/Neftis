@@ -6,6 +6,7 @@ import { CONNECTOR_CATEGORIES, CONNECTOR_CATALOG, getConnector } from '@/lib/con
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { McpServer } from '@/components/chat/types';
 import { Icon } from '@/components/chat/icons';
+import { BentoGrid, BentoPanel } from '@/components/workspace/WorkspaceShell';
 import './connectors.css';
 
 
@@ -178,9 +179,14 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
         </article>)}
       </section>
     </section> : <>
-      <section className="ch-overview"><div><small>{connectorText(locale, 'DIRECTORY')}</small><strong>{CONNECTOR_CATALOG.length}</strong><span>{connectorText(locale, 'services listed')}</span></div><div><small>{connectorText(locale, 'READY TEMPLATES')}</small><strong>{CONNECTOR_CATALOG.filter(x=>x.status==='ready').length}</strong><span>{connectorText(locale, 'official MCP presets')}</span></div><div><small>{connectorText(locale, 'CONNECTED')}</small><strong>{servers.length}</strong><span>{connectorText(locale, 'saved instances')}</span></div><div><small>{connectorText(locale, 'TOOLS')}</small><strong>{servers.reduce((n,s)=>n+s.tools.length,0)}</strong><span>{connectorText(locale, 'discovered from servers')}</span></div></section>
+      <BentoGrid className="ch-overview">
+        <BentoPanel span={3} className="ch-overview-item"><small>{connectorText(locale, 'DIRECTORY')}</small><strong>{CONNECTOR_CATALOG.length}</strong><span>{connectorText(locale, 'services listed')}</span></BentoPanel>
+        <BentoPanel span={3} className="ch-overview-item"><small>{connectorText(locale, 'READY TEMPLATES')}</small><strong>{CONNECTOR_CATALOG.filter(x=>x.status==='ready').length}</strong><span>{connectorText(locale, 'official MCP presets')}</span></BentoPanel>
+        <BentoPanel span={3} className="ch-overview-item"><small>{connectorText(locale, 'CONNECTED')}</small><strong>{servers.length}</strong><span>{connectorText(locale, 'saved instances')}</span></BentoPanel>
+        <BentoPanel span={3} className="ch-overview-item"><small>{connectorText(locale, 'TOOLS')}</small><strong>{servers.reduce((n,s)=>n+s.tools.length,0)}</strong><span>{connectorText(locale, 'discovered from servers')}</span></BentoPanel>
+      </BentoGrid>
       <div className="ch-toolbar"><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder={connectorText(locale, 'Search services, categories…')} aria-label={connectorText(locale, 'Search services, categories…')} /><select value={category} onChange={(e)=>setCategory(e.target.value)} aria-label={connectorText(locale, 'Filter category')}>{CONNECTOR_CATEGORIES.map((item)=><option key={item}>{item}</option>)}</select></div>
-      <div className="ch-grid">{filtered.map((item)=><Link className="ch-card" href={'/connectors/'+item.id} key={item.id}>
+      <BentoGrid className="ch-grid">{filtered.map((item)=><Link className="ch-card ws-bento-card" data-span={4} href={'/connectors/'+item.id} key={item.id}>
         <div className="ch-card-top"><span className="ch-monogram">{item.name.slice(0,2).toUpperCase()}</span><span className={item.status==='ready'?'ch-status ready':'ch-status'}>{connectorText(locale, item.status==='ready'?'Ready':'Listed')}</span></div>
         <strong>{item.name}</strong><small>{item.category}</small><p>{item.description}</p><span className="ch-card-foot">{linked(item.id).length ? linked(item.id).length+' connected' : connectorText(locale, item.status==='ready'?'Configure connector':'View integration details')} <b>↗</b></span>
       </Link>)}</div>
