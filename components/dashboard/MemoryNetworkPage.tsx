@@ -90,7 +90,6 @@ export default function MemoryNetworkPage() {
 
   const active = graph.points.find((point) => point.id === selected);
   const counts = { chat: nodes.filter((node) => node.kind === 'chat').length, project: nodes.filter((node) => node.kind === 'project').length, skill: nodes.filter((node) => node.kind === 'skill').length, model: nodes.filter((node) => node.kind === 'model').length };
-  const navItems = [['/dashboard','Overview','dashboard'],['/ai','AI Workspace','spark'],['/activity','Activity','chat'],['/projects','Projects','doc'],['/artifacts','Artifacts','layers'],['/providers','API keys','key'],['/models','Model Library','network'],['/memory','Memory network','network'],['/personality','Personality','personality'],['/connectors','Connectors','server'],['/skills','Skills','spark'],['/plugins','Plugins','puzzle'],['/settings','Settings','settings']] as const;
 
   if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
 
