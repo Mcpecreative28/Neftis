@@ -7,7 +7,7 @@ import { Icon } from '@/components/chat/icons';
 import UsageAnalytics from './UsageAnalytics';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './dashboard.css';
-import WorkspaceShell from '@/components/workspace/WorkspaceShell';
+import WorkspaceShell, { BentoGrid, BentoPanel } from '@/components/workspace/WorkspaceShell';
 
 type LocalMessage = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
 type LocalChat = { id: string; title: string; messages?: LocalMessage[]; createdAt?: number | string; updatedAt?: number | string };
@@ -195,30 +195,30 @@ export default function DashboardApp() {
           </div>
 
 
-          <section className='nd-status-card'>
+          <BentoPanel span={12} className='nd-status-card'>
             <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connectionLoadError ? dashboardText(locale, 'API keys unavailable') : connected ? dashboardText(locale, 'AI provider ready') : dashboardText(locale, 'Connect an AI provider')}</strong><small>{connectionLoadError ? dashboardText(locale, 'The account vault could not be loaded. Browser data was left untouched.') : connected ? dashboardText(locale, 'A verified model is available in your workspace.') : dashboardText(locale, 'Add an API key to start using your preferred models.')}</small></div></div>
             <Link href='/providers'>{connectionLoadError ? dashboardText(locale, 'Check API keys') : connected ? dashboardText(locale, 'Manage providers') : dashboardText(locale, 'Connect provider')} <Icon name='chevron' /></Link>
-          </section>
+          </BentoPanel>
 
-          <div className='nd-metrics'>
-            <article className='nd-metric'><span>{dashboardText(locale, 'Conversations')}</span><strong>{loaded ? metrics.conversations : '—'}</strong><small>{dashboardText(locale, 'Saved on this device')}</small></article>
+          <BentoGrid className='nd-metrics'>
+            <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Conversations')}</span><strong>{loaded ? metrics.conversations : '—'}</strong><small>{dashboardText(locale, 'Saved on this device')}</small></BentoPanel>
             <article className='nd-metric'><span>{dashboardText(locale, 'Messages')}</span><strong>{loaded ? metrics.messages : '—'}</strong><small>{dashboardText(locale, 'Across saved conversations')}</small></article>
             <article className='nd-metric'><span>{dashboardText(locale, 'Active skills')}</span><strong>{loaded ? metrics.skills : '—'}</strong><small>{dashboardText(locale, 'Enabled in this workspace')}</small></article>
             <article className='nd-metric'><span>{dashboardText(locale, 'Verified providers')}</span><strong>{loaded && !connectionLoadError ? metrics.models : '—'}</strong><small>{dashboardText(locale, 'With an available selected model')}</small></article>
-          </div>
+          </BentoGrid>
 
           <UsageAnalytics />
 
-          <div className='nd-columns'>
-            <section className='nd-panel nd-recent'>
+          <BentoGrid className='nd-columns'>
+            <BentoPanel span={6} className='nd-panel nd-recent'>
               <div className='nd-panel-head'><div><h2>{dashboardText(locale, 'Recent conversations')}</h2><p>{dashboardText(locale, 'Pick up where you left off.')}</p></div><Link href='/activity'>{dashboardText(locale, 'All activity')} <Icon name='chevron' /></Link></div>
               {recent.length ? <div className='nd-chat-list'>{recent.map((chat) => {
                 const last = chat.messages?.[chat.messages.length - 1];
                 return <Link href={'/ai?chat=' + encodeURIComponent(chat.id)} key={chat.id} className='nd-chat-row'><span className='nd-chat-mark'><Icon name='chat' /></span><span className='nd-chat-copy'><strong>{chat.title || dashboardText(locale, 'Untitled conversation')}</strong><small>{(last?.content || dashboardText(locale, 'No messages yet')).slice(0, 100)}</small></span><Icon name='chevron' /></Link>;
               })}</div> : <div className='nd-empty'><span className='nd-empty-mark'><Icon name='chat' /></span><strong>{dashboardText(locale, 'No conversations yet')}</strong><p>{dashboardText(locale, 'Your recent chats will appear here.')}</p><Link href='/ai'>{dashboardText(locale, 'Open AI workspace')} <Icon name='chevron' /></Link></div>}
-            </section>
+            </BentoPanel>
 
-            <section className='nd-panel nd-assistant-panel'>
+            <BentoPanel span={6} className='nd-panel nd-assistant-panel'>
               <div className='nd-panel-head'><div><h2>{dashboardText(locale, 'Assistant setup')}</h2><p>{dashboardText(locale, 'Your current configuration.')}</p></div><Link href='/settings'>Settings <Icon name='chevron' /></Link></div>
               <div className='nd-setup-summary'>
                 <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>{dashboardText(locale, 'Personality')}</strong><small>{prefs.preset || 'Balanced'} response style</small></span><Link href='/personality' aria-label={dashboardText(locale, 'Configure personality')}><Icon name='chevron' /></Link></div>
@@ -226,13 +226,13 @@ export default function DashboardApp() {
                 <div><span className='nd-setup-icon'><Icon name='spark' /></span><span><strong>{dashboardText(locale, 'Active skills')}</strong><small>{loaded ? metrics.skills : '—'} enabled</small></span><Link href='/skills' aria-label={dashboardText(locale, 'Manage skills')}><Icon name='chevron' /></Link></div>
                 <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>{dashboardText(locale, 'Available tools')}</strong><small>{loaded && !connectionLoadError ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label={dashboardText(locale, 'Manage plugins')}><Icon name='chevron' /></Link></div>
               </div>
-            </section>
-          </div>
+            </BentoPanel>
+          </BentoGrid>
 
-          <section className='nd-tools-section'>
+          <BentoPanel span={12} className='nd-tools-section'>
             <div className='nd-panel-head'><div><h2>{dashboardText(locale, 'Configure your workspace')}</h2><p>{dashboardText(locale, 'Connect services and shape how Neftis works.')}</p></div></div>
-            <div className='nd-section-grid'>{sections.map((section) => <Link href={section.href} key={section.href} className='nd-section-card'><span><Icon name={section.icon} /></span><div><strong >{dashboardText(locale, section.title)}</strong><small>{dashboardText(locale, section.detail)}</small></div><Icon name='chevron' /></Link>)}</div>
-          </section>
+            <BentoGrid className='nd-section-grid'>{sections.map((section) => <Link href={section.href} key={section.href} className='nd-section-card ws-bento-card' data-span={3}><span><Icon name={section.icon} /></span><div><strong >{dashboardText(locale, section.title)}</strong><small>{dashboardText(locale, section.detail)}</small></div><Icon name='chevron' /></Link>)}</BentoGrid>
+          </BentoPanel>
           <p className='nd-footnote'>{dashboardText(locale, 'Conversation history, skills and connection settings shown here are stored in this browser. Token totals include only usage reported by providers.')}</p>
         </section>
     </WorkspaceShell>
