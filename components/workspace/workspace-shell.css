@@ -45,6 +45,13 @@
 .ws-bento-panel[data-span="8"]{grid-column:span 8}
 .ws-bento-panel[data-span="9"]{grid-column:span 9}
 .ws-bento-panel[data-span="12"]{grid-column:span 12}
+.ws-bento-grid>[data-span="3"]{grid-column:span 3}
+.ws-bento-grid>[data-span="4"]{grid-column:span 4}
+.ws-bento-grid>[data-span="6"]{grid-column:span 6}
+.ws-bento-grid>[data-span="8"]{grid-column:span 8}
+.ws-bento-grid>[data-span="9"]{grid-column:span 9}
+.ws-bento-grid>[data-span="12"]{grid-column:span 12}
+.ws-bento-card{min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);}
 .ws-mobile-trigger,.ws-mobile-scrim{display:none}
 @media(max-width:900px){
  .ws-frame{grid-template-columns:208px minmax(0,1fr)}
