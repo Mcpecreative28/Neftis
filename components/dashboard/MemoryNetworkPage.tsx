@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
-import WorkspaceShell from '@/components/workspace/WorkspaceShell';
+import WorkspaceShell, { BentoGrid, BentoPanel } from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
 
@@ -97,19 +97,19 @@ export default function MemoryNetworkPage() {
     <WorkspaceShell className='nw-shell' active='/memory' user={ name: session.user.name || session.user.email || 'Workspace', email: session.user.email } hideHeader>
       <section className='nw-content'>
           <div className='nw-heading'><div><p>{memoryText(locale, 'AI SYSTEM / CONTEXT GRAPH')}</p><h1>{memoryText(locale, 'Memory network')}</h1><span>{memoryText(locale, 'Relasi yang dibangun dari percakapan, proyek, skills, dan model tersimpan.')}</span></div></div>
-          <section className='nw-panel nm-cognee-card nmem-cognee-hero'>
+          <BentoPanel span={12} className='nw-panel nm-cognee-card nmem-cognee-hero'>
             <div className='nm-cognee-mark'><Icon name='network' /></div>
             <div className='nm-cognee-copy'><span>{memoryText(locale, 'SEMANTIC MEMORY')}</span><h2>Cognee</h2><p>{cognee.connected ? cognee.enabled ? memoryText(locale, 'Cognee Cloud is connected and its enabled memory tools are available to Neftis.') : memoryText(locale, 'Cognee is linked but paused. Enable its connector to let Neftis use semantic recall.') : memoryText(locale, 'Connect Cognee Cloud to add persistent knowledge-graph memory and semantic recall.')}</p>{cognee.connected && <small>{cognee.tools} {memoryText(locale, 'enabled tools')}</small>}</div>
             <Link href='/connectors/cognee' className='nw-primary'><Icon name='external-link' />{memoryText(locale, cognee.connected ? 'Manage connection' : 'Connect Cognee')}</Link>
-          </section>
-          <div className='nm-overview nmem-stats'><article><span>{memoryText(locale, 'Conversations')}</span><strong>{counts.chat}</strong></article><article><span>{memoryText(locale, 'Projects')}</span><strong>{counts.project}</strong></article><article><span>{memoryText(locale, 'Skills')}</span><strong>{counts.skill}</strong></article><article><span>{memoryText(locale, 'Models')}</span><strong>{counts.model}</strong></article></div>
-          <section className='nw-panel nmem-panel'>
+          </BentoPanel>
+          <BentoGrid className='nm-overview nmem-stats'><BentoPanel span={3} className='nmem-stat'><span>{memoryText(locale, 'Conversations')}</span><strong>{counts.chat}</strong></BentoPanel><BentoPanel span={3} className='nmem-stat'><span>{memoryText(locale, 'Projects')}</span><strong>{counts.project}</strong></BentoPanel><BentoPanel span={3} className='nmem-stat'><span>{memoryText(locale, 'Skills')}</span><strong>{counts.skill}</strong></BentoPanel><BentoPanel span={3} className='nmem-stat'><span>{memoryText(locale, 'Models')}</span><strong>{counts.model}</strong></BentoPanel></BentoGrid>
+          <BentoPanel span={12} className='nw-panel nmem-panel'>
             <div className='nw-panel-head'><div><h2>{memoryText(locale, 'Workspace graph')}</h2><p>{memoryText(locale, 'Garis menunjukkan percakapan yang ditautkan ke proyek/model atau berbagi istilah relevan.')}</p></div><span className='nw-count'>{graph.edges.length}</span></div>
             {nodes.length ? <div className='nmem-canvas'><svg viewBox='0 0 840 530' role='img' aria-label={memoryText(locale, 'Memory network graph')}>{graph.edges.map((edge) => { const a = graph.points.find((point) => point.id === edge.from); const b = graph.points.find((point) => point.id === edge.to); return a && b ? <line key={edge.from + edge.to} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke='var(--line)' strokeWidth={Math.min(1 + edge.weight * .25, 3)} /> : null; })}{graph.points.map((point) => <g key={point.id}><circle cx={point.x} cy={point.y} r={point.kind === 'chat' ? 7 : 9} fill={point.kind === 'chat' ? 'var(--acc)' : point.kind === 'project' ? 'var(--acc2)' : point.kind === 'skill' ? 'var(--fg)' : 'var(--acc3)'} opacity={selected === point.id ? 1 : .72} /><text x={point.x} y={point.y + 23} textAnchor='middle' fill='var(--fg)' fontSize='10'>{point.label.slice(0, 17)}</text></g>)}</svg>
               <div className='nmem-node-list'>{graph.points.map((point) => <button type='button' key={point.id} onClick={() => setSelected(point.id)} aria-pressed={selected === point.id} className={'nmem-node nmem-' + point.kind + (selected === point.id ? ' is-selected' : '')}><span />{point.label}</button>)}</div>
             </div> : <div className='nw-empty'><Icon name='network' /><strong>{memoryText(locale, 'Memory graph is empty')}</strong><p>{memoryText(locale, 'Mulai percakapan, buat proyek, atau aktifkan skill untuk membangun jaringan konteks.')}</p><Link href='/ai'>{memoryText(locale, 'Open AI workspace')} <Icon name='chevron' /></Link></div>}
-          </section>
-          {active && <section className='nw-panel nmem-detail'><div><small>{active.source}</small><h2>{active.label}</h2><p>{active.detail || memoryText(locale, 'No additional detail stored.')}</p></div><span className={'nmem-kind nmem-' + active.kind}>{active.kind}</span></section>}
+          </BentoPanel>
+          {active && <BentoPanel span={12} className='nw-panel nmem-detail'><div><small>{active.source}</small><h2>{active.label}</h2><p>{active.detail || memoryText(locale, 'No additional detail stored.')}</p></div><span className={'nmem-kind nmem-' + active.kind}>{active.kind}</span></BentoPanel>}
           <p className='nw-footnote'>{memoryText(locale, 'Grafik ini merangkum percakapan, proyek, skill, dan model lokal. Memori semantik lintas sesi tersedia melalui Cognee setelah akun Cognee diotorisasi dan konektornya aktif.')}</p>
         </section>
     </WorkspaceShell>
