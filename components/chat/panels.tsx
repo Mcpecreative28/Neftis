@@ -321,9 +321,9 @@ export function McpPanel({ t, mcps, setMcps, toast }: { t: T; mcps: McpServer[];
           </article>)}
         </div>
       </section>
-      <div className='nf-connector-list-head'><div><h3>Connected servers</h3><p>{mcps.length} connections · {mcps.reduce((n, server) => n + server.tools.length, 0)} discovered tools</p></div></div>
+      <div className='nf-connector-list-head' data-span={12}><div><h3>Connected servers</h3><p>{mcps.length} connections · {mcps.reduce((n, server) => n + server.tools.length, 0)} discovered tools</p></div></div>
       {mcps.length === 0 && <div className='nf-empty-state'><Icon name='network' /><strong>No connectors yet</strong><span>Add an MCP server endpoint to discover its available tools.</span></div>}
-      <div className='nf-connector-list ws-bento-grid'>
+      <div className='nf-connector-list ws-bento-grid' data-span={12}>
         {mcps.map((server) => <article className='nf-connector-card nf-bento-card' data-span={6} key={server.id}>
           <header><span className='nf-connector-server-icon'><Icon name='server' /></span><div><strong>{server.name}</strong><small>{hostOf(server.url)} · {server.tools.length} tools</small></div><Switch on={server.on} label={panelText(locale, 'Enable ') + server.name} onChange={() => setMcps(mcps.map((item) => item.id === server.id ? { ...item, on: !item.on } : item))} /><IconBtn label='Remove connector' onClick={() => setMcps(mcps.filter((item) => item.id !== server.id))}><Icon name='trash' /></IconBtn></header>
           <footer><button type='button' onClick={() => setOpen(open === server.id ? '' : server.id)}><Icon name='list' />{open === server.id ? 'Hide tools' : 'View tools'}</button><button type='button' disabled={busy === server.id} onClick={() => void refresh(server)}>{busy === server.id ? <Spinner /> : <Icon name='refresh' />}Refresh discovery</button></footer>
@@ -449,9 +449,9 @@ export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: 
           </article>)}
         </div>
       </details>
-      <div className='nf-skill-section-head'><div><h3>{panelText(locale, 'Your skills')}</h3><p>{skills.length} {panelText(locale, 'installed')} · {skills.filter((skill) => skill.on).length} {panelText(locale, 'active')}</p></div><span className='nf-skill-count'>{skills.length.toString().padStart(2, '0')}</span></div>
+      <div className='nf-skill-section-head' data-span={12}><div><h3>{panelText(locale, 'Your skills')}</h3><p>{skills.length} {panelText(locale, 'installed')} · {skills.filter((skill) => skill.on).length} {panelText(locale, 'active')}</p></div><span className='nf-skill-count'>{skills.length.toString().padStart(2, '0')}</span></div>
       {skills.length === 0 && <div className='nf-empty-state'><Icon name='layers' /><strong>{panelText(locale, 'Belum ada skill')}</strong><span>{panelText(locale, 'Import repository, tambahkan dokumen, atau buat skill sendiri.')}</span></div>}
-      <div className='nf-skill-list ws-bento-grid'>
+      <div className='nf-skill-list ws-bento-grid' data-span={12}>
         {skills.map((skill) => (
           <article key={skill.id} className='nf-skill-card nf-bento-card' data-span={6}>
             <div className='nf-skill-card-top'><span className='nf-skill-symbol'><Icon name='spark' /></span><div className='nf-skill-card-title'><input aria-label={panelText(locale, 'Nama skill')} value={skill.name} onChange={(e) => upd(skill.id, { name: e.target.value })} /><small>{skill.source ? skill.source.startsWith('https://') ? 'GitHub repository' : 'Imported document' : 'Custom skill'}{skill.file ? ' · ' + skill.file : ''}</small></div><Switch on={skill.on} label={panelText(locale, 'Aktifkan ') + skill.name} onChange={() => upd(skill.id, { on: !skill.on })} /><IconBtn label={panelText(locale, 'Hapus skill')} onClick={() => setSkills(skills.filter((item) => item.id !== skill.id))}><Icon name='trash' /></IconBtn></div>
