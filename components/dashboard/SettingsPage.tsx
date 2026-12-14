@@ -54,14 +54,14 @@ export default function SettingsPage() {
           <BentoGrid className='ns-bento-grid'>
           <BentoPanel span={12} className='ns-section'>
             <div className='ns-section-heading'><div><h2>{settingsText(locale, 'Assistant setup')}</h2><p>{settingsText(locale, 'Setiap bagian memiliki pengaturan dan statusnya sendiri.')}</p></div></div>
-            <div className='ns-links'>
+            <BentoGrid className='ns-links'>
               {areas.map((area) => (
-                <Link href={area.href} key={area.href}>
+                <Link href={area.href} key={area.href} className='ws-bento-card' data-span={4}>
                   <span><Icon name={area.icon} /><span><strong>{settingsText(locale, area.title)}</strong><small>{settingsText(locale, area.detail)}</small></span></span>
                   <Icon name='chevron' />
                 </Link>
               ))}
-            </div>
+            </BentoGrid>
           </BentoPanel>
           <BentoPanel span={7} className='ns-section ns-appearance'>
             <div className='ns-section-heading'><div><h2>{settingsText(locale, 'Appearance')}</h2><p>{settingsText(locale, 'Theme')}</p></div></div>
