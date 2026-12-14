@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
-import WorkspaceShell from '@/components/workspace/WorkspaceShell';
+import WorkspaceShell, { BentoGrid, BentoPanel } from '@/components/workspace/WorkspaceShell';
 import type { Conn } from '@/components/chat/types';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useRememberedState } from '@/lib/use-remembered-state';
@@ -92,13 +92,13 @@ export default function ModelLibraryPage() {
       <section className='nw-content'>
           <div className='nw-heading'><div><p>{modelText(locale, 'AI SYSTEM / MODEL REGISTRY')}</p><h1>{modelText(locale, 'Model Library')}</h1><span>{modelText(locale, 'Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.')}</span></div><Link className='nw-primary' href='/providers'><Icon name='plus' />{modelText(locale, 'Tambah provider')}</Link></div>
           {connectionLoadError && <div className='nm-load-error' role='alert'>API key tersimpan tidak dapat dimuat. Data lama di browser tidak diubah.</div>}
-          <div className='nm-overview nm-overview-models'><article><span>{modelText(locale, 'Verified models')}</span><strong>{verified.length}</strong></article><article><span>{modelText(locale, 'Other discovered')}</span><strong>{pending.length}</strong></article><article><span>{modelText(locale, 'Providers')}</span><strong>{connections.length}</strong></article></div>
+          <BentoGrid className='nm-overview nm-overview-models'><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Verified models')}</span><strong>{verified.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Other discovered')}</span><strong>{pending.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Providers')}</span><strong>{connections.length}</strong></BentoPanel></BentoGrid>
           <label className='nm-search'><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={modelText(locale, 'Cari model atau provider…')} /></label>
           {selected && <section className='nm-selected'><span className='nm-selected-mark'><Icon name='check' /></span><div><small>{modelText(locale, 'ACTIVE CHAT MODEL')}</small><strong>{connections.find((item) => item.id === selected.connection)?.label} / {selected.model}</strong></div><Link href='/ai' >{modelText(locale, 'Open workspace')} <Icon name='chevron' /></Link></section>}
-          <section className='nw-panel nm-panel nm-provider-grid'>
+          <section className='nw-panel nm-panel nm-provider-grid ws-bento-panel'>
             <div className='nw-panel-head nm-provider-grid-head'><div><h2>{modelText(locale, 'Verified model tree')}</h2><p>{modelText(locale, 'Model yang lolos probe dan dapat dipilih untuk chat.')}</p></div><span className='nw-count'>{verified.length}</span></div>
             {connections.filter((connection) => connection.models.some((model) => model.ok === true && (model.id.toLowerCase().includes(query.toLowerCase()) || connection.label.toLowerCase().includes(query.toLowerCase())))).map((connection) => (
-              <section className='nm-provider' key={connection.id}>
+              <section className='nm-provider ws-bento-card' data-span={6} key={connection.id}>
                 <div className='nm-provider-head'><span className='nm-provider-icon'><Icon name='server' /></span><div><strong>{connection.label}</strong><small>{hostOf(connection.baseUrl)} · {connection.models.filter((model) => model.ok === true).length} {modelText(locale, 'verified')}</small></div><span className={connection.on ? 'nm-state is-on' : 'nm-state'}>{modelText(locale, connection.on ? 'Enabled' : 'Paused')}</span></div>
                 <div className='nm-model-list'>{connection.models.filter((model) => model.ok === true && model.id.toLowerCase().includes(query.toLowerCase())).map((model) => {
                   const active = connection.id === selected?.connection && model.id === selected.model;
@@ -112,7 +112,7 @@ export default function ModelLibraryPage() {
             ))}
             {verified.length === 0 && <div className='nw-empty'><Icon name='network' /><strong>{modelText(locale, 'Belum ada model terverifikasi')}</strong><p>{modelText(locale, 'Hubungkan provider dan jalankan verifikasi model terlebih dahulu.')}</p><Link href='/providers'>{modelText(locale, 'API keys')} <Icon name='chevron' /></Link></div>}
           </section>
-          {pending.length > 0 && <details className='nw-panel nm-pending'><summary><span>{modelText(locale, 'Discovered but not verified')}</span><strong>{pending.length}</strong></summary><div>{pending.map((model) => <div key={model.connectionId + model.id}><span>{model.id}</span><small>{model.connection} · {modelText(locale, model.ok === false ? 'Probe failed' : 'Not tested')}</small></div>)}</div></details>}
+          {pending.length > 0 && <details className='nw-panel nm-pending ws-bento-panel'><summary><span>{modelText(locale, 'Discovered but not verified')}</span><strong>{pending.length}</strong></summary><div>{pending.map((model) => <div key={model.connectionId + model.id}><span>{model.id}</span><small>{model.connection} · {modelText(locale, model.ok === false ? 'Probe failed' : 'Not tested')}</small></div>)}</div></details>}
           <p className='nw-footnote'>{modelText(locale, 'Pemilihan model disimpan pada browser ini. Status probe hanya membuktikan kompatibilitas endpoint chat, bukan kemampuan image, video, audio, atau tool lainnya.')}</p>
         </section>
     </WorkspaceShell>
