@@ -82,4 +82,5 @@ export default function SettingsPage() {
           <section className='ns-section ns-language'><div className='ns-section-heading'><div><h2>{settingsText(locale, 'Language preference')}</h2><p>{settingsText(locale, 'Your interface language follows your device unless you choose a language here.')}</p></div></div><label>{settingsText(locale, 'Language')}<select value={preference} onChange={(event) => setPreference(event.target.value as 'system' | 'id' | 'en')}><option value='system'>{settingsText(locale, 'Follow this device automatically')}</option><option value='id'>Indonesia</option><option value='en'>English</option></select></label></section><p className='ns-footnote'>{settingsText(locale, 'Preferensi Personality dan perilaku asisten tetap tersimpan melalui pengaturan AI Workspace pada perangkat ini.')}</p>
         </section>
     </WorkspaceShell>
+  );
 }
