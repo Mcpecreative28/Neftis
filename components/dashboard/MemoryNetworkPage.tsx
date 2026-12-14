@@ -113,4 +113,5 @@ export default function MemoryNetworkPage() {
           <p className='nw-footnote'>{memoryText(locale, 'Grafik ini merangkum percakapan, proyek, skill, dan model lokal. Memori semantik lintas sesi tersedia melalui Cognee setelah akun Cognee diotorisasi dan konektornya aktif.')}</p>
         </section>
     </WorkspaceShell>
+  );
 }
