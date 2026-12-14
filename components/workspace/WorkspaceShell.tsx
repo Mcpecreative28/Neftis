@@ -14,6 +14,7 @@ type WorkspaceShellProps = {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  hideHeader?: boolean;
   children: ReactNode;
 };
 
@@ -50,7 +51,7 @@ function label(locale: 'id' | 'en', value: string) {
   return locale === 'id' ? (idLabels[value] ?? value) : value;
 }
 
-export default function WorkspaceShell({ active, user, eyebrow, title, description, actions, children }: WorkspaceShellProps) {
+export default function WorkspaceShell({ active, user, eyebrow, title, description, actions, hideHeader = false, children }: WorkspaceShellProps) {
   const { locale } = useLocale();
   const [mobileOpen, setMobileOpen] = useState(false);
   const initial = user.name.trim().slice(0, 1).toUpperCase() || 'N';
@@ -93,14 +94,14 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
         </aside>
 
         <main className="ws-main">
-          <header className="ws-page-header">
+{!hideHeader && <header className="ws-page-header">
             <div className="ws-page-title">
               <p className="ws-eyebrow">{eyebrow}</p>
               <h1>{title}</h1>
               {description && <p className="ws-page-description">{description}</p>}
             </div>
             {actions && <div className="ws-page-actions">{actions}</div>}
-          </header>
+          </header>}
           <div className="ws-page-body">{children}</div>
         </main>
       </div>
