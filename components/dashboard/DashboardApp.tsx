@@ -7,7 +7,7 @@ import { Icon } from '@/components/chat/icons';
 import UsageAnalytics from './UsageAnalytics';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './dashboard.css';
-import WorkspaceShell, { BentoGrid, BentoPanel } from '@/components/workspace/WorkspaceShell';
+import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 
 type LocalMessage = { role?: string; content?: string; stats?: { inTok?: number; outTok?: number } };
 type LocalChat = { id: string; title: string; messages?: LocalMessage[]; createdAt?: number | string; updatedAt?: number | string };
@@ -189,10 +189,12 @@ export default function DashboardApp() {
   return (
     <WorkspaceShell className='nd-shell' active='/dashboard' user={{ name, email: session.user.email }} hideHeader>
       <section className='nd-content'>
-          <div className='nd-heading'>
-            <div><p className='nd-eyebrow'>WORKSPACE / {dashboardText(locale, 'Overview').toUpperCase()}</p><h1>{dashboardText(locale, 'Welcome back,')} {name.split(' ')[0]}.</h1><p>{dashboardText(locale, 'Your AI setup, recent work and connected tools.')}</p></div>
-            <Link href='/ai' className='nd-primary'><Icon name='plus' />{dashboardText(locale, 'Start a conversation')}</Link>
-          </div>
+          <WorkspacePageHeader
+            eyebrow={'WORKSPACE / ' + dashboardText(locale, 'Overview').toUpperCase()}
+            title={<>{dashboardText(locale, 'Welcome back,')} {name.split(' ')[0]}.</>}
+            description={dashboardText(locale, 'Your AI setup, recent work and connected tools.')}
+            actions={<Link href='/ai' className='nd-primary'><Icon name='plus' />{dashboardText(locale, 'Start a conversation')}</Link>}
+          />
 
 
           <BentoPanel span={12} className='nd-status-card'>
