@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
-import WorkspaceShell, { BentoGrid, BentoPanel } from '@/components/workspace/WorkspaceShell';
+import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
 
@@ -96,7 +96,7 @@ export default function MemoryNetworkPage() {
   return (
     <WorkspaceShell className='nw-shell' active='/memory' user={{ name: session.user.name || session.user.email || 'Workspace', email: session.user.email }} hideHeader>
       <section className='nw-content'>
-          <div className='nw-heading'><div><p>{memoryText(locale, 'AI SYSTEM / CONTEXT GRAPH')}</p><h1>{memoryText(locale, 'Memory network')}</h1><span>{memoryText(locale, 'Relasi yang dibangun dari percakapan, proyek, skills, dan model tersimpan.')}</span></div></div>
+          <WorkspacePageHeader eyebrow={memoryText(locale, 'AI SYSTEM / CONTEXT GRAPH')} title={memoryText(locale, 'Memory network')} description={memoryText(locale, 'Relasi yang dibangun dari percakapan, proyek, skills, dan model tersimpan.')} />
           <BentoPanel span={12} className='nw-panel nm-cognee-card nmem-cognee-hero'>
             <div className='nm-cognee-mark'><Icon name='network' /></div>
             <div className='nm-cognee-copy'><span>{memoryText(locale, 'SEMANTIC MEMORY')}</span><h2>Cognee</h2><p>{cognee.connected ? cognee.enabled ? memoryText(locale, 'Cognee Cloud is connected and its enabled memory tools are available to Neftis.') : memoryText(locale, 'Cognee is linked but paused. Enable its connector to let Neftis use semantic recall.') : memoryText(locale, 'Connect Cognee Cloud to add persistent knowledge-graph memory and semantic recall.')}</p>{cognee.connected && <small>{cognee.tools} {memoryText(locale, 'enabled tools')}</small>}</div>
