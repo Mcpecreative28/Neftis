@@ -88,7 +88,7 @@ export default function ModelLibraryPage() {
   if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
 
   return (
-    <WorkspaceShell className='nw-shell' active='/models' user={ name: session.user.name || session.user.email || 'Workspace', email: session.user.email } hideHeader>
+    <WorkspaceShell className='nw-shell' active='/models' user={{ name: session.user.name || session.user.email || 'Workspace', email: session.user.email }} hideHeader>
       <section className='nw-content'>
           <div className='nw-heading'><div><p>{modelText(locale, 'AI SYSTEM / MODEL REGISTRY')}</p><h1>{modelText(locale, 'Model Library')}</h1><span>{modelText(locale, 'Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.')}</span></div><Link className='nw-primary' href='/providers'><Icon name='plus' />{modelText(locale, 'Tambah provider')}</Link></div>
           {connectionLoadError && <div className='nm-load-error' role='alert'>API key tersimpan tidak dapat dimuat. Data lama di browser tidak diubah.</div>}
