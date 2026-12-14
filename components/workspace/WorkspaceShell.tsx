@@ -114,6 +114,6 @@ export function BentoGrid({ children, className = '' }: { children: ReactNode; c
   return <div className={'ws-bento-grid ' + className}>{children}</div>;
 }
 
-export function BentoPanel({ children, className = '', span = 12 }: { children: ReactNode; className?: string; span?: 3 | 4 | 6 | 8 | 9 | 12 }) {
+export function BentoPanel({ children, className = '', span = 12 }: { children: ReactNode; className?: string; span?: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 12 }) {
   return <section className={'ws-bento-panel ' + className} data-span={span}>{children}</section>;
 }
