@@ -4,7 +4,7 @@ import { useEffect, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
-import WorkspaceShell, { BentoGrid, BentoPanel } from '@/components/workspace/WorkspaceShell';
+import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { ACCENT_OPTIONS, useTheme, type ThemeMode } from '@/components/theme/ThemeProvider';
 import './settings-page.css';
@@ -48,9 +48,7 @@ export default function SettingsPage() {
   return (
     <WorkspaceShell className='ns-shell' active='/settings' user={{ name, email: session.user.email }} hideHeader>
       <section className='ns-content'>
-          <div className='ns-heading'>
-            <div><p>{settingsText(locale, 'WORKSPACE / ACCOUNT')}</p><h1>{settingsText(locale, 'Settings')}</h1><span>{settingsText(locale, 'Pengaturan asisten dan koneksi dalam satu tempat.')}</span></div>
-          </div>
+          <WorkspacePageHeader eyebrow={settingsText(locale, 'WORKSPACE / ACCOUNT')} title={settingsText(locale, 'Settings')} description={settingsText(locale, 'Pengaturan asisten dan koneksi dalam satu tempat.')} />
           <BentoGrid className='ns-bento-grid'>
           <BentoPanel span={12} className='ns-section'>
             <div className='ns-section-heading'><div><h2>{settingsText(locale, 'Assistant setup')}</h2><p>{settingsText(locale, 'Setiap bagian memiliki pengaturan dan statusnya sendiri.')}</p></div></div>
