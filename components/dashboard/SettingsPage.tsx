@@ -46,7 +46,7 @@ export default function SettingsPage() {
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';
 
   return (
-    <WorkspaceShell className='ns-shell' active='/settings' user={ name, email: session.user.email } hideHeader>
+    <WorkspaceShell className='ns-shell' active='/settings' user={{ name, email: session.user.email }} hideHeader>
       <section className='ns-content'>
           <div className='ns-heading'>
             <div><p>{settingsText(locale, 'WORKSPACE / ACCOUNT')}</p><h1>{settingsText(locale, 'Settings')}</h1><span>{settingsText(locale, 'Pengaturan asisten dan koneksi dalam satu tempat.')}</span></div>
