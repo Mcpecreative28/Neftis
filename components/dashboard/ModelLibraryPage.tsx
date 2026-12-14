@@ -31,7 +31,6 @@ export default function ModelLibraryPage() {
   const [selected, setSelected] = useState<{ connection: string; model: string } | null>(null);
   const [routing, setRouting] = useState<Record<string, { connectionId: string; modelId: string }>>({});
   const tasks = [{ id: 'chat', label: modelText(locale, 'General chat') }, { id: 'code', label: modelText(locale, 'Code & engineering') }, { id: 'research', label: modelText(locale, 'Research & analysis') }, { id: 'image', label: modelText(locale, 'Image') }, { id: 'video', label: modelText(locale, 'Video') }, { id: 'music', label: modelText(locale, 'Music') }, { id: 'document', label: modelText(locale, 'Documents') }];
-  const navItems = [['/dashboard','Overview','dashboard'],['/ai','AI workspace','spark'],['/activity','Activity','chat'],['/projects','Projects','doc'],['/artifacts','Artifacts','layers'],['/providers','API keys','key'],['/models','Model Library','network'],['/memory','Memory network','network'],['/personality','Personality','personality'],['/connectors','Connectors','server'],['/skills','Skills','spark'],['/plugins','Plugins','puzzle'],['/settings','Settings','settings']] as const;
 
   useEffect(() => {
     const routingTimer = window.setTimeout(() => {
