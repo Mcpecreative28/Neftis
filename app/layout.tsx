@@ -1,12 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./auth-controls.css";
-import "./polish.css";
-import "./futuristic.css";
-import "./bento.css";
-import "./refine.css";
-import "./pages.css";
-import "./account-refresh.css";
+import "./design-system.css";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { NavigationMemory } from "@/components/navigation/NavigationMemory";
@@ -20,7 +15,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#101116",
+  themeColor: "#f4f5f1",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -1,7 +1,7 @@
 export const field =
-  "w-full rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3.5 py-2.5 text-[var(--fg)] placeholder:text-[var(--mute)]/70 transition focus:border-[var(--acc)] focus:ring-4 focus:ring-[var(--acc)]/15";
+  "w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2.5 text-[var(--text)] placeholder:text-[var(--dim)] transition-colors duration-150 focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)]";
 export const primary =
-  "nf-grad inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:brightness-110 active:scale-[.98] disabled:opacity-40";
+  "inline-flex items-center justify-center gap-2 rounded-[10px] border border-transparent bg-[var(--accent)] px-4 py-2.5 font-semibold text-[var(--accent-ink)] shadow-none transition-[filter,transform] duration-150 hover:brightness-105 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
 export const ghost =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-4 py-2.5 text-[var(--fg)]! transition hover:border-[var(--acc)] disabled:opacity-40";
-export const card = "rounded-2xl border border-[var(--line)] bg-[var(--panel)]/70 p-4";
+  "inline-flex items-center justify-center gap-2 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-[var(--text)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-50";
+export const card = "rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-none";
