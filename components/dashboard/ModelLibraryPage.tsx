@@ -116,4 +116,5 @@ export default function ModelLibraryPage() {
           <p className='nw-footnote'>{modelText(locale, 'Pemilihan model disimpan pada browser ini. Status probe hanya membuktikan kompatibilitas endpoint chat, bukan kemampuan image, video, audio, atau tool lainnya.')}</p>
         </section>
     </WorkspaceShell>
+  );
 }
