@@ -36,10 +36,11 @@ const groups = [
     ['/plugins', 'Plugins', 'puzzle'],
     ['/memory', 'Memory network', 'network'],
   ] },
+  { label: 'PREFERENCES', items: [ ['/settings', 'Settings', 'settings'] ] },
 ] as const;
 
 const idLabels: Record<string, string> = {
-  WORKSPACE: 'RUANG KERJA', 'AI CONFIGURATION': 'KONFIGURASI AI',
+  WORKSPACE: 'RUANG KERJA', 'AI CONFIGURATION': 'KONFIGURASI AI', PREFERENCES: 'PREFERENSI',
   Overview: 'Ringkasan', 'AI workspace': 'Ruang kerja AI', Activity: 'Aktivitas',
   Projects: 'Proyek', Artifacts: 'Artefak', 'API keys': 'API key',
   'Model Library': 'Pustaka model', Personality: 'Kepribadian',
