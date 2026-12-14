@@ -6,7 +6,7 @@ import { CONNECTOR_CATEGORIES, CONNECTOR_CATALOG, getConnector } from '@/lib/con
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { McpServer } from '@/components/chat/types';
 import { Icon } from '@/components/chat/icons';
-import { BentoGrid, BentoPanel } from '@/components/workspace/WorkspaceShell';
+import { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import './connectors.css';
 
 
@@ -148,10 +148,12 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
   };
 
   return <section className="ch-page">
-    <header className="ch-top">
-      <div><div className="ch-kicker">{connectorText(locale, 'NEFTIS / INTEGRATIONS')}</div><h1>{selected ? selected.name : connectorText(locale, 'Connector directory')}</h1><p>{selected ? selected.description : connectorText(locale, 'Connect the services you use. Browse the directory, inspect integration details and manage discovered tools.')}</p></div>
-      {selected && <Link href="/connectors" className="ch-back">← {connectorText(locale, 'All connectors')}</Link>}
-    </header>
+    <WorkspacePageHeader
+      eyebrow={connectorText(locale, 'NEFTIS / INTEGRATIONS')}
+      title={selected ? selected.name : connectorText(locale, 'Connector directory')}
+      description={selected ? selected.description : connectorText(locale, 'Connect the services you use. Browse the directory, inspect integration details and manage discovered tools.')}
+      actions={selected ? <Link href="/connectors" className="ch-back">← {connectorText(locale, 'All connectors')}</Link> : undefined}
+    />
 
     {selected ? <section className={'ch-detail' + (selected.id === 'cognee' ? ' ch-detail-cognee' : '')}>
       {selected.id === 'cognee' && <div className='ch-cognee-hero'><span className='ch-cognee-hero-mark'><Icon name='network' /></span><div className='ch-cognee-hero-copy'><small>{connectorText(locale, 'SEMANTIC MEMORY')}</small><h2>{connectorText(locale, 'Cognee Cloud memory bridge')}</h2><p>{connectorText(locale, 'Connect a private knowledge graph to Neftis for semantic recall and memory tools.')}</p><span>{selectedServers.length ? selectedServers.length + ' ' + connectorText(locale, 'saved connections') : connectorText(locale, 'Not connected')}</span></div><span className={'ch-cognee-status' + (selectedServers.some((server) => server.on) ? ' is-on' : '')}>{selectedServers.some((server) => server.on) ? connectorText(locale, 'Enabled') : connectorText(locale, 'Paused')}</span></div>}
