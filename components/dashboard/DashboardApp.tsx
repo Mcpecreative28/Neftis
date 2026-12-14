@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
-import { Icon, Logo } from '@/components/chat/icons';
+import { Icon } from '@/components/chat/icons';
 import UsageAnalytics from './UsageAnalytics';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './dashboard.css';
