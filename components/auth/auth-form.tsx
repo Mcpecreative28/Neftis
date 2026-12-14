@@ -9,7 +9,7 @@ import { useLocale } from "@/components/i18n/LocaleProvider";
 
 
 const authId: Record<string, string> = {
-  'Create your space.':'Buat ruang kerjamu.','Welcome back.':'Selamat datang kembali.','One account for your conversations and AI workspace.':'Satu akun untuk percakapan dan ruang kerja AI Neftis.','Sign in to continue to your private Neftis workspace.':'Masuk untuk melanjutkan ke ruang kerja Neftis milikmu.','OR WITH EMAIL':'ATAU DENGAN EMAIL','Display name':'Nama tampilan','Email address':'Alamat email','Password':'Kata sandi','Please wait…':'Tunggu sebentar…','Create account':'Buat akun','Sign in':'Masuk','Check your email':'Periksa email kamu','Enter the 6-digit verification code sent to ':'Masukkan kode verifikasi 6 digit yang dikirim ke ','Email verification code':'Kode verifikasi email','Verifying…':'Memverifikasi…','Verify email':'Verifikasi email','Resend code':'Kirim ulang kode','Already have an account?':'Sudah punya akun?','New to Neftis?':'Baru di Neftis?','Create an account':'Buat akun','PRIVATE BY DEFAULT':'PRIVAT SEJAK AWAL','NEFTIS / ACCOUNT':'NEFTIS / AKUN','Neftis home':'Beranda Neftis','System language':'Bahasa sistem','Follow device':'Ikuti perangkat','Indonesia':'Indonesia','English':'Inggris','Language':'Bahasa',
+  'Create your space.':'Buat ruang kerjamu.','Welcome back.':'Selamat datang kembali.','One account for your conversations and AI workspace.':'Satu akun untuk percakapan dan ruang kerja AI Neftis.','Sign in to continue to your private Neftis workspace.':'Masuk untuk melanjutkan ke ruang kerja Neftis milikmu.','OR WITH EMAIL':'ATAU DENGAN EMAIL','Display name':'Nama tampilan','Email address':'Alamat email','Password':'Kata sandi','Please wait…':'Tunggu sebentar…','Create account':'Buat akun','Sign in':'Masuk','Check your email':'Periksa email kamu','Enter the 6-digit verification code sent to ':'Masukkan kode verifikasi 6 digit yang dikirim ke ','Email verification code':'Kode verifikasi email','Verifying…':'Memverifikasi…','Verify email':'Verifikasi email','Resend code':'Kirim ulang kode','Already have an account?':'Sudah punya akun?','New to Neftis?':'Baru di Neftis?','Create an account':'Buat akun','PRIVATE BY DEFAULT':'PRIVAT SEJAK AWAL','NEFTIS / ACCOUNT':'NEFTIS / AKUN','Neftis home':'Beranda Neftis','System language':'Bahasa sistem','Follow device':'Ikuti perangkat','Indonesia':'Indonesia','English':'Inggris','Language':'Bahasa','ONE WORKSPACE. MANY POSSIBILITIES.':'SATU RUANG KERJA. BANYAK KEMUNGKINAN.','Think, build, and keep everything connected.':'Berpikir, berkarya, dan hubungkan semuanya.','Bring your AI models, tools and ongoing work into one calm workspace.':'Satukan model AI, alat, dan pekerjaanmu dalam satu ruang kerja.','YOUR MODELS':'MODEL AI-MU','Bring your own providers and choose the models that fit the task.':'Hubungkan provider sendiri dan pilih model sesuai kebutuhan.','CONNECTED TOOLS':'ALAT TERHUBUNG','Keep services and workflows close to your conversations.':'Akses layanan dan alur kerja langsung dari percakapan.','WORK THAT CONTINUES':'PEKERJAAN BERLANJUT','Keep projects, activity and useful context in one place.':'Simpan proyek, aktivitas, dan konteks penting di satu tempat.',
 };
 function authText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return authId[value] ?? value;
@@ -106,6 +106,21 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <span className="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 25V7l18 18V7" stroke="currentColor" strokeWidth="4" strokeLinecap="square" strokeLinejoin="miter"/><path d="M21 7h4v4" stroke="var(--accent)" strokeWidth="3"/></svg></span>
         <span>NEFTIS</span>
       </Link>
+
+      <aside className="auth-showcase" aria-label="Neftis workspace overview">
+        <div className="auth-showcase-top"><span className="auth-showcase-mark">N</span><span>NEFTIS WORKSPACE</span><span className="auth-showcase-status"><i /> READY TO WORK</span></div>
+        <div className="auth-showcase-copy">
+          <span className="auth-showcase-kicker">{authText(locale, 'ONE WORKSPACE. MANY POSSIBILITIES.')}</span>
+          <h2>{authText(locale, 'Think, build, and keep everything connected.')}</h2>
+          <p>{authText(locale, 'Bring your AI models, tools and ongoing work into one calm workspace.')}</p>
+        </div>
+        <div className="auth-showcase-grid">
+          <div className="auth-showcase-tile auth-showcase-tile-feature"><span className="auth-showcase-number">01</span><strong>{authText(locale, 'YOUR MODELS')}</strong><small>{authText(locale, 'Bring your own providers and choose the models that fit the task.')}</small><span className="auth-showcase-symbol">⌘</span></div>
+          <div className="auth-showcase-tile"><span className="auth-showcase-number">02</span><strong>{authText(locale, 'CONNECTED TOOLS')}</strong><small>{authText(locale, 'Keep services and workflows close to your conversations.')}</small></div>
+          <div className="auth-showcase-tile"><span className="auth-showcase-number">03</span><strong>{authText(locale, 'WORK THAT CONTINUES')}</strong><small>{authText(locale, 'Keep projects, activity and useful context in one place.')}</small></div>
+        </div>
+        <div className="auth-showcase-bottom"><span>PERSONAL AI WORKSPACE</span><span>01 / NEFTIS</span></div>
+      </aside>
 
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="auth-card-top">
