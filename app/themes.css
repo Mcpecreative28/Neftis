@@ -1,6 +1,6 @@
 /* Neftis theme styles. Each style only redefines design tokens (see design-system.css),
    so every page, the chat workspace and the auth screens follow it with no extra rules.
-   Selected via <html data-palette="..." data-theme="light|dark">. "neftis" is the default and needs no block. */
+   Selected via <html data-palette="..." data-theme="light|dark">. "graphite" is the default; "neftis" uses the base tokens in design-system.css and needs no block. */
 
 /* ---------- Graphite: neutral grey, green accent (clean assistant look) ---------- */
 :root[data-palette="graphite"][data-theme="light"]{

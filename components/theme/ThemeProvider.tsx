@@ -37,7 +37,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue>({
   theme: 'light',
   accent: 'lime',
-  palette: 'neftis',
+  palette: 'graphite',
   setTheme: () => {},
   setAccent: () => {},
   setPalette: () => {},
@@ -46,6 +46,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 const THEME_KEY = 'neftis:theme:v1';
 const ACCENT_KEY = 'neftis:accent:v1';
 const PALETTE_KEY = 'neftis:palette:v1';
+const DEFAULT_PALETTE: PaletteName = 'graphite';
 const listeners = new Set<() => void>();
 
 function isTheme(value: string | null): value is ThemeMode {
@@ -65,9 +66,9 @@ function getSnapshot() {
     const savedTheme = localStorage.getItem(THEME_KEY);
     const savedAccent = localStorage.getItem(ACCENT_KEY);
     const savedPalette = localStorage.getItem(PALETTE_KEY);
-    return (isTheme(savedTheme) ? savedTheme : 'light') + '|' + (isAccent(savedAccent) ? savedAccent : 'auto') + '|' + (isPalette(savedPalette) ? savedPalette : 'neftis');
+    return (isTheme(savedTheme) ? savedTheme : 'light') + '|' + (isAccent(savedAccent) ? savedAccent : 'auto') + '|' + (isPalette(savedPalette) ? savedPalette : DEFAULT_PALETTE);
   } catch {
-    return 'light|auto|neftis';
+    return 'light|auto|' + DEFAULT_PALETTE;
   }
 }
 
@@ -89,7 +90,7 @@ function notify() {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'light|auto|neftis');
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'light|auto|' + DEFAULT_PALETTE);
   const [theme, storedAccent, palette] = snapshot.split('|') as [ThemeMode, AccentChoice, PaletteName];
   // 'auto' means: use the accent that belongs to the chosen theme style.
   const accent: AccentChoice = storedAccent === 'auto' && palette === 'neftis' ? 'lime' : storedAccent;
