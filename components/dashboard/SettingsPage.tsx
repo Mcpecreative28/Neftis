@@ -7,6 +7,7 @@ import { Icon } from '@/components/chat/icons';
 import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { ACCENT_OPTIONS, useTheme, type ThemeMode } from '@/components/theme/ThemeProvider';
+import PalettePicker from '@/components/theme/PalettePicker';
 import './settings-page.css';
 
 
@@ -71,7 +72,8 @@ export default function SettingsPage() {
                 </button>
               ))}
             </div>
-            <div className='ns-accent-heading'><strong>{settingsText(locale, 'Accent color')}</strong><span>{ACCENT_OPTIONS.find((item) => item.id === accent)?.label}</span></div>
+            <PalettePicker />
+            <div className='ns-accent-heading'><strong>{settingsText(locale, 'Accent color')}</strong><span>{ACCENT_OPTIONS.find((item) => item.id === accent)?.label ?? (locale === 'id' ? 'Bawaan gaya tema' : 'Theme default')}</span></div>
             <div className='ns-accent-options' role='group' aria-label={settingsText(locale, 'Accent color')}>
               {ACCENT_OPTIONS.map((item) => (
                 <button key={item.id} type='button' className={accent === item.id ? 'is-active' : ''} aria-label={item.label} aria-pressed={accent === item.id} title={item.label} style={{ '--ns-swatch': item.dark } as CSSProperties} onClick={() => setAccent(item.id)} />
