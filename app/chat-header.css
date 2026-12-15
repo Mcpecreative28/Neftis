@@ -1,0 +1,17 @@
+/* Chat header on wide screens: model picker and Connect share one row, and the
+   Settings / Sign in buttons keep their labels inside the button. Visual only. */
+@media (min-width:1000px){
+  body .nf .nf-header-model-stack{flex-direction:row;align-items:center;gap:8px;width:auto;max-width:100%}
+  body .nf .nf-header-model-stack>.relative{width:clamp(150px,16vw,210px);flex:0 1 auto}
+  body .nf .nf-header-model-stack :is(.nf-select-trigger,.nf-model-connect){height:38px}
+  body .nf .nf-header-model-stack .nf-model-connect{width:auto;flex:none;padding-inline:14px}
+  body .nf :is(.nf-account-link,.nf-settings-link){width:auto;min-width:40px;height:38px;padding-inline:12px;font-size:12px;white-space:nowrap}
+  body .nf .nf-settings-link svg{flex:none}
+  body .nf .nf-header-actions{max-width:min(80%,660px);gap:8px}
+}
+
+/* Tablet widths: icon-only buttons (labels would not fit) */
+@media (min-width:700px) and (max-width:999px){
+  body .nf :is(.nf-account-link,.nf-settings-link){width:40px;min-width:40px;padding:0;font-size:0}
+  body .nf :is(.nf-account-link,.nf-settings-link) svg{width:18px;height:18px;flex:none}
+}

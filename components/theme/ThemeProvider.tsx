@@ -4,6 +4,17 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExte
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type AccentName = 'lime' | 'ocean' | 'coral' | 'violet' | 'amber' | 'teal';
+export type AccentChoice = AccentName | 'auto';
+export type PaletteName = 'neftis' | 'graphite' | 'ember' | 'aurora' | 'midnight';
+
+/** Theme styles. Colours live in app/themes.css; these values only drive the previews in Settings. */
+export const PALETTE_OPTIONS: { id: PaletteName; label: string; hint: { en: string; id: string }; light: string; dark: string; accent: string }[] = [
+  { id: 'neftis', label: 'Neftis', hint: { en: 'Warm olive. Calm and technical.', id: 'Zaitun hangat. Tenang dan teknis.' }, light: '#f4f5f1', dark: '#111511', accent: '#d4f36a' },
+  { id: 'graphite', label: 'Graphite', hint: { en: 'Neutral grey with a green accent.', id: 'Abu netral dengan aksen hijau.' }, light: '#f7f7f8', dark: '#171717', accent: '#10a37f' },
+  { id: 'ember', label: 'Ember', hint: { en: 'Warm paper and terracotta.', id: 'Kertas hangat dan terakota.' }, light: '#f5f0e8', dark: '#1f1b17', accent: '#c4623f' },
+  { id: 'aurora', label: 'Aurora', hint: { en: 'Cool white with a blue glow.', id: 'Putih sejuk dengan cahaya biru.' }, light: '#f4f6fb', dark: '#0f1220', accent: '#4a6cf7' },
+  { id: 'midnight', label: 'Midnight', hint: { en: 'Deep teal-black, focused.', id: 'Hitam kehijauan pekat, fokus.' }, light: '#f2f6f6', dark: '#0b1212', accent: '#33d1c8' },
+];
 
 export const ACCENT_OPTIONS: { id: AccentName; label: string; dark: string; light: string }[] = [
   { id: 'lime', label: 'Lime', dark: '#d4f36a', light: '#66852b' },
@@ -16,20 +27,25 @@ export const ACCENT_OPTIONS: { id: AccentName; label: string; dark: string; ligh
 
 type ThemeContextValue = {
   theme: ThemeMode;
-  accent: AccentName;
+  accent: AccentChoice;
+  palette: PaletteName;
   setTheme: (value: ThemeMode) => void;
   setAccent: (value: AccentName) => void;
+  setPalette: (value: PaletteName) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: 'light',
   accent: 'lime',
+  palette: 'neftis',
   setTheme: () => {},
   setAccent: () => {},
+  setPalette: () => {},
 });
 
 const THEME_KEY = 'neftis:theme:v1';
 const ACCENT_KEY = 'neftis:accent:v1';
+const PALETTE_KEY = 'neftis:palette:v1';
 const listeners = new Set<() => void>();
 
 function isTheme(value: string | null): value is ThemeMode {
@@ -40,13 +56,18 @@ function isAccent(value: string | null): value is AccentName {
   return ACCENT_OPTIONS.some((item) => item.id === value);
 }
 
+function isPalette(value: string | null): value is PaletteName {
+  return PALETTE_OPTIONS.some((item) => item.id === value);
+}
+
 function getSnapshot() {
   try {
     const savedTheme = localStorage.getItem(THEME_KEY);
     const savedAccent = localStorage.getItem(ACCENT_KEY);
-    return (isTheme(savedTheme) ? savedTheme : 'light') + '|' + (isAccent(savedAccent) ? savedAccent : 'lime');
+    const savedPalette = localStorage.getItem(PALETTE_KEY);
+    return (isTheme(savedTheme) ? savedTheme : 'light') + '|' + (isAccent(savedAccent) ? savedAccent : 'auto') + '|' + (isPalette(savedPalette) ? savedPalette : 'neftis');
   } catch {
-    return 'light|lime';
+    return 'light|auto|neftis';
   }
 }
 
@@ -60,28 +81,40 @@ function subscribe(callback: () => void) {
 }
 
 function notify() {
+  // Briefly enable colour transitions so switching styles fades instead of jumping.
+  const root = document.documentElement;
+  root.classList.add('theme-switching');
+  window.setTimeout(() => root.classList.remove('theme-switching'), 260);
   listeners.forEach((callback) => callback());
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'light|lime');
-  const [theme, accent] = snapshot.split('|') as [ThemeMode, AccentName];
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'light|auto|neftis');
+  const [theme, storedAccent, palette] = snapshot.split('|') as [ThemeMode, AccentChoice, PaletteName];
+  // 'auto' means: use the accent that belongs to the chosen theme style.
+  const accent: AccentChoice = storedAccent === 'auto' && palette === 'neftis' ? 'lime' : storedAccent;
 
   useEffect(() => {
     const root = document.documentElement;
     const media = window.matchMedia('(prefers-color-scheme: light)');
     const apply = () => {
       const resolved = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme;
-      const palette = ACCENT_OPTIONS.find((item) => item.id === accent) ?? ACCENT_OPTIONS[0];
+      const chosen = ACCENT_OPTIONS.find((item) => item.id === storedAccent);
       root.dataset.theme = resolved;
       root.dataset.themeMode = theme;
-      root.style.setProperty('--accent', resolved === 'light' ? palette.light : palette.dark);
-      root.style.setProperty('--accent-ink', resolved === 'light' ? '#ffffff' : '#171a10');
+      root.dataset.palette = palette;
+      if (chosen) {
+        root.style.setProperty('--accent', resolved === 'light' ? chosen.light : chosen.dark);
+        root.style.setProperty('--accent-ink', resolved === 'light' ? '#ffffff' : '#171a10');
+      } else {
+        root.style.removeProperty('--accent');
+        root.style.removeProperty('--accent-ink');
+      }
     };
     apply();
     if (theme === 'system') media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);
-  }, [theme, accent]);
+  }, [theme, storedAccent, palette]);
 
   const setTheme = useCallback((value: ThemeMode) => {
     try { localStorage.setItem(THEME_KEY, value); } catch { /* optional */ }
@@ -93,7 +126,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     notify();
   }, []);
 
-  const value = useMemo(() => ({ theme, accent, setTheme, setAccent }), [theme, accent, setTheme, setAccent]);
+  const setPalette = useCallback((value: PaletteName) => {
+    try {
+      localStorage.setItem(PALETTE_KEY, value);
+      localStorage.removeItem(ACCENT_KEY); // a new style brings its own accent
+    } catch { /* optional */ }
+    notify();
+  }, []);
+
+  const value = useMemo(() => ({ theme, accent, palette, setTheme, setAccent, setPalette }), [theme, accent, palette, setTheme, setAccent, setPalette]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

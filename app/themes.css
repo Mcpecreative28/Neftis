@@ -1,0 +1,85 @@
+/* Neftis theme styles. Each style only redefines design tokens (see design-system.css),
+   so every page, the chat workspace and the auth screens follow it with no extra rules.
+   Selected via <html data-palette="..." data-theme="light|dark">. "neftis" is the default and needs no block. */
+
+/* ---------- Graphite: neutral grey, green accent (clean assistant look) ---------- */
+:root[data-palette="graphite"][data-theme="light"]{
+  --bg:#f7f7f8;--surface:#ffffff;--surface-2:#f0f0f2;--line:#e4e4e9;
+  --text:#1a1a1c;--muted:#6b6b76;--dim:#8e8e99;
+  --accent:#0a7d60;--accent-ink:#ffffff;
+  --violet:#6d5bd0;--cyan:#1b8a9c;--danger:#c4413f;
+  --shadow:0 8px 24px rgba(20,20,30,.05);
+}
+:root[data-palette="graphite"][data-theme="dark"]{
+  --bg:#171717;--surface:#212121;--surface-2:#2a2a2a;--line:#383838;
+  --text:#ececf1;--muted:#a1a1ab;--dim:#7a7a85;
+  --accent:#19c37d;--accent-ink:#04140d;
+  --violet:#b4a4ff;--cyan:#6fd3e3;--danger:#ff8585;
+  --shadow:0 12px 30px rgba(0,0,0,.28);
+}
+
+/* ---------- Ember: warm paper and terracotta (thoughtful, editorial) ---------- */
+:root[data-palette="ember"][data-theme="light"]{
+  --bg:#f5f0e8;--surface:#fffdf9;--surface-2:#ede6da;--line:#e1d7c6;
+  --text:#2b2620;--muted:#75695a;--dim:#978a78;
+  --accent:#b9552f;--accent-ink:#ffffff;
+  --violet:#7a5ea8;--cyan:#2f7f76;--danger:#b23b3b;
+  --shadow:0 8px 24px rgba(60,40,20,.06);
+}
+:root[data-palette="ember"][data-theme="dark"]{
+  --bg:#1f1b17;--surface:#292420;--surface-2:#332d27;--line:#443c33;
+  --text:#f0e9de;--muted:#b0a493;--dim:#8a7e6e;
+  --accent:#e0805c;--accent-ink:#1f120b;
+  --violet:#c4aef0;--cyan:#7fd0c5;--danger:#ff8f86;
+  --shadow:0 12px 30px rgba(0,0,0,.3);
+}
+
+/* ---------- Aurora: cool white and blue glow (bright, multimodal feel) ---------- */
+:root[data-palette="aurora"][data-theme="light"]{
+  --bg:#f4f6fb;--surface:#ffffff;--surface-2:#eaeef8;--line:#dce2f0;
+  --text:#1b2033;--muted:#5d667f;--dim:#8089a3;
+  --accent:#3f62e6;--accent-ink:#ffffff;
+  --violet:#7c52e0;--cyan:#0b8fb0;--danger:#c13c52;
+  --shadow:0 8px 24px rgba(30,45,100,.06);
+}
+:root[data-palette="aurora"][data-theme="dark"]{
+  --bg:#0f1220;--surface:#171b2e;--surface-2:#1f2438;--line:#2c3350;
+  --text:#e8ebf7;--muted:#a2a9c4;--dim:#78809c;
+  --accent:#8ab4ff;--accent-ink:#08101f;
+  --violet:#c3a6ff;--cyan:#7fd8f0;--danger:#ff8fa3;
+  --shadow:0 12px 30px rgba(0,0,10,.35);
+}
+
+/* ---------- Midnight: deep teal-black, high focus (research / dev tool) ---------- */
+:root[data-palette="midnight"][data-theme="light"]{
+  --bg:#f2f6f6;--surface:#ffffff;--surface-2:#e6eeee;--line:#d5e1e1;
+  --text:#12201f;--muted:#54706e;--dim:#7d9593;
+  --accent:#0b807b;--accent-ink:#ffffff;
+  --violet:#6a5bb0;--cyan:#177f8f;--danger:#b94646;
+  --shadow:0 8px 24px rgba(10,50,48,.06);
+}
+:root[data-palette="midnight"][data-theme="dark"]{
+  --bg:#0b1212;--surface:#121b1b;--surface-2:#192525;--line:#243635;
+  --text:#e3f1ef;--muted:#92b0ad;--dim:#6b8885;
+  --accent:#33d1c8;--accent-ink:#02201e;
+  --violet:#b8a9ff;--cyan:#7ae0f2;--danger:#ff8d8d;
+  --shadow:0 12px 30px rgba(0,0,0,.4);
+}
+
+/* ---------- Smooth switch between styles (colour properties only) ---------- */
+html.theme-switching,html.theme-switching *{transition:background-color .18s ease,border-color .18s ease,color .18s ease!important}
+
+/* ---------- Style picker in Settings → Appearance ---------- */
+.ns-palette{margin-top:20px}
+.ns-palette-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px;margin-top:10px}
+.ns-palette-grid>button{display:grid;gap:3px;padding:9px 9px 11px;text-align:left;cursor:pointer;
+  color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card,14px);
+  transition:border-color .16s,box-shadow .16s,transform .16s}
+.ns-palette-grid>button:hover{border-color:var(--accent-border,var(--line));transform:translateY(-1px)}
+.ns-palette-grid>button.is-active{border-color:var(--accent);box-shadow:0 0 0 3px var(--focus,transparent)}
+.ns-palette-grid>button strong{font-size:13px;font-weight:680;margin-top:4px}
+.ns-palette-grid>button small{font-size:11px;line-height:1.4;color:var(--muted)}
+.ns-palette-swatch{position:relative;display:block;height:48px;overflow:hidden;border:1px solid var(--line);border-radius:9px;
+  background:linear-gradient(135deg,var(--pl-light) 50%,var(--pl-dark) 50%)}
+.ns-palette-swatch i{position:absolute;right:8px;bottom:8px;width:16px;height:16px;border-radius:50%;background:var(--pl-accent);box-shadow:0 0 0 3px rgba(128,128,128,.28)}
+@media (prefers-reduced-motion:reduce){.ns-palette-grid>button,html.theme-switching *{transition:none!important}}
