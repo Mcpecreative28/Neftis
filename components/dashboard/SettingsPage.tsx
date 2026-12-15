@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
-import { Icon, Logo } from '@/components/chat/icons';
+import { Icon } from '@/components/chat/icons';
+import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { ACCENT_OPTIONS, useTheme, type ThemeMode } from '@/components/theme/ThemeProvider';
 import './settings-page.css';
@@ -33,7 +34,6 @@ export default function SettingsPage() {
   const { locale, preference, setPreference } = useLocale();
   const { theme, accent, setTheme, setAccent } = useTheme();
   const { data: session, isPending } = authClient.useSession();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fsettings');
@@ -46,41 +46,22 @@ export default function SettingsPage() {
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';
 
   return (
-    <main className='ns-shell'>
-      <header className='ns-topbar'>
-        <Link href='/dashboard' className='ns-brand'><Logo className='ns-logo' />Neftis</Link>
-        <div className='ns-top-right'><span>{name}</span><Link href='/dashboard' aria-label={settingsText(locale, 'Overview')}><Icon name='dashboard' /></Link><button type='button' className='ns-menu-trigger' aria-label={settingsText(locale, 'Open workspace navigation')} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button></div>
-      </header>
-      {mobileMenuOpen && <nav className='ns-mobile-menu' aria-label='Workspace navigation'><Link href='/dashboard'>Overview</Link><Link href='/activity'>Activity</Link><Link href='/projects'>Projects</Link><Link href='/artifacts'>Artifacts</Link><Link href='/ai'>AI workspace</Link><Link href='/providers'>API keys</Link><Link href='/models'>Model Library</Link><Link href='/personality'>Personality</Link><Link href='/connectors'>Connectors</Link><Link href='/skills'>Skills</Link><Link href='/plugins'>Plugins</Link><Link href='/memory'>Memory network</Link></nav>}
-      <div className='ns-layout'>
-        <aside className='ns-sidebar'>
-          <p>{settingsText(locale, 'ACCOUNT')}</p>
-          <nav>
-            <Link href='/dashboard'><Icon name='dashboard' />{settingsText(locale, 'Overview')}</Link>
-            <Link href='/activity'><Icon name='chat' />{settingsText(locale, 'Activity')}</Link>
-            <Link href='/projects'><Icon name='doc' />{settingsText(locale, 'Projects')}</Link>
-            <Link href='/settings' className='active'><Icon name='personality' />{settingsText(locale, 'Settings')}</Link>
-            <Link href='/ai'><Icon name='spark' />{settingsText(locale, 'AI workspace')}</Link>
-          </nav>
-          <div className='ns-account'><span className='ns-avatar'>{name.slice(0, 1).toUpperCase()}</span><div><strong>{name}</strong><small>{session.user.email}</small></div></div>
-        </aside>
-
-        <section className='ns-content'>
-          <div className='ns-heading'>
-            <div><p>{settingsText(locale, 'WORKSPACE / ACCOUNT')}</p><h1>{settingsText(locale, 'Settings')}</h1><span>{settingsText(locale, 'Pengaturan asisten dan koneksi dalam satu tempat.')}</span></div>
-          </div>
-          <section className='ns-section'>
+    <WorkspaceShell className='ns-shell' active='/settings' user={{ name, email: session.user.email }} hideHeader>
+      <section className='ns-content'>
+          <WorkspacePageHeader eyebrow={settingsText(locale, 'WORKSPACE / ACCOUNT')} title={settingsText(locale, 'Settings')} description={settingsText(locale, 'Pengaturan asisten dan koneksi dalam satu tempat.')} />
+          <BentoGrid className='ns-bento-grid'>
+          <BentoPanel span={12} className='ns-section'>
             <div className='ns-section-heading'><div><h2>{settingsText(locale, 'Assistant setup')}</h2><p>{settingsText(locale, 'Setiap bagian memiliki pengaturan dan statusnya sendiri.')}</p></div></div>
-            <div className='ns-links'>
+            <BentoGrid className='ns-links'>
               {areas.map((area) => (
-                <Link href={area.href} key={area.href}>
+                <Link href={area.href} key={area.href} className='ws-bento-card' data-span={4}>
                   <span><Icon name={area.icon} /><span><strong>{settingsText(locale, area.title)}</strong><small>{settingsText(locale, area.detail)}</small></span></span>
                   <Icon name='chevron' />
                 </Link>
               ))}
-            </div>
-          </section>
-          <section className='ns-section ns-appearance'>
+            </BentoGrid>
+          </BentoPanel>
+          <BentoPanel span={7} className='ns-section ns-appearance'>
             <div className='ns-section-heading'><div><h2>{settingsText(locale, 'Appearance')}</h2><p>{settingsText(locale, 'Theme')}</p></div></div>
             <div className='ns-theme-options' role='group' aria-label={settingsText(locale, 'Theme')}>
               {(['system','light','dark'] as ThemeMode[]).map((value) => (
@@ -96,10 +77,11 @@ export default function SettingsPage() {
                 <button key={item.id} type='button' className={accent === item.id ? 'is-active' : ''} aria-label={item.label} aria-pressed={accent === item.id} title={item.label} style={{ '--ns-swatch': item.dark } as CSSProperties} onClick={() => setAccent(item.id)} />
               ))}
             </div>
-          </section>
-          <section className='ns-section ns-language'><div className='ns-section-heading'><div><h2>{settingsText(locale, 'Language preference')}</h2><p>{settingsText(locale, 'Your interface language follows your device unless you choose a language here.')}</p></div></div><label>{settingsText(locale, 'Language')}<select value={preference} onChange={(event) => setPreference(event.target.value as 'system' | 'id' | 'en')}><option value='system'>{settingsText(locale, 'Follow this device automatically')}</option><option value='id'>Indonesia</option><option value='en'>English</option></select></label></section><p className='ns-footnote'>{settingsText(locale, 'Preferensi Personality dan perilaku asisten tetap tersimpan melalui pengaturan AI Workspace pada perangkat ini.')}</p>
+          </BentoPanel>
+          <BentoPanel span={5} className='ns-section ns-language'><div className='ns-section-heading'><div><h2>{settingsText(locale, 'Language preference')}</h2><p>{settingsText(locale, 'Your interface language follows your device unless you choose a language here.')}</p></div></div><label>{settingsText(locale, 'Language')}<select value={preference} onChange={(event) => setPreference(event.target.value as 'system' | 'id' | 'en')}><option value='system'>{settingsText(locale, 'Follow this device automatically')}</option><option value='id'>Indonesia</option><option value='en'>English</option></select></label></BentoPanel>
+          </BentoGrid>
+          <p className='ns-footnote'>{settingsText(locale, 'Preferensi Personality dan perilaku asisten tetap tersimpan melalui pengaturan AI Workspace pada perangkat ini.')}</p>
         </section>
-      </div>
-    </main>
+    </WorkspaceShell>
   );
 }

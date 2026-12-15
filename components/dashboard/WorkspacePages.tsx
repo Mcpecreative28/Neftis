@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
-import { Icon, Logo } from '@/components/chat/icons';
+import { Icon } from '@/components/chat/icons';
+import WorkspaceShell, { BentoGrid, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
 
@@ -46,7 +47,6 @@ function dateLabel(value?: string | number, locale: 'id' | 'en' = 'en') {
 function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: string; children: ReactNode }) {
   const { locale } = useLocale();
   const { data: session, isPending } = authClient.useSession();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fdashboard');
@@ -58,30 +58,14 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
 
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';
   const activePath = title === 'Activity' ? '/activity' : title === 'Projects' ? '/projects' : title === 'Artifacts' ? '/artifacts' : title === 'Overview' ? '/dashboard' : '';
-  const navigation = [['/dashboard','Overview'],['/ai','AI Workspace'],['/activity','Activity'],['/projects','Projects'],['/artifacts','Artifacts'],['/providers','API keys'],['/models','Model Library'],['/memory','Memory network'],['/personality','Personality'],['/connectors','Connectors'],['/skills','Skills'],['/plugins','Plugins'],['/settings','Settings']];
+
   return (
-    <main className='nw-shell'>
-      <header className='nw-topbar'>
-        <Link href='/dashboard' className='nw-brand'><Logo className='nw-logo' /><span>Neftis</span></Link>
-        <div className='nw-top-actions'><span className='nw-user'>{name}</span><Link href='/settings' aria-label={workspaceText(locale, 'Settings')} className='nw-icon-link'><Icon name='personality' /></Link><button type='button' aria-label='Buka navigasi' aria-expanded={mobileMenuOpen} className='nw-icon-link nw-menu-trigger' onClick={() => setMobileMenuOpen((open) => !open)}><Icon name='menu' /></button></div>
-        {mobileMenuOpen && <nav className='nw-mobile-menu' aria-label='Navigasi workspace'>
-          {navigation.map(([href,label]) => <Link key={href} href={href} aria-current={activePath === href ? 'page' : undefined}>{workspaceText(locale, label)}</Link>)}
-        </nav>}
-      </header>
-      <div className='nw-layout'>
-        <aside className='nw-sidebar'>
-          <div className='nw-side-label'>{workspaceText(locale, 'Workspace').toUpperCase()}</div>
-          <nav>
-            {navigation.map(([href,label]) => <Link key={href} href={href} className={activePath === href ? 'active' : ''} aria-current={activePath === href ? 'page' : undefined}><Icon name={href === '/dashboard' ? 'dashboard' : href === '/ai' ? 'spark' : href === '/activity' ? 'chat' : href === '/projects' ? 'doc' : href === '/artifacts' ? 'layers' : href === '/providers' ? 'key' : href === '/models' || href === '/memory' ? 'network' : 'personality'} />{workspaceText(locale, label)}</Link>)}
-          </nav>
-          <div className='nw-side-foot'><span />{session.user.email}</div>
-        </aside>
-        <section className='nw-content'>
-          <div className='nw-heading'><div><p>{workspaceText(locale, eyebrow)}</p><h1>{workspaceText(locale, title)}</h1></div></div>
-          {children}
-        </section>
-      </div>
-    </main>
+    <WorkspaceShell className='nw-shell' active={activePath} user={{ name, email: session.user.email }} hideHeader>
+      <section className='nw-content'>
+        <WorkspacePageHeader eyebrow={workspaceText(locale, eyebrow)} title={workspaceText(locale, title)} />
+        {children}
+      </section>
+    </WorkspaceShell>
   );
 }
 
@@ -104,7 +88,7 @@ export function ActivityPage() {
   }), [chats]);
 
   return <WorkspaceFrame title='Activity' eyebrow='WORKSPACE / HISTORY'>
-    <section className='nw-panel'>
+    <section className='nw-panel ws-bento-panel'>
       <div className='nw-panel-head'><div><h2>{workspaceText(locale, 'Riwayat percakapan')}</h2><p>{workspaceText(locale, 'Aktivitas yang tersimpan di browser ini.')}</p></div><span className='nw-count'>{rows.length}</span></div>
       {rows.length ? <div className='nw-list'>{rows.map((chat) => <Link key={chat.id} href={'/ai?chat=' + encodeURIComponent(chat.id)} className='nw-row'>
         <span className='nw-row-icon'><Icon name='chat' /></span><span className='nw-row-copy'><strong>{chat.title || workspaceText(locale, 'Percakapan tanpa judul')}</strong><small>{(chat.last?.content || workspaceText(locale, 'Belum ada pesan')).slice(0, 120)}</small></span><time>{dateLabel(chat.date, locale)}</time><Icon name='chevron' />
@@ -203,7 +187,7 @@ export function ProjectsPage() {
   }
 
   return <WorkspaceFrame title='Projects' eyebrow='WORKSPACE / ORGANIZATION'>
-    <section className='nw-panel'>
+    <section className='nw-panel ws-bento-panel'>
       <div className='nw-panel-head'><div><h2>{workspaceText(locale, 'Ruang kerja proyek')}</h2><p>{workspaceText(locale, 'Kumpulkan percakapan dan pekerjaan berdasarkan tujuan.')}</p></div><div className='nw-project-toolbar'><Link href='/connectors/cognee' className='nw-secondary' >{workspaceText(locale, 'Cognee memory')}</Link><button className='nw-secondary' onClick={() => importRef.current?.click()}>{workspaceText(locale, 'Import')}</button><input ref={importRef} type='file' accept='application/json,.json' hidden onChange={(event) => { void importProjects(event.target.files?.[0]); event.target.value = ''; }} />{projects.length > 0 && <button className='nw-secondary' onClick={exportProjects}>{workspaceText(locale, 'Export')}</button>}<button className='nw-primary' onClick={() => { setEditingId(''); setName(''); setDescription(''); setInstructions(''); setCreating((value) => !value); }}><Icon name='plus' />{workspaceText(locale, 'Proyek baru')}</button></div></div>
       {creating && <form className='nw-project-form' onSubmit={saveProject}>
         <label>{workspaceText(locale, 'Nama proyek')}<input value={name} onChange={(event) => setName(event.target.value)} maxLength={72} required placeholder={locale === 'id' ? 'Contoh: Riset produk' : 'Example: Product research'} /></label>
@@ -211,9 +195,9 @@ export function ProjectsPage() {
         <label>{workspaceText(locale, 'Instruksi proyek')}<textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={4000} rows={4} placeholder={workspaceText(locale, 'Konteks, aturan, dan preferensi yang harus dipakai AI di proyek ini')} /></label>
         <div className='nw-form-actions'><button type='button' className='nw-secondary' onClick={() => { setCreating(false); setEditingId(''); }} >{workspaceText(locale, 'Batal')}</button><button type='submit' className='nw-primary' disabled={!name.trim()}>{workspaceText(locale, editingId ? 'Simpan perubahan' : 'Buat proyek')}</button></div>
       </form>}
-      {projects.length ? <div className='nw-project-grid'>{projects.map((project) => <article className='nw-project-card' key={project.id}>
+      {projects.length ? <BentoGrid className='nw-project-grid'>{projects.map((project) => <article className='nw-project-card ws-bento-card' data-span={6} key={project.id}>
         <div className='nw-project-icon'><Icon name='doc' /></div><div className='nw-project-title'><h3>{project.name}</h3><p>{project.description || workspaceText(locale, 'Belum ada deskripsi.')}</p>{project.instructions && <small className='nw-project-instructions'>{project.instructions}</small>}</div><details className='nw-project-links'><summary>{(project.chatIds ?? []).length} {workspaceText(locale, 'conversations linked')}</summary><div>{chats.slice(0, 20).map((chat) => <label key={chat.id}><input type='checkbox' checked={(project.chatIds ?? []).includes(chat.id)} onChange={(event) => persist(projects.map((item) => item.id !== project.id ? item : { ...item, chatIds: event.target.checked ? [...(item.chatIds ?? []), chat.id] : (item.chatIds ?? []).filter((id) => id !== chat.id) }))} /><span >{chat.title || workspaceText(locale, 'Untitled conversation')}</span></label>)}</div></details><div className='nw-project-foot'><time>{dateLabel(project.createdAt, locale)}</time><button type='button' className='nw-secondary' onClick={() => editProject(project)}>Edit</button><Link href={'/ai?project=' + encodeURIComponent(project.id)} className='nw-project-open' >{workspaceText(locale, 'Buka proyek')}</Link><button aria-label={'Hapus proyek ' + project.name} onClick={() => persist(projects.filter((item) => item.id !== project.id))}><Icon name='trash' /></button></div>
-      </article>)}</div> : <div className='nw-empty'><Icon name='doc' /><strong>{workspaceText(locale, 'Belum ada proyek')}</strong><p>{workspaceText(locale, 'Buat ruang pertama untuk mengatur pekerjaanmu.')}</p><button className='nw-text-button' onClick={() => setCreating(true)}>{workspaceText(locale, 'Buat proyek')} <Icon name='chevron' /></button></div>}
+      </article>)}</BentoGrid> : <div className='nw-empty'><Icon name='doc' /><strong>{workspaceText(locale, 'Belum ada proyek')}</strong><p>{workspaceText(locale, 'Buat ruang pertama untuk mengatur pekerjaanmu.')}</p><button className='nw-text-button' onClick={() => setCreating(true)}>{workspaceText(locale, 'Buat proyek')} <Icon name='chevron' /></button></div>}
     </section>
   </WorkspaceFrame>;
 }
@@ -242,7 +226,7 @@ export function ArtifactsPage() {
   };
   const visible = items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
   return <WorkspaceFrame title='Artifacts' eyebrow='WORKSPACE / OUTPUTS'>
-    <section className='nw-panel'>
+    <section className='nw-panel ws-bento-panel'>
       <div className='nw-panel-head'><div><h2>{workspaceText(locale, 'Saved artifacts')}</h2><p>{workspaceText(locale, 'File yang disimpan dari hasil percakapan.')}</p></div><span className='nw-count'>{items.length}</span></div>
       <input className='nw-artifact-search' value={query} onChange={(event) => setQuery(event.target.value)} placeholder={workspaceText(locale, 'Cari artefak…')} aria-label={workspaceText(locale, 'Cari artefak')} />
       {visible.length ? <div className='nw-list'>{visible.map((item) => <article className='nw-row' key={item.id}>

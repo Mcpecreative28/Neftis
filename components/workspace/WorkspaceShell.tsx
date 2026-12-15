@@ -1,0 +1,127 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { Icon, Logo } from '@/components/chat/icons';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import './workspace-shell.css';
+
+type WorkspaceUser = { name: string; email?: string | null };
+type WorkspaceShellProps = {
+  active: string;
+  user: WorkspaceUser;
+  eyebrow?: string;
+  title?: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  hideHeader?: boolean;
+  className?: string;
+  children: ReactNode;
+};
+
+const groups = [
+  { label: 'WORKSPACE', items: [
+    ['/dashboard', 'Overview', 'dashboard'],
+    ['/ai', 'AI workspace', 'spark'],
+    ['/activity', 'Activity', 'chat'],
+    ['/projects', 'Projects', 'doc'],
+    ['/artifacts', 'Artifacts', 'layers'],
+  ] },
+  { label: 'AI CONFIGURATION', items: [
+    ['/providers', 'API keys', 'key'],
+    ['/models', 'Model Library', 'network'],
+    ['/personality', 'Personality', 'personality'],
+    ['/connectors', 'Connectors', 'server'],
+    ['/skills', 'Skills', 'spark'],
+    ['/plugins', 'Plugins', 'puzzle'],
+    ['/memory', 'Memory network', 'network'],
+  ] },
+  { label: 'PREFERENCES', items: [ ['/settings', 'Settings', 'settings'] ] },
+] as const;
+
+const idLabels: Record<string, string> = {
+  WORKSPACE: 'RUANG KERJA', 'AI CONFIGURATION': 'KONFIGURASI AI', PREFERENCES: 'PREFERENSI',
+  Overview: 'Ringkasan', 'AI workspace': 'Ruang kerja AI', Activity: 'Aktivitas',
+  Projects: 'Proyek', Artifacts: 'Artefak', 'API keys': 'API key',
+  'Model Library': 'Pustaka model', Personality: 'Kepribadian',
+  Connectors: 'Konektor', Skills: 'Skills', Plugins: 'Plugin',
+  'Memory network': 'Jaringan memori', Settings: 'Pengaturan',
+  'Personal workspace': 'Ruang kerja pribadi', 'Open navigation': 'Buka navigasi',
+};
+
+function label(locale: 'id' | 'en', value: string) {
+  return locale === 'id' ? (idLabels[value] ?? value) : value;
+}
+
+export default function WorkspaceShell({ active, user, eyebrow, title, description, actions, hideHeader = false, className = '', children }: WorkspaceShellProps) {
+  const { locale } = useLocale();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const initial = user.name.trim().slice(0, 1).toUpperCase() || 'N';
+
+  return (
+    <div className={"ws-root " + className}>
+      <header className="ws-appbar">
+        <Link href="/ai" className="ws-brand" aria-label="Neftis AI workspace">
+          <Logo className="ws-brand-mark" />
+          <span>Neftis</span>
+        </Link>
+        <div className="ws-appbar-actions">
+          <span className="ws-user-name">{user.name}</span>
+          <Link href="/settings" className="ws-icon-button" aria-label={label(locale, 'Settings')} title={label(locale, 'Settings')}><Icon name="settings" /></Link>
+          <button type="button" className="ws-icon-button ws-mobile-trigger" aria-label={label(locale, 'Open navigation')} aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}><Icon name={mobileOpen ? 'x' : 'menu'} /></button>
+          <span className="ws-avatar" title={user.email || user.name}>{initial}</span>
+        </div>
+      </header>
+
+      {mobileOpen && <button type="button" className="ws-mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
+      <div className="ws-frame">
+        <aside className={'ws-sidebar' + (mobileOpen ? ' is-open' : '')}>
+          <div className="ws-sidebar-account">
+            <span className="ws-avatar ws-avatar-large">{initial}</span>
+            <span className="ws-account-copy"><strong>{user.name}</strong><small>{user.email || label(locale, 'Personal workspace')}</small></span>
+          </div>
+          {groups.map((group) => (
+            <div className="ws-nav-group" key={group.label}>
+              <p>{label(locale, group.label)}</p>
+              <nav aria-label={label(locale, group.label)}>
+                {group.items.map(([href, name, icon]) => (
+                  <Link key={href} href={href} className={'ws-nav-item' + (active === href ? ' is-active' : '')} aria-current={active === href ? 'page' : undefined} onClick={() => setMobileOpen(false)}>
+                    <Icon name={icon} /><span>{label(locale, name)}</span>
+                  </Link>
+                ))}
+              </nav>
+            </div>
+          ))}
+          <div className="ws-sidebar-foot"><span className="ws-status-dot" /><span>{label(locale, 'Personal workspace')}</span><Link href="/settings" aria-label={label(locale, 'Settings')}><Icon name="settings" /></Link></div>
+        </aside>
+
+        <main className="ws-main">
+          {!hideHeader && <WorkspacePageHeader eyebrow={eyebrow || 'WORKSPACE'} title={title} description={description} actions={actions} />}
+          <div className="ws-page-body">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export function BentoGrid({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={'ws-bento-grid ' + className}>{children}</div>;
+}
+
+export function BentoPanel({ children, className = '', span = 12 }: { children: ReactNode; className?: string; span?: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 12 }) {
+  return <section className={'ws-bento-panel ' + className} data-span={span}>{children}</section>;
+}
+
+
+export function WorkspacePageHeader({ eyebrow, title, description, actions }: { eyebrow: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="ws-page-header">
+      <div className="ws-page-title">
+        <p className="ws-eyebrow">{eyebrow}</p>
+        <h1>{title}</h1>
+        {description && <p className="ws-page-description">{description}</p>}
+      </div>
+      {actions && <div className="ws-page-actions">{actions}</div>}
+    </header>
+  );
+}

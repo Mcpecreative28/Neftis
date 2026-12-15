@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './icons';
+import { BentoGrid, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 
 export type Opt = { value: string; label: string; hint?: string; disabled?: boolean; mark?: 'ok' | 'lock' };
 export type Toast = { id: string; text: string; action?: { label: string; run: () => void } };
@@ -148,8 +149,8 @@ type SetupStage = 'personality' | 'connectors' | 'skills' | 'plugins' | 'models'
 export function Panel({ title, sub, children }: { title: string; sub?: string; children: ReactNode; active?: SetupStage }) {
   return (
     <div className='nf-rise nf-settings-page'>
-      <header className='nf-settings-heading'><div><span className='nf-section-eyebrow'>NEFTIS / CONFIGURATION</span><h2>{title}</h2>{sub && <p>{sub}</p>}</div></header>
-      <div className='nf-settings-content'>{children}</div>
+      <WorkspacePageHeader eyebrow='NEFTIS / CONFIGURATION' title={title} description={sub} />
+      <div className='nf-settings-content'><BentoGrid className='nf-settings-bento'>{children}</BentoGrid></div>
     </div>
   );
 }

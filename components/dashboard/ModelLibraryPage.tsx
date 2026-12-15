@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
-import { Icon, Logo } from '@/components/chat/icons';
+import { Icon } from '@/components/chat/icons';
+import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import type { Conn } from '@/components/chat/types';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useRememberedState } from '@/lib/use-remembered-state';
@@ -26,12 +27,10 @@ export default function ModelLibraryPage() {
   const { data: session, isPending } = authClient.useSession();
   const [connections, setConnections] = useState<Conn[]>([]);
   const [connectionLoadError, setConnectionLoadError] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useRememberedState('models:search-query', '');
   const [selected, setSelected] = useState<{ connection: string; model: string } | null>(null);
   const [routing, setRouting] = useState<Record<string, { connectionId: string; modelId: string }>>({});
   const tasks = [{ id: 'chat', label: modelText(locale, 'General chat') }, { id: 'code', label: modelText(locale, 'Code & engineering') }, { id: 'research', label: modelText(locale, 'Research & analysis') }, { id: 'image', label: modelText(locale, 'Image') }, { id: 'video', label: modelText(locale, 'Video') }, { id: 'music', label: modelText(locale, 'Music') }, { id: 'document', label: modelText(locale, 'Documents') }];
-  const navItems = [['/dashboard','Overview','dashboard'],['/ai','AI workspace','spark'],['/activity','Activity','chat'],['/projects','Projects','doc'],['/artifacts','Artifacts','layers'],['/providers','API keys','key'],['/models','Model Library','network'],['/memory','Memory network','network'],['/personality','Personality','personality'],['/connectors','Connectors','server'],['/skills','Skills','spark'],['/plugins','Plugins','puzzle'],['/settings','Settings','settings']] as const;
 
   useEffect(() => {
     const routingTimer = window.setTimeout(() => {
@@ -89,20 +88,19 @@ export default function ModelLibraryPage() {
   if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
 
   return (
-    <main className='nw-shell'>
-      <header className='nw-topbar'><Link href='/dashboard' className='nw-brand'><Logo className='nw-logo' /><span>Neftis</span></Link><div className='nw-top-actions'><span className='nw-user'>{session.user.name || session.user.email}</span><Link href='/settings' className='nw-icon-link' aria-label={modelText(locale, 'Settings')} title={modelText(locale, 'Settings')}><Icon name='settings' /></Link><button type='button' className='nw-icon-link nw-menu-trigger' aria-label={locale === 'id' ? 'Buka navigasi' : 'Open navigation'} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><Icon name={mobileMenuOpen ? 'x' : 'menu'} /></button></div>{mobileMenuOpen && <nav className='nw-mobile-menu' aria-label='Workspace navigation'>{navItems.map(([href,label,icon]) => <Link key={href} href={href} aria-current={href === '/models' ? 'page' : undefined}>{modelText(locale, label)}<Icon name={icon} /></Link>)}</nav>}</header>
-      <div className='nw-layout'>
-        <aside className='nw-sidebar'><div className='nw-side-label'>{modelText(locale, 'WORKSPACE').toUpperCase()}</div><nav>{navItems.map(([href,label,icon]) => <Link key={href} href={href} className={href === '/models' ? 'active' : ''} aria-current={href === '/models' ? 'page' : undefined}><Icon name={icon} />{modelText(locale, label)}</Link>)}</nav><div className='nw-side-foot'><span />{session.user.email}</div></aside>
-        <section className='nw-content'>
-          <div className='nw-heading'><div><p>{modelText(locale, 'AI SYSTEM / MODEL REGISTRY')}</p><h1>{modelText(locale, 'Model Library')}</h1><span>{modelText(locale, 'Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.')}</span></div><Link className='nw-primary' href='/providers'><Icon name='plus' />{modelText(locale, 'Tambah provider')}</Link></div>
+    <WorkspaceShell className='nw-shell' active='/models' user={{ name: session.user.name || session.user.email || 'Workspace', email: session.user.email }} hideHeader>
+      <section className='nw-content'>
+          <WorkspacePageHeader eyebrow={modelText(locale, 'AI SYSTEM / MODEL REGISTRY')} title={modelText(locale, 'Model Library')} description={modelText(locale, 'Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.')} actions={<Link className='nw-primary' href='/providers'><Icon name='plus' />{modelText(locale, 'Tambah provider')}</Link>} />
           {connectionLoadError && <div className='nm-load-error' role='alert'>API key tersimpan tidak dapat dimuat. Data lama di browser tidak diubah.</div>}
-          <div className='nm-overview nm-overview-models'><article><span>{modelText(locale, 'Verified models')}</span><strong>{verified.length}</strong></article><article><span>{modelText(locale, 'Other discovered')}</span><strong>{pending.length}</strong></article><article><span>{modelText(locale, 'Providers')}</span><strong>{connections.length}</strong></article></div>
-          <label className='nm-search'><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={modelText(locale, 'Cari model atau provider…')} /></label>
-          {selected && <section className='nm-selected'><span className='nm-selected-mark'><Icon name='check' /></span><div><small>{modelText(locale, 'ACTIVE CHAT MODEL')}</small><strong>{connections.find((item) => item.id === selected.connection)?.label} / {selected.model}</strong></div><Link href='/ai' >{modelText(locale, 'Open workspace')} <Icon name='chevron' /></Link></section>}
-          <section className='nw-panel nm-panel nm-provider-grid'>
+          <BentoGrid className='nm-overview nm-overview-models'><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Verified models')}</span><strong>{verified.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Other discovered')}</span><strong>{pending.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Providers')}</span><strong>{connections.length}</strong></BentoPanel></BentoGrid>
+          <BentoGrid className='nm-search-layout'>
+          <label className='nm-search ws-bento-card' data-span={8}><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={modelText(locale, 'Cari model atau provider…')} /></label>
+          {selected && <BentoPanel span={4} className='nm-selected'><span className='nm-selected-mark'><Icon name='check' /></span><div><small>{modelText(locale, 'ACTIVE CHAT MODEL')}</small><strong>{connections.find((item) => item.id === selected.connection)?.label} / {selected.model}</strong></div><Link href='/ai' >{modelText(locale, 'Open workspace')} <Icon name='chevron' /></Link></BentoPanel>}
+          </BentoGrid>
+          <section className='nw-panel nm-panel nm-provider-grid ws-bento-panel'>
             <div className='nw-panel-head nm-provider-grid-head'><div><h2>{modelText(locale, 'Verified model tree')}</h2><p>{modelText(locale, 'Model yang lolos probe dan dapat dipilih untuk chat.')}</p></div><span className='nw-count'>{verified.length}</span></div>
             {connections.filter((connection) => connection.models.some((model) => model.ok === true && (model.id.toLowerCase().includes(query.toLowerCase()) || connection.label.toLowerCase().includes(query.toLowerCase())))).map((connection) => (
-              <section className='nm-provider' key={connection.id}>
+              <section className='nm-provider ws-bento-card' data-span={6} key={connection.id}>
                 <div className='nm-provider-head'><span className='nm-provider-icon'><Icon name='server' /></span><div><strong>{connection.label}</strong><small>{hostOf(connection.baseUrl)} · {connection.models.filter((model) => model.ok === true).length} {modelText(locale, 'verified')}</small></div><span className={connection.on ? 'nm-state is-on' : 'nm-state'}>{modelText(locale, connection.on ? 'Enabled' : 'Paused')}</span></div>
                 <div className='nm-model-list'>{connection.models.filter((model) => model.ok === true && model.id.toLowerCase().includes(query.toLowerCase())).map((model) => {
                   const active = connection.id === selected?.connection && model.id === selected.model;
@@ -116,10 +114,9 @@ export default function ModelLibraryPage() {
             ))}
             {verified.length === 0 && <div className='nw-empty'><Icon name='network' /><strong>{modelText(locale, 'Belum ada model terverifikasi')}</strong><p>{modelText(locale, 'Hubungkan provider dan jalankan verifikasi model terlebih dahulu.')}</p><Link href='/providers'>{modelText(locale, 'API keys')} <Icon name='chevron' /></Link></div>}
           </section>
-          {pending.length > 0 && <details className='nw-panel nm-pending'><summary><span>{modelText(locale, 'Discovered but not verified')}</span><strong>{pending.length}</strong></summary><div>{pending.map((model) => <div key={model.connectionId + model.id}><span>{model.id}</span><small>{model.connection} · {modelText(locale, model.ok === false ? 'Probe failed' : 'Not tested')}</small></div>)}</div></details>}
+          {pending.length > 0 && <details className='nw-panel nm-pending ws-bento-panel'><summary><span>{modelText(locale, 'Discovered but not verified')}</span><strong>{pending.length}</strong></summary><div>{pending.map((model) => <div key={model.connectionId + model.id}><span>{model.id}</span><small>{model.connection} · {modelText(locale, model.ok === false ? 'Probe failed' : 'Not tested')}</small></div>)}</div></details>}
           <p className='nw-footnote'>{modelText(locale, 'Pemilihan model disimpan pada browser ini. Status probe hanya membuktikan kompatibilitas endpoint chat, bukan kemampuan image, video, audio, atau tool lainnya.')}</p>
         </section>
-      </div>
-    </main>
+    </WorkspaceShell>
   );
 }

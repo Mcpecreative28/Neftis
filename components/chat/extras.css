@@ -16,7 +16,7 @@
 .nf-code-head button{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:3px 8px;color:var(--mute)}
 .nf-code-head button:hover{background:var(--line);color:var(--fg)}
 .nf-code pre{margin:0;padding:12px 14px;overflow-x:auto;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace}
-.nf-table{margin:0 0 .8em;overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.nf-table{margin:0 0 .8em;overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-card)}
 .nf-table table{border-collapse:collapse;width:100%;font-size:.92em}
 .nf-table th,.nf-table td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}
 .nf-table th{background:var(--panel2);font-weight:600}
@@ -31,10 +31,6 @@
 .nf-settings-nav a svg{width:16px;height:16px}
 .nf-settings-nav a:hover{background:var(--panel2);color:var(--fg)}
 .nf-settings-nav a.active{background:var(--fg);color:var(--bg)}
-.nf-settings-heading{display:flex;align-items:end;justify-content:space-between;padding:32px 2px 20px}
-.nf-section-eyebrow{font-size:9px;letter-spacing:.16em;font-weight:750;color:var(--mute)}
-.nf-settings-heading h2{margin:7px 0 3px;font-size:clamp(27px,4vw,38px);font-weight:650;letter-spacing:-.045em;line-height:1.1}
-.nf-settings-heading p{margin:7px 0 0;color:var(--mute);font-size:13px}
 .nf-settings-content{display:flex;flex-direction:column;gap:16px}
 .nf-switch{box-shadow:none!important}
 .nf-switch.is-on{background:var(--acc)!important}
@@ -44,7 +40,7 @@
 
 /* Personality studio */
 .nf-personality-layout{display:grid;grid-template-columns:minmax(210px,.75fr) minmax(0,1.5fr);gap:14px;align-items:start}
-.nf-personality-presets,.nf-personality-detail,.nf-prompt-builder,.nf-personality-advanced,.nf-skill-import,.nf-skill-create,.nf-connector-add,.nf-connector-card,.nf-plugin-group{border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.nf-personality-presets,.nf-personality-detail,.nf-prompt-builder,.nf-personality-advanced,.nf-skill-import,.nf-skill-create,.nf-connector-add,.nf-connector-card,.nf-plugin-group{border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--panel)}
 .nf-personality-presets{padding:13px;display:flex;flex-direction:column;gap:4px}
 .nf-personality-presets>.nf-section-eyebrow{padding:5px 8px 9px}
 .nf-personality-presets>button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px;border:1px solid transparent;border-radius:10px;color:var(--mute);transition:.15s}
@@ -73,7 +69,7 @@
 .nf-prompt-wide{grid-column:1/-1}
 .nf-prompt-grid textarea{min-height:75px}
 .nf-personality-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:14px}
-.nf-personality-toggles>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.nf-personality-toggles>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-card)}
 .nf-personality-toggles strong,.nf-personality-toggles small{display:block}
 .nf-personality-toggles strong{font-size:11px}
 .nf-personality-toggles small{font-size:10px;color:var(--mute);margin-top:3px}
@@ -213,8 +209,8 @@
 
 
 /* API and model workspace */
-.nf-api-hero{display:flex;align-items:center;gap:13px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
-.nf-api-hero-mark{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:12px;background:var(--panel2);color:var(--acc)}
+.nf-api-hero{display:flex;align-items:center;gap:13px;padding:18px;border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--panel)}
+.nf-api-hero-mark{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:var(--radius-card);background:var(--panel2);color:var(--acc)}
 .nf-api-hero-mark svg{width:21px;height:21px}
 .nf-api-hero>div:nth-child(2){flex:1;min-width:0}
 .nf-api-hero h3{margin:4px 0;font-size:15px;letter-spacing:-.02em}
@@ -224,7 +220,7 @@
 .nf-api-connection>div:first-child{min-width:0}
 .nf-api-connection>p{font-size:10px;color:var(--mute)}
 .nf-api-connection input{font-size:12px}
-.nf-api-add-form{display:grid;gap:12px;padding:17px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.nf-api-add-form{display:grid;gap:12px;padding:17px;border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--panel)}
 .nf-api-form-heading{display:flex;align-items:center;justify-content:space-between}
 .nf-api-form-heading strong,.nf-api-form-heading small{display:block}
 .nf-api-form-heading strong{font-size:13px}
@@ -267,8 +263,8 @@
 @media(prefers-reduced-motion:reduce){.nf-think-chevron{transition:none}}
 
 /* Tool catalog */
-.nf-plugin-hero{display:flex;align-items:center;gap:13px;padding:17px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
-.nf-plugin-hero-mark{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:13px;background:var(--panel2);color:var(--acc)}
+.nf-plugin-hero{display:flex;align-items:center;gap:13px;padding:17px;border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--panel)}
+.nf-plugin-hero-mark{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:var(--radius-card);background:var(--panel2);color:var(--acc)}
 .nf-plugin-hero-mark svg{width:21px;height:21px}
 .nf-plugin-hero>div:nth-child(2){flex:1;min-width:0}
 .nf-plugin-hero h3{margin:4px 0;font-size:16px;letter-spacing:-.025em}
@@ -276,10 +272,10 @@
 .nf-plugin-add-link{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;color:var(--acc);font-size:11px;white-space:nowrap}
 .nf-plugin-add-link svg{width:14px;height:14px}
 .nf-plugin-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.nf-plugin-metrics>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.nf-plugin-metrics>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:11px 13px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel)}
 .nf-plugin-metrics strong{font-size:20px;font-variant-numeric:tabular-nums}
 .nf-plugin-metrics span{font-size:10px;color:var(--mute)}
-.nf-plugin-search{display:flex;align-items:center;gap:9px;height:43px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.nf-plugin-search{display:flex;align-items:center;gap:9px;height:43px;padding:0 12px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel)}
 .nf-plugin-search>svg{width:16px;height:16px;flex:none;color:var(--mute)}
 .nf-plugin-search input{min-width:0;flex:1;background:transparent;color:var(--fg);font-size:12px;outline:none}
 .nf-plugin-search kbd{padding:2px 6px;border:1px solid var(--line);border-radius:5px;color:var(--mute);font:10px ui-monospace,monospace}
@@ -395,7 +391,7 @@
 .nf-skill-import-row{align-items:stretch;gap:10px}
 .nf-skill-import-row button{min-width:116px;white-space:normal}
 .nf-skill-source-actions button{min-height:42px}
-.nf-skill-card{padding:16px;border-radius:16px}
+.nf-skill-card{padding:16px;border-radius:var(--radius-panel)}
 .nf-skill-card-top{flex-wrap:wrap}
 .nf-skill-card-title{flex-basis:calc(100% - 110px)}
 .nf-skill-card-actions{margin-left:45px;flex-wrap:wrap;gap:14px}
@@ -453,7 +449,7 @@
 @media(max-width:560px){.nf-api-recovery{align-items:stretch;flex-direction:column;padding:14px}.nf-api-recovery button{width:100%;justify-content:center}}
 
 
-.nf-api-load-error{padding:12px 14px;border:1px solid color-mix(in srgb,var(--acc3) 45%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--acc3) 8%,var(--panel));color:var(--fg);font-size:12px;line-height:1.55}
+.nf-api-load-error{padding:12px 14px;border:1px solid color-mix(in srgb,var(--acc3) 45%,var(--line));border-radius:var(--radius-card);background:color-mix(in srgb,var(--acc3) 8%,var(--panel));color:var(--fg);font-size:12px;line-height:1.55}
 
 .nf-plugin-server-actions{display:flex;align-items:center;gap:12px}.nf-plugin-server-actions>a{font-size:10px;color:var(--acc)}
 .nf-plugin-card .nf-switch{flex:none;min-width:42px}
@@ -470,7 +466,7 @@
 .nf-model-catalog-list small{font-size:8px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
 @media(max-width:560px){.nf-model-catalog-list{grid-template-columns:1fr}.nf-plugin-server-actions{gap:8px}}
 
-.nf-skill-templates{margin:14px 0;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.nf-skill-templates{margin:14px 0;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel)}
 .nf-skill-templates>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;list-style:none}
 .nf-skill-templates>summary::-webkit-details-marker{display:none}
 .nf-skill-templates>summary>span{display:grid;gap:3px}
@@ -484,3 +480,53 @@
 .nf-skill-template-grid article>button{display:flex;align-items:center;gap:5px;margin-top:auto;color:var(--acc);font-size:9px}
 .nf-skill-template-grid article>button svg{width:12px;height:12px}
 @media(max-width:560px){.nf-skill-template-grid{grid-template-columns:1fr}}
+
+
+/* Shared bento composition for API, connector, skill, personality and plugin views. */
+.nf-settings-content{display:block;min-width:0}
+.nf-settings-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:start;gap:12px;min-width:0}
+.nf-settings-bento>[data-span="12"]{grid-column:span 12}
+.nf-settings-bento>[data-span="8"]{grid-column:span 8}
+.nf-settings-bento>[data-span="6"]{grid-column:span 6}
+.nf-settings-bento>[data-span="4"]{grid-column:span 4}
+.nf-bento-panel{min-width:0;border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--panel);box-shadow:none}
+.nf-bento-card{min-width:0;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel2);transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.nf-bento-card:hover{border-color:color-mix(in srgb,var(--acc) 36%,var(--line));background:color-mix(in srgb,var(--acc) 4%,var(--panel2));transform:translateY(-1px)}
+.nf-api-connection,.nf-api-add-form{height:100%}
+.nf-connector-suggestions{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.nf-connector-suggestions>[data-span="4"]{grid-column:span 4}
+.nf-connector-list{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.nf-connector-list>[data-span="6"]{grid-column:span 6}
+.nf-connector-card{height:100%;padding:14px}
+.nf-skill-template-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;padding:0 13px 13px}
+.nf-skill-template-grid>[data-span="4"]{grid-column:span 4}
+.nf-skill-template-grid>article{min-width:0;padding:13px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel2)}
+.nf-skill-list{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.nf-skill-list>[data-span="6"]{grid-column:span 6}
+.nf-skill-card{height:100%;padding:13px}
+.nf-plugin-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;padding:10px}
+.nf-plugin-grid>[data-span="6"]{grid-column:span 6}
+.nf-plugin-card{min-height:112px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel2)}
+.nf-plugin-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:13px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.nf-plugin-metrics>div{display:grid;gap:3px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.nf-plugin-metrics strong{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.nf-plugin-metrics span{color:var(--mute);font-size:10px}
+.nf-plugin-search{min-height:46px;margin:0}
+.nf-plugin-filters{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0;padding:7px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel)}
+.nf-plugin-group{padding:13px}
+.nf-personality-layout{padding:13px}
+.nf-personality-presets,.nf-personality-detail{border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel2)}
+.nf-prompt-builder,.nf-personality-advanced{padding:13px}
+@media(max-width:760px){
+ .nf-settings-bento{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .nf-settings-bento>[data-span="12"]{grid-column:1/-1}
+ .nf-settings-bento>[data-span="8"],.nf-settings-bento>[data-span="6"],.nf-settings-bento>[data-span="4"]{grid-column:span 1}
+ .nf-connector-suggestions,.nf-connector-list,.nf-skill-template-grid,.nf-skill-list,.nf-plugin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nf-connector-suggestions>[data-span="4"],.nf-connector-list>[data-span="6"],.nf-skill-template-grid>[data-span="4"],.nf-skill-list>[data-span="6"],.nf-plugin-grid>[data-span="6"]{grid-column:span 1}
+}
+@media(max-width:420px){
+ .nf-settings-bento,.nf-connector-suggestions,.nf-connector-list,.nf-skill-template-grid,.nf-skill-list,.nf-plugin-grid{grid-template-columns:1fr}
+ .nf-settings-bento>[data-span],.nf-connector-suggestions>[data-span],.nf-connector-list>[data-span],.nf-skill-template-grid>[data-span],.nf-skill-list>[data-span],.nf-plugin-grid>[data-span]{grid-column:1/-1}
+ .nf-plugin-metrics{gap:6px;padding:9px}
+ .nf-plugin-metrics>div{padding:9px}
+}
