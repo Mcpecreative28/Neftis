@@ -16,6 +16,7 @@ import { useTheme } from '@/components/theme/ThemeProvider';
 import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
 import './chat.css';
 import './extras.css';
+import './chat-layout.css';
 
 type View = 'chat' | 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
 const currentTime = () => Date.now();
@@ -837,14 +838,14 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const elapsed = now - runStartedAt;
 
   return (
-    <div className={'nf ' + (embedded ? 'nf-embedded' : '')}>
-      <aside className={'nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 ' + (menu ? 'max-md:translate-x-0' : 'max-md:-translate-x-full')}>
-        <div className='flex items-center justify-between gap-2.5 px-2 pt-1'>
+    <div className={'nf nf-app-shell ' + (embedded ? 'nf-embedded' : '')}>
+      <aside className={'nf-sidebar nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 ' + (menu ? 'max-md:translate-x-0' : 'max-md:-translate-x-full')}>
+        <div className='nf-sidebar-brand flex items-center justify-between gap-2.5 px-2 pt-1'>
           <div className='flex min-w-0 items-center gap-2.5'><Logo className='size-8' /><span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span></div>
           <button type='button' aria-label={lang.toLowerCase().startsWith('id') ? 'Tutup navigasi' : 'Close navigation'} onClick={() => setMenu(false)} className='nf-sidebar-close grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--line)] text-[var(--mute)] hover:bg-[var(--panel2)] md:hidden'><Icon name='x' className='size-4' /></button>
         </div>
         <button onClick={newChat} className={primary + ' nf-new-chat justify-center'}><Icon name='plus' className='size-5' />{t('newChat')}</button>
-        <nav className='nf-page-nav flex flex-col gap-1 py-1' aria-label='Workspace pages'>
+        <nav className='nf-page-nav nf-sidebar-nav flex flex-col gap-1 py-1' aria-label='Workspace pages'>
           <button onClick={() => openView('chat')} aria-current={view === 'chat' ? 'page' : undefined} className={'nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === 'chat' ? 'is-active' : '')}>
             <Icon name='chat' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Obrolan' : 'Chat'}
           </button>
@@ -870,7 +871,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           </a>
         </nav>
         {projects.length > 0 && <div className='px-1'><Dropdown value={activeProjectId} options={projectOpts} onChange={setActiveProjectId} label={lang.toLowerCase().startsWith('id') ? 'Proyek aktif' : 'Active project'} icon='folder' fullWidth /></div>}
-        <div className='nf-history-heading flex items-center justify-between px-2 pt-1'>
+        <div className='nf-history-heading nf-history-head flex items-center justify-between px-2 pt-1'>
           <span className='text-[10px] font-semibold uppercase tracking-[.14em] text-[var(--mute)]'>{lang.toLowerCase().startsWith('id') ? 'Riwayat chat' : 'Chat history'}</span>
           <span className='text-[10px] tabular-nums text-[var(--mute)]'>{shown.length}</span>
         </div>
@@ -893,10 +894,10 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           {ready && chats.length === 0 && <p className='px-3 text-sm text-[var(--mute)]'>{t('noChats')}</p>}
         </div>
       </aside>
-      {menu && <div className='absolute inset-0 z-10 bg-black/50 backdrop-blur-sm md:hidden' onClick={() => setMenu(false)} />}
+      {menu && <div className='nf-sidebar-scrim absolute inset-0 z-10 bg-black/35 md:hidden' onClick={() => setMenu(false)} />}
 
-      <main className='relative z-10 flex min-w-0 flex-1 flex-col'>
-        <header className='flex items-center gap-2 px-3 py-2.5 md:px-5'>
+      <main className='nf-main relative z-10 flex min-w-0 flex-1 flex-col'>
+        <header className='nf-topbar flex items-center gap-2 px-3 py-2.5 md:px-5'>
           <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
           <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? (activeProject ? activeProject.name + ' · ' : '') + (chat?.title ?? '') : view === 'models' ? 'API keys' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
           <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
@@ -924,7 +925,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
         {view === 'chat' && (
           <>
-            <div className='flex-1 overflow-y-auto px-4 py-4'>
+            <div className='nf-conversation-scroll flex-1 overflow-y-auto px-4 py-4'>
               {messages.length === 0 ? (
                 <div className='nf-welcome mx-auto flex max-w-3xl flex-col items-stretch gap-7 pt-[9vh] text-left'>
                   <div className='nf-welcome-copy'>
@@ -944,7 +945,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   </div>
                 </div>
               ) : (
-                <div className='mx-auto flex max-w-3xl flex-col gap-6'>
+                <div className='nf-message-stream mx-auto flex max-w-3xl flex-col gap-6'>
                   {messages.map((m, i) => {
                     const isLast = i === messages.length - 1;
                     const live = busy && isLast && m.role === 'assistant';
@@ -1008,12 +1009,12 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
               )}
             </div>
 
-            <div className='nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
+            <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
               <div
                 onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
                 onDragLeave={() => setDrag(false)}
                 onDrop={(e) => { e.preventDefault(); setDrag(false); void addFiles(Array.from(e.dataTransfer.files)); }}
-                className={'nf-composer-shell nf-glass rounded-3xl border p-3 shadow-2xl shadow-black/30 transition focus-within:border-[var(--acc)]/70 focus-within:ring-4 focus-within:ring-[var(--acc)]/15 ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
+                className={'nf-composer nf-composer-shell nf-glass rounded-3xl border p-3 shadow-2xl shadow-black/30 transition focus-within:border-[var(--acc)]/70 focus-within:ring-4 focus-within:ring-[var(--acc)]/15 ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
               >
                 {(atts.length > 0 || reading || attErr) && (
                   <div className='nf-pop mb-2.5 flex flex-wrap items-center gap-2'>

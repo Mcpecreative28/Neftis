@@ -197,7 +197,7 @@ export default function DashboardApp() {
           />
 
 
-          <BentoPanel span={12} className='nd-status-card'>
+          <BentoPanel span={12} className='nd-status-card nd-provider-banner'>
             <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connectionLoadError ? dashboardText(locale, 'API keys unavailable') : connected ? dashboardText(locale, 'AI provider ready') : dashboardText(locale, 'Connect an AI provider')}</strong><small>{connectionLoadError ? dashboardText(locale, 'The account vault could not be loaded. Browser data was left untouched.') : connected ? dashboardText(locale, 'A verified model is available in your workspace.') : dashboardText(locale, 'Add an API key to start using your preferred models.')}</small></div></div>
             <Link href='/providers'>{connectionLoadError ? dashboardText(locale, 'Check API keys') : connected ? dashboardText(locale, 'Manage providers') : dashboardText(locale, 'Connect provider')} <Icon name='chevron' /></Link>
           </BentoPanel>

@@ -95,7 +95,7 @@ export default function MemoryNetworkPage() {
 
   return (
     <WorkspaceShell className='nw-shell' active='/memory' user={{ name: session.user.name || session.user.email || 'Workspace', email: session.user.email }} hideHeader>
-      <section className='nw-content'>
+      <section className='nw-content nw-page-content nw-memory-page'>
           <WorkspacePageHeader eyebrow={memoryText(locale, 'AI SYSTEM / CONTEXT GRAPH')} title={memoryText(locale, 'Memory network')} description={memoryText(locale, 'Relasi yang dibangun dari percakapan, proyek, skills, dan model tersimpan.')} />
           <BentoPanel span={12} className='nw-panel nm-cognee-card nmem-cognee-hero'>
             <div className='nm-cognee-mark'><Icon name='network' /></div>

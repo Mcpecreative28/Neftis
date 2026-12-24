@@ -48,7 +48,7 @@ export default function SettingsPage() {
 
   return (
     <WorkspaceShell className='ns-shell' active='/settings' user={{ name, email: session.user.email }} hideHeader>
-      <section className='ns-content'>
+      <section className='ns-content ns-page-content'>
           <WorkspacePageHeader eyebrow={settingsText(locale, 'WORKSPACE / ACCOUNT')} title={settingsText(locale, 'Settings')} description={settingsText(locale, 'Pengaturan asisten dan koneksi dalam satu tempat.')} />
           <BentoGrid className='ns-bento-grid'>
           <BentoPanel span={12} className='ns-section'>
