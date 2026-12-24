@@ -61,7 +61,7 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
 
   return (
     <WorkspaceShell className='nw-shell' active={activePath} user={{ name, email: session.user.email }} hideHeader>
-      <section className='nw-content'>
+      <section className='nw-content nw-page-content'>
         <WorkspacePageHeader eyebrow={workspaceText(locale, eyebrow)} title={workspaceText(locale, title)} />
         {children}
       </section>

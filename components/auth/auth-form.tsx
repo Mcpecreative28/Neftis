@@ -6,6 +6,7 @@ import Link from "next/link";
 import { nextFromLocation } from "@/lib/auth/next-path";
 import { authClient } from "@/lib/auth/client";
 import { useLocale } from "@/components/i18n/LocaleProvider";
+import { Logo } from "@/components/chat/icons";
 
 
 const authId: Record<string, string> = {
@@ -124,9 +125,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="auth-card-top">
           <span className="section-kicker">{authText(locale, 'NEFTIS / ACCOUNT')}</span>
-          <span className="auth-index">01 — 02</span>
         </div>
-        <div className="auth-symbol" aria-hidden="true">✳</div>
+        <div className="auth-symbol" aria-hidden="true"><Logo /></div>
         <h1 id="auth-title">{authText(locale, isRegister ? 'Create your space.' : 'Welcome back.')}</h1>
         <p className="auth-lead">
           {isRegister

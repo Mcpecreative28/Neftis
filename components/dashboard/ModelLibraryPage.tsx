@@ -89,7 +89,7 @@ export default function ModelLibraryPage() {
 
   return (
     <WorkspaceShell className='nw-shell' active='/models' user={{ name: session.user.name || session.user.email || 'Workspace', email: session.user.email }} hideHeader>
-      <section className='nw-content'>
+      <section className='nw-content nw-page-content nw-model-page'>
           <WorkspacePageHeader eyebrow={modelText(locale, 'AI SYSTEM / MODEL REGISTRY')} title={modelText(locale, 'Model Library')} description={modelText(locale, 'Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.')} actions={<Link className='nw-primary' href='/providers'><Icon name='plus' />{modelText(locale, 'Tambah provider')}</Link>} />
           {connectionLoadError && <div className='nm-load-error' role='alert'>API key tersimpan tidak dapat dimuat. Data lama di browser tidak diubah.</div>}
           <BentoGrid className='nm-overview nm-overview-models'><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Verified models')}</span><strong>{verified.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Other discovered')}</span><strong>{pending.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Providers')}</span><strong>{connections.length}</strong></BentoPanel></BentoGrid>
