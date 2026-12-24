@@ -1,5 +1,5 @@
 /* Authenticated workspace frame */
-.ws-root{min-height:100dvh;background:var(--bg);color:var(--text);font-family:var(--font-ui,Inter,system-ui,sans-serif)}
+.ws-root{--fg:var(--text);--acc:var(--accent);--acc2:var(--cyan);min-height:100dvh;background:var(--bg);color:var(--text);font-family:var(--font-ui,Inter,system-ui,sans-serif)}
 .ws-appbar{position:sticky;top:0;z-index:40;display:flex;height:58px;align-items:center;justify-content:space-between;padding:0 clamp(16px,2.5vw,30px);border-bottom:1px solid var(--line);background:var(--surface)}
 .ws-brand{display:inline-flex;align-items:center;gap:9px;color:var(--text);font-family:var(--font-display,var(--font-ui));font-size:16px;font-weight:700;letter-spacing:-.05em}.ws-brand-mark{width:25px;height:25px}
 .ws-appbar-actions{display:flex;align-items:center;gap:8px}.ws-user-name{max-width:220px;overflow:hidden;color:var(--muted);font-size:11px;text-overflow:ellipsis;white-space:nowrap}

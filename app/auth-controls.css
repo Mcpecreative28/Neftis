@@ -1,5 +1,5 @@
 /* Authentication is a first-class Neftis surface and uses the same tokens as the workspace. */
-.auth-page{
+.auth-page{--fg:var(--text);--acc:var(--accent);--acc2:var(--cyan);
   display:grid;place-items:center;align-content:center;gap:12px;
   width:100%;min-height:100dvh;overflow:auto;
   padding:clamp(14px,3vw,34px);
