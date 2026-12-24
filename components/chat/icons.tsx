@@ -1,7 +1,7 @@
 import {
   IconAlignLeft, IconAffiliate, IconArrowRight, IconArrowUp, IconBook, IconBriefcase, IconDeviceDesktop,
   IconBrandGithub, IconBraces, IconBulb, IconCalculator, IconChartLine, IconCheck,
-  IconChevronDown, IconClock, IconCode, IconCompass, IconCopy, IconDownload,
+  IconChevronDown, IconChevronRight, IconChevronLeft, IconChevronUp, IconClock, IconCode, IconCompass, IconCopy, IconDownload,
   IconExternalLink, IconEye, IconEyeOff, IconFileText, IconHeart,
   IconKey, IconLayoutDashboard, IconList, IconLock, IconLogin2, IconMenu2,
   IconMessageCircle, IconMicrophone, IconMoodSmile, IconPalette, IconPaperclip,
@@ -32,7 +32,7 @@ const icons: Record<string, ComponentType<IconProps>> = {
   dashboard: IconLayoutDashboard,
   'log-in': IconLogin2,
   settings: IconSettings,
-  chevron: IconChevronDown,
+  chevron: IconChevronDown,\n  'chevron-right': IconChevronRight,\n  'chevron-left': IconChevronLeft,\n  'chevron-up': IconChevronUp,
   check: IconCheck,
   x: IconX,
   copy: IconCopy,
