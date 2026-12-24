@@ -37,7 +37,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue>({
   theme: 'light',
   accent: 'lime',
-  palette: 'graphite',
+  palette: 'neftis',
   setTheme: () => {},
   setAccent: () => {},
   setPalette: () => {},
@@ -46,7 +46,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 const THEME_KEY = 'neftis:theme:v1';
 const ACCENT_KEY = 'neftis:accent:v1';
 const PALETTE_KEY = 'neftis:palette:v1';
-const DEFAULT_PALETTE: PaletteName = 'graphite';
+const DEFAULT_PALETTE: PaletteName = 'neftis';
 const listeners = new Set<() => void>();
 
 function isTheme(value: string | null): value is ThemeMode {

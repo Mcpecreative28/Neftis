@@ -8,9 +8,9 @@ import { BentoGrid, WorkspacePageHeader } from '@/components/workspace/Workspace
 export type Opt = { value: string; label: string; hint?: string; disabled?: boolean; mark?: 'ok' | 'lock' };
 export type Toast = { id: string; text: string; action?: { label: string; run: () => void } };
 
-export const field = 'w-full rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3.5 py-2.5 text-[var(--fg)] placeholder:text-[var(--mute)]/70 transition focus:border-[var(--acc)] focus:ring-4 focus:ring-[var(--acc)]/15';
-export const primary = 'nf-grad inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-semibold text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:brightness-110 active:scale-[.98] disabled:opacity-40';
-export const ghost = 'inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-4 py-2.5 text-[var(--fg)]! transition hover:border-[var(--acc)] disabled:opacity-50';
+export const field = 'w-full rounded-lg border border-[var(--line)] bg-[var(--panel2)] px-3 py-2.5 text-[var(--fg)] placeholder:text-[var(--mute)]/70 transition focus:border-[var(--acc)] focus:ring-2 focus:ring-[var(--acc)]/15';
+export const primary = 'nf-grad inline-flex items-center gap-2 rounded-lg px-4 py-2.5 font-semibold text-[var(--accfg)]! shadow-none transition hover:brightness-105 active:scale-[.99] disabled:opacity-40';
+export const ghost = 'inline-flex items-center gap-2 rounded-lg border border-[var(--line)] bg-transparent px-4 py-2.5 text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-50';
 
 /** Custom select. Replaces the browser select so the list matches the app. */
 export function Dropdown({
