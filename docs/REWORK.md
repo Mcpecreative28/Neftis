@@ -10,10 +10,10 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 | 2. Token dan komponen dasar | tahap ini | berjalan |
 | 3. Shell dan chat | - | belum |
 | 4. Halaman lain | - | belum |
-| 5. Provider (BYOK) | - | belum |
+| 5. Provider (BYOK) | PR ini | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
 | 6. Fitur AI | - | belum |
 | 7. Tema Natal | PR ini | selesai (dimajukan, mandiri) |
-| 8. Tes, performa, dokumentasi | - | belum |
+| 8. Tes, performa, dokumentasi | PR ini | sebagian (unit tes adapter, URL, tema) |
 
 ## Temuan penting
 
@@ -34,3 +34,10 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - `app/holiday.css`: hanya override token (hijau pinus, merah tua, emas) + animasi salju transform/opacity.
 - `app/layout.tsx`: boot script mencegah kedipan tema; `HolidayTheme` dipasang di root layout.
 - Setelah 6 Januari atribut dilepas otomatis; tema normal kembali tanpa redeploy.
+
+## Catatan tahap provider + pengujian
+
+- `lib/ai/adapters.ts`: lapisan adapter seragam (openai-compatible, anthropic, gemini; base URL kustom default openai-compatible). Implementasi tetap `engine.ts`, perilaku tidak berubah; pemanggilan dari `runner.ts` menyusul di tahap pemecahan ChatApp.
+- Tes vitest murni (tanpa jaringan): ``tests/lib/ai/meta.test.ts``, ``tests/lib/ai/engine.test.ts``, ``tests/lib/security/safe-fetch.test.ts``, ``tests/lib/holiday.test.ts``.
+- `ci.yml`: menambah langkah `npm test`.
+- Kolom "header tambahan" per koneksi memerlukan perubahan skema (`ai_connections`); tidak dilakukan tanpa persetujuan. Tes koneksi sudah ada (`probe`, `/api/verify`), pesan error 401/402/403/429 sudah ada.
