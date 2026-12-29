@@ -1,30 +1,46 @@
 'use client';
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
-type Size = 'sm' | 'md' | 'lg';
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean; leftIcon?: ReactNode; rightIcon?: ReactNode };
-const variantClass: Record<Variant, string> = {
-  primary: 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] focus-visible:ring-[var(--accent)]',
-  secondary: 'bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] hover:bg-[var(--elevated)]',
-  ghost: 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--accent-muted)] hover:text-[var(--text)]',
-  danger: 'bg-[var(--danger)] text-white hover:opacity-90',
-  outline: 'bg-transparent text-[var(--text)] border border-[var(--line-strong)] hover:bg-[var(--surface)]',
+
+import { forwardRef, type ButtonHTMLAttributes } from 'react';
+import { Spinner } from '@/components/chat/icons';
+
+export type ButtonVariant = 'primary' | 'ghost' | 'danger';
+export type ButtonSize = 'sm' | 'md';
+
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  loading?: boolean;
 };
-const sizeClass: Record<Size, string> = {
-  sm: 'h-8 px-3 text-[var(--text-sm)] gap-1.5 rounded-[var(--radius-md)]',
-  md: 'h-9 px-3.5 text-[var(--text-base)] gap-2 rounded-[var(--radius-md)]',
-  lg: 'h-11 px-4 text-[var(--text-md)] gap-2 rounded-[var(--radius-lg)]',
+
+const base = 'inline-flex select-none items-center justify-center gap-2 rounded-[var(--radius-control)] font-medium transition duration-200 ease-[var(--easing)] disabled:cursor-not-allowed disabled:opacity-55 active:scale-[.98]';
+
+const variantClass: Record<ButtonVariant, string> = {
+  primary: 'bg-accent text-accent-ink hover:brightness-95',
+  ghost: 'border border-line bg-surface text-text hover:bg-surface-2',
+  danger: 'border border-danger bg-transparent text-danger hover:bg-danger/10',
 };
+
+const sizeClass: Record<ButtonSize, string> = {
+  sm: 'h-8 px-3 text-xs',
+  md: 'h-10 px-4 text-sm',
+};
+
+/** Primary action control. Label must be a verb ("Simpan", "Tes koneksi"). */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'primary', size = 'md', loading = false, leftIcon, rightIcon, className = '', disabled, children, type = 'button', ...rest }, ref
+  { variant = 'primary', size = 'md', loading = false, disabled, className = '', children, type, ...rest },
+  ref,
 ) {
   return (
-    <button ref={ref} type={type} disabled={disabled || loading} aria-busy={loading || undefined}
-      className={['inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:opacity-50 disabled:pointer-events-none duration-[var(--duration-fast)]', variantClass[variant], sizeClass[size], className].filter(Boolean).join(' ')}
-      {...rest}>
-      {loading ? <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : leftIcon}
+    <button
+      ref={ref}
+      type={type ?? 'button'}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={[base, variantClass[variant], sizeClass[size], className].filter(Boolean).join(' ')}
+      {...rest}
+    >
+      {loading ? <Spinner size={size === 'sm' ? 12 : 14} /> : null}
       {children}
-      {!loading && rightIcon}
     </button>
   );
 });
