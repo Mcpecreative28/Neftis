@@ -39,7 +39,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={[base, variantClass[variant], sizeClass[size], className].filter(Boolean).join(' ')}
       {...rest}
     >
-      {loading ? <Spinner size={size === 'sm' ? 12 : 14} /> : null}
+      {loading ? <Spinner className={size === 'sm' ? 'size-3' : 'size-3.5'} /> : null}
       {children}
     </button>
   );
