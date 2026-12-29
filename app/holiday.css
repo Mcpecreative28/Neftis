@@ -1,0 +1,66 @@
+/* Holiday (Natal & tahun baru) theme. Token overrides and light decoration only;
+   every other rule keeps using the shared tokens. Applied via <html data-holiday="xmas">. */
+
+:root[data-holiday="xmas"]:not([data-theme="dark"]) {
+  --accent: #2f6b3f; /* hijau pinus */
+  --accent-ink: #ffffff;
+  --holiday-red: #8f2f2b; /* merah tua */
+  --holiday-gold: #b98a2e; /* emas */
+}
+:root[data-holiday="xmas"][data-theme="dark"] {
+  --accent: #7fc98b;
+  --accent-ink: #0d1a10;
+  --holiday-red: #e08a84;
+  --holiday-gold: #e3c069;
+}
+
+/* Light snowfall on the welcome screen only. Paused for reduced motion,
+   disabled on weak devices (see HolidayTheme.tsx) and fully removable
+   through the kill switch. */
+.holiday-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-slow) ease var(--easing);
+}
+.holiday-snow.is-visible { opacity: .55; }
+
+.holiday-snow i {
+  position: absolute;
+  top: -3vh;
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--holiday-gold, #b98a2e);
+  animation: holiday-snow-fall linear infinite;
+}
+.holiday-snow i:nth-child(3n) { background: var(--holiday-red, #8f2f2b); width: 4px; height: 4px; }
+.holiday-snow i:nth-child(4n) { background: var(--text); opacity: .35; width: 3px; height: 3px; }
+
+@keyframes holiday-snow-fall {
+  from { transform: translate3d(0, -4vh, 0); }
+  to { transform: translate3d(var(--snow-drift, 0px), 106vh, 0); }
+}
+
+.holiday-exit {
+  position: fixed;
+  top: max(calc(var(--space-2) + env(safe-area-inset-top, 0px)), 8px);
+  right: var(--space-3);
+  z-index: 31;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--easing), border-color var(--duration-fast) var(--easing);
+}
+.holiday-exit:hover { color: var(--text); border-color: var(--border-strong); }
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snow { display: none; }
+}
