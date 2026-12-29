@@ -23,6 +23,10 @@ Neftis keeps its own olive/lime accent and warmer neutral balance. Do not import
 
 ## Foundations
 
+### Token file (canonical)
+
+All tokens live in `styles/tokens.css`, imported once through `app/globals.css`. It defines colour roles, typography, spacing, radius, shadow and motion durations for light and dark, and exposes them to Tailwind 4 through `@theme inline`. `app/themes.css` palettes only override tokens. Component code must not hard-code colours and must not use `!important`. Legacy stylesheets are replaced one by one; never stack a new stylesheet on top of an old one.
+
 ### Color roles
 
 Use semantic roles, not page-specific hard-coded colors:
