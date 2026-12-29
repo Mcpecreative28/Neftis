@@ -32,7 +32,7 @@ describe('buildRequest', () => {
 
   it('targets the Gemini streaming endpoint', () => {
     const req = buildRequest('gemini', route('https://generativelanguage.googleapis.com/v1beta', 'gemini-2.0-flash'), opts);
-    expect(req.url).toContain(':streamGenerateContent');
+    expect(req.url).toContain(encodeURIComponent(':') + 'streamGenerateContent');
   });
 
   it('uses max_tokens on OpenAI-compatible gateways and includes usage when known', () => {
