@@ -12,3 +12,6 @@ Branch: rebuild/v2 | Mulai: 2026-12-29
 8. Tema Natal: aksen + partikel ringan, 1 Des–6 Jan, bisa dimatikan.
 9. i18n: satu kamus ID+EN.
 10. Tidak sentuh main/produksi.
+
+11. Chat Tahap 4: windowing pesan (48 terakhir + show earlier), layout 100dvh, komponen modular ChatHistory/MessageList/Composer/ChatLayout.
+12. AppShell mendukung `sidebarContent` untuk riwayat chat.
