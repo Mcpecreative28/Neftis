@@ -91,6 +91,8 @@ export type AppShellProps = {
   user?: { name: string; email?: string | null };
   title?: ReactNode;
   actions?: ReactNode;
+  /** When set, replaces default workspace navigation in the sidebar. */
+  sidebarContent?: ReactNode;
   rightPanel?: ReactNode;
   rightPanelOpen?: boolean;
   onRightPanelOpenChange?: (open: boolean) => void;
@@ -102,6 +104,7 @@ export function AppShell({
   user,
   title,
   actions,
+  sidebarContent,
   rightPanel,
   rightPanelOpen: rightControlled,
   onRightPanelOpenChange,
@@ -150,8 +153,8 @@ export function AppShell({
             <span aria-hidden className="text-xs">{sidebarCollapsed ? '»' : '«'}</span>
           </IconButton>
         </div>
-        <div className="flex-1 overflow-y-auto">
-          <ShellNavLinks pathname={pathname} collapsed={sidebarCollapsed} />
+        <div className="flex-1 overflow-y-auto min-h-0">
+          {sidebarContent ?? <ShellNavLinks pathname={pathname} collapsed={sidebarCollapsed} />}
         </div>
         {user && !sidebarCollapsed && (
           <div className="border-t border-[var(--line)] p-3 text-[var(--text-xs)] text-[var(--muted)] truncate">{user.name}</div>
@@ -205,7 +208,7 @@ export function AppShell({
       </div>
 
       <Sheet open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} side="left" title="Neftis">
-        <ShellNavLinks pathname={pathname} collapsed={false} onNavigate={() => setMobileNavOpen(false)} />
+        {sidebarContent ?? <ShellNavLinks pathname={pathname} collapsed={false} onNavigate={() => setMobileNavOpen(false)} />}
         {user && <p className="mt-4 text-[var(--text-xs)] text-[var(--muted)] truncate">{user.name}</p>}
       </Sheet>
 
