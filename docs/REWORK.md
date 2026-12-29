@@ -7,13 +7,13 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 | Tahap | PR | Status |
 | --- | --- | --- |
 | 1. Audit | [#106](https://github.com/Mcpecreative28/Neftis/pull/106) | selesai, merge |
-| 2. Token dan komponen dasar | tahap ini | berjalan |
+| 2. Token dan komponen dasar | [#107](https://github.com/Mcpecreative28/Neftis/pull/107) | selesai, merge |
 | 3. Shell dan chat | - | belum |
 | 4. Halaman lain | - | belum |
-| 5. Provider (BYOK) | PR ini | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
+| 5. Provider (BYOK) | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
 | 6. Fitur AI | - | belum |
 | 7. Tema Natal | PR ini | selesai (dimajukan, mandiri) |
-| 8. Tes, performa, dokumentasi | PR ini | sebagian (unit tes adapter, URL, tema) |
+| 8. Tes, performa, dokumentasi | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (unit tes adapter, URL, tema) |
 
 ## Temuan penting
 
@@ -41,3 +41,14 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - Tes vitest murni (tanpa jaringan): ``tests/lib/ai/meta.test.ts``, ``tests/lib/ai/engine.test.ts``, ``tests/lib/security/safe-fetch.test.ts``, ``tests/lib/holiday.test.ts``.
 - `ci.yml`: menambah langkah `npm test`.
 - Kolom "header tambahan" per koneksi memerlukan perubahan skema (`ai_connections`); tidak dilakukan tanpa persetujuan. Tes koneksi sudah ada (`probe`, `/api/verify`), pesan error 401/402/403/429 sudah ada.
+
+## Insiden CI dan perbaikan
+
+- PR #107 memperkenalkan type error: `Spinner` dipanggil dengan prop `size` yang tidak ada; `next build` gagal dan CI merah pada #107, #108, #109, serta push main berikutnya.
+- Perbaikan di PR [#110](https://github.com/Mcpecreative28/Neftis/pull/110) (merge). Setelah merge #110 + #109, status CI terbaru: belum dapat dibaca dari lingkungan kerja ini (halaman Actions ter-cache). Tindak lanjut: pastikan run CI terbaru di main hijau; bila masih merah, periksa langkah lint/test/build.
+
+## Rencana tahap 3 (pecah ChatApp.tsx dan panels.tsx)
+
+- Sasaran: `components/chat/panels/` (models, connectors, skills, personality, plugins, memory), `components/chat/composer.tsx`, `components/chat/message-list.tsx`, `components/chat/status.tsx`.
+- Syarat: baca penuh ChatApp.tsx (74 KB) dan panels.tsx (62 KB) sebelum memindahkan kode; jaga kontrak state internal.
+- Setelah pecah: integrasi AppShell (rencana rebuild/v2-shell) dan virtualisasi daftar pesan.
