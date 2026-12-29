@@ -1,15 +1,14 @@
 # AGENT_CONTINUITY — Rebuild Neftis v2
 
 ## Status (2026-12-29)
-- Branch: `rebuild/v2` (remote up to date)
-- User authorization: may touch main, open PR, merge
-- Tahap 1 Inventaris: **SELESAI**
-- Tahap 2 Fondasi: **SELESAI (UI primitives)**
-  - styles/tokens.css (light/dark/natal)
-  - components/ui: Button, IconButton, Input, Select, Switch, Dialog, Sheet, Menu, Tooltip, Toast, Tabs, Skeleton
-  - globals.css uses tokens
-- Next: Tahap 3 Shell (100dvh, sidebar, command palette), then Chat rewrite
+- PR #103 merged to main (Tahap 1 + 2)
+- Branch: `rebuild/v2-shell`
+- Tahap 3 Shell: **IN PROGRESS**
+  - `components/shell/app-shell.tsx` — 100dvh, sidebar collapsible 260px, mobile drawer, right panel
+  - `components/shell/command-palette.tsx` — Ctrl/Cmd+K
+  - ToastProvider di root layout
+  - Natal auto-detect di theme boot (1 Des–6 Jan)
+- Next: integrasikan AppShell ke halaman workspace, lalu Chat rewrite (Tahap 4)
 
-## Aturan
-- tsc + lint + build after each stage
-- PR + merge allowed by user
+## User authorization
+- May touch main, open PR, merge
