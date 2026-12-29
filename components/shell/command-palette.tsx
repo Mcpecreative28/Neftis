@@ -36,16 +36,10 @@ export function CommandPalette({
   }, [items, query]);
 
   useEffect(() => {
-    if (open) {
-      setQuery('');
-      setActive(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
+    if (!open) return;
+    const id = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(id);
   }, [open]);
-
-  useEffect(() => {
-    setActive(0);
-  }, [query]);
 
   const run = (item: CommandItem) => {
     onClose();
@@ -55,7 +49,7 @@ export function CommandPalette({
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActive((i) => Math.min(i + 1, filtered.length - 1));
+      setActive((i) => Math.min(i + 1, Math.max(filtered.length - 1, 0)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActive((i) => Math.max(i - 1, 0));
@@ -65,13 +59,18 @@ export function CommandPalette({
     }
   };
 
+  const onQueryChange = (value: string) => {
+    setQuery(value);
+    setActive(0);
+  };
+
   return (
     <Dialog open={open} onClose={onClose} className="p-0 max-w-lg overflow-hidden">
       <div className="border-b border-[var(--line)]">
         <input
           ref={inputRef}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="Cari perintah, chat, halaman…"
           className="w-full h-12 px-4 bg-transparent text-[var(--text-md)] text-[var(--text)] placeholder:text-[var(--muted)] outline-none"
