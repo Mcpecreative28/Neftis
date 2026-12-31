@@ -8,7 +8,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 | --- | --- | --- |
 | 1. Audit | [#106](https://github.com/Mcpecreative28/Neftis/pull/106) | selesai, merge |
 | 2. Token dan komponen dasar | [#107](https://github.com/Mcpecreative28/Neftis/pull/107) | selesai, merge |
-| 3. Shell dan chat | - | belum |
+| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118), [#119](https://github.com/Mcpecreative28/Neftis/pull/119), [#120](https://github.com/Mcpecreative28/Neftis/pull/120), [#121](https://github.com/Mcpecreative28/Neftis/pull/121), [#122](https://github.com/Mcpecreative28/Neftis/pull/122), [#123](https://github.com/Mcpecreative28/Neftis/pull/123) | berjalan; fondasi chat dan ekstraksi komponen sudah merge |
 | 4. Halaman lain | - | belum |
 | 5. Provider (BYOK) | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
 | 6. Fitur AI | - | belum |
@@ -19,7 +19,9 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 
 - `app/globals.css` mengimpor `../styles/tokens.css` yang belum ada; tahap 2 membuat file itu sehingga impor kembali valid.
 - Kandidat modul mati: `components/connectors/ConnectorHub.tsx`, `lib/connectors/catalog.ts` (lihat `docs/AUDIT.md`).
-- ``ChatApp.tsx`` (±74 KB) dan ``panels.tsx`` (±62 KB) akan dipecah di tahap 3.
+- `ChatApp.tsx` sudah mulai dipecah: sidebar, composer, empty state, dan renderer pesan dipindah ke komponen khusus; registri prefix/preset dipakai ulang dari modul yang sudah ada.
+- `panels.tsx` sekarang menjadi facade re-export; implementasi Models, MCP, Skills, Personality, dan Plugins berada di `components/chat/panels/`.
+- Setelah ekstraksi P0 saat ini, `ChatApp.tsx` sekitar 64.6 KB / 1.058 baris (sebelumnya sekitar 81 KB / 1.172 baris). Pemecahan state dan job runner masih perlu dilanjutkan.
 
 ## Catatan tahap 2
 
@@ -47,8 +49,19 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - PR #107 memperkenalkan type error: `Spinner` dipanggil dengan prop `size` yang tidak ada; `next build` gagal dan CI merah pada #107, #108, #109, serta push main berikutnya.
 - Perbaikan di PR [#110](https://github.com/Mcpecreative28/Neftis/pull/110) (merge). Setelah merge #110 + #109, status CI terbaru: belum dapat dibaca dari lingkungan kerja ini (halaman Actions ter-cache). Tindak lanjut: pastikan run CI terbaru di main hijau; bila masih merah, periksa langkah lint/test/build.
 
-## Rencana tahap 3 (pecah ChatApp.tsx dan panels.tsx)
+## Tahap 3 — progres pemecahan chat
 
-- Sasaran: `components/chat/panels/` (models, connectors, skills, personality, plugins, memory), `components/chat/composer.tsx`, `components/chat/message-list.tsx`, `components/chat/status.tsx`.
-- Syarat: baca penuh ChatApp.tsx (74 KB) dan panels.tsx (62 KB) sebelum memindahkan kode; jaga kontrak state internal.
-- Setelah pecah: integrasi AppShell (rencana rebuild/v2-shell) dan virtualisasi daftar pesan.
+- PR #118: fondasi UX P0 chat (mode composer, header mobile, quick settings, response details, status offline/fallback, pemulihan draft) — merge; CI lint/test/build lulus.
+- PR #119: panel Models, MCP, Skills, Personality, Plugins dipisah menjadi modul; `panels.tsx` dipertahankan sebagai facade kompatibilitas — merge; CI lulus.
+- PR #120: sidebar workspace dan riwayat chat dipindah ke `ChatSidebar.tsx` — merge; CI lulus.
+- PR #121: empty state dan renderer percakapan dipindah ke `EmptyState.tsx` dan `ConversationMessages.tsx` — merge; CI lulus.
+- PR #122: composer, lampiran, mode chips, textarea, send/stop/mic, drag/drop dan paste dipindah ke `ChatComposer.tsx` — merge; CI lulus.
+- PR #123: registri prefix AI, preset personality, navigasi, dan suggestion config tidak lagi diduplikasi di ChatApp — merge; CI lulus.
+
+### Langkah berikutnya
+
+1. Pisahkan state dan job orchestration dari `ChatApp.tsx` tanpa mengubah kontrak submit/stream/abort/Work.
+2. Audit komponen lama `Composer.tsx`, `MessageList.tsx`, `ChatHistory.tsx`, `ChatLayout.tsx`. Hapus hanya setelah seluruh repo membuktikan tidak ada import langsung maupun barrel consumer.
+3. Pecah overlay response details dan quick settings ke komponen mandiri.
+4. Konsolidasikan stylesheet chat sesuai `DESIGN.md` setelah pemetaan selector/import dan regresi visual; jangan hapus CSS hanya berdasarkan nama file.
+5. Jalankan browser QA nyata pada viewport PRD (320, 360, 390, 430, 768, 1024, 1440) dan keyboard walkthrough. Sampai dijalankan, hasil tersebut tetap NOT VERIFIED.
