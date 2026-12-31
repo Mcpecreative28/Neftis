@@ -25,6 +25,7 @@ import { buildRequestBody, getRoutes, taskForPrefix } from './chat-request';
 import { useChatUiState } from './useChatUiState';
 import { useChatVoice } from './useChatVoice';
 import { useChatAttachments } from './useChatAttachments';
+import type { Att } from './files';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
