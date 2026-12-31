@@ -70,7 +70,7 @@ export function useChatVoice({ lang, input, setInput, t, toast }: VoiceOptions) 
     };
     instance.onerror = (event) => {
       setListening(false);
-      setRecognition((current) => current === instance ? null : current);
+      if (recognition.current === instance) recognition.current = null;
       const messages: Record<string, string> = {
         'not-allowed': t('micPermission'),
         'service-not-allowed': t('micPermission'),
