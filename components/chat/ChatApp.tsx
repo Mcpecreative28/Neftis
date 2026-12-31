@@ -23,7 +23,8 @@ import { runChat } from './chat-runner';
 import { useChatPersistence, writeChatStorage } from './useChatPersistence';
 import { buildSystemContext } from './chat-system-context';
 import { buildRequestBody, getRoutes, taskForPrefix } from './chat-request';
-import { useChatUiState, type SpeechRecognitionInstance } from './useChatUiState';
+import { useChatUiState } from './useChatUiState';
+import { useChatVoice } from './useChatVoice';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
@@ -50,7 +51,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [connLoadError, setConnLoadError] = useState('');
   const [mcps, setMcps] = useState<McpServer[]>([]);
   const [busy, setBusy] = useState(false);
-  const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, atts, setAtts, attErr, setAttErr, reading, setReading, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, listening, setListening, speaking, setSpeaking, runStartedAt, setRunStartedAt, endRef, taRef, abortRef, recRef } = useChatUiState(initialView, busy);
+  const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, atts, setAtts, attErr, setAttErr, reading, setReading, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, runStartedAt, setRunStartedAt, endRef, taRef, abortRef } = useChatUiState(initialView, busy);
   const { ready, skills, setSkills, prefs, setPrefs, level, setLevel, chats, setChats, projects, setProjects, activeProjectId, setActiveProjectId, activeId, setActiveId } = useChatPersistence(busy);
 
   useEffect(() => {
@@ -102,6 +103,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     setToasts((ts) => [...ts.slice(-2), { id, text, action }]);
     setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), action ? 6000 : 3500);
   };
+  const { listening, speaking, toggleMic, speak } = useChatVoice({ lang, input, setInput, t, toast });
 
   const patchConn = (id: string, p: Partial<Conn>) => setConns((cs) => cs.map((c) => (c.id === id ? { ...c, ...p } : c)));
   const markConn = (id: string, status: number, msg: string) => {
@@ -272,70 +274,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     a.download = 'neftis-reply.md';
     a.click();
     URL.revokeObjectURL(url);
-  };
-
-  const toggleMic = () => {
-    const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognitionInstance; webkitSpeechRecognition?: new () => SpeechRecognitionInstance };
-    const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!C) { toast(t('noMic')); return; }
-    if (listening) { recRef.current?.stop(); return; }
-
-    const base = input.trimEnd() ? input.trimEnd() + ' ' : '';
-    const r = new C();
-    let latest = '';
-    r.lang = lang.toLowerCase().startsWith('id') ? 'id-ID' : (navigator.language || 'en-US');
-    r.interimResults = true;
-    // A single session per tap is more reliable on mobile browsers than
-    // continuous recognition that may silently stop after a pause.
-    r.continuous = false;
-    r.onresult = (event) => {
-      let finalText = '';
-      let interimText = '';
-      for (let i = 0; i < event.results.length; i++) {
-        const result = event.results[i];
-        const transcript = result[0]?.transcript ?? '';
-        if (result.isFinal) finalText += transcript;
-        else interimText += transcript;
-      }
-      latest = (finalText + interimText).trim();
-      setInput(base + latest);
-    };
-    r.onend = () => {
-      if (latest) setInput(base + latest);
-      setListening(false);
-      if (recRef.current === r) recRef.current = null;
-    };
-    r.onerror = (event) => {
-      setListening(false);
-      if (recRef.current === r) recRef.current = null;
-      const messages: Record<string, string> = {
-        'not-allowed': t('micPermission'),
-        'service-not-allowed': t('micPermission'),
-        'audio-capture': t('micNoAudio'),
-        network: t('micNetwork'),
-      };
-      if (event.error && event.error !== 'no-speech') toast(messages[event.error] ?? t('micError'));
-    };
-    recRef.current = r;
-    setListening(true);
-    try { r.start(); }
-    catch {
-      recRef.current = null;
-      setListening(false);
-      toast(t('micError'));
-    }
-  };
-
-  const speak = (x: string) => {
-    const sy = window.speechSynthesis;
-    if (!sy) return;
-    if (speaking) { sy.cancel(); setSpeaking(false); return; }
-    const u = new SpeechSynthesisUtterance(x.replace(/[*_`#>~|]/g, ''));
-    u.lang = navigator.language || 'en';
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    sy.speak(u);
   };
 
   const thinkOpts: Opt[] = [
