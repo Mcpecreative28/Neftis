@@ -1,6 +1,6 @@
-type Translate = (key: string) => string;
+import type { T } from './i18n';
 
-export function useChatMessageActions(toast: (message: string) => void, t: Translate) {
+export function useChatMessageActions(toast: (message: string) => void, t: T) {
   const copy = (value: string) => {
     navigator.clipboard?.writeText(value)?.then(() => toast(t('copied'))).catch(() => {});
   };
