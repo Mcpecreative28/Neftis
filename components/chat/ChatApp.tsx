@@ -938,6 +938,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           reasoningLabel={t('thinkLevel')}
           menuOpen={() => setMenu(true)}
           moreOpen={() => setQuickSettingsOpen(true)}
+          onConnect={() => openView('models')}
           hasConnection={Boolean(primaryConn)}
           modelValue={curVal}
           modelOptions={modelOpts}
