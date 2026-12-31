@@ -8,7 +8,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 | --- | --- | --- |
 | 1. Audit | [#106](https://github.com/Mcpecreative28/Neftis/pull/106) | selesai, merge |
 | 2. Token dan komponen dasar | [#107](https://github.com/Mcpecreative28/Neftis/pull/107) | selesai, merge |
-| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#126](https://github.com/Mcpecreative28/Neftis/pull/126), [#127](https://github.com/Mcpecreative28/Neftis/pull/127), [#128](https://github.com/Mcpecreative28/Neftis/pull/128) | berjalan; fondasi UX, ekstraksi komponen, job runner, dan request context sudah merge |
+| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#129](https://github.com/Mcpecreative28/Neftis/pull/129) | berjalan; fondasi UX, komponen, job runner, request context, persistence, dan transient UI state sudah merge |
 | 4. Halaman lain | - | belum |
 | 5. Provider (BYOK) | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
 | 6. Fitur AI | - | belum |
@@ -21,7 +21,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - Kandidat modul mati: `components/connectors/ConnectorHub.tsx`, `lib/connectors/catalog.ts` (lihat `docs/AUDIT.md`).
 - `ChatApp.tsx` sudah mulai dipecah: sidebar, composer, empty state, dan renderer pesan dipindah ke komponen khusus; registri prefix/preset dipakai ulang dari modul yang sudah ada.
 - `panels.tsx` sekarang menjadi facade re-export; implementasi Models, MCP, Skills, Personality, dan Plugins berada di `components/chat/panels/`.
-- Setelah ekstraksi tahap ini, `ChatApp.tsx` sekitar 34.6 KB / 703 baris (sebelumnya sekitar 81 KB / 1.172 baris). State, request context, dan beberapa event handler masih perlu dipisah.
+- Setelah PR #129, `ChatApp.tsx` sekitar 25.1 KB / 539 baris (sebelumnya sekitar 81 KB / 1.172 baris). Request routing/payload, system context, persistent state, transient UI state, dan lifecycle online/clock sudah dipindah ke modul khusus. Event handler tingkat fitur masih perlu dipisah secara selektif.
 
 ## Catatan tahap 2
 
@@ -39,7 +39,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 
 ## Catatan tahap provider + pengujian
 
-- `lib/ai/adapters.ts`: lapisan adapter seragam (openai-compatible, anthropic, gemini; base URL kustom default openai-compatible). Implementasi tetap `engine.ts`, perilaku tidak berubah; pemanggilan dari `runner.ts` menyusul di tahap pemecahan ChatApp.
+- `lib/ai/adapters.ts`: lapisan adapter seragam (openai-compatible, anthropic, gemini; base URL kustom default openai-compatible). Integrasi adapter ke jalur eksekusi provider harus tetap diaudit terpisah; jangan menganggap adapter aktif hanya karena modul dan tes tersedia.
 - Tes vitest murni (tanpa jaringan): ``tests/lib/ai/meta.test.ts``, ``tests/lib/ai/engine.test.ts``, ``tests/lib/security/safe-fetch.test.ts``, ``tests/lib/holiday.test.ts``.
 - `ci.yml`: menambah langkah `npm test`.
 - Kolom "header tambahan" per koneksi memerlukan perubahan skema (`ai_connections`); tidak dilakukan tanpa persetujuan. Tes koneksi sudah ada (`probe`, `/api/verify`), pesan error 401/402/403/429 sudah ada.
@@ -47,7 +47,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 ## Insiden CI dan perbaikan
 
 - PR #107 memperkenalkan type error: `Spinner` dipanggil dengan prop `size` yang tidak ada; `next build` gagal dan CI merah pada #107, #108, #109, serta push main berikutnya.
-- Perbaikan di PR [#110](https://github.com/Mcpecreative28/Neftis/pull/110) (merge). Setelah merge #110 + #109, status CI terbaru: belum dapat dibaca dari lingkungan kerja ini (halaman Actions ter-cache). Tindak lanjut: pastikan run CI terbaru di main hijau; bila masih merah, periksa langkah lint/test/build.
+- Perbaikan di PR [#110](https://github.com/Mcpecreative28/Neftis/pull/110) (merge). CI pada rangkaian refactor chat terbaru sudah diperiksa langsung: lint, unit tests, dan production build lulus pada PR yang digabung.
 
 ## Tahap 3 — progres pemecahan chat
 
@@ -58,7 +58,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - PR #122: composer, lampiran, mode chips, textarea, send/stop/mic, drag/drop dan paste dipindah ke `ChatComposer.tsx` — merge; CI lulus.
 - PR #123: registri prefix AI, preset personality, navigasi, dan suggestion config tidak lagi diduplikasi di ChatApp — merge; CI lulus.
 - PR #124: response details dan quick settings dipindah ke `ChatOverlays.tsx` — merge; CI lulus.
-- PR #125: loop job chat/Work, polling, progress events, cancellation, dan recovery draft dipindah ke `chat-runner.ts`; event reader memakai `stream.ts` — merge; CI lint/test/build lulus.
+- PR #125: loop job chat/Work, polling, progress events, cancellation, dan recovery draft dipindah ke `chat-runner.ts`; event reader memakai `stream.ts` — merge; CI lint/test/build lulus.\n- PR #126: task mapping, BYOK route selection, message/attachment serialization, dan request body dipindah ke `chat-request.ts`; tes routing dan payload ditambahkan — merge; CI lulus.\n- PR #127: state persisten chat/proyek/skill/preferences/level, active selection, hidrasi dan persistensi localStorage dipindah ke `useChatPersistence.ts`; storage keys, URL selection, batas 50 chat, dan attachment metadata dipertahankan — merge; CI lulus.\n- PR #128: system context builder dipindah ke `chat-system-context.ts`; preset, profil, proyek aktif, AI prefix, Cognee, waktu/bahasa, local memory, dan skill aktif dipertahankan — merge; CI lulus.\n- PR #129: transient UI state, refs, online/offline listener, dan clock lifecycle dipindah ke `useChatUiState.ts`; voice recognition, abort ref, toast, overlay, dan job pause state tetap berada pada lifecycle ChatApp yang sama — merge; CI lulus.
 
 ### Langkah berikutnya
 
