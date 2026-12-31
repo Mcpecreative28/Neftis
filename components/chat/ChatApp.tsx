@@ -28,6 +28,7 @@ import { useChatAttachments } from './useChatAttachments';
 import { useChatConversationActions } from './useChatConversationActions';
 import { useChatNavigationActions } from './useChatNavigationActions';
 import { useChatStopAction } from './useChatStopAction';
+import { useChatMessageActions } from './useChatMessageActions';
 import type { Att } from './files';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -228,15 +229,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     t,
   });
 
-  const copy = (x: string) => { navigator.clipboard?.writeText(x)?.then(() => toast(t('copied'))).catch(() => {}); };
-  const saveMd = (x: string) => {
-    const url = URL.createObjectURL(new Blob([x], { type: 'text/markdown' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'neftis-reply.md';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const { copy, saveMarkdown: saveMd } = useChatMessageActions(toast, t);
 
   const thinkOpts: Opt[] = [
     { value: 'auto', label: t('tAuto'), hint: t('hAuto') },
