@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Att } from './files';
 import type { View } from './ChatSidebar';
 import type { Toast } from './ui';
 import type { Msg } from './types';
@@ -16,9 +15,6 @@ export function useChatUiState(initialView: View, busy: boolean) {
   const [detailMessage, setDetailMessage] = useState<Msg | null>(null);
   const [input, setInput] = useState('');
   const [selectedPrefix, setSelectedPrefix] = useState('');
-  const [atts, setAtts] = useState<Att[]>([]);
-  const [attErr, setAttErr] = useState('');
-  const [reading, setReading] = useState(false);
   const [pausedJobId, setPausedJobId] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [search, setSearch] = useState('');
@@ -66,9 +62,6 @@ export function useChatUiState(initialView: View, busy: boolean) {
     detailMessage, setDetailMessage,
     input, setInput,
     selectedPrefix, setSelectedPrefix,
-    atts, setAtts,
-    attErr, setAttErr,
-    reading, setReading,
     pausedJobId, setPausedJobId,
     now, setNow,
     search, setSearch,

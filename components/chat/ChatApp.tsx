@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ToastStack, type Opt, type Toast } from './ui';
 import { Icon } from './icons';
-import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT } from './i18n';
 import { NAV, IDEAS } from './chat-config';
 import { AI_PREFIXES } from './ai-prefixes';
@@ -25,6 +24,8 @@ import { buildSystemContext } from './chat-system-context';
 import { buildRequestBody, getRoutes, taskForPrefix } from './chat-request';
 import { useChatUiState } from './useChatUiState';
 import { useChatVoice } from './useChatVoice';
+import { useChatAttachments } from './useChatAttachments';
+import type { Att } from './files';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
@@ -51,8 +52,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [connLoadError, setConnLoadError] = useState('');
   const [mcps, setMcps] = useState<McpServer[]>([]);
   const [busy, setBusy] = useState(false);
-  const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, atts, setAtts, attErr, setAttErr, reading, setReading, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, runStartedAt, setRunStartedAt, endRef, taRef, abortRef } = useChatUiState(initialView, busy);
+  const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, runStartedAt, setRunStartedAt, endRef, taRef, abortRef } = useChatUiState(initialView, busy);
   const { ready, skills, setSkills, prefs, setPrefs, level, setLevel, chats, setChats, projects, setProjects, activeProjectId, setActiveProjectId, activeId, setActiveId } = useChatPersistence(busy);
+  const { attachments: atts, setAttachments: setAtts, attachmentError: attErr, reading, addFiles, removeAttachment, clearAttachments } = useChatAttachments(t);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLang(locale === 'auto' ? deviceLocale : locale), 0);
@@ -212,8 +214,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     const userMsg: Msg = { role: 'user', content: content || '...', ...(prefix ? { prefix } : {}), ...(atts.length ? { files: atts } : {}) };
     setInput('');
     setSelectedPrefix('');
-    setAtts([]);
-    setAttErr('');
+    clearAttachments();
     void run(id, [...prior, userMsg]);
   };
 
@@ -243,27 +244,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     setChats((cs) => cs.filter((x) => x.id !== id));
     if (id === activeId) newChat();
     if (c) toast(t('chatGone'), { label: t('undo'), run: () => setChats((cs) => { const a = [...cs]; a.splice(Math.min(idx, a.length), 0, c); return a; }) });
-  };
-
-  const addFiles = async (files: File[]) => {
-    if (files.length === 0) return;
-    setAttErr('');
-    setReading(true);
-    try {
-      const out: Att[] = [];
-      for (const f of files.slice(0, 8)) {
-        if (f.type.startsWith('image/')) out.push(await fromImage(f));
-        else if (f.type.startsWith('video/')) out.push(...(await fromVideo(f)));
-        else out.push(await fromDoc(f));
-      }
-      const all = [...atts, ...out];
-      if (all.reduce((n, a) => n + a.size, 0) > MAX_TOTAL) setAttErr(t('tooBig'));
-      else setAtts(all);
-    } catch (e) {
-      setAttErr(e instanceof Error ? e.message : t('failed'));
-    } finally {
-      setReading(false);
-    }
   };
 
   const copy = (x: string) => { navigator.clipboard?.writeText(x)?.then(() => toast(t('copied'))).catch(() => {}); };
@@ -421,7 +401,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
               attachments={atts}
               reading={reading}
               attachmentError={attErr}
-              onRemoveAttachment={(id) => setAtts((current) => current.filter((item) => item.id !== id))}
+              onRemoveAttachment={removeAttachment}
               input={input}
               onInputChange={setInput}
               busy={busy}
