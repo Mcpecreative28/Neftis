@@ -21,6 +21,7 @@ import { CommandPalette } from '@/components/shell/command-palette';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { runChat } from './chat-runner';
+import { useChatPersistence, writeChatStorage } from './useChatPersistence';
 import { buildRequestBody, getRoutes, taskForPrefix } from './chat-request';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -35,7 +36,6 @@ const shortModelName = (id: string) => {
   const name = id.split('/').filter(Boolean).pop() || id;
   return name.length > 30 ? name.slice(0, 27) + '…' : name;
 };
-type ProjectContext = { id: string; name: string; description?: string; instructions?: string; chatIds?: string[] };
 type SpeechResult = { transcript: string };
 type SpeechResultList = ArrayLike<SpeechResult> & { isFinal: boolean };
 type Rec = {
@@ -43,27 +43,6 @@ type Rec = {
   onresult: ((e: { resultIndex: number; results: ArrayLike<SpeechResultList> }) => void) | null;
   onend: (() => void) | null; onerror: ((e: { error?: string }) => void) | null;
 };
-
-const DEFAULT_PREFS: Prefs = { preset: 'default', about: '', custom: '', plugins: { time: true, lang: true, brief: false }, builtinPlugins: ['calculator', 'datetime', 'json', 'text'], maxOut: '' };
-function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function write(key: string, value: unknown) {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* storage unavailable or full */
-  }
-}
-
-
-
 
 export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
   const router = useRouter();
@@ -74,7 +53,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const signedIn = Boolean(authSession?.user);
   const [lang, setLang] = useState('en');
   const t = makeT(lang);
-  const [ready, setReady] = useState(false);
   const [view, setView] = useState<View>(initialView);
   const [menu, setMenu] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -85,19 +63,13 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [conns, setConns] = useState<Conn[]>([]);
   const [connLoadError, setConnLoadError] = useState('');
   const [mcps, setMcps] = useState<McpServer[]>([]);
-  const [skills, setSkills] = useState<Skill[]>([]);
-  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
-  const [level, setLevel] = useState<Level>('auto');
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [projects, setProjects] = useState<ProjectContext[]>([]);
-  const [activeProjectId, setActiveProjectId] = useState('');
-  const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [selectedPrefix, setSelectedPrefix] = useState('');
   const [atts, setAtts] = useState<Att[]>([]);
   const [attErr, setAttErr] = useState('');
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { ready, skills, setSkills, prefs, setPrefs, level, setLevel, chats, setChats, projects, setProjects, activeProjectId, setActiveProjectId, activeId, setActiveId } = useChatPersistence(busy);
   const [pausedJobId, setPausedJobId] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [search, setSearch] = useState('');
@@ -110,27 +82,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const abortRef = useRef<AbortController | null>(null);
   const [runStartedAt, setRunStartedAt] = useState(0);
   const recRef = useRef<Rec | null>(null);
-
-  useEffect(() => {
-    const tm = setTimeout(() => {
-      // Keep legacy browser credentials intact until an authenticated vault migration succeeds.
-      setConns([]);
-      setMcps([]);
-      setSkills(read('nf-skills', []));
-      setPrefs({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>('nf-prefs', {}) });
-      setLevel(read<Level>('nf-think', 'auto'));
-      const savedChats = read<Chat[]>('nf-chats', []);
-      const savedProjects = read<ProjectContext[]>('nf-projects', []);
-      setProjects(savedProjects);
-      const requestedProject = new URLSearchParams(window.location.search).get('project') ?? '';
-      if (savedProjects.some((project) => project.id === requestedProject)) setActiveProjectId(requestedProject);
-      setChats(savedChats);
-      const requestedChat = new URLSearchParams(window.location.search).get('chat');
-      if (requestedChat && savedChats.some((item) => item.id === requestedChat)) setActiveId(requestedChat);
-      setReady(true);
-    }, 0);
-    return () => clearTimeout(tm);
-  }, []);
 
   useEffect(() => {
     const syncOnline = () => setOnline(navigator.onLine);
@@ -176,17 +127,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
 
 
-  useEffect(() => { if (ready) write('nf-skills', skills); }, [skills, ready]);
-  useEffect(() => { if (ready) write('nf-prefs', prefs); }, [prefs, ready]);
-  useEffect(() => { if (ready) write('nf-think', level); }, [level, ready]);
-  useEffect(() => {
-    if (!ready) return;
-    const slim = chats.slice(0, 50).map((c) => ({
-      ...c,
-      messages: c.messages.map((m) => (m.files ? { ...m, files: m.files.map(({ id, kind, name, mime, size }) => ({ id, kind, name, mime, size })) } : m)),
-    }));
-    write('nf-chats', slim);
-  }, [chats, ready, busy]);
   useEffect(() => {
     const initial = window.setTimeout(() => setNow(Date.now()), 0);
     const timer = window.setInterval(() => setNow(Date.now()), 15000);
@@ -337,7 +277,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     if (activeProjectId) {
       const nextProjects = projects.map((project) => project.id !== activeProjectId || (project.chatIds ?? []).includes(id) ? project : { ...project, chatIds: [...(project.chatIds ?? []), id] });
       setProjects(nextProjects);
-      write('nf-projects', nextProjects);
+      writeChatStorage('nf-projects', nextProjects);
     }
     const prior = chats.find((c) => c.id === id)?.messages ?? [];
     const userMsg: Msg = { role: 'user', content: content || '...', ...(prefix ? { prefix } : {}), ...(atts.length ? { files: atts } : {}) };
