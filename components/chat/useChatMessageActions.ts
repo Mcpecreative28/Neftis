@@ -1,5 +1,3 @@
-import type { Toast } from './ui';
-
 type Translate = (key: string) => string;
 
 export function useChatMessageActions(toast: (message: string) => void, t: Translate) {
