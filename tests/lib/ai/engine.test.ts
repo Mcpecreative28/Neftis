@@ -32,7 +32,9 @@ describe('buildRequest', () => {
 
   it('targets the Gemini streaming endpoint', () => {
     const req = buildRequest('gemini', route('https://generativelanguage.googleapis.com/v1beta', 'gemini-2.0-flash'), opts);
-    expect(req.url).toContain(encodeURIComponent(':') + 'streamGenerateContent');
+    // Google uses a colon in the path (model:streamGenerateContent); only the model id is URI-encoded.
+    expect(req.url).toContain(':streamGenerateContent');
+    expect(req.url).toContain('alt=sse');
   });
 
   it('uses max_tokens on OpenAI-compatible gateways and includes usage when known', () => {

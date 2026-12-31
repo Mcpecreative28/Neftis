@@ -147,7 +147,6 @@ export function AppShell({
           <div className="flex-1" />
           <IconButton
             label={sidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-            size="sm"
             onClick={() => setSidebarCollapsed((v) => !v)}
           >
             <span aria-hidden className="text-xs">{sidebarCollapsed ? '»' : '«'}</span>
@@ -163,7 +162,7 @@ export function AppShell({
 
       <div className="flex flex-1 min-w-0 flex-col">
         <header className="flex items-center gap-2 h-12 px-3 border-b border-[var(--line)] bg-[var(--surface)] shrink-0">
-          <IconButton label="Menu" size="sm" className="md:hidden" onClick={() => setMobileNavOpen(true)}>
+          <IconButton label="Menu" className="md:hidden" onClick={() => setMobileNavOpen(true)}>
             <span aria-hidden>☰</span>
           </IconButton>
           <div className="min-w-0 flex-1">
@@ -179,13 +178,12 @@ export function AppShell({
               </button>
             )}
           </div>
-          <IconButton label="Command palette" size="sm" onClick={openCmd}>
+          <IconButton label="Command palette" onClick={openCmd}>
             <span aria-hidden className="text-xs">⌘K</span>
           </IconButton>
           {rightPanel && (
             <IconButton
               label={rightOpen ? 'Tutup panel' : 'Buka panel'}
-              size="sm"
               onClick={() => setRightOpen(!rightOpen)}
             >
               <span aria-hidden>▦</span>
