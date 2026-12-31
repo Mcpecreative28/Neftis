@@ -365,6 +365,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
               listening={listening}
               composerFocused={composerFocused}
               selectedPrefix={selectedPrefix}
+              textareaRef={taRef}
               onFocus={() => setComposerFocused(true)}
               onBlur={() => setComposerFocused(false)}
               onPasteFiles={addFiles}
