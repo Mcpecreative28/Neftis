@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation';
 import { Dropdown, ToastStack, field, primary, type Opt, type Toast } from './ui';
 import { Icon, Spinner } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
-import { makeT, type Key } from './i18n';
+import { makeT } from './i18n';
+import { NAV, IDEAS } from './chat-config';
 import { AI_PREFIXES } from './ai-prefixes';
 import { STYLE } from './style-presets';
 import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
 import ConnectorHub from '@/components/connectors/ConnectorHub';
 import ChatHeader from './ChatHeader';
-import ChatSidebar from './ChatSidebar';
+import ChatSidebar, { type View } from './ChatSidebar';
 import ChatComposer from './ChatComposer';
 import EmptyState from './EmptyState';
 import ConversationMessages from './ConversationMessages';
@@ -26,7 +27,6 @@ import './chat.css';
 import './extras.css';
 import './chat-layout.css';
 
-type View = 'chat' | 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
 const currentTime = () => Date.now();
 const shortModelName = (id: string) => {
   const name = id.split('/').filter(Boolean).pop() || id;
@@ -43,20 +43,6 @@ type Rec = {
 };
 
 const DEFAULT_PREFS: Prefs = { preset: 'default', about: '', custom: '', plugins: { time: true, lang: true, brief: false }, builtinPlugins: ['calculator', 'datetime', 'json', 'text'], maxOut: '' };
-const NAV: { id: View; key: Key; icon: string }[] = [
-  { id: 'personality', key: 'personality', icon: 'personality' },
-  { id: 'connectors', key: 'connectors', icon: 'server' },
-  { id: 'skills', key: 'skills', icon: 'spark' },
-  { id: 'plugins', key: 'plugins', icon: 'puzzle' },
-  { id: 'models', key: 'models', icon: 'plug' },
-];
-const IDEAS: { icon: string; t: Key; p: Key; d: Key }[] = [
-  { icon: 'code', t: 'i1t', p: 'i1p', d: 'i1d' },
-  { icon: 'pen', t: 'i2t', p: 'i2p', d: 'i2d' },
-  { icon: 'search', t: 'i3t', p: 'i3p', d: 'i3d' },
-  { icon: 'spark', t: 'i4t', p: 'i4p', d: 'i4d' },
-];
-
 function read<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
