@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Icon, Spinner } from './icons';
 import { extOf, makeFile } from './artifacts';
+import { useLocale } from '@/components/i18n/LocaleProvider';
 
 const TXT = {
   en: { writing: 'Writing file', download: 'Download', save: 'Save to artifacts', saved: 'Saved', preview: 'Preview', hide: 'Hide', record: 'Render video', rendering: 'Rendering', failed: 'Could not create the file', retry: 'Retry' },
@@ -15,7 +16,8 @@ const btn = 'inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(
 /** Download card for a file block written by the model. */
 export default function FileCard({ name, content, closed }: { name: string; content: string; closed: boolean }) {
   const ext = extOf(name);
-  const L = typeof navigator !== 'undefined' && /^(id|in)/i.test(navigator.language) ? TXT.id : TXT.en;
+  const { locale } = useLocale();
+  const L = TXT[locale];
   const [url, setUrl] = useState('');
   const [size, setSize] = useState(0);
   const [busy, setBusy] = useState(false);

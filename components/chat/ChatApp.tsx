@@ -11,6 +11,9 @@ import { makeT, type Key } from './i18n';
 import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
 import ConnectorHub from '@/components/connectors/ConnectorHub';
 import { PrefixChips } from './PrefixChips';
+import ChatHeader from './ChatHeader';
+import { CommandPalette } from '@/components/shell/command-palette';
+import { Sheet } from '@/components/ui/sheet';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -22,6 +25,10 @@ import './chat-layout.css';
 
 type View = 'chat' | 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
 const currentTime = () => Date.now();
+const shortModelName = (id: string) => {
+  const name = id.split('/').filter(Boolean).pop() || id;
+  return name.length > 30 ? name.slice(0, 27) + '…' : name;
+};
 type Ev = Record<string, unknown>;
 type ProjectContext = { id: string; name: string; description?: string; instructions?: string; chatIds?: string[] };
 type SpeechResult = { transcript: string };
@@ -212,7 +219,7 @@ function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
 
 export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
   const router = useRouter();
-  const { locale: deviceLocale } = useLocale();
+  const { locale: deviceLocale, preference: localePreference, setPreference: setLocalePreference } = useLocale();
   const { theme, setTheme } = useTheme();
   const isLightTheme = theme === 'light' || (theme === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches);
   const { data: authSession, isPending: authPending } = authClient.useSession();
@@ -222,6 +229,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<View>(initialView);
   const [menu, setMenu] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [quickSettingsOpen, setQuickSettingsOpen] = useState(false);
+  const [composerFocused, setComposerFocused] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [detailMessage, setDetailMessage] = useState<Msg | null>(null);
   const [conns, setConns] = useState<Conn[]>([]);
   const [connLoadError, setConnLoadError] = useState('');
   const [mcps, setMcps] = useState<McpServer[]>([]);
@@ -275,6 +287,17 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   }, []);
 
   useEffect(() => {
+    const syncOnline = () => setOnline(navigator.onLine);
+    syncOnline();
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    return () => {
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOnline);
+    };
+  }, []);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => setLang(locale === 'auto' ? deviceLocale : locale), 0);
     return () => window.clearTimeout(timer);
   }, [locale, deviceLocale]);
@@ -318,6 +341,15 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     }));
     write('nf-chats', slim);
   }, [chats, ready, busy]);
+  useEffect(() => {
+    const initial = window.setTimeout(() => setNow(Date.now()), 0);
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
+  }, []);
+
   useEffect(() => {
     if (!busy) return;
     const iv = setInterval(() => setNow(Date.now()), 250);
@@ -630,7 +662,14 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       return;
     }
     close();
-    if (failed) push({ kind: 'error', text: failed, state: 'err' });
+    if (failed) {
+      push({ kind: 'error', text: failed, state: 'err' });
+      const failedUserMessage = [...history].reverse().find((message) => message.role === 'user');
+      if (failedUserMessage) {
+        setInput(failedUserMessage.content === '...' ? '' : failedUserMessage.content);
+        setAtts(failedUserMessage.files ?? []);
+      }
+    }
     commit();
     setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined, jobId, jobStatus: canceled ? 'canceled' : failed ? 'failed' : 'completed' } : c)));
     setBusy(false);
@@ -822,9 +861,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   ];
 
   const primaryConn = conns.find((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
-  const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: m.id, hint: c.label })));
+  const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: shortModelName(m.id), hint: c.label + ' · ' + m.id })));
   const curVal = primaryConn ? primaryConn.id + '::' + primaryConn.model : '';
-  if (primaryConn && !modelOpts.some((o) => o.value === curVal)) modelOpts.unshift({ value: curVal, label: primaryConn.model || '-', hint: primaryConn.label });
+  if (primaryConn && !modelOpts.some((o) => o.value === curVal)) modelOpts.unshift({ value: curVal, label: shortModelName(primaryConn.model || '-'), hint: primaryConn.label + ' · ' + (primaryConn.model || '-') });
   const switchModel = (v: string) => {
     const [cid, ...rest] = v.split('::');
     const model = rest.join('::');
@@ -834,7 +873,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     });
   };
 
-  const prefixOpts: Opt[] = [{ value: '', label: 'Default mode', hint: 'Automatic task routing' }, ...Object.entries(AI_PREFIXES).map(([value, item]) => ({ value, label: item.label, hint: '/' + value }))];
   const projectOpts: Opt[] = [{ value: '', label: 'All conversations' }, ...projects.map((project) => ({ value: project.id, label: project.name, hint: project.description || 'Project workspace' }))];
   const activeProject = projects.find((project) => project.id === activeProjectId);
   const shown = chats.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
@@ -900,31 +938,29 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       {menu && <div className='nf-sidebar-scrim absolute inset-0 z-10 bg-black/35 md:hidden' onClick={() => setMenu(false)} />}
 
       <main className='nf-main relative z-10 flex min-w-0 flex-1 flex-col'>
-        <header className='nf-topbar flex items-center gap-2 px-3 py-2.5 md:px-5'>
-          <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
-          <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? (activeProject ? activeProject.name + ' · ' : '') + (chat?.title ?? '') : view === 'models' ? 'API keys' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
-          <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
-            <div className='nf-header-model-stack'>
-              {primaryConn ? (
-                <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='right' up />
-              ) : (
-                <button onClick={() => openView('models')} className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>
-              )}
-              <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='right' up variant='reasoning' />
-            </div>
-            {!authPending && (
-              <a aria-label={signedIn ? 'Dashboard' : 'Masuk atau daftar'} title={signedIn ? 'Dashboard' : 'Masuk / Daftar'} href={signedIn ? '/settings' : '/login?next=%2Fdashboard'} className='nf-account-link nf-settings-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
-                <Icon name={signedIn ? 'settings' : 'log-in'} className='size-4' />
-                {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Pengaturan' : 'Settings') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
-              </a>
-            )}
-            {signedIn && (
-              <button type='button' className='nf-theme-toggle' aria-label={isLightTheme ? (lang === 'id' ? 'Aktifkan tema gelap' : 'Switch to dark theme') : (lang === 'id' ? 'Aktifkan tema terang' : 'Switch to light theme')} title={isLightTheme ? 'Dark theme' : 'Light theme'} onClick={() => setTheme(isLightTheme ? 'dark' : 'light')}>
-                <Icon name={isLightTheme ? 'moon' : 'sun'} className='size-4' />
-              </button>
-            )}
-          </div>
-        </header>
+        <ChatHeader
+          title={view === 'chat' ? (activeProject ? activeProject.name + ' · ' : '') + (chat?.title ?? '') : view === 'models' ? 'API keys' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}
+          menuLabel={t('menu')}
+          moreLabel={t('more')}
+          modelLabel={t('mModel')}
+          connectLabel={t('connect')}
+          reasoningLabel={t('thinkLevel')}
+          menuOpen={() => setMenu(true)}
+          moreOpen={() => setQuickSettingsOpen(true)}
+          onConnect={() => openView('models')}
+          hasConnection={Boolean(primaryConn)}
+          modelValue={curVal}
+          modelOptions={modelOpts}
+          onModelChange={switchModel}
+          level={level}
+          thinkOptions={thinkOpts}
+          onLevelChange={(value) => setLevel(value as Level)}
+          authPending={authPending}
+          signedIn={signedIn}
+          lang={lang}
+          isLightTheme={isLightTheme}
+          onThemeToggle={() => setTheme(isLightTheme ? 'dark' : 'light')}
+        />
 
         {view === 'chat' && (
           <>
@@ -997,7 +1033,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                               <IconBtn label={t('saveMd')} onClick={() => saveMd(m.content)}><Icon name='download' className='size-4' /></IconBtn>
                               <IconBtn label={t('listen')} active={speaking} onClick={() => speak(m.content)}><Icon name='speaker' className='size-4' /></IconBtn>
                               {isLast && !busy && <IconBtn label={t('regenerate')} onClick={() => regen(i)}><Icon name='refresh' className='size-4' /></IconBtn>}
-                              {m.stats && <span className='ml-2 text-xs text-[var(--mute)]'>{(m.stats.ms / 1000).toFixed(1)} s / {m.stats.via}{m.stats.outTok ? ' / ' + m.stats.inTok + ' > ' + m.stats.outTok + ' tok' : ''}</span>}
+                              {m.stats && <button type='button' onClick={() => setDetailMessage(m)} className='ml-2 min-h-8 rounded-md px-2 text-xs tabular-nums text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(m.stats.ms / 1000)} {t('secondsShort')} · {new Intl.NumberFormat(lang).format(m.stats.inTok + m.stats.outTok)} {t('tokens')}</button>}
                             </div>
                           )}
                         </div>
@@ -1012,22 +1048,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
               )}
             </div>
 
-            <PrefixChips
-              active={selectedPrefix}
-              onSelect={setSelectedPrefix}
-              prefixes={[
-                { id: 'code', label: 'code' },
-                { id: 'research', label: 'research' },
-                { id: 'writing', label: 'writing' },
-                { id: 'debug', label: 'debug' },
-                { id: 'plan', label: 'plan' },
-                { id: 'summarize', label: 'summarize' },
-                { id: 'translate', label: 'translate' },
-                { id: 'image-prompt', label: 'image' },
-              ]}
-            />
+            {!online && <div className='nf-offline-banner mx-auto mb-2 flex w-full max-w-3xl items-center gap-2 px-3 text-xs' role='status' aria-live='polite'><Icon name='network' className='size-4 shrink-0' />{t('offlineHint')}</div>}
+            {primaryConn && primaryConn.skipUntil > now && conns.some((connection) => connection.id !== primaryConn.id && connection.on && !connection.empty && connection.skipUntil <= now && connection.models.some((model) => model.ok === true)) && <div className='nf-fallback-banner mx-auto mb-2 w-full max-w-3xl px-3 text-xs text-[var(--muted)]' role='status'>{t('modelFallback')}</div>}
             <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
               <div
+                onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setComposerFocused(false); }}
                 onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
                 onDragLeave={() => setDrag(false)}
                 onDrop={(e) => { e.preventDefault(); setDrag(false); void addFiles(Array.from(e.dataTransfer.files)); }}
@@ -1040,8 +1065,15 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                     {attErr && <span className='text-xs text-[var(--acc3)]'>{attErr}</span>}
                   </div>
                 )}
+                {(composerFocused || selectedPrefix) && (
+                  <div className='nf-composer-modes mb-2 flex flex-wrap items-center gap-2'>
+                    <PrefixChips active={selectedPrefix} onSelect={setSelectedPrefix} prefixes={[{ id: 'code', label: 'code' }, { id: 'research', label: 'research' }, { id: 'writing', label: 'writing' }, { id: 'image-prompt', label: 'image' }]} />
+                    <button type='button' onClick={() => setCommandOpen(true)} className='nf-mode-more inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] px-2.5 text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--text)]'>{t('more')} <Icon name='chevron' className='size-3.5' /></button>
+                  </div>
+                )}
                 <textarea
                   ref={taRef} value={input} rows={1} placeholder={t('placeholder')}
+                  onFocus={() => setComposerFocused(true)}
                   onChange={(e) => setInput(e.target.value)}
                   onPaste={(e) => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); void addFiles(f); } }}
                   onKeyDown={(e) => {
@@ -1050,7 +1082,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   className='nf-composer-input block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
                 />
                 <div className='nf-composer-controls mt-2 flex items-center gap-2'>
-                  <Dropdown value={selectedPrefix} options={prefixOpts} onChange={setSelectedPrefix} label='AI mode' icon='spark' align='left' up />
                   <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => fileRef.current?.click()} className='nf-attach-trigger grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='plus' className='size-5' /></button>
                   <input ref={fileRef} type='file' accept='image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
 
@@ -1090,6 +1121,49 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
         {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
 
+        <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={Object.entries(AI_PREFIXES).map(([id, item]) => ({ id, label: item.label, hint: '/' + id, group: 'Modes', action: () => setSelectedPrefix(id) }))} />
+        <Sheet open={Boolean(detailMessage)} onClose={() => setDetailMessage(null)} side='bottom' title={t('responseDetails')} className='max-h-[85dvh] rounded-t-2xl'>
+          {detailMessage?.stats && (
+            <div className='grid gap-4'>
+              <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
+                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('latency')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(detailMessage.stats.ms / 1000)} {t('secondsShort')}</strong></div>
+                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('route')}</span><strong className='mt-1 block break-words text-sm'>{detailMessage.stats.via}</strong></div>
+                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('inputTokens')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang).format(detailMessage.stats.inTok)}</strong></div>
+                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('outputTokens')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang).format(detailMessage.stats.outTok)}</strong></div>
+              </div>
+              {detailMessage.steps?.length ? <div className='grid gap-2'><h3 className='text-sm font-semibold'>{t('steps')}</h3>{detailMessage.steps.map((step) => <div key={step.id} className='flex min-w-0 items-start justify-between gap-3 rounded-lg border border-[var(--line)] p-3'><div className='min-w-0'><strong className='block text-xs'>{step.text}</strong>{step.detail && <p className='mt-1 break-words text-xs text-[var(--muted)]'>{step.detail}</p>}</div><span className='shrink-0 text-xs tabular-nums text-[var(--muted)]'>{step.ms === undefined ? '—' : new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(step.ms / 1000) + ' ' + t('secondsShort')}</span></div>)}</div> : null}
+            </div>
+          )}
+        </Sheet>
+        <Sheet open={quickSettingsOpen} onClose={() => setQuickSettingsOpen(false)} side='bottom' title={t('quickSettings')} className='max-h-[85dvh] rounded-t-2xl'>
+          <div className='grid gap-4'>
+            <section className='grid gap-2'>
+              <h3 className='text-sm font-semibold'>{t('mModel')}</h3>
+              {primaryConn ? <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='left' up /> : <button type='button' onClick={() => { setQuickSettingsOpen(false); openView('models'); }} className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>}
+            </section>
+            <section className='grid gap-2'>
+              <h3 className='text-sm font-semibold'>{t('thinkLevel')}</h3>
+              <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='left' up variant='reasoning' />
+            </section>
+            <section className='grid gap-2'>
+              <h3 className='text-sm font-semibold'>{t('theme')}</h3>
+              <div className='flex flex-wrap gap-2'>
+                <button type='button' onClick={() => setTheme('light')} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>{t('light')}</button>
+                <button type='button' onClick={() => setTheme('dark')} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>{t('dark')}</button>
+                <button type='button' onClick={() => setTheme('system')} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>{t('system')}</button>
+              </div>
+            </section>
+            <section className='grid gap-2'>
+              <h3 className='text-sm font-semibold'>{t('language')}</h3>
+              <div className='flex flex-wrap gap-2'>
+                <button type='button' onClick={() => setLocalePreference('system')} aria-pressed={localePreference === 'system'} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>{t('system')}</button>
+                <button type='button' onClick={() => setLocalePreference('id')} aria-pressed={localePreference === 'id'} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>Indonesia</button>
+                <button type='button' onClick={() => setLocalePreference('en')} aria-pressed={localePreference === 'en'} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>English</button>
+              </div>
+            </section>
+            {!authPending && <a href={signedIn ? '/settings' : '/login?next=%2Fdashboard'} className='flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-medium'><Icon name='settings' className='size-4' />{signedIn ? 'Settings' : 'Sign in'}</a>}
+          </div>
+        </Sheet>
         <ToastStack items={toasts} onClose={(id) => setToasts((ts) => ts.filter((x) => x.id !== id))} />
       </main>
     </div>
