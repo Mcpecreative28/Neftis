@@ -118,6 +118,28 @@ export const aiConnections = pgTable(
   ],
 );
 
+export const workspaceMemories = pgTable(
+  "workspace_memories",
+  {
+    id: text("id").notNull(),
+    userId: uuid("user_id").notNull(),
+    title: text("title").notNull(),
+    content: text("content").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    tags: jsonb("tags").$type<string[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+  },
+  (table) => [
+    unique("workspace_memories_user_id_id_unique").on(table.userId, table.id),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [authUser.id],
+      name: "workspace_memories_user_id_neon_auth_user_id_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
 export type AiConnection = typeof aiConnections.$inferSelect;
 
 
