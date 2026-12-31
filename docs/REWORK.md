@@ -8,7 +8,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 | --- | --- | --- |
 | 1. Audit | [#106](https://github.com/Mcpecreative28/Neftis/pull/106) | selesai, merge |
 | 2. Token dan komponen dasar | [#107](https://github.com/Mcpecreative28/Neftis/pull/107) | selesai, merge |
-| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#130](https://github.com/Mcpecreative28/Neftis/pull/130) | berjalan; fondasi UX, komponen, job runner, request context, persistence, dan transient UI state sudah merge |
+| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#131](https://github.com/Mcpecreative28/Neftis/pull/131) | berjalan; fondasi UX, komponen, job runner, request context, persistence, dan transient UI state sudah merge |
 | 4. Halaman lain | - | belum |
 | 5. Provider (BYOK) | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
 | 6. Fitur AI | - | belum |
@@ -21,7 +21,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - Kandidat modul mati: `components/connectors/ConnectorHub.tsx`, `lib/connectors/catalog.ts` (lihat `docs/AUDIT.md`).
 - `ChatApp.tsx` sudah mulai dipecah: sidebar, composer, empty state, dan renderer pesan dipindah ke komponen khusus; registri prefix/preset dipakai ulang dari modul yang sudah ada.
 - `panels.tsx` sekarang menjadi facade re-export; implementasi Models, MCP, Skills, Personality, dan Plugins berada di `components/chat/panels/`.
-- Setelah PR #130, `ChatApp.tsx` sekitar 22.9 KB / 477 baris (sebelumnya sekitar 81 KB / 1.172 baris). Request routing/payload, system context, persistent state, transient UI state, online/clock lifecycle, serta voice input/playback sudah dipindah ke modul khusus. Event handler tingkat fitur masih perlu dipisah secara selektif.
+- Setelah PR #131, `ChatApp.tsx` sekitar 22.3 KB / 456 baris (sebelumnya sekitar 81 KB / 1.172 baris). Request routing/payload, system context, persistent state, transient UI state, online/clock lifecycle, voice input/playback, dan attachment ingestion sudah dipindah ke modul khusus. Event handler tingkat fitur masih perlu dipisah secara selektif.
 
 ## Catatan tahap 2
 
