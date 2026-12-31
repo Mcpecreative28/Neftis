@@ -26,6 +26,7 @@ import { useChatUiState } from './useChatUiState';
 import { useChatVoice } from './useChatVoice';
 import { useChatAttachments } from './useChatAttachments';
 import { useChatConversationActions } from './useChatConversationActions';
+import { useChatNavigationActions } from './useChatNavigationActions';
 import type { Att } from './files';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -213,15 +214,18 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     t,
   });
 
-  const newChat = () => { setActiveId(null); setView('chat'); setMenu(false); setEditing(null); setPausedJobId(null); };
-  const openView = (v: View) => { setView(v); setMenu(false); };
-  const deleteChat = (id: string) => {
-    const idx = chats.findIndex((x) => x.id === id);
-    const c = chats[idx];
-    setChats((cs) => cs.filter((x) => x.id !== id));
-    if (id === activeId) newChat();
-    if (c) toast(t('chatGone'), { label: t('undo'), run: () => setChats((cs) => { const a = [...cs]; a.splice(Math.min(idx, a.length), 0, c); return a; }) });
-  };
+  const { newChat, openView, deleteChat } = useChatNavigationActions({
+    chats,
+    activeId,
+    setActiveId,
+    setChats,
+    setView,
+    setMenu,
+    setEditing,
+    setPausedJobId,
+    toast,
+    t,
+  });
 
   const copy = (x: string) => { navigator.clipboard?.writeText(x)?.then(() => toast(t('copied'))).catch(() => {}); };
   const saveMd = (x: string) => {
