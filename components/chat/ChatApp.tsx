@@ -20,9 +20,11 @@ import ChatOverlays from './ChatOverlays';
 import { CommandPalette } from '@/components/shell/command-palette';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
+import { runChat } from './chat-runner';
+import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
+import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill } from './types';
 import './chat.css';
 import './extras.css';
 import './chat-layout.css';
@@ -32,7 +34,6 @@ const shortModelName = (id: string) => {
   const name = id.split('/').filter(Boolean).pop() || id;
   return name.length > 30 ? name.slice(0, 27) + '…' : name;
 };
-type Ev = Record<string, unknown>;
 type ProjectContext = { id: string; name: string; description?: string; instructions?: string; chatIds?: string[] };
 type SpeechResult = { transcript: string };
 type SpeechResultList = ArrayLike<SpeechResult> & { isFinal: boolean };
@@ -59,31 +60,6 @@ function write(key: string, value: unknown) {
     /* storage unavailable or full */
   }
 }
-
-async function readEvents(body: ReadableStream<Uint8Array>, on: (e: Ev) => void) {
-  const reader = body.getReader();
-  const dec = new TextDecoder();
-  let buf = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    const lines = buf.split('\n');
-    buf = lines.pop() ?? '';
-    for (const l of lines) {
-      if (!l.trim()) continue;
-      let e: Ev | null = null;
-      try {
-        e = JSON.parse(l) as Ev;
-      } catch {
-        /* ignore a broken line */
-      }
-      if (e) on(e);
-    }
-  }
-}
-
-const titleOf = (h: Msg[]) => (h.find((m) => m.role === 'user')?.content ?? 'Chat').slice(0, 40);
 
 const taskForPrefix = (prefix?: string) => {
   if (prefix === 'image-prompt') return 'image';
@@ -345,213 +321,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     return text.trim();
   };
 
-  const run = async (id: string, history: Msg[], existingJobId?: string) => {
-    if (!signedIn) { router.push('/login?next=%2Fdashboard'); return; }
-    setChats((cs) => (cs.some((c) => c.id === id)
-      ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
-      : [{ id, title: titleOf(history), messages: history, ...(existingJobId ? { jobId: existingJobId, jobStatus: 'running' as const } : {}) }, ...cs]));
-    setActiveId(id);
-    setView('chat');
-    setBusy(true);
-    setEditing(null);
-    const t0 = currentTime();
-    setRunStartedAt(t0);
-    setNow(t0);
-
-    const steps: Step[] = [];
-    let think = '';
-    let text = '';
-    let stats: Stats | undefined;
-    let failed = '';
-    let canceled = false;
-    let curId = '';
-    let writing = false;
-    const s = String;
-    const close = () => {
-      const e = Date.now() - t0;
-      for (const st of steps) if (st.state === 'run') { st.state = 'done'; st.ms = e - st.at; }
-    };
-    const push = (p: { kind: string; text: string; key?: string; state?: Step['state']; detail?: string }) => {
-      steps.push({ id: crypto.randomUUID(), at: Date.now() - t0, state: 'run', ...p });
-    };
-    const commit = () => setChats((cs) => cs.map((c) => (c.id === id ? {
-      ...c,
-      messages: [...history, { role: 'assistant' as const, content: text, think, steps: steps.map((x) => ({ ...x })), ...(stats ? { stats } : {}) }],
-    } : c)));
-    let raf = 0;
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; commit(); }); };
-
-    const handle = (e: Ev) => {
-      switch (e.t) {
-        case 'prep':
-          push({ kind: 'prep', text: t('sPrep'), state: 'done', detail: Number(e.tools) ? t('nTools', { n: Number(e.tools) }) : undefined });
-          break;
-        case 'route':
-          close();
-          curId = s(e.id);
-          push({ kind: 'route', key: curId, text: t('sUsing', { name: s(e.label) + ' / ' + s(e.model) }), detail: e.fallback ? t('sFallback', { why: s(e.why).slice(0, 140) }) : undefined });
-          break;
-        case 'fail': {
-          const st = [...steps].reverse().find((x) => x.kind === 'route' && x.state === 'run');
-          if (st) { st.state = 'err'; st.ms = Date.now() - t0 - st.at; st.detail = [st.detail, s(e.m)].filter(Boolean).join(' / '); }
-          const modelStep = [...steps].reverse().find((x) => x.kind === 'model' && x.state === 'run');
-          if (modelStep) { modelStep.state = 'err'; modelStep.ms = Date.now() - t0 - modelStep.at; modelStep.detail = s(e.m).slice(0, 240); }
-          markConn(s(e.id), Number(e.status), s(e.m));
-          break;
-        }
-        case 'connected': {
-          const st = [...steps].reverse().find((x) => x.kind === 'route');
-          if (st) { st.state = 'done'; st.ms = Date.now() - t0 - st.at; st.detail = [st.detail, t('sConn', { ms: Number(e.ms) })].filter(Boolean).join(' / '); }
-          if (e.limits) patchConn(curId, { limits: s(e.limits) });
-          break;
-        }
-        case 'activity': {
-          if (e.kind === 'context') {
-            close();
-            push({ kind: 'context', text: t('sContext'), detail: t('sContextDetail') });
-            writing = false;
-          } else if (e.kind === 'files') {
-            close();
-            push({ kind: 'files', text: t('sFiles', { n: Number(e.count) || 0 }), detail: t('sFilesDetail') });
-            writing = false;
-          } else if (e.kind === 'model') {
-            close();
-            push({ kind: 'model', text: t('sModelRound', { n: Number(e.round) || 1 }), detail: t('sModelRequest') });
-            writing = false;
-          }
-          break;
-        }
-        case 'think':
-          // A provider may signal private reasoning tokens. Their contents are
-          // never rendered; visible progress is based on observable work events.
-          think = 'available';
-          break;
-        case 'toolprep': {
-          const l = steps[steps.length - 1];
-          if (!(l && l.kind === 'tool' && !l.key && l.state === 'run')) { close(); push({ kind: 'tool', text: t('sToolPrep') }); }
-          writing = false;
-          break;
-        }
-        case 'tool': {
-          const tid = s(e.id);
-          if (e.state === 'run') {
-            const l = steps[steps.length - 1];
-            if (l && l.kind === 'tool' && !l.key && l.state === 'run') { l.key = tid; l.text = s(e.name); l.detail = s(e.args); }
-            else { close(); push({ kind: 'tool', key: tid, text: s(e.name), detail: s(e.args) }); }
-          } else {
-            const st = steps.find((x) => x.key === tid);
-            if (st) { st.state = e.state === 'err' ? 'err' : 'done'; st.ms = Number(e.ms); st.detail = s(e.out).slice(0, 600); }
-          }
-          writing = false;
-          break;
-        }
-        case 'text':
-          if (!writing) { close(); writing = true; push({ kind: 'write', text: t('sWrite') }); }
-          text += s(e.d);
-          break;
-        case 'done':
-          close();
-          stats = { ms: Number(e.ms), via: s(e.via), inTok: Number(e.in) || 0, outTok: Number(e.out) || 0 };
-          break;
-        case 'error': {
-          const activeStep = [...steps].reverse().find((x) => (x.kind === 'model' || x.kind === 'write') && x.state === 'run');
-          if (activeStep) { activeStep.state = 'err'; activeStep.ms = Date.now() - t0 - activeStep.at; activeStep.detail = s(e.m).slice(0, 240); }
-          close();
-          failed = s(e.m);
-          break;
-        }
-        case 'note':
-          toast(s(e.m));
-          break;
-      }
-      schedule();
-    };
-
-    const ctl = new AbortController();
-    abortRef.current = ctl;
-    let jobId = existingJobId ?? '';
-    try {
-      if (!jobId) {
-        const queued = await fetch('/api/jobs', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: ctl.signal,
-          body: body(history, buildSystem(history[history.length - 1]?.prefix), level),
-        });
-        if (!queued.ok) {
-          const data = (await queued.json().catch(() => ({}))) as { error?: string };
-          throw new Error(data.error || 'Unable to start background job (' + queued.status + ')');
-        }
-        const data = (await queued.json()) as { jobId?: string };
-        if (!data.jobId) throw new Error('The server did not return a job ID.');
-        jobId = data.jobId;
-      }
-      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: 'running', err: undefined } : item));
-
-      let cursor = 0;
-      while (!ctl.signal.aborted) {
-        const res = await fetch('/api/jobs/' + encodeURIComponent(jobId), { cache: 'no-store', signal: ctl.signal });
-        if (!res.ok) {
-          const data = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(data.error || 'Unable to read background job (' + res.status + ')');
-        }
-        const snapshot = (await res.json()) as {
-          status: 'queued' | 'running' | 'completed' | 'failed' | 'canceled';
-          events?: Ev[];
-          text?: string;
-          thinking?: string;
-          error?: string | null;
-          stats?: Stats | null;
-        };
-        const events = Array.isArray(snapshot.events) ? snapshot.events : [];
-        while (cursor < events.length) handle(events[cursor++]);
-        if (typeof snapshot.text === 'string' && snapshot.text.length >= text.length) {
-          if (snapshot.text.length > text.length && !writing) { close(); writing = true; push({ kind: 'write', text: t('sWrite') }); }
-          text = snapshot.text;
-        }
-        if (snapshot.thinking) {
-          if (!(steps[steps.length - 1]?.kind === 'think' && steps[steps.length - 1]?.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
-          think = 'available';
-          writing = false;
-        }
-        if (snapshot.stats) stats = snapshot.stats;
-        schedule();
-
-        if (snapshot.status === 'completed') break;
-        if (snapshot.status === 'canceled') { canceled = true; break; }
-        if (snapshot.status === 'failed') {
-          failed = snapshot.error || t('failed');
-          break;
-        }
-        await new Promise<void>((resolve) => {
-          const timer = window.setTimeout(resolve, 1200);
-          ctl.signal.addEventListener('abort', () => { window.clearTimeout(timer); resolve(); }, { once: true });
-        });
-      }
-    } catch (e) {
-      if (!(e instanceof DOMException && e.name === 'AbortError')) failed = e instanceof Error ? e.message : t('failed');
-    }
-    if (raf) cancelAnimationFrame(raf);
-    if (ctl.signal.aborted) {
-      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: item.jobStatus === 'canceled' ? 'canceled' : 'running' } : item));
-      setBusy(false);
-      abortRef.current = null;
-      return;
-    }
-    close();
-    if (failed) {
-      push({ kind: 'error', text: failed, state: 'err' });
-      const failedUserMessage = [...history].reverse().find((message) => message.role === 'user');
-      if (failedUserMessage) {
-        setInput(failedUserMessage.content === '...' ? '' : failedUserMessage.content);
-        setAtts(failedUserMessage.files ?? []);
-      }
-    }
-    commit();
-    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined, jobId, jobStatus: canceled ? 'canceled' : failed ? 'failed' : 'completed' } : c)));
-    setBusy(false);
-    abortRef.current = null;
-  };
+  const run = (id: string, history: Msg[], existingJobId?: string) => runChat(id, history, existingJobId, {
+    signedIn, router, setChats, patchConn, markConn, setActiveId, setView, setBusy, setEditing,
+    setRunStartedAt, setNow, setInput, setAtts, abortRef, currentTime,
+    buildSystem, body, level, t, toast,
+  });
 
   useEffect(() => {
     if (!ready || busy || !chat?.jobId || (chat.jobStatus !== 'queued' && chat.jobStatus !== 'running') || pausedJobId === chat.jobId) return;
