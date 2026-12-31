@@ -1,6 +1,6 @@
 # Log Rombak Neftis (progress)
 
-Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main setelah CI.
+Rencana induk: instruksi "Rombak Total Neftis". Perubahan dilakukan bertahap melalui PR; merge ke `main` setelah pemeriksaan CI berhasil.
 
 ## Status tahap
 
@@ -8,62 +8,77 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 | --- | --- | --- |
 | 1. Audit | [#106](https://github.com/Mcpecreative28/Neftis/pull/106) | selesai, merge |
 | 2. Token dan komponen dasar | [#107](https://github.com/Mcpecreative28/Neftis/pull/107) | selesai, merge |
-| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#131](https://github.com/Mcpecreative28/Neftis/pull/131) | berjalan; fondasi UX, komponen, job runner, request context, persistence, dan transient UI state sudah merge |
-| 4. Halaman lain | - | belum |
-| 5. Provider (BYOK) | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
-| 6. Fitur AI | - | belum |
-| 7. Tema Natal | PR ini | selesai (dimajukan, mandiri) |
-| 8. Tes, performa, dokumentasi | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (unit tes adapter, URL, tema) |
+| 3. Shell dan refactor chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#136](https://github.com/Mcpecreative28/Neftis/pull/136) | rangkaian refactor chat sudah merge; audit integrasi dan QA visual masih perlu dilakukan |
+| 4. Halaman lain | — | belum dimulai sebagai rangkaian implementasi menyeluruh |
+| 5. Provider (BYOK) | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | lapisan adapter dan tes tersedia; integrasi runtime tetap perlu diverifikasi. Perubahan skema untuk header tambahan belum disetujui |
+| 6. Fitur AI | — | audit lanjutan diperlukan |
+| 7. Tema Natal | [#108](https://github.com/Mcpecreative28/Neftis/pull/108) | selesai; aktif pada jendela 1 Desember–6 Januari |
+| 8. Tes, performa, dokumentasi | [#109](https://github.com/Mcpecreative28/Neftis/pull/109), #118–#136 | lint, unit tests, dan production build lulus pada rangkaian PR; browser QA belum diverifikasi |
 
 ## Temuan penting
 
-- `app/globals.css` mengimpor `../styles/tokens.css` yang belum ada; tahap 2 membuat file itu sehingga impor kembali valid.
-- Kandidat modul mati: `components/connectors/ConnectorHub.tsx`, `lib/connectors/catalog.ts` (lihat `docs/AUDIT.md`).
-- `ChatApp.tsx` sudah mulai dipecah: sidebar, composer, empty state, dan renderer pesan dipindah ke komponen khusus; registri prefix/preset dipakai ulang dari modul yang sudah ada.
-- `panels.tsx` sekarang menjadi facade re-export; implementasi Models, MCP, Skills, Personality, dan Plugins berada di `components/chat/panels/`.
-- Setelah PR #131, `ChatApp.tsx` sekitar 22.3 KB / 456 baris (sebelumnya sekitar 81 KB / 1.172 baris). Request routing/payload, system context, persistent state, transient UI state, online/clock lifecycle, voice input/playback, dan attachment ingestion sudah dipindah ke modul khusus. Event handler tingkat fitur masih perlu dipisah secara selektif.
+- `app/globals.css` mengimpor `../styles/tokens.css`; file token dibuat pada tahap 2 agar impor valid.
+- Kandidat modul mati: `components/connectors/ConnectorHub.tsx`, `lib/connectors/catalog.ts` (lihat `docs/AUDIT.md`). Jangan hapus sebelum seluruh import dan barrel consumer diperiksa.
+- Implementasi panel Models, MCP, Skills, Personality, dan Plugins berada di `components/chat/panels/`; `panels.tsx` dipertahankan sebagai facade re-export.
+- ChatApp sudah dipecah ke komponen presentasi, runner/request/context, persistence, state UI, voice, attachments, serta action hooks. Pemecahan ini adalah refactor struktur, bukan bukti bahwa seluruh UI sudah mengalami redesign visual.
+- Work + MCP contract, FreeLLMAPI environment/routing, localhost provider URLs, dan persistensi lintas perangkat masih merupakan area audit fungsional terpisah.
+- Browser QA pada viewport PRD belum dijalankan; jangan menyatakan tampilan sudah lolos verifikasi visual.
 
 ## Catatan tahap 2
 
-- `styles/tokens.css`: sumber tunggal token (warna peran, tipografi, spasi, radius, bayangan, durasi 150-250 ms), tema terang/gelap, peta `@theme inline` untuk Tailwind 4, klem global `prefers-reduced-motion`.
-- `app/design-system.css` tinggal baseline elemen; definisi token dipindah, tidak ditimpa.
-- Komponen dasar baru: `components/ui/button.tsx`, `icon-button.tsx`, `field.tsx` (TextField, TextAreaField, SelectField), `badge.tsx`. Tanpa warna hard-coded, tanpa !important.
+- `styles/tokens.css`: sumber token warna peran, tipografi, spasi, radius, bayangan, durasi, tema terang/gelap, pemetaan `@theme inline` Tailwind 4, dan aturan `prefers-reduced-motion`.
+- `app/design-system.css` menjadi baseline elemen; definisi token dipindahkan ke sumber tunggal.
+- Komponen dasar: `components/ui/button.tsx`, `icon-button.tsx`, `field.tsx` (TextField, TextAreaField, SelectField), dan `badge.tsx`.
 
-## Catatan tahap tema Natal (dimajukan)
+## Catatan tahap tema Natal
 
-- `lib/holiday.ts`: logika murni jendela 1 Des-6 Jan + keputusan tema (mudah diuji).
-- `components/theme/HolidayTheme.tsx`: memasang `data-holiday="xmas"`, salju ringan (26 butir, 12 detik, hanya layar awal), mati otomatis di perangkat lemah (`saveData`, RAM/cores rendah) dan `prefers-reduced-motion`, tombol "Matikan tema Natal" yang tersimpan di localStorage.
-- `app/holiday.css`: hanya override token (hijau pinus, merah tua, emas) + animasi salju transform/opacity.
-- `app/layout.tsx`: boot script mencegah kedipan tema; `HolidayTheme` dipasang di root layout.
-- Setelah 6 Januari atribut dilepas otomatis; tema normal kembali tanpa redeploy.
+- `lib/holiday.ts`: logika murni jendela 1 Desember–6 Januari dan keputusan tema.
+- `components/theme/HolidayTheme.tsx`: atribut `data-holiday="xmas"`, salju ringan pada layar awal, dukungan reduced motion/perangkat rendah, dan preferensi untuk mematikan tema melalui localStorage.
+- `app/holiday.css`: override token dan animasi salju.
+- `app/layout.tsx`: boot script untuk mencegah kedipan tema.
+- Setelah 6 Januari, tema kembali normal secara otomatis tanpa redeploy.
 
-## Catatan tahap provider + pengujian
+## Catatan provider dan pengujian
 
-- `lib/ai/adapters.ts`: lapisan adapter seragam (openai-compatible, anthropic, gemini; base URL kustom default openai-compatible). Integrasi adapter ke jalur eksekusi provider harus tetap diaudit terpisah; jangan menganggap adapter aktif hanya karena modul dan tes tersedia.
-- Tes vitest murni (tanpa jaringan): ``tests/lib/ai/meta.test.ts``, ``tests/lib/ai/engine.test.ts``, ``tests/lib/security/safe-fetch.test.ts``, ``tests/lib/holiday.test.ts``.
-- `ci.yml`: menambah langkah `npm test`.
-- Kolom "header tambahan" per koneksi memerlukan perubahan skema (`ai_connections`); tidak dilakukan tanpa persetujuan. Tes koneksi sudah ada (`probe`, `/api/verify`), pesan error 401/402/403/429 sudah ada.
+- `lib/ai/adapters.ts`: adapter untuk OpenAI-compatible, Anthropic, Gemini, serta base URL kustom. Keberadaan adapter dan unit test tidak otomatis membuktikan semua jalur runtime sudah menggunakannya.
+- Tes Vitest mencakup metadata/engine AI, safe fetch, dan holiday logic.
+- CI menjalankan install, ESLint, unit tests, dan production build.
+- Kolom header tambahan per koneksi memerlukan perubahan skema `ai_connections`; jangan mengubah skema tanpa persetujuan.
 
-## Insiden CI dan perbaikan
+## Insiden CI
 
-- PR #107 memperkenalkan type error: `Spinner` dipanggil dengan prop `size` yang tidak ada; `next build` gagal dan CI merah pada #107, #108, #109, serta push main berikutnya.
-- Perbaikan di PR [#110](https://github.com/Mcpecreative28/Neftis/pull/110) (merge). CI pada rangkaian refactor chat terbaru sudah diperiksa langsung: lint, unit tests, dan production build lulus pada PR yang digabung.
+- PR #107 memperkenalkan type error karena prop `size` tidak tersedia pada `Spinner`; masalah diperbaiki melalui PR [#110](https://github.com/Mcpecreative28/Neftis/pull/110).
+- Pada rangkaian refactor chat, setiap PR yang digabung telah melewati pemeriksaan lint, unit tests, dan production build.
+- Main CI setelah merge PR #136: run [52993461832](https://github.com/Mcpecreative28/Neftis/actions/runs/52993461832), commit `56909b5bcea9b90d1e17f25bba37c1b576008a77`, conclusion `success`.
 
 ## Tahap 3 — progres pemecahan chat
 
-- PR #118: fondasi UX P0 chat (mode composer, header mobile, quick settings, response details, status offline/fallback, pemulihan draft) — merge; CI lint/test/build lulus.
-- PR #119: panel Models, MCP, Skills, Personality, Plugins dipisah menjadi modul; `panels.tsx` dipertahankan sebagai facade kompatibilitas — merge; CI lulus.
-- PR #120: sidebar workspace dan riwayat chat dipindah ke `ChatSidebar.tsx` — merge; CI lulus.
-- PR #121: empty state dan renderer percakapan dipindah ke `EmptyState.tsx` dan `ConversationMessages.tsx` — merge; CI lulus.
-- PR #122: composer, lampiran, mode chips, textarea, send/stop/mic, drag/drop dan paste dipindah ke `ChatComposer.tsx` — merge; CI lulus.
-- PR #123: registri prefix AI, preset personality, navigasi, dan suggestion config tidak lagi diduplikasi di ChatApp — merge; CI lulus.
-- PR #124: response details dan quick settings dipindah ke `ChatOverlays.tsx` — merge; CI lulus.
-- PR #125: loop job chat/Work, polling, progress events, cancellation, dan recovery draft dipindah ke `chat-runner.ts`; event reader memakai `stream.ts` — merge; CI lint/test/build lulus.\n- PR #126: task mapping, BYOK route selection, message/attachment serialization, dan request body dipindah ke `chat-request.ts`; tes routing dan payload ditambahkan — merge; CI lulus.\n- PR #127: state persisten chat/proyek/skill/preferences/level, active selection, hidrasi dan persistensi localStorage dipindah ke `useChatPersistence.ts`; storage keys, URL selection, batas 50 chat, dan attachment metadata dipertahankan — merge; CI lulus.\n- PR #128: system context builder dipindah ke `chat-system-context.ts`; preset, profil, proyek aktif, AI prefix, Cognee, waktu/bahasa, local memory, dan skill aktif dipertahankan — merge; CI lulus.\n- PR #129: transient UI state, refs, online/offline listener, dan clock lifecycle dipindah ke `useChatUiState.ts`; voice recognition, abort ref, toast, overlay, dan job pause state tetap berada pada lifecycle ChatApp yang sama — merge; CI lulus.\n- PR #130: microphone recognition dan speech playback dipindah ke `useChatVoice.ts`; transkrip interim/final, locale Indonesia, error permission/network/audio, one-shot recognition, dan playback toggle dipertahankan — merge; CI lint/test/build lulus.
+- PR #118: fondasi UX P0 chat — mode composer, header mobile, quick settings, response details, status offline/fallback, dan pemulihan draft.
+- PR #119: panel Models, MCP, Skills, Personality, Plugins dipisah; facade kompatibilitas dipertahankan.
+- PR #120: sidebar dipindah ke `ChatSidebar.tsx`.
+- PR #121: empty state dan renderer percakapan dipindah ke `EmptyState.tsx` dan `ConversationMessages.tsx`.
+- PR #122: composer dan alur lampiran/interaksi dipindah ke `ChatComposer.tsx`.
+- PR #123: metadata prefix, preset, navigasi, dan saran dipindah ke konfigurasi bersama.
+- PR #124: quick settings dan response detail dipindah ke `ChatOverlays.tsx`.
+- PR #125: orkestrasi chat/Work dipindah ke `chat-runner.ts`; polling, progress, cancellation, dan pemulihan draft dipertahankan.
+- PR #126: pemetaan task, pemilihan route BYOK, serialisasi pesan/lampiran, dan request body dipindah ke `chat-request.ts`; tes ditambahkan.
+- PR #127: hidrasi dan persistensi state chat dipindah ke `useChatPersistence.ts`; storage keys, URL selection, batas 50 chat, dan metadata lampiran dipertahankan.
+- PR #128: builder system context dipindah ke `chat-system-context.ts`; preset, profil, proyek aktif, prefix, Cognee, waktu/bahasa, local memory, dan skill aktif dipertahankan.
+- PR #129: transient UI state, refs, listener online/offline, dan lifecycle clock dipindah ke `useChatUiState.ts`.
+- PR #130: pengenalan mikrofon dan speech playback dipindah ke `useChatVoice.ts`.
+- PR #131: ingestion lampiran, validasi ukuran, remove/reset, dan state lampiran dipindah ke `useChatAttachments.ts`.
+- PR #132: submit, retry, regenerate, edit-save, dan skill-add actions dipindah ke `useChatConversationActions.ts`.
+- PR #133: navigasi chat, open view, dan delete/undo dipindah ke `useChatNavigationActions.ts`.
+- PR #134: penghentian generasi dan pembatalan Work job dipindah ke `useChatStopAction.ts`.
+- PR #135: copy clipboard dan unduh Markdown dipindah ke `useChatMessageActions.ts`.
+- PR #136: import repository skill dan filter duplikat dipindah ke `chat-skill-import.ts`, dengan unit tests.
 
 ### Langkah berikutnya
 
-1. Pisahkan state dan request-context dari `ChatApp.tsx` tanpa mengubah kontrak BYOK, payload, localStorage, dan auth.
-2. Audit komponen lama `Composer.tsx`, `MessageList.tsx`, `ChatHistory.tsx`, `ChatLayout.tsx`. Hapus hanya setelah seluruh repo membuktikan tidak ada import langsung maupun barrel consumer.
-3. Audit event handler yang masih tertinggal di \`ChatApp.tsx\`; pindahkan hanya jika batas dependensi dan lifecycle-nya jelas.
-4. Konsolidasikan stylesheet chat sesuai `DESIGN.md` setelah pemetaan selector/import dan regresi visual; jangan hapus CSS hanya berdasarkan nama file.
-5. Jalankan browser QA nyata pada viewport PRD (320, 360, 390, 430, 768, 1024, 1440) dan keyboard walkthrough. Sampai dijalankan, hasil tersebut tetap NOT VERIFIED.
+1. Audit import dan penggunaan komponen lama `Composer.tsx`, `MessageList.tsx`, `ChatHistory.tsx`, dan `ChatLayout.tsx`. Hapus hanya jika tidak ada consumer.
+2. Periksa handler yang tersisa di `ChatApp.tsx`; ekstrak hanya jika batas dependency dan lifecycle jelas.
+3. Audit kontrak Work + MCP end-to-end, termasuk resolusi konfigurasi MCP di sisi server.
+4. Audit FreeLLMAPI env, routing provider lokal/loopback, SSRF guard, dan integrasi adapter pada jalur runtime.
+5. Tentukan migrasi persistensi lintas perangkat untuk Memory, Projects, Skills, dan chat history tanpa merusak data lokal.
+6. Konsolidasikan stylesheet setelah pemetaan selector/import dan pemeriksaan regresi.
+7. Jalankan browser QA nyata pada viewport 320, 360, 390, 430, 768, 1024, dan 1440 px serta keyboard walkthrough. Status saat ini: NOT VERIFIED.
