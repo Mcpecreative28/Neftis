@@ -25,6 +25,7 @@ describe('hostKind', () => {
   it('detects the API style from the host', () => {
     expect(hostKind('https://api.anthropic.com/v1')).toBe('anthropic');
     expect(hostKind('https://generativelanguage.googleapis.com/v1beta')).toBe('gemini');
+    expect(hostKind('https://generativelanguage.googleapis.com/v1beta/openai')).toBe('openai');
     expect(hostKind('https://openrouter.ai/api/v1')).toBe('openai');
     expect(hostKind('https://my-own-host.example.com/v1')).toBe('openai');
   });
