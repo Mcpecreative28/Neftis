@@ -6,8 +6,23 @@ import { AssistantOrb, Icon } from './icons';
 import { IconBtn, field, primary } from './ui';
 import type { T } from './i18n';
 import type { Msg } from './types';
+import type { Att } from './files';
 
 type Editing = { i: number; text: string } | null;
+
+function MessageFileChip({ attachment }: { attachment: Att }) {
+  return (
+    <div className='flex max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] p-1.5 pr-2.5'>
+      {attachment.kind === 'image' && attachment.preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={attachment.preview} alt='' className='size-9 shrink-0 rounded-lg object-cover' />
+      ) : (
+        <span className='grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--acc)]/15 text-[var(--acc)]'><Icon name={attachment.kind === 'image' ? 'image' : 'doc'} className='size-4' /></span>
+      )}
+      <span className='max-w-36 truncate text-xs'>{attachment.name}</span>
+    </div>
+  );
+}
 
 export default function ConversationMessages({
   messages, busy, err, elapsed, editing, speaking, lang, t, prefixes,
@@ -44,7 +59,7 @@ export default function ConversationMessages({
         if (message.role === 'user') {
           return (
             <div key={index} className='nf-message-row nf-message-row-user nf-rise ml-auto flex max-w-[88%] flex-col items-end gap-1.5'>
-              {message.files && message.files.length > 0 && <div className='flex flex-wrap justify-end gap-1.5'>{message.files.map((file) => <div key={file.id} className='rounded-lg border border-[var(--line)] bg-[var(--panel2)] px-2 py-1 text-xs'>{file.name}</div>)}</div>}
+              {message.files && message.files.length > 0 && <div className='flex flex-wrap justify-end gap-1.5'>{message.files.map((file) => <MessageFileChip key={file.id} attachment={file} />)}</div>}
               {editing?.i === index ? (
                 <div className='flex w-full min-w-[min(80vw,28rem)] flex-col gap-2'>
                   <textarea autoFocus value={editing.text} onChange={(event) => onEditingChange({ i: index, text: event.target.value })} className={field + ' min-h-24 resize-y'} />
