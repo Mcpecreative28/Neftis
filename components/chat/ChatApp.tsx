@@ -322,7 +322,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   };
 
   const run = (id: string, history: Msg[], existingJobId?: string) => runChat(id, history, existingJobId, {
-    signedIn, router, setChats, setActiveId, setView, setBusy, setEditing,
+    signedIn, router, setChats, patchConn, markConn, setActiveId, setView, setBusy, setEditing,
     setRunStartedAt, setNow, setInput, setAtts, abortRef, currentTime,
     buildSystem, body, level, t, toast,
   });
