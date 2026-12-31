@@ -21,6 +21,7 @@ import { CommandPalette } from '@/components/shell/command-palette';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { runChat } from './chat-runner';
+import { buildRequestBody, getRoutes, taskForPrefix } from './chat-request';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
@@ -61,15 +62,7 @@ function write(key: string, value: unknown) {
   }
 }
 
-const taskForPrefix = (prefix?: string) => {
-  if (prefix === 'image-prompt') return 'image';
-  if (prefix === 'video') return 'video';
-  if (prefix === 'music') return 'music';
-  if (['document', 'pdf', 'spreadsheet', 'writing', 'email', 'blog', 'report', 'presentation', 'meeting', 'notes'].includes(prefix ?? '')) return 'document';
-  if (['code', 'debug', 'review', 'architect', 'api', 'database', 'security', 'devops', 'refactor', 'performance', 'migration', 'test', 'qa', 'sql', 'frontend', 'backend', 'git', 'shell', 'agent', 'mcp', 'threat-model', 'incident', 'commit', 'regex'].includes(prefix ?? '')) return 'code';
-  if (['research', 'data', 'compare', 'decision', 'summarize', 'extract', 'classify', 'flashcards', 'seo', 'marketing', 'product-copy'].includes(prefix ?? '')) return 'research';
-  return 'chat';
-};
+
 
 
 export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
@@ -239,25 +232,10 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     })));
   };
 
-  const getRoutes = (task = 'chat') => {
-    if (!signedIn) return [];
-    let preference: { connectionId?: string; modelId?: string } | undefined;
-    try { preference = JSON.parse(localStorage.getItem('nf-model-routing') || '{}')[task]; } catch { preference = undefined; }
-    // Keep the selected model first, then retain two verified alternatives
-    // per connection before moving on to the next provider.
-    const live = conns.filter((c) => c.on && !c.empty).flatMap((c) => {
-      const verified = c.models.filter((model) => model.ok === true);
-      const selected = verified.find((model) => model.id === c.model)?.id ?? verified[0]?.id ?? '';
-      const preferred = preference?.connectionId === c.id && verified.some((model) => model.id === preference.modelId)
-        ? preference.modelId ?? selected : selected;
-      const orderedModels = [preferred, ...verified.map((model) => model.id).filter((id) => id !== preferred)].filter(Boolean).slice(0, 3);
-      return orderedModels.map((model) => ({ id: c.id, label: c.label, model, skipUntil: c.skipUntil }));
-    });
-    const available = live.filter((route) => route.skipUntil <= Date.now());
-    const ordered = available.length ? available : live;
-    const preferred = ordered.find((route) => route.id === preference?.connectionId && route.model === preference?.modelId);
-    return (preferred ? [preferred, ...ordered.filter((route) => route !== preferred)] : ordered)
-      .slice(0, 8).map((route) => ({ id: route.id, model: route.model }));
+  const routesForTask = (task: string) => {
+    let preference: string | null = null;
+    try { preference = localStorage.getItem('nf-model-routing'); } catch { preference = null; }
+    return getRoutes(task, signedIn, conns, preference);
   };
 
   const buildSystem = (prefix?: string) => {
@@ -290,23 +268,14 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     return parts.filter(Boolean).join('\n\n');
   };
 
-  const toPayload = (hist: Msg[]) => hist.map((m, i) => {
-    const names = (m.files ?? []).map((f) => f.name);
-    if (i === hist.length - 1) {
-      return { role: m.role, content: m.content, files: (m.files ?? []).filter((f) => f.data).map(({ kind, name, mime, data }) => ({ kind, name, mime, data })) };
-    }
-    return { role: m.role, content: names.length ? m.content + '\n\n[attached earlier: ' + names.join(', ') + ']' : m.content };
-  });
-
-  const body = (hist: Msg[], system: string, thinking: Level) => JSON.stringify({
-    routes: getRoutes(taskForPrefix(hist[hist.length - 1]?.prefix)),
-    thinking,
+  const body = (hist: Msg[], system: string, thinking: Level) => buildRequestBody(
+    hist,
     system,
-    maxOut: parseInt(prefs.maxOut, 10) || 0,
-    mcp: mcps.filter((m) => m.on && m.tools.some((tool) => tool.enabled !== false)).map((m) => ({ id: m.id, tools: m.tools.filter((tool) => tool.enabled !== false).map((tool) => tool.name) })),
-    plugins: prefs.builtinPlugins ?? [],
-    messages: toPayload(hist),
-  });
+    thinking,
+    routesForTask(taskForPrefix(hist[hist.length - 1]?.prefix)),
+    prefs,
+    mcps,
+  );
 
   const ask = async (system: string, user: string, files: Att[] = []) => {
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body([{ role: 'user', content: user, ...(files.length ? { files } : {}) }], system, 'off') });
