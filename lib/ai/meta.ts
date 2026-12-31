@@ -55,11 +55,15 @@ export function compatibleBaseCandidates(baseUrl: string): string[] {
   }))].slice(0, 6);
 }
 
-/** The API style is detected from the base URL, so the user only enters a URL and a key. */
+/** Detect native APIs by host, while honoring explicit OpenAI-compatible routes. */
 export function hostKind(baseUrl: string): Kind {
   const h = hostOf(baseUrl);
   if (h === 'anthropic.com' || h.endsWith('.anthropic.com')) return 'anthropic';
-  if (h === 'generativelanguage.googleapis.com') return 'gemini';
+  if (h === 'generativelanguage.googleapis.com') {
+    const path = new URL(baseUrl).pathname.replace(/\/+$/, '');
+    if (/\/openai(?:\/|$)/i.test(path)) return 'openai';
+    return 'gemini';
+  }
   return 'openai';
 }
 
