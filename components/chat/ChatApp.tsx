@@ -1042,7 +1042,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                 {(composerFocused || selectedPrefix) && (
                   <div className='nf-composer-modes mb-2 flex flex-wrap items-center gap-2'>
                     <PrefixChips active={selectedPrefix} onSelect={setSelectedPrefix} prefixes={[{ id: 'code', label: 'code' }, { id: 'research', label: 'research' }, { id: 'writing', label: 'writing' }, { id: 'image-prompt', label: 'image' }]} />
-                    <button type='button' onClick={() => setCommandOpen(true)} className='nf-mode-more inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] px-2.5 text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--text)]'>{t('more')} <Icon name='chevron-down' className='size-3.5' /></button>
+                    <button type='button' onClick={() => setCommandOpen(true)} className='nf-mode-more inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] px-2.5 text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--text)]'>{t('more')} <Icon name='chevron' className='size-3.5' /></button>
                   </div>
                 )}
                 <textarea
