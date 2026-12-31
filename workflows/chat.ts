@@ -165,7 +165,7 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
   let pendingEvents: Record<string, unknown>[] = [];
   let pendingText = '';
   let allOutputText = '';
-  let allOutputText = '';
+
   let pendingThinking = '';
   let flushChain = Promise.resolve();
 
