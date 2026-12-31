@@ -1,7 +1,7 @@
 'use client';
 
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import type { Chat, Level, Msg, Stats, Step } from './types';
+import type { Chat, Conn, Level, Msg, Stats, Step } from './types';
 import type { Att } from './files';
 import type { View } from './ChatSidebar';
 import type { T } from './i18n';
@@ -11,6 +11,8 @@ type RunnerDependencies = {
   signedIn: boolean;
   router: { push: (path: string) => void };
   setChats: Dispatch<SetStateAction<Chat[]>>;
+  patchConn: (id: string, patch: Partial<Conn>) => void;
+  markConn: (id: string, status: number, message: string) => void;
   setActiveId: Dispatch<SetStateAction<string | null>>;
   setView: (view: View) => void;
   setBusy: Dispatch<SetStateAction<boolean>>;
@@ -37,7 +39,7 @@ export async function runChat(
   deps: RunnerDependencies,
 ) {
   const {
-    signedIn, router, setChats, setActiveId, setView, setBusy, setEditing,
+    signedIn, router, setChats, patchConn, markConn, setActiveId, setView, setBusy, setEditing,
     setRunStartedAt, setNow, setInput, setAtts, abortRef, currentTime,
     buildSystem, body, level, t, toast,
   } = deps;
