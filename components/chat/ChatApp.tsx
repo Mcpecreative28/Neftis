@@ -977,6 +977,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
             {primaryConn && primaryConn.skipUntil > now && conns.some((connection) => connection.id !== primaryConn.id && connection.on && !connection.empty && connection.skipUntil <= now && connection.models.some((model) => model.ok === true)) && <div className='nf-fallback-banner mx-auto mb-2 w-full max-w-3xl px-3 text-xs text-[var(--muted)]' role='status'>{t('modelFallback')}</div>}
             <ChatComposer
               t={t}
+              lang={lang}
               attachments={atts}
               reading={reading}
               attachmentError={attErr}
