@@ -8,7 +8,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 | --- | --- | --- |
 | 1. Audit | [#106](https://github.com/Mcpecreative28/Neftis/pull/106) | selesai, merge |
 | 2. Token dan komponen dasar | [#107](https://github.com/Mcpecreative28/Neftis/pull/107) | selesai, merge |
-| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#126](https://github.com/Mcpecreative28/Neftis/pull/126) | berjalan; fondasi UX, ekstraksi komponen, job runner, dan request context sudah merge |
+| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#126](https://github.com/Mcpecreative28/Neftis/pull/126), [#127](https://github.com/Mcpecreative28/Neftis/pull/127) | berjalan; fondasi UX, ekstraksi komponen, job runner, dan request context sudah merge |
 | 4. Halaman lain | - | belum |
 | 5. Provider (BYOK) | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
 | 6. Fitur AI | - | belum |
