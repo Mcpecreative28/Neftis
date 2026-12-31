@@ -13,7 +13,7 @@ export type Step = {
   detail?: string;
 };
 
-export type Stats = { ms: number; via: string; inTok: number; outTok: number };
+export type Stats = { ms: number; via: string; inTok: number; outTok: number; source?: 'provider' | 'estimated' };
 
 export type Msg = { role: 'user' | 'assistant'; content: string; prefix?: string; files?: Att[]; think?: string; steps?: Step[]; stats?: Stats };
 
