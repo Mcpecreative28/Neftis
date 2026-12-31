@@ -6,19 +6,6 @@ import type { View } from './ChatSidebar';
 import type { Toast } from './ui';
 import type { Msg } from './types';
 
-type SpeechResult = { transcript: string };
-type SpeechResultList = ArrayLike<SpeechResult> & { isFinal: boolean };
-export type SpeechRecognitionInstance = {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  start: () => void;
-  stop: () => void;
-  onresult: ((event: { resultIndex: number; results: ArrayLike<SpeechResultList> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: ((event: { error?: string }) => void) | null;
-};
-
 export function useChatUiState(initialView: View, busy: boolean) {
   const [view, setView] = useState<View>(initialView);
   const [menu, setMenu] = useState(false);
@@ -37,14 +24,11 @@ export function useChatUiState(initialView: View, busy: boolean) {
   const [search, setSearch] = useState('');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [editing, setEditing] = useState<{ i: number; text: string } | null>(null);
-  const [listening, setListening] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
   const [runStartedAt, setRunStartedAt] = useState(0);
 
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const recRef = useRef<SpeechRecognitionInstance | null>(null);
 
   useEffect(() => {
     const syncOnline = () => setOnline(navigator.onLine);
@@ -90,9 +74,7 @@ export function useChatUiState(initialView: View, busy: boolean) {
     search, setSearch,
     toasts, setToasts,
     editing, setEditing,
-    listening, setListening,
-    speaking, setSpeaking,
     runStartedAt, setRunStartedAt,
-    endRef, taRef, abortRef, recRef,
+    endRef, taRef, abortRef,
   };
 }
