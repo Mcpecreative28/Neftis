@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Markdown from './Markdown';
-import { Think } from './think';
-import { Dropdown, IconBtn, ToastStack, field, primary, type Opt, type Toast } from './ui';
-import { AssistantOrb, Icon, Logo, Spinner } from './icons';
+import { Dropdown, ToastStack, field, primary, type Opt, type Toast } from './ui';
+import { Icon, Spinner } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT, type Key } from './i18n';
 import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
@@ -13,6 +11,8 @@ import ConnectorHub from '@/components/connectors/ConnectorHub';
 import { PrefixChips } from './PrefixChips';
 import ChatHeader from './ChatHeader';
 import ChatSidebar from './ChatSidebar';
+import EmptyState from './EmptyState';
+import ConversationMessages from './ConversationMessages';
 import { CommandPalette } from '@/components/shell/command-palette';
 import { Sheet } from '@/components/ui/sheet';
 import { authClient } from '@/lib/auth/client';
@@ -941,88 +941,36 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           <>
             <div className='nf-conversation-scroll flex-1 overflow-y-auto px-4 py-4'>
               {messages.length === 0 ? (
-                <div className='nf-welcome mx-auto flex max-w-3xl flex-col items-stretch gap-7 pt-[9vh] text-left'>
-                  <div className='nf-welcome-copy'>
-                    <div className='nf-welcome-kicker'><Logo className='size-5' />NEFTIS / AI WORKSPACE</div>
-                    <h2 className='nf-welcome-title'>{t('ask')}</h2>
-                    <p>{t('welcomeHint')}</p>
-                  </div>
-                  <div className='nf-suggestion-list'>
-                    {IDEAS.map((x, i) => (
-                      <button key={x.t} onClick={() => { setInput(t(x.p)); taRef.current?.focus(); }} className='nf-suggestion-card group'>
-                        <span className='nf-suggestion-index'>{String(i + 1).padStart(2, '0')}</span>
-                        <span className='nf-suggestion-icon'><Icon name={x.icon} className='size-[17px]' /></span>
-                        <span className='nf-suggestion-copy'><strong>{t(x.t)}</strong><small>{t(x.d)}</small></span>
-                        <Icon name='arrow-right' className='nf-suggestion-arrow' />
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <EmptyState
+                  t={t}
+                  ideas={IDEAS}
+                  onChoose={(prompt) => { setInput(prompt); taRef.current?.focus(); }}
+                />
               ) : (
-                <div className='nf-message-stream mx-auto flex max-w-3xl flex-col gap-6'>
-                  {messages.map((m, i) => {
-                    const isLast = i === messages.length - 1;
-                    const live = busy && isLast && m.role === 'assistant';
-                    if (m.role === 'user') {
-                      return (
-                        <div key={i} className='nf-message-row nf-message-row-user nf-rise ml-auto flex max-w-[88%] flex-col items-end gap-1.5'>
-                          {m.files && m.files.length > 0 && <div className='flex flex-wrap justify-end gap-1.5'>{m.files.map((f) => <Chip key={f.id} a={f} />)}</div>}
-                          {editing?.i === i ? (
-                            <div className='flex w-full min-w-[min(80vw,28rem)] flex-col gap-2'>
-                              <textarea autoFocus value={editing.text} onChange={(e) => setEditing({ i, text: e.target.value })} className={field + ' min-h-24 resize-y'} />
-                              <div className='flex justify-end gap-2'>
-                                <button onClick={() => setEditing(null)} className='rounded-xl border border-[var(--line)] px-3.5 py-1.5 text-sm text-[var(--fg)]!'>{t('cancel')}</button>
-                                <button onClick={saveEdit} className={primary + ' py-1.5! text-sm'}>{t('save')}</button>
-                              </div>
-                            </div>
-                          ) : (
-                            <>
-                              {m.prefix && AI_PREFIXES[m.prefix] && <span className='nf-ai-prefix-tag'><Icon name='spark' />{AI_PREFIXES[m.prefix].label}</span>}
-                              <div className='nf-user-bubble rounded-2xl rounded-br-md border border-[var(--acc)]/30 bg-[var(--acc)]/12 px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]'>{m.content}</div>
-                              <div className='nf-message-actions flex'>
-                                {!busy && <IconBtn label={t('edit')} onClick={() => setEditing({ i, text: m.content })}><Icon name='pen' className='size-4' /></IconBtn>}
-                                <IconBtn label={t('copy')} onClick={() => copy(m.content)}><Icon name='copy' className='size-4' /></IconBtn>
-                                <IconBtn label={t('saveSkill')} onClick={() => addSkill(m.content.slice(0, 30), m.content)}><Icon name='spark' className='size-4' /></IconBtn>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      );
-                    }
-                    return (
-                      <div key={i} className='nf-message-row nf-message-row-assistant nf-rise flex gap-3'>
-                        <AssistantOrb active={live} className='mt-1 size-7 shrink-0' />
-                        <div className='min-w-0 flex-1'>
-                          {(m.steps?.length ?? 0) > 0 && <Think steps={m.steps ?? []} think={m.think ?? ''} live={live} elapsed={elapsed} t={t} />}
-                          {m.content && <div className={'nf-bubble ' + (live ? 'nf-bubble-live' : '')}><Markdown text={m.content} copyLabel={t('copy')} copiedLabel={t('copied')} /></div>}
-                          {isLast && chat?.err && !busy && (
-                            <div className='nf-pop mt-2 flex items-center gap-3 rounded-2xl border border-[var(--acc3)]/40 bg-[var(--acc3)]/10 px-3.5 py-2.5 text-sm'>
-                              <Icon name='x' className='size-4 shrink-0 text-[var(--acc3)]' />
-                              <span className='min-w-0 flex-1 [overflow-wrap:anywhere]'>{chat.err}</span>
-                              <button onClick={retry} className='inline-flex shrink-0 items-center gap-1.5 font-semibold text-[var(--acc)]!'><Icon name='refresh' className='size-4' />{t('retry')}</button>
-                            </div>
-                          )}
-                          {!live && m.content && (
-                            <div className='nf-message-actions mt-1 flex flex-wrap items-center'>
-                              <IconBtn label={t('copy')} onClick={() => copy(m.content)}><Icon name='copy' className='size-4' /></IconBtn>
-                              <IconBtn label={t('saveMd')} onClick={() => saveMd(m.content)}><Icon name='download' className='size-4' /></IconBtn>
-                              <IconBtn label={t('listen')} active={speaking} onClick={() => speak(m.content)}><Icon name='speaker' className='size-4' /></IconBtn>
-                              {isLast && !busy && <IconBtn label={t('regenerate')} onClick={() => regen(i)}><Icon name='refresh' className='size-4' /></IconBtn>}
-                              {m.stats && <button type='button' onClick={() => setDetailMessage(m)} className='ml-2 min-h-8 rounded-md px-2 text-xs tabular-nums text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(m.stats.ms / 1000)} {t('secondsShort')} · {new Intl.NumberFormat(lang).format(m.stats.inTok + m.stats.outTok)} {t('tokens')}</button>}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {busy && last?.role === 'user' && (
-                    <div className='nf-working-status' role='status' aria-live='polite'><span className='nf-working-indicator' aria-hidden='true'><i /><i /><i /></span><span>{t('working')}</span></div>
-                  )}
-                  <div ref={endRef} />
-                </div>
+                <ConversationMessages
+                  messages={messages}
+                  busy={busy}
+                  err={chat?.err}
+                  elapsed={elapsed}
+                  editing={editing}
+                  speaking={speaking}
+                  lang={lang}
+                  t={t}
+                  prefixes={AI_PREFIXES}
+                  onEditingChange={setEditing}
+                  onCancelEdit={() => setEditing(null)}
+                  onSaveEdit={saveEdit}
+                  onCopy={copy}
+                  onSaveSkill={addSkill}
+                  onRetry={retry}
+                  onSaveMd={saveMd}
+                  onSpeak={speak}
+                  onRegenerate={regen}
+                  onShowDetails={setDetailMessage}
+                />
               )}
+              <div ref={endRef} />
             </div>
-
             {!online && <div className='nf-offline-banner mx-auto mb-2 flex w-full max-w-3xl items-center gap-2 px-3 text-xs' role='status' aria-live='polite'><Icon name='network' className='size-4 shrink-0' />{t('offlineHint')}</div>}
             {primaryConn && primaryConn.skipUntil > now && conns.some((connection) => connection.id !== primaryConn.id && connection.on && !connection.empty && connection.skipUntil <= now && connection.models.some((model) => model.ok === true)) && <div className='nf-fallback-banner mx-auto mb-2 w-full max-w-3xl px-3 text-xs text-[var(--muted)]' role='status'>{t('modelFallback')}</div>}
             <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
