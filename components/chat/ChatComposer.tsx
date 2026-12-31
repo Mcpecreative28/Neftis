@@ -91,6 +91,9 @@ export default function ChatComposer({
         )}
         <textarea
           ref={textareaRef}
+          onPointerDown={(event) => {
+            if (document.activeElement !== event.currentTarget) event.currentTarget.focus({ preventScroll: true });
+          }}
           value={input}
           inputMode='text'
           enterKeyHint='enter'
