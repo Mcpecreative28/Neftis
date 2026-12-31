@@ -1,0 +1,49 @@
+name: patch-ui
+on:
+  push:
+    branches: [rebuild/v3-ui]
+    paths: ['.github/workflows/patch-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rebuild/v3-ui
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Patch chat-layout import + ModelsPanel chips
+        run: |
+          set -euo pipefail
+          if ! grep -q 'soft-ui.css' components/chat/chat-layout.css; then
+            printf '\n@import "./soft-ui.css";\n' >> components/chat/chat-layout.css
+          fi
+          python3 << 'PY'
+          from pathlib import Path
+          p = Path('components/chat/panels.tsx')
+          t = p.read_text()
+          if 'FreeProviderChips' not in t:
+              lines = t.split('\n')
+              insert_at = 0
+              for i, line in enumerate(lines[:40]):
+                  if line.startswith('import '):
+                      insert_at = i + 1
+              lines.insert(insert_at, "import { FreeProviderChips } from './FreeProviderChips';")
+              t = '\n'.join(lines)
+              marker = "<div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong>"
+              if marker in t:
+                  inject = "<FreeProviderChips locale='id' onPick={(preset) => setForm((f) => ({ ...f, base: preset.baseUrl, model: preset.model === 'auto' ? '' : preset.model }))} />\n        "
+                  t = t.replace(marker, inject + marker, 1)
+              p.write_text(t)
+              print('panels patched')
+          else:
+              print('panels already has chips')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add components/chat/chat-layout.css components/chat/panels.tsx
+          if git diff --cached --quiet; then echo no changes; exit 0; fi
+          git commit -m "feat(ui): wire soft-ui import and FreeProviderChips in ModelsPanel"
+          git push
