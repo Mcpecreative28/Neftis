@@ -18,6 +18,7 @@ import ConversationMessages from './ConversationMessages';
 import ChatOverlays from './ChatOverlays';
 import { CommandPalette } from '@/components/shell/command-palette';
 import { authClient } from '@/lib/auth/client';
+import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { runChat } from './chat-runner';
 import { useChatPersistence, writeChatStorage } from './useChatPersistence';
 import { buildSystemContext } from './chat-system-context';
