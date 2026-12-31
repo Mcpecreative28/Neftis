@@ -1,0 +1,136 @@
+/* Soft polish for auth, dashboard, settings, workspace pages */
+
+/* Auth */
+.auth-shell,
+.auth-page {
+  min-height: 100dvh;
+  background:
+    var(--gradient-hero, linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%)),
+    var(--bg);
+}
+.auth-card {
+  border-radius: var(--radius-panel, 20px) !important;
+  box-shadow: var(--shadow) !important;
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent) !important;
+  backdrop-filter: blur(8px);
+}
+.auth-card h1 {
+  letter-spacing: var(--tracking-tight, -0.02em) !important;
+}
+.auth-card input,
+.auth-card button[type="submit"],
+.auth-card .auth-submit {
+  min-height: 44px;
+  border-radius: var(--radius-control, 12px) !important;
+}
+.auth-card button[type="submit"],
+.auth-card .auth-submit {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  font-weight: 650;
+  border: 0 !important;
+  transition: filter var(--duration-fast) var(--easing), transform var(--duration-fast) var(--easing);
+}
+.auth-card button[type="submit"]:hover { filter: brightness(1.05); }
+.auth-card button[type="submit"]:active { transform: scale(0.98); }
+.auth-module {
+  border-radius: var(--radius-card, 16px) !important;
+  transition: border-color var(--duration-fast) var(--easing), transform var(--duration-fast) var(--easing);
+}
+.auth-module:hover {
+  border-color: var(--accent-border) !important;
+  transform: translateY(-1px);
+}
+
+/* Dashboard / workspace */
+.nw-shell,
+.ns-shell,
+.ws-shell {
+  min-height: 100dvh;
+  background:
+    var(--gradient-hero, linear-gradient(160deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 45%)),
+    var(--bg);
+}
+.ws-bento-card,
+.nw-bento-card,
+.ns-section,
+.bento-panel {
+  border-radius: var(--radius-card, 16px) !important;
+  border: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  box-shadow: var(--shadow-sm) !important;
+  transition: border-color var(--duration-fast) var(--easing), box-shadow var(--duration-fast) var(--easing);
+}
+.ws-bento-card:hover,
+.nw-bento-card:hover {
+  border-color: var(--accent-border) !important;
+  box-shadow: var(--shadow) !important;
+}
+.ns-theme-options button,
+.ns-accent-options button {
+  border-radius: var(--radius-control, 12px) !important;
+  min-height: 40px;
+  transition: background var(--duration-fast) var(--easing), border-color var(--duration-fast) var(--easing);
+}
+.ns-theme-options button.is-active,
+.ns-accent-options button.is-active {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.ns-holiday-row button {
+  min-height: 36px;
+  padding-inline: 14px;
+  border-radius: var(--radius-pill) !important;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 650;
+}
+.ns-holiday-row button.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+
+/* Workspace managers (memory / projects / skills) */
+.mx-auto.max-w-3xl {
+  animation: nf-fade-up var(--duration-slow) var(--easing);
+}
+@keyframes nf-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx-auto.max-w-3xl { animation: none; }
+  .auth-module:hover,
+  .ws-bento-card:hover { transform: none; }
+}
+
+/* Prefix / command chips in chat */
+.nf-prefix-bar,
+.nf-command-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: var(--composer-max, 48rem);
+  margin: 0 auto 8px;
+  padding-inline: 4px;
+}
+.nf-prefix-bar button,
+.nf-command-chips button {
+  border-radius: var(--radius-pill) !important;
+  border: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  min-height: 32px;
+  padding-inline: 12px !important;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary, var(--muted));
+  transition: border-color var(--duration-fast) var(--easing), background var(--duration-fast) var(--easing);
+}
+.nf-prefix-bar button.is-active,
+.nf-prefix-bar button[aria-pressed="true"],
+.nf-command-chips button.is-active {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--text) !important;
+}
