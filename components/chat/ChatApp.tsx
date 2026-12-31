@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ToastStack, field, type Opt, type Toast } from './ui';
-import { Icon, Spinner } from './icons';
+import { ToastStack, type Opt, type Toast } from './ui';
+import { Icon } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT } from './i18n';
 import { NAV, IDEAS } from './chat-config';
