@@ -1,0 +1,48 @@
+name: wire-prefix
+on:
+  push:
+    branches: [rebuild/v3-prefix]
+    paths: ['.github/workflows/wire-prefix.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rebuild/v3-prefix
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Insert PrefixChips above composer
+        run: |
+          set -euo pipefail
+          python3 << 'PY'
+          from pathlib import Path
+          p = Path('components/chat/ChatApp.tsx')
+          t = p.read_text()
+          if 'PrefixChips' in t:
+              print('already wired')
+          else:
+              # import
+              t = t.replace(
+                  "import ConnectorHub from '@/components/connectors/ConnectorHub';",
+                  "import ConnectorHub from '@/components/connectors/ConnectorHub';\nimport { PrefixChips } from './PrefixChips';",
+              )
+              # popular prefixes constant after AI_PREFIXES closing - find prefixOpts and add nearby usage
+              marker = "            <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>"
+              if marker not in t:
+                  raise SystemExit('composer marker missing')
+              chips = """            <PrefixChips\n              active={selectedPrefix}\n              onSelect={setSelectedPrefix}\n              prefixes={[\n                { id: 'code', label: 'code' },\n                { id: 'research', label: 'research' },\n                { id: 'write', label: 'writing' },\n                { id: 'debug', label: 'debug' },\n                { id: 'plan', label: 'plan' },\n                { id: 'summarize', label: 'summarize' },\n                { id: 'translate', label: 'translate' },\n                { id: 'image-prompt', label: 'image' },\n              ].map((item) => ({ id: item.id === 'write' ? 'writing' : item.id, label: item.label }))}\n            />\n"""
+              # fix: writing id should be writing
+              chips = """            <PrefixChips\n              active={selectedPrefix}\n              onSelect={setSelectedPrefix}\n              prefixes={[\n                { id: 'code', label: 'code' },\n                { id: 'research', label: 'research' },\n                { id: 'writing', label: 'writing' },\n                { id: 'debug', label: 'debug' },\n                { id: 'plan', label: 'plan' },\n                { id: 'summarize', label: 'summarize' },\n                { id: 'translate', label: 'translate' },\n                { id: 'image-prompt', label: 'image' },\n              ]}\n            />\n"""
+              t = t.replace(marker, chips + marker, 1)
+              p.write_text(t)
+              print('wired')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add components/chat/ChatApp.tsx
+          if git diff --cached --quiet; then echo no changes; exit 0; fi
+          git commit -m "feat(chat): PrefixChips above composer for quick AI modes"
+          git push
