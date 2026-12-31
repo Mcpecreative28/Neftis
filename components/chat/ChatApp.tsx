@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ToastStack, type Opt } from './ui';
+import { ToastStack, type Opt, type Toast } from './ui';
 import { Icon } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT } from './i18n';
@@ -23,7 +23,7 @@ import { runChat } from './chat-runner';
 import { useChatPersistence, writeChatStorage } from './useChatPersistence';
 import { buildSystemContext } from './chat-system-context';
 import { buildRequestBody, getRoutes, taskForPrefix } from './chat-request';
-import { useChatUiState } from './useChatUiState';
+import { useChatUiState, type SpeechRecognitionInstance } from './useChatUiState';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
@@ -275,7 +275,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   };
 
   const toggleMic = () => {
-    const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
+    const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognitionInstance; webkitSpeechRecognition?: new () => SpeechRecognitionInstance };
     const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!C) { toast(t('noMic')); return; }
     if (listening) { recRef.current?.stop(); return; }
