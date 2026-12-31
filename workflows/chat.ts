@@ -163,6 +163,7 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
 
   let pendingEvents: Record<string, unknown>[] = [];
   let pendingText = '';
+  let allOutputText = '';
   let pendingThinking = '';
   let flushChain = Promise.resolve();
 
@@ -176,7 +177,7 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
   };
 
   const emit = (event: Record<string, unknown>) => {
-    if (event.t === 'text') pendingText += clip(event.d, 4000);
+    if (event.t === 'text') { pendingText += clip(event.d, 4000); allOutputText += clip(event.d, 4000); }
     else if (event.t === 'think') pendingThinking += clip(event.d, 4000);
     else pendingEvents.push(event);
     if (pendingEvents.length >= 10 || pendingText.length >= 1600 || pendingThinking.length >= 1600) flush();
