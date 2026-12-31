@@ -342,6 +342,15 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     write('nf-chats', slim);
   }, [chats, ready, busy]);
   useEffect(() => {
+    const initial = window.setTimeout(() => setNow(Date.now()), 0);
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!busy) return;
     const iv = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(iv);
@@ -1040,7 +1049,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
             </div>
 
             {!online && <div className='nf-offline-banner mx-auto mb-2 flex w-full max-w-3xl items-center gap-2 px-3 text-xs' role='status' aria-live='polite'><Icon name='network' className='size-4 shrink-0' />{t('offlineHint')}</div>}
-            {primaryConn && primaryConn.skipUntil > Date.now() && conns.some((connection) => connection.id !== primaryConn.id && connection.on && !connection.empty && connection.skipUntil <= Date.now() && connection.models.some((model) => model.ok === true)) && <div className='nf-fallback-banner mx-auto mb-2 w-full max-w-3xl px-3 text-xs text-[var(--muted)]' role='status'>{t('modelFallback')}</div>}
+            {primaryConn && primaryConn.skipUntil > now && conns.some((connection) => connection.id !== primaryConn.id && connection.on && !connection.empty && connection.skipUntil <= now && connection.models.some((model) => model.ok === true)) && <div className='nf-fallback-banner mx-auto mb-2 w-full max-w-3xl px-3 text-xs text-[var(--muted)]' role='status'>{t('modelFallback')}</div>}
             <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
               <div
                 onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setComposerFocused(false); }}
