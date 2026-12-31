@@ -37,6 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <LocaleProvider>
             <ToastProvider>
               <NavigationMemory />
+              <HolidayTheme />
               {children}
             </ToastProvider>
           </LocaleProvider>
