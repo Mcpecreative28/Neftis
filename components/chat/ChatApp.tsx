@@ -10,6 +10,7 @@ import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT, type Key } from './i18n';
 import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
 import ConnectorHub from '@/components/connectors/ConnectorHub';
+import { PrefixChips } from './PrefixChips';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -1011,6 +1012,20 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
               )}
             </div>
 
+            <PrefixChips
+              active={selectedPrefix}
+              onSelect={setSelectedPrefix}
+              prefixes={[
+                { id: 'code', label: 'code' },
+                { id: 'research', label: 'research' },
+                { id: 'writing', label: 'writing' },
+                { id: 'debug', label: 'debug' },
+                { id: 'plan', label: 'plan' },
+                { id: 'summarize', label: 'summarize' },
+                { id: 'translate', label: 'translate' },
+                { id: 'image-prompt', label: 'image' },
+              ]}
+            />
             <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
               <div
                 onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
