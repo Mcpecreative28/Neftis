@@ -28,6 +28,8 @@ type RunnerDependencies = {
   toast: (message: string) => void;
 };
 
+const titleOf = (history: Msg[]) => (history.find((message) => message.role === 'user')?.content ?? 'Chat').slice(0, 40);
+
 export async function runChat(
   id: string,
   history: Msg[],
