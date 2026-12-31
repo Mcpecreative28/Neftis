@@ -1,24 +1,20 @@
 # Agent Continuity — Neftis rebuild
 
 **Updated:** 2026-12-31
-**Branch:** rebuild/v2-features
+**Branch:** rebuild/v2-context
 
 ## Done
-- Tahap 1–5 foundation, adapters, SSRF, Natal
-- Tahap 6 (this branch):
-  - `lib/workspace` typed storage (memory, projects, skills)
-  - MemoryManager: CRUD + enable/disable
-  - ProjectsManager: name, description, instructions, chat/file metadata
-  - SkillsManager: create/edit/delete/toggle + GitHub import
-  - Routes `/memory`, `/projects`, `/skills` use AppShell managers
-  - Dashboard usage already real (`/api/usage`)
+- Tahap 1–5 + partial 6 (managers) merged via #113
+- Local memory injected into `buildSystem` via `enabledMemoryText`
+- Project instructions already in system prompt when active project selected
+- Skills already filtered by `on` in system prompt
+- Holiday toggle in Settings (window Dec 1 – Jan 6)
 
 ## Next
-- Inject enabled memory + project instructions into chat system prompt
-- Connector write-action confirmation UI
+- Connector write-action confirmation UX
 - Media queue/gallery polish
-- Settings/activity visual pass
-- Tahap 8 Lighthouse
+- Settings/activity visual pass on AppShell
+- Tahap 8 Lighthouse + tests
 
 ## Verify
 npx tsc --noEmit && npm run lint && npm run build
