@@ -29,6 +29,7 @@ import { useChatConversationActions } from './useChatConversationActions';
 import { useChatNavigationActions } from './useChatNavigationActions';
 import { useChatStopAction } from './useChatStopAction';
 import { useChatMessageActions } from './useChatMessageActions';
+import { importSkillRepo as importSkillRepository } from './chat-skill-import';
 import type { Att } from './files';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -179,17 +180,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, activeId, chat?.id, chat?.messages, chat?.jobId, chat?.jobStatus, busy, pausedJobId]);
 
-  const importSkillRepo = async (url: string) => {
-    const response = await fetch('/api/skills/import', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
-    const result = await response.json() as { ok?: boolean; error?: string; skills?: Skill[]; count?: number };
-    if (!response.ok || !result.ok || !result.skills?.length) throw new Error(result.error || 'Impor skill gagal.');
-    const incoming = result.skills;
-    setSkills((current) => {
-      const keys = new Set(current.map((skill) => skill.name.toLowerCase()));
-      return [...current, ...incoming.filter((skill) => !keys.has(skill.name.toLowerCase()))];
-    });
-    toast((result.count ?? incoming.length) + ' skill ditemukan dari GitHub.');
-  };
+  const importSkillRepo = (url: string) => importSkillRepository(url, setSkills, toast);
 
   const { submit, retry, regen, saveEdit, addSkill } = useChatConversationActions({
     input,
