@@ -8,7 +8,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 | --- | --- | --- |
 | 1. Audit | [#106](https://github.com/Mcpecreative28/Neftis/pull/106) | selesai, merge |
 | 2. Token dan komponen dasar | [#107](https://github.com/Mcpecreative28/Neftis/pull/107) | selesai, merge |
-| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#129](https://github.com/Mcpecreative28/Neftis/pull/129) | berjalan; fondasi UX, komponen, job runner, request context, persistence, dan transient UI state sudah merge |
+| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#130](https://github.com/Mcpecreative28/Neftis/pull/130) | berjalan; fondasi UX, komponen, job runner, request context, persistence, dan transient UI state sudah merge |
 | 4. Halaman lain | - | belum |
 | 5. Provider (BYOK) | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
 | 6. Fitur AI | - | belum |
@@ -21,7 +21,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - Kandidat modul mati: `components/connectors/ConnectorHub.tsx`, `lib/connectors/catalog.ts` (lihat `docs/AUDIT.md`).
 - `ChatApp.tsx` sudah mulai dipecah: sidebar, composer, empty state, dan renderer pesan dipindah ke komponen khusus; registri prefix/preset dipakai ulang dari modul yang sudah ada.
 - `panels.tsx` sekarang menjadi facade re-export; implementasi Models, MCP, Skills, Personality, dan Plugins berada di `components/chat/panels/`.
-- Setelah PR #129, `ChatApp.tsx` sekitar 25.1 KB / 539 baris (sebelumnya sekitar 81 KB / 1.172 baris). Request routing/payload, system context, persistent state, transient UI state, dan lifecycle online/clock sudah dipindah ke modul khusus. Event handler tingkat fitur masih perlu dipisah secara selektif.
+- Setelah PR #130, `ChatApp.tsx` sekitar 22.9 KB / 477 baris (sebelumnya sekitar 81 KB / 1.172 baris). Request routing/payload, system context, persistent state, transient UI state, online/clock lifecycle, serta voice input/playback sudah dipindah ke modul khusus. Event handler tingkat fitur masih perlu dipisah secara selektif.
 
 ## Catatan tahap 2
 
@@ -58,7 +58,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - PR #122: composer, lampiran, mode chips, textarea, send/stop/mic, drag/drop dan paste dipindah ke `ChatComposer.tsx` — merge; CI lulus.
 - PR #123: registri prefix AI, preset personality, navigasi, dan suggestion config tidak lagi diduplikasi di ChatApp — merge; CI lulus.
 - PR #124: response details dan quick settings dipindah ke `ChatOverlays.tsx` — merge; CI lulus.
-- PR #125: loop job chat/Work, polling, progress events, cancellation, dan recovery draft dipindah ke `chat-runner.ts`; event reader memakai `stream.ts` — merge; CI lint/test/build lulus.\n- PR #126: task mapping, BYOK route selection, message/attachment serialization, dan request body dipindah ke `chat-request.ts`; tes routing dan payload ditambahkan — merge; CI lulus.\n- PR #127: state persisten chat/proyek/skill/preferences/level, active selection, hidrasi dan persistensi localStorage dipindah ke `useChatPersistence.ts`; storage keys, URL selection, batas 50 chat, dan attachment metadata dipertahankan — merge; CI lulus.\n- PR #128: system context builder dipindah ke `chat-system-context.ts`; preset, profil, proyek aktif, AI prefix, Cognee, waktu/bahasa, local memory, dan skill aktif dipertahankan — merge; CI lulus.\n- PR #129: transient UI state, refs, online/offline listener, dan clock lifecycle dipindah ke `useChatUiState.ts`; voice recognition, abort ref, toast, overlay, dan job pause state tetap berada pada lifecycle ChatApp yang sama — merge; CI lulus.
+- PR #125: loop job chat/Work, polling, progress events, cancellation, dan recovery draft dipindah ke `chat-runner.ts`; event reader memakai `stream.ts` — merge; CI lint/test/build lulus.\n- PR #126: task mapping, BYOK route selection, message/attachment serialization, dan request body dipindah ke `chat-request.ts`; tes routing dan payload ditambahkan — merge; CI lulus.\n- PR #127: state persisten chat/proyek/skill/preferences/level, active selection, hidrasi dan persistensi localStorage dipindah ke `useChatPersistence.ts`; storage keys, URL selection, batas 50 chat, dan attachment metadata dipertahankan — merge; CI lulus.\n- PR #128: system context builder dipindah ke `chat-system-context.ts`; preset, profil, proyek aktif, AI prefix, Cognee, waktu/bahasa, local memory, dan skill aktif dipertahankan — merge; CI lulus.\n- PR #129: transient UI state, refs, online/offline listener, dan clock lifecycle dipindah ke `useChatUiState.ts`; voice recognition, abort ref, toast, overlay, dan job pause state tetap berada pada lifecycle ChatApp yang sama — merge; CI lulus.\n- PR #130: microphone recognition dan speech playback dipindah ke `useChatVoice.ts`; transkrip interim/final, locale Indonesia, error permission/network/audio, one-shot recognition, dan playback toggle dipertahankan — merge; CI lint/test/build lulus.
 
 ### Langkah berikutnya
 
