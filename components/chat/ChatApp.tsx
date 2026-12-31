@@ -19,12 +19,13 @@ import { CommandPalette } from '@/components/shell/command-palette';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { runChat } from './chat-runner';
-import { useChatPersistence, writeChatStorage } from './useChatPersistence';
+import { useChatPersistence } from './useChatPersistence';
 import { buildSystemContext } from './chat-system-context';
 import { buildRequestBody, getRoutes, taskForPrefix } from './chat-request';
 import { useChatUiState } from './useChatUiState';
 import { useChatVoice } from './useChatVoice';
 import { useChatAttachments } from './useChatAttachments';
+import { useChatConversationActions } from './useChatConversationActions';
 import type { Att } from './files';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -187,54 +188,30 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     toast((result.count ?? incoming.length) + ' skill ditemukan dari GitHub.');
   };
 
-  const submit = () => {
-    const text = input.trim();
-    if ((!text && atts.length === 0) || busy || reading) return;
-    const repoCmd = /^(?:\/skills?\s+install|(?:install|import|tambahkan|pasang)\s+(?:skills?|skill pack)(?:\s+(?:from|dari|repo|repository|github|ini|this))*)\s+(https:\/\/github\.com\/\S+)$/i.exec(text);
-    if (repoCmd) { setInput(''); void importSkillRepo(repoCmd[1]).catch((error) => toast(error instanceof Error ? error.message : 'Impor skill gagal.')); return; }
-    const cmd = /^\/skill\s+([^:]{1,40}):\s*([\s\S]+)$/.exec(text);
-    if (cmd) { addSkill(cmd[1].trim(), cmd[2].trim()); setInput(''); return; }
-    const prefixMatch = /^\/([a-z-]+)(?:\s+|$)([\s\S]*)$/i.exec(text);
-    const commandPrefix = prefixMatch && AI_PREFIXES[prefixMatch[1].toLowerCase()] ? prefixMatch[1].toLowerCase() : '';
-    const prefix = commandPrefix || selectedPrefix;
-    const content = commandPrefix ? prefixMatch?.[2]?.trim() ?? '' : text;
-    if (commandPrefix && !content && atts.length === 0) {
-      setSelectedPrefix(commandPrefix);
-      setInput('');
-      toast('AI mode: ' + AI_PREFIXES[commandPrefix].label);
-      return;
-    }
-    const id = activeId ?? crypto.randomUUID();
-    if (activeProjectId) {
-      const nextProjects = projects.map((project) => project.id !== activeProjectId || (project.chatIds ?? []).includes(id) ? project : { ...project, chatIds: [...(project.chatIds ?? []), id] });
-      setProjects(nextProjects);
-      writeChatStorage('nf-projects', nextProjects);
-    }
-    const prior = chats.find((c) => c.id === id)?.messages ?? [];
-    const userMsg: Msg = { role: 'user', content: content || '...', ...(prefix ? { prefix } : {}), ...(atts.length ? { files: atts } : {}) };
-    setInput('');
-    setSelectedPrefix('');
-    clearAttachments();
-    void run(id, [...prior, userMsg]);
-  };
-
-  const retry = () => {
-    if (!chat || busy) return;
-    const h = chat.messages;
-    void run(chat.id, h[h.length - 1]?.role === 'assistant' ? h.slice(0, -1) : h);
-  };
-  const regen = (i: number) => { if (chat && !busy) void run(chat.id, chat.messages.slice(0, i)); };
-  const saveEdit = () => {
-    if (!chat || !editing || busy) return;
-    const orig = chat.messages[editing.i];
-    void run(chat.id, [...chat.messages.slice(0, editing.i), { ...orig, content: editing.text.trim() || orig.content }]);
-  };
-
-  const addSkill = (name: string, text: string) => {
-    if (!name || !text) return;
-    setSkills((s) => [...s, { id: crypto.randomUUID(), name, text, on: true }]);
-    toast(t('skillSaved'));
-  };
+  const { submit, retry, regen, saveEdit, addSkill } = useChatConversationActions({
+    input,
+    attachments: atts,
+    reading,
+    busy,
+    selectedPrefix,
+    activeId,
+    activeProjectId,
+    projects,
+    chats,
+    chat,
+    editing,
+    setInput,
+    setSelectedPrefix,
+    setProjects,
+    setSkills,
+    setChats,
+    setEditing,
+    clearAttachments,
+    run,
+    importSkillRepo,
+    toast,
+    t,
+  });
 
   const newChat = () => { setActiveId(null); setView('chat'); setMenu(false); setEditing(null); setPausedJobId(null); };
   const openView = (v: View) => { setView(v); setMenu(false); };
