@@ -11,6 +11,7 @@ import { makeT, type Key } from './i18n';
 import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
 import ConnectorHub from '@/components/connectors/ConnectorHub';
 import { PrefixChips } from './PrefixChips';
+import ChatHeader from './ChatHeader';
 import { CommandPalette } from '@/components/shell/command-palette';
 import { Sheet } from '@/components/ui/sheet';
 import { authClient } from '@/lib/auth/client';
@@ -928,34 +929,28 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       {menu && <div className='nf-sidebar-scrim absolute inset-0 z-10 bg-black/35 md:hidden' onClick={() => setMenu(false)} />}
 
       <main className='nf-main relative z-10 flex min-w-0 flex-1 flex-col'>
-        <header className='nf-topbar flex items-center gap-2 px-3 py-2.5 md:px-5'>
-          <button aria-label={t('menu')} onClick={() => setMenu(true)} className='grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)]/70 md:hidden'><Icon name='menu' /></button>
-          <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{view === 'chat' ? (activeProject ? activeProject.name + ' · ' : '') + (chat?.title ?? '') : view === 'models' ? 'API keys' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}</h1>
-          <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
-            <div className='nf-desktop-header-controls hidden items-center gap-2 md:flex'>
-              <div className='nf-header-model-stack'>
-                {primaryConn ? (
-                  <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='right' up />
-                ) : (
-                  <button onClick={() => openView('models')} className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>
-                )}
-                <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='right' up variant='reasoning' />
-              </div>
-              {!authPending && (
-                <a aria-label={signedIn ? 'Dashboard' : 'Masuk atau daftar'} title={signedIn ? 'Dashboard' : 'Masuk / Daftar'} href={signedIn ? '/settings' : '/login?next=%2Fdashboard'} className='nf-account-link nf-settings-link inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-xs font-semibold text-[var(--fg)]! transition hover:border-[var(--acc)]'>
-                  <Icon name={signedIn ? 'settings' : 'log-in'} className='size-4' />
-                  {signedIn ? (lang.toLowerCase().startsWith('id') ? 'Pengaturan' : 'Settings') : (lang.toLowerCase().startsWith('id') ? 'Masuk / Daftar' : 'Sign in')}
-                </a>
-              )}
-              {signedIn && (
-                <button type='button' className='nf-theme-toggle' aria-label={isLightTheme ? (lang === 'id' ? 'Aktifkan tema gelap' : 'Switch to dark theme') : (lang === 'id' ? 'Aktifkan tema terang' : 'Switch to light theme')} title={isLightTheme ? 'Dark theme' : 'Light theme'} onClick={() => setTheme(isLightTheme ? 'dark' : 'light')}>
-                  <Icon name={isLightTheme ? 'moon' : 'sun'} className='size-4' />
-                </button>
-              )}
-            </div>
-            <button type='button' aria-label={t('more')} title={t('more')} onClick={() => setQuickSettingsOpen(true)} className='nf-mobile-more grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--panel2)] text-[var(--text)] md:hidden'><Icon name='dots' /></button>
-          </div>
-        </header>
+        <ChatHeader
+          title={view === 'chat' ? (activeProject ? activeProject.name + ' · ' : '') + (chat?.title ?? '') : view === 'models' ? 'API keys' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}
+          menuLabel={t('menu')}
+          moreLabel={t('more')}
+          modelLabel={t('mModel')}
+          connectLabel={t('connect')}
+          reasoningLabel={t('thinkLevel')}
+          menuOpen={() => setMenu(true)}
+          moreOpen={() => setQuickSettingsOpen(true)}
+          hasConnection={Boolean(primaryConn)}
+          modelValue={curVal}
+          modelOptions={modelOpts}
+          onModelChange={switchModel}
+          level={level}
+          thinkOptions={thinkOpts}
+          onLevelChange={(value) => setLevel(value as Level)}
+          authPending={authPending}
+          signedIn={signedIn}
+          lang={lang}
+          isLightTheme={isLightTheme}
+          onThemeToggle={() => setTheme(isLightTheme ? 'dark' : 'light')}
+        />
 
         {view === 'chat' && (
           <>
