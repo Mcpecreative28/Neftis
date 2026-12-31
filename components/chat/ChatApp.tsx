@@ -24,6 +24,10 @@ import './chat-layout.css';
 
 type View = 'chat' | 'personality' | 'connectors' | 'skills' | 'plugins' | 'models';
 const currentTime = () => Date.now();
+const shortModelName = (id: string) => {
+  const name = id.split('/').filter(Boolean).pop() || id;
+  return name.length > 30 ? name.slice(0, 27) + '…' : name;
+};
 type Ev = Record<string, unknown>;
 type ProjectContext = { id: string; name: string; description?: string; instructions?: string; chatIds?: string[] };
 type SpeechResult = { transcript: string };
@@ -227,6 +231,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [commandOpen, setCommandOpen] = useState(false);
   const [quickSettingsOpen, setQuickSettingsOpen] = useState(false);
   const [composerFocused, setComposerFocused] = useState(false);
+  const [detailMessage, setDetailMessage] = useState<Msg | null>(null);
   const [conns, setConns] = useState<Conn[]>([]);
   const [connLoadError, setConnLoadError] = useState('');
   const [mcps, setMcps] = useState<McpServer[]>([]);
@@ -827,9 +832,9 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   ];
 
   const primaryConn = conns.find((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
-  const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: m.id, hint: c.label })));
+  const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: shortModelName(m.id), hint: c.label + ' · ' + m.id })));
   const curVal = primaryConn ? primaryConn.id + '::' + primaryConn.model : '';
-  if (primaryConn && !modelOpts.some((o) => o.value === curVal)) modelOpts.unshift({ value: curVal, label: primaryConn.model || '-', hint: primaryConn.label });
+  if (primaryConn && !modelOpts.some((o) => o.value === curVal)) modelOpts.unshift({ value: curVal, label: shortModelName(primaryConn.model || '-'), hint: primaryConn.label + ' · ' + (primaryConn.model || '-') });
   const switchModel = (v: string) => {
     const [cid, ...rest] = v.split('::');
     const model = rest.join('::');
@@ -1004,7 +1009,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                               <IconBtn label={t('saveMd')} onClick={() => saveMd(m.content)}><Icon name='download' className='size-4' /></IconBtn>
                               <IconBtn label={t('listen')} active={speaking} onClick={() => speak(m.content)}><Icon name='speaker' className='size-4' /></IconBtn>
                               {isLast && !busy && <IconBtn label={t('regenerate')} onClick={() => regen(i)}><Icon name='refresh' className='size-4' /></IconBtn>}
-                              {m.stats && <span className='ml-2 text-xs text-[var(--mute)]'>{(m.stats.ms / 1000).toFixed(1)} s / {m.stats.via}{m.stats.outTok ? ' / ' + m.stats.inTok + ' > ' + m.stats.outTok + ' tok' : ''}</span>}
+                              {m.stats && <button type='button' onClick={() => setDetailMessage(m)} className='ml-2 min-h-8 rounded-md px-2 text-xs tabular-nums text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(m.stats.ms / 1000)} {t('secondsShort')} · {new Intl.NumberFormat(lang).format(m.stats.inTok + m.stats.outTok)} {t('tokens')}</button>}
                             </div>
                           )}
                         </div>
@@ -1091,6 +1096,19 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
 
         <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={Object.entries(AI_PREFIXES).map(([id, item]) => ({ id, label: item.label, hint: '/' + id, group: 'Modes', action: () => setSelectedPrefix(id) }))} />
+        <Sheet open={Boolean(detailMessage)} onClose={() => setDetailMessage(null)} side='bottom' title={t('responseDetails')} className='max-h-[85dvh] rounded-t-2xl'>
+          {detailMessage?.stats && (
+            <div className='grid gap-4'>
+              <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
+                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('latency')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(detailMessage.stats.ms / 1000)} {t('secondsShort')}</strong></div>
+                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('route')}</span><strong className='mt-1 block break-words text-sm'>{detailMessage.stats.via}</strong></div>
+                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('inputTokens')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang).format(detailMessage.stats.inTok)}</strong></div>
+                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('outputTokens')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang).format(detailMessage.stats.outTok)}</strong></div>
+              </div>
+              {detailMessage.steps?.length ? <div className='grid gap-2'><h3 className='text-sm font-semibold'>{t('steps')}</h3>{detailMessage.steps.map((step) => <div key={step.id} className='flex min-w-0 items-start justify-between gap-3 rounded-lg border border-[var(--line)] p-3'><div className='min-w-0'><strong className='block text-xs'>{step.text}</strong>{step.detail && <p className='mt-1 break-words text-xs text-[var(--muted)]'>{step.detail}</p>}</div><span className='shrink-0 text-xs tabular-nums text-[var(--muted)]'>{step.ms === undefined ? '—' : new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(step.ms / 1000) + ' ' + t('secondsShort')}</span></div>)}</div> : null}
+            </div>
+          )}
+        </Sheet>
         <Sheet open={quickSettingsOpen} onClose={() => setQuickSettingsOpen(false)} side='bottom' title={t('quickSettings')} className='max-h-[85dvh] rounded-t-2xl'>
           <div className='grid gap-4'>
             <section className='grid gap-2'>
