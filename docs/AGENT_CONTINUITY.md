@@ -1,19 +1,17 @@
 # Agent Continuity — Neftis rebuild
 
 **Updated:** 2026-12-31
-**Branch:** rebuild/v3-ui
+**Branch:** rebuild/v3-polish
 
 ## Done
-- PR #114 merged (memory inject, holiday toggle, free provider catalog, soft tokens)
-- soft-ui.css: full-screen soft chat skin (sidebar, bubbles, composer, mobile drawer)
-- FreeProviderChips component
-- --font-sans token alias
+- soft-ui chat (merged)
+- soft-pages.css: auth, dashboard, settings, workspace polish
+- PrefixChips component for command prefixes
+- globals imports soft-pages
 
 ## Next
-- Wire FreeProviderChips into ModelsPanel (if not in this PR)
-- Login / dashboard / settings visual pass
-- Prefix command palette polish
-- Lighthouse mobile targets
+- Wire PrefixChips into ChatApp composer (optional)
+- Lighthouse mobile pass
 
 ## Verify
 npx tsc --noEmit && npm run lint && npm run build
