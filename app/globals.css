@@ -10,6 +10,7 @@ body{min-height:100%;min-height:100dvh;margin:0;background:var(--bg);color:var(-
 button,input,textarea,select{font:inherit}
 button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{color:inherit}a{color:inherit;text-decoration:none}
+button>svg,a>svg{display:block;flex:none}
 :where(button,a,input,textarea,select,[role="button"]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 :where(input,textarea,select){min-width:0;color:var(--text)}
 :where(input,textarea,select)::placeholder{color:var(--muted)}
