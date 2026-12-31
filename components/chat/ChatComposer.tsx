@@ -22,11 +22,12 @@ function AttachmentChip({ attachment, onRemove }: { attachment: Att; onRemove?: 
 }
 
 export default function ChatComposer({
-  t, attachments, reading, attachmentError, onRemoveAttachment, input, onInputChange,
+  t, lang, attachments, reading, attachmentError, onRemoveAttachment, input, onInputChange,
   busy, listening, composerFocused, selectedPrefix, onFocus, onBlur, onPasteFiles,
   onDropFiles, onSelectPrefix, onOpenCommand, onSubmit, onStop, onToggleMic,
 }: {
   t: T;
+  lang: string;
   attachments: Att[];
   reading: boolean;
   attachmentError: string;
@@ -111,7 +112,7 @@ export default function ChatComposer({
           ) : (!listening && (input.trim() || attachments.length > 0)) ? (
             <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={onSubmit} disabled={reading} className='nf-grad nf-composer-action grid size-11 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:scale-105 active:scale-95 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
           ) : (
-            <button type='button' aria-label={listening ? (t('stopVoice') ?? 'Stop voice input') : t('dictate')} data-tip={listening ? (t('stopVoice') ?? 'Stop voice input') : t('dictate')} onClick={onToggleMic} aria-pressed={listening} className={'nf-composer-action nf-mic-button grid size-11 place-items-center rounded-full border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' className='size-5' /></button>
+            <button type='button' aria-label={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} data-tip={listening ? (t('stopVoice') ?? 'Stop voice input') : t('dictate')} onClick={onToggleMic} aria-pressed={listening} className={'nf-composer-action nf-mic-button grid size-11 place-items-center rounded-full border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' className='size-5' /></button>
           )}
         </div>
       </div>
