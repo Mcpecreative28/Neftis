@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
 import { AppShell } from '@/components/shell';
 import { Button, Input, Switch } from '@/components/ui';
-import { deleteMemory, listMemory, uid, upsertMemory } from '@/lib/workspace/storage';
+import { deleteMemory, listMemory, saveMemory, uid } from '@/lib/workspace/storage';
 import type { MemoryItem } from '@/lib/workspace/types';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 
@@ -16,6 +16,7 @@ const copy = {
     empty: 'No memories yet. Add notes about yourself, preferences, or recurring context.',
     titlePh: 'Title', contentPh: 'What should Neftis remember?', tagsPh: 'Tags (comma-separated)',
     enabled: 'Active in chat', confirmDelete: 'Delete this memory?', loading: 'Loading…',
+    saveError: 'Memory could not be synced. Your saved data has not been changed.',
   },
   id: {
     title: 'Memori', eyebrow: 'Ruang kerja',
@@ -24,11 +25,37 @@ const copy = {
     empty: 'Belum ada memori. Tambahkan catatan tentang diri, preferensi, atau konteks berulang.',
     titlePh: 'Judul', contentPh: 'Apa yang harus diingat Neftis?', tagsPh: 'Tag (pisahkan koma)',
     enabled: 'Aktif di chat', confirmDelete: 'Hapus memori ini?', loading: 'Memuat…',
+    saveError: 'Memori gagal disinkronkan. Data tersimpan tidak diubah.',
   },
 } as const;
 
 type Draft = { id?: string; title: string; content: string; tags: string; enabled: boolean };
 const emptyDraft = (): Draft => ({ title: '', content: '', tags: '', enabled: true });
+const migrationKey = 'nf-memory-cloud-migrated-v1';
+
+async function fetchCloudMemory(): Promise<MemoryItem[]> {
+  const response = await fetch('/api/workspace/memory', {
+    credentials: 'same-origin', cache: 'no-store',
+  });
+  if (!response.ok) throw new Error('Memory request failed');
+  const data = await response.json() as { items?: MemoryItem[] };
+  if (!Array.isArray(data.items)) throw new Error('Invalid memory response');
+  return data.items;
+}
+
+async function pushCloudMemory(items: MemoryItem[]): Promise<MemoryItem[]> {
+  const response = await fetch('/api/workspace/memory', {
+    method: 'POST',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items }),
+  });
+  if (!response.ok) throw new Error('Memory sync failed');
+  const data = await response.json() as { items?: MemoryItem[] };
+  if (!Array.isArray(data.items)) throw new Error('Invalid memory response');
+  return data.items;
+}
 
 export default function MemoryManager() {
   const { locale } = useLocale();
@@ -37,35 +64,94 @@ export default function MemoryManager() {
   const [items, setItems] = useState<MemoryItem[]>([]);
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fmemory');
   }, [isPending, session]);
 
   useEffect(() => {
-    const id = window.setTimeout(() => { setItems(listMemory()); setReady(true); }, 0);
-    return () => window.clearTimeout(id);
-  }, []);
+    if (isPending || !session?.user) return;
+    let active = true;
+
+    const load = async () => {
+      const localItems = listMemory();
+      try {
+        let cloudItems = await fetchCloudMemory();
+        if (window.localStorage.getItem(migrationKey) !== '1') {
+          if (localItems.length) cloudItems = await pushCloudMemory(localItems);
+          window.localStorage.setItem(migrationKey, '1');
+        }
+        if (active) {
+          setItems(cloudItems);
+          saveMemory(cloudItems);
+        }
+      } catch {
+        if (active) {
+          setItems(localItems);
+          setError(t.saveError);
+        }
+      } finally {
+        if (active) setReady(true);
+      }
+    };
+
+    void load();
+    return () => { active = false; };
+  }, [isPending, session?.user, t.saveError]);
+
+  const persist = useCallback(async (item: MemoryItem) => {
+    setSaving(true);
+    setError('');
+    try {
+      const next = await pushCloudMemory([item]);
+      setItems(next);
+      saveMemory(next);
+      setDraft(null);
+    } catch {
+      setError(t.saveError);
+    } finally {
+      setSaving(false);
+    }
+  }, [t.saveError]);
 
   const save = useCallback(() => {
-    if (!draft) return;
+    if (!draft || saving) return;
     const title = draft.title.trim() || (locale === 'id' ? 'Tanpa judul' : 'Untitled');
     const content = draft.content.trim();
     if (!content) return;
     const now = Date.now();
     const tags = draft.tags.split(',').map((s) => s.trim()).filter(Boolean);
     const item: MemoryItem = {
-      id: draft.id ?? uid('mem'), title, content, enabled: draft.enabled, tags,
+      id: draft.id ?? uid('mem'),
+      title,
+      content,
+      enabled: draft.enabled,
+      tags,
       createdAt: draft.id ? items.find((x) => x.id === draft.id)?.createdAt ?? now : now,
       updatedAt: now,
     };
-    setItems(upsertMemory(item));
-    setDraft(null);
-  }, [draft, items, locale]);
+    void persist(item);
+  }, [draft, items, locale, persist, saving]);
 
-  const remove = (id: string) => {
-    if (!window.confirm(t.confirmDelete)) return;
-    setItems(deleteMemory(id));
+  const remove = async (id: string) => {
+    if (!window.confirm(t.confirmDelete) || saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      const response = await fetch(`/api/workspace/memory?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE', credentials: 'same-origin', cache: 'no-store',
+      });
+      if (!response.ok) throw new Error('Memory delete failed');
+      const next = items.filter((item) => item.id !== id);
+      setItems(next);
+      saveMemory(next);
+    } catch {
+      setError(t.saveError);
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (isPending || !session?.user) {
@@ -81,6 +167,7 @@ export default function MemoryManager() {
         <h1 className="mt-1 text-[var(--text-lg)] font-semibold tracking-[var(--tracking-tight)]">{t.title}</h1>
         <p className="mt-1 text-[var(--text-sm)] text-[var(--text-secondary)]">{t.subtitle}</p>
         <div className="mt-5"><Button type="button" onClick={() => setDraft(emptyDraft())}>{t.add}</Button></div>
+        {error && <p role="status" className="mt-3 text-[var(--text-sm)] text-red-500">{error}</p>}
         {draft && (
           <div className="mt-4 rounded-[var(--radius-lg)] border border-[var(--line)] bg-[var(--surface)] p-4">
             <div className="flex flex-col gap-3">
@@ -93,7 +180,7 @@ export default function MemoryManager() {
                 {t.enabled}
               </label>
               <div className="flex gap-2">
-                <Button type="button" onClick={save}>{t.save}</Button>
+                <Button type="button" loading={saving} onClick={save}>{t.save}</Button>
                 <Button type="button" variant="ghost" onClick={() => setDraft(null)}>{t.cancel}</Button>
               </div>
             </div>
@@ -115,10 +202,10 @@ export default function MemoryManager() {
                   {m.tags.length > 0 && <p className="mt-2 text-[10px] text-[var(--muted)]">{m.tags.join(' · ')}</p>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">
-                  <Switch checked={m.enabled} onCheckedChange={() => setItems(upsertMemory({ ...m, enabled: !m.enabled, updatedAt: Date.now() }))} label={t.enabled} />
+                  <Switch checked={m.enabled} disabled={saving} onCheckedChange={() => void persist({ ...m, enabled: !m.enabled, updatedAt: Date.now() })} label={t.enabled} />
                   <div className="flex gap-1">
-                    <button type="button" className="text-[var(--text-xs)] text-[var(--accent)]" onClick={() => setDraft({ id: m.id, title: m.title, content: m.content, tags: m.tags.join(', '), enabled: m.enabled })}>{t.edit}</button>
-                    <button type="button" className="text-[var(--text-xs)] text-[var(--muted)] hover:text-red-500" onClick={() => remove(m.id)}>{t.remove}</button>
+                    <button type="button" disabled={saving} className="text-[var(--text-xs)] text-[var(--accent)]" onClick={() => setDraft({ id: m.id, title: m.title, content: m.content, tags: m.tags.join(', '), enabled: m.enabled })}>{t.edit}</button>
+                    <button type="button" disabled={saving} className="text-[var(--text-xs)] text-[var(--muted)] hover:text-red-500" onClick={() => void remove(m.id)}>{t.remove}</button>
                   </div>
                 </div>
               </div>
