@@ -46,7 +46,7 @@ export function Sheet({
   };
 
   return createPortal(
-    <div role="presentation" className="fixed inset-0 z-[var(--z-modal)]" onMouseDown={onBackdrop}>
+    <div role="presentation" className="fixed inset-0 z-[1000]" onMouseDown={onBackdrop}>
       <div className="absolute inset-0 bg-black/40" aria-hidden />
       <div
         ref={panelRef}

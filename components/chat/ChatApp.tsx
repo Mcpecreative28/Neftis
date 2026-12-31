@@ -62,6 +62,23 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const { attachments: atts, setAttachments: setAtts, attachmentError: attErr, reading, addFiles, removeAttachment, clearAttachments } = useChatAttachments(t);
 
   useEffect(() => {
+    const viewport = window.visualViewport;
+    const syncViewport = () => {
+      document.documentElement.style.setProperty('--nf-visual-height', `${Math.round(viewport?.height ?? window.innerHeight)}px`);
+    };
+    syncViewport();
+    viewport?.addEventListener('resize', syncViewport);
+    viewport?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    return () => {
+      viewport?.removeEventListener('resize', syncViewport);
+      viewport?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+      document.documentElement.style.removeProperty('--nf-visual-height');
+    };
+  }, []);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => setLang(locale === 'auto' ? deviceLocale : locale), 0);
     return () => window.clearTimeout(timer);
   }, [locale, deviceLocale]);
