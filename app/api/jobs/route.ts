@@ -6,6 +6,8 @@ import { createJob, markJobStartFailed, setWorkflowRun } from '../../../lib/jobs
 import { processChatJob } from '../../../workflows/chat';
 import { listUserAiConnections, resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
 import { getFreeLlmRoute } from '../../../lib/ai/free-route';
+import { resolveMcpConnectionsForChat } from '../../../lib/mcp/vault';
+import { parseMcpSelections } from '../../../lib/mcp/chat-selection';
 import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import type { Route } from '../../../lib/ai/engine';
@@ -46,6 +48,14 @@ export async function POST(request: Request) {
 
   if (!Array.isArray(payload.messages) || payload.messages.length === 0) {
     return NextResponse.json({ error: 'A message is required.' }, { status: 400 });
+  }
+
+  // Browser input contains only MCP IDs and enabled tool names. Resolve URLs,
+  // credentials, and tool schemas from this account's encrypted vault.
+  try {
+    payload.mcp = await resolveMcpConnectionsForChat(userId, parseMcpSelections(payload.mcp));
+  } catch {
+    return NextResponse.json({ error: 'Could not securely load your MCP connections.' }, { status: 500 });
   }
 
   // Resolve client route IDs against this account's encrypted vault. Never
