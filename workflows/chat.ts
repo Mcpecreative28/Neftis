@@ -150,7 +150,7 @@ async function recordJobPreparation(jobId: string, attempt: number, toolCount: n
 (recordJobPreparation as typeof recordJobPreparation & { maxRetries: number }).maxRetries = 0;
 
 type RouteAttemptResult =
-  | { ok: true; stats: { ms: number; via: string; inTok: number; outTok: number } }
+  | { ok: true; stats: { ms: number; via: string; inTok: number; outTok: number; source: 'provider' | 'estimated' } }
   | { ok: false; started: boolean; status: number; message: string };
 
 async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: number, previousError: string): Promise<RouteAttemptResult> {
