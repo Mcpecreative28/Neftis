@@ -231,6 +231,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [commandOpen, setCommandOpen] = useState(false);
   const [quickSettingsOpen, setQuickSettingsOpen] = useState(false);
   const [composerFocused, setComposerFocused] = useState(false);
+  const [online, setOnline] = useState(true);
   const [detailMessage, setDetailMessage] = useState<Msg | null>(null);
   const [conns, setConns] = useState<Conn[]>([]);
   const [connLoadError, setConnLoadError] = useState('');
@@ -282,6 +283,17 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       setReady(true);
     }, 0);
     return () => clearTimeout(tm);
+  }, []);
+
+  useEffect(() => {
+    const syncOnline = () => setOnline(navigator.onLine);
+    syncOnline();
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    return () => {
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOnline);
+    };
   }, []);
 
   useEffect(() => {
@@ -640,7 +652,14 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       return;
     }
     close();
-    if (failed) push({ kind: 'error', text: failed, state: 'err' });
+    if (failed) {
+      push({ kind: 'error', text: failed, state: 'err' });
+      const failedUserMessage = [...history].reverse().find((message) => message.role === 'user');
+      if (failedUserMessage) {
+        setInput(failedUserMessage.content === '...' ? '' : failedUserMessage.content);
+        setAtts(failedUserMessage.files ?? []);
+      }
+    }
     commit();
     setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined, jobId, jobStatus: canceled ? 'canceled' : failed ? 'failed' : 'completed' } : c)));
     setBusy(false);
@@ -1024,6 +1043,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
               )}
             </div>
 
+            {!online && <div className='nf-offline-banner mx-auto mb-2 flex w-full max-w-3xl items-center gap-2 px-3 text-xs' role='status' aria-live='polite'><Icon name='network' className='size-4 shrink-0' />{t('offlineHint')}</div>}
+            {primaryConn && primaryConn.skipUntil > Date.now() && conns.some((connection) => connection.id !== primaryConn.id && connection.on && !connection.empty && connection.skipUntil <= Date.now() && connection.models.some((model) => model.ok === true)) && <div className='nf-fallback-banner mx-auto mb-2 w-full max-w-3xl px-3 text-xs text-[var(--muted)]' role='status'>{t('modelFallback')}</div>}
             <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
               <div
                 onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setComposerFocused(false); }}
