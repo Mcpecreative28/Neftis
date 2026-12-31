@@ -12,6 +12,7 @@ import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './pane
 import ConnectorHub from '@/components/connectors/ConnectorHub';
 import { PrefixChips } from './PrefixChips';
 import ChatHeader from './ChatHeader';
+import ChatSidebar from './ChatSidebar';
 import { CommandPalette } from '@/components/shell/command-palette';
 import { Sheet } from '@/components/ui/sheet';
 import { authClient } from '@/lib/auth/client';
@@ -880,62 +881,36 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   return (
     <div className={'nf nf-app-shell ' + (embedded ? 'nf-embedded' : '')}>
-      <aside className={'nf-sidebar nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 ' + (menu ? 'max-md:translate-x-0' : 'max-md:-translate-x-full')}>
-        <div className='nf-sidebar-brand flex items-center justify-between gap-2.5 px-2 pt-1'>
-          <div className='flex min-w-0 items-center gap-2.5'><Logo className='size-8' /><span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span></div>
-          <button type='button' aria-label={lang.toLowerCase().startsWith('id') ? 'Tutup navigasi' : 'Close navigation'} onClick={() => setMenu(false)} className='nf-sidebar-close grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--line)] text-[var(--mute)] hover:bg-[var(--panel2)] md:hidden'><Icon name='x' className='size-4' /></button>
-        </div>
-        <button onClick={newChat} className={primary + ' nf-new-chat justify-center'}><Icon name='plus' className='size-5' />{t('newChat')}</button>
-        <nav className='nf-page-nav nf-sidebar-nav flex flex-col gap-1 py-1' aria-label='Workspace pages'>
-          <button onClick={() => openView('chat')} aria-current={view === 'chat' ? 'page' : undefined} className={'nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === 'chat' ? 'is-active' : '')}>
-            <Icon name='chat' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Obrolan' : 'Chat'}
-          </button>
-          <button onClick={() => { openView('chat'); setSelectedPrefix('work'); }} aria-current={view === 'chat' && selectedPrefix === 'work' ? 'page' : undefined} className={'nf-nav-item nf-work-nav flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === 'chat' && selectedPrefix === 'work' ? 'is-active' : '')}>
-            <Icon name='briefcase' className='size-[18px]' />Work
-            <span className='nf-work-badge'>{lang.toLowerCase().startsWith('id') ? 'MODE' : 'MODE'}</span>
-          </button>
-          <a href='/projects' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
-            <Icon name='briefcase' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Proyek' : 'Projects'}
-          </a>
-          <a href='/artifacts' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
-            <Icon name='layers' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Pustaka' : 'Library'}
-          </a>
-          <div className='nf-nav-caption'>{lang.toLowerCase().startsWith('id') ? 'PENGATURAN AI' : 'AI WORKSPACE'}</div>
-          {NAV.map((n) => (
-            <button key={n.id} onClick={() => openView(n.id)} aria-current={view === n.id ? 'page' : undefined} className={'nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === n.id ? 'is-active' : '')}>
-              <Icon name={n.icon} className='size-[18px]' />
-              {n.id === 'models' ? (lang.toLowerCase().startsWith('id') ? 'API key & model' : 'API keys & models') : t(n.key)}
-            </button>
-          ))}
-          <a href='/settings' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
-            <Icon name='settings' className='size-[18px]' />{lang.toLowerCase().startsWith('id') ? 'Pengaturan' : 'Settings'}
-          </a>
-        </nav>
-        {projects.length > 0 && <div className='px-1'><Dropdown value={activeProjectId} options={projectOpts} onChange={setActiveProjectId} label={lang.toLowerCase().startsWith('id') ? 'Proyek aktif' : 'Active project'} icon='folder' fullWidth /></div>}
-        <div className='nf-history-heading nf-history-head flex items-center justify-between px-2 pt-1'>
-          <span className='text-[10px] font-semibold uppercase tracking-[.14em] text-[var(--mute)]'>{lang.toLowerCase().startsWith('id') ? 'Riwayat chat' : 'Chat history'}</span>
-          <span className='text-[10px] tabular-nums text-[var(--mute)]'>{shown.length}</span>
-        </div>
-        <div className='relative px-1'>
-          <Icon name='search' className='pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[var(--mute)]' />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={field + ' py-2! pl-9! text-sm'} />
-        </div>
-        <div className='nf-history-list -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1'>
-          {shown.map((c, i) => (
-            <div key={c.id} style={{ animationDelay: Math.min(i, 8) * 35 + 'ms' }} className={'nf-rise group flex items-center rounded-xl transition ' + (c.id === activeId && view === 'chat' ? 'bg-[var(--panel2)]' : 'hover:bg-[var(--panel2)]/70')}>
-              <button onClick={() => { setPausedJobId(null); setActiveId(c.id); setView('chat'); setMenu(false); setEditing(null); }} className='flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-sm text-[var(--fg)]!'>
-                <Icon name='chat' className='size-4 shrink-0 text-[var(--mute)]' />
-                <span className='truncate'>{c.title}</span>
-              </button>
-              <button aria-label={t('remove')} data-tip={t('remove')} onClick={() => deleteChat(c.id)} className='mr-1.5 rounded-lg p-1.5 text-[var(--mute)]! opacity-0 transition hover:text-[var(--acc3)]! focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100'>
-                <Icon name='trash' className='size-4' />
-              </button>
-            </div>
-          ))}
-          {ready && chats.length === 0 && <p className='px-3 text-sm text-[var(--mute)]'>{t('noChats')}</p>}
-        </div>
-      </aside>
-      {menu && <div className='nf-sidebar-scrim absolute inset-0 z-10 bg-black/35 md:hidden' onClick={() => setMenu(false)} />}
+      <ChatSidebar
+        menu={menu}
+        lang={lang}
+        t={t}
+        view={view}
+        selectedPrefix={selectedPrefix}
+        nav={NAV}
+        projects={projects}
+        activeProjectId={activeProjectId}
+        projectOptions={projectOpts}
+        search={search}
+        chats={chats}
+        shown={shown}
+        activeId={activeId}
+        ready={ready}
+        onNewChat={newChat}
+        onCloseMenu={() => setMenu(false)}
+        onOpenView={openView}
+        onSelectPrefix={setSelectedPrefix}
+        onProjectChange={setActiveProjectId}
+        onSearch={setSearch}
+        onSelectChat={(id) => {
+          setPausedJobId(null);
+          setActiveId(id);
+          setView('chat');
+          setMenu(false);
+          setEditing(null);
+        }}
+        onDeleteChat={deleteChat}
+      />
 
       <main className='nf-main relative z-10 flex min-w-0 flex-1 flex-col'>
         <ChatHeader
