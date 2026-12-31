@@ -24,7 +24,7 @@ const SKILL_TEMPLATES = [
 
 
 export function SkillsPanel({ t, skills, setSkills, ask, toast, onImportRepo }: {
-  t: T; skills: Skill[]; setSkills: (s: Skill[]) => void; ask: (system: string, user: string, files?: import('./files').Att[]) => Promise<string>; toast: (s: string) => void; onImportRepo: (url: string) => Promise<void>;
+  t: T; skills: Skill[]; setSkills: (s: Skill[]) => void; ask: (system: string, user: string, files?: import('../files').Att[]) => Promise<string>; toast: (s: string) => void; onImportRepo: (url: string) => Promise<void>;
 }) {
   const { locale } = useLocale();
   const [draft, setDraft] = useState({ name: '', text: '' });
