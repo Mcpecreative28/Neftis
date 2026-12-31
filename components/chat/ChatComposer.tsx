@@ -1,0 +1,121 @@
+'use client';
+
+import { useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
+import { Icon, Spinner } from './icons';
+import { PrefixChips } from './PrefixChips';
+import type { Att } from './files';
+import type { T } from './i18n';
+
+function AttachmentChip({ attachment, onRemove }: { attachment: Att; onRemove?: () => void }) {
+  return (
+    <div className='flex max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] p-1.5 pr-2.5'>
+      {attachment.kind === 'image' && attachment.preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={attachment.preview} alt='' className='size-9 shrink-0 rounded-lg object-cover' />
+      ) : (
+        <span className='grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--acc)]/15 text-[var(--acc)]'><Icon name={attachment.kind === 'image' ? 'image' : 'doc'} className='size-4' /></span>
+      )}
+      <span className='max-w-36 truncate text-xs'>{attachment.name}</span>
+      {onRemove && <button type='button' aria-label='Remove' onClick={onRemove} className='text-[var(--mute)]! transition hover:text-[var(--fg)]!'><Icon name='x' className='size-4' /></button>}
+    </div>
+  );
+}
+
+export default function ChatComposer({
+  t, lang, attachments, reading, attachmentError, onRemoveAttachment, input, onInputChange,
+  busy, listening, composerFocused, selectedPrefix, onFocus, onBlur, onPasteFiles,
+  onDropFiles, onSelectPrefix, onOpenCommand, onSubmit, onStop, onToggleMic,
+}: {
+  t: T;
+  lang: string;
+  attachments: Att[];
+  reading: boolean;
+  attachmentError: string;
+  onRemoveAttachment: (id: string) => void;
+  input: string;
+  onInputChange: (value: string) => void;
+  busy: boolean;
+  listening: boolean;
+  composerFocused: boolean;
+  selectedPrefix: string;
+  onFocus: () => void;
+  onBlur: () => void;
+  onPasteFiles: (files: File[]) => void;
+  onDropFiles: (files: File[]) => void;
+  onSelectPrefix: (prefix: string) => void;
+  onOpenCommand: () => void;
+  onSubmit: () => void;
+  onStop: () => void;
+  onToggleMic: () => void;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [drag, setDrag] = useState(false);
+
+  const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = Array.from(event.clipboardData.files);
+    if (!files.length) return;
+    event.preventDefault();
+    onPasteFiles(files);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDrag(false);
+    onDropFiles(Array.from(event.dataTransfer.files));
+  };
+
+  return (
+    <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
+      <div
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onBlur();
+        }}
+        onDragOver={(event) => { event.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={handleDrop}
+        className={'nf-composer nf-composer-shell nf-glass rounded-3xl border p-3 shadow-2xl shadow-black/30 transition focus-within:border-[var(--acc)]/70 focus-within:ring-4 focus-within:ring-[var(--acc)]/15 ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
+      >
+        {(attachments.length > 0 || reading || attachmentError) && (
+          <div className='nf-pop mb-2.5 flex flex-wrap items-center gap-2'>
+            {attachments.map((attachment) => <AttachmentChip key={attachment.id} attachment={attachment} onRemove={() => onRemoveAttachment(attachment.id)} />)}
+            {reading && <span className='inline-flex items-center gap-2 text-xs text-[var(--mute)]'><Spinner />{t('reading')}</span>}
+            {attachmentError && <span className='text-xs text-[var(--acc3)]'>{attachmentError}</span>}
+          </div>
+        )}
+        {(composerFocused || selectedPrefix) && (
+          <div className='nf-composer-modes mb-2 flex flex-wrap items-center gap-2'>
+            <PrefixChips active={selectedPrefix} onSelect={onSelectPrefix} prefixes={[{ id: 'code', label: 'code' }, { id: 'research', label: 'research' }, { id: 'writing', label: 'writing' }, { id: 'image-prompt', label: 'image' }]} />
+            <button type='button' onClick={onOpenCommand} className='nf-mode-more inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] px-2.5 text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--text)]'>{t('more')} <Icon name='chevron' className='size-3.5' /></button>
+          </div>
+        )}
+        <textarea
+          value={input}
+          rows={1}
+          placeholder={t('placeholder')}
+          onFocus={onFocus}
+          onChange={(event) => onInputChange(event.target.value)}
+          onPaste={handlePaste}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && window.matchMedia('(pointer: fine)').matches) {
+              event.preventDefault();
+              onSubmit();
+            }
+          }}
+          className='nf-composer-input block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
+        />
+        <div className='nf-composer-controls mt-2 flex items-center gap-2'>
+          <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => fileRef.current?.click()} className='nf-attach-trigger grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='plus' className='size-5' /></button>
+          <input ref={fileRef} type='file' accept='image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(event) => { onDropFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
+          <div className='flex-1' />
+          {busy ? (
+            <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={onStop} className='nf-composer-action grid size-11 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
+          ) : (!listening && (input.trim() || attachments.length > 0)) ? (
+            <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={onSubmit} disabled={reading} className='nf-grad nf-composer-action grid size-11 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:scale-105 active:scale-95 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
+          ) : (
+            <button type='button' aria-label={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} data-tip={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} onClick={onToggleMic} aria-pressed={listening} className={'nf-composer-action nf-mic-button grid size-11 place-items-center rounded-full border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' className='size-5' /></button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
