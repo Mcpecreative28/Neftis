@@ -76,15 +76,15 @@ describe('chat request context', () => {
         role: 'user',
         content: 'Earlier',
         files: [
-          { id: 'old', kind: 'document', name: 'notes.txt', mime: 'text/plain', size: 10 },
+          { id: 'old', kind: 'text', name: 'notes.txt', mime: 'text/plain', size: 10 },
         ],
       },
       {
         role: 'user',
         content: 'Latest',
         files: [
-          { id: 'new', kind: 'document', name: 'brief.txt', mime: 'text/plain', size: 12, data: 'data:brief' },
-          { id: 'meta', kind: 'document', name: 'metadata.txt', mime: 'text/plain', size: 4 },
+          { id: 'new', kind: 'text', name: 'brief.txt', mime: 'text/plain', size: 12, data: 'data:brief' },
+          { id: 'meta', kind: 'text', name: 'metadata.txt', mime: 'text/plain', size: 4 },
         ],
       },
     ] as Msg[];
@@ -94,7 +94,7 @@ describe('chat request context', () => {
       {
         role: 'user',
         content: 'Latest',
-        files: [{ kind: 'document', name: 'brief.txt', mime: 'text/plain', data: 'data:brief' }],
+        files: [{ kind: 'text', name: 'brief.txt', mime: 'text/plain', data: 'data:brief' }],
       },
     ]);
   });
