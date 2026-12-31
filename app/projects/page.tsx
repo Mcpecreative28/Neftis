@@ -1,5 +1,5 @@
-import { ProjectsPage } from '@/components/dashboard/WorkspacePages';
+import ProjectsManager from '@/components/workspace/ProjectsManager';
 
 export default function Page() {
-  return <ProjectsPage />;
+  return <ProjectsManager />;
 }
