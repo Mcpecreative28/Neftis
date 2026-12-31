@@ -40,11 +40,14 @@ export default function SettingsPage() {
   const [inWindow, setInWindow] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(HOLIDAY_STORAGE_KEY);
-      setInWindow(isHolidayWindow(new Date()));
-      setHolidayOn(holidayDecision(new Date(), stored) === 'on');
-    } catch { /* optional */ }
+    const id = window.setTimeout(() => {
+      try {
+        const stored = localStorage.getItem(HOLIDAY_STORAGE_KEY);
+        setInWindow(isHolidayWindow(new Date()));
+        setHolidayOn(holidayDecision(new Date(), stored) === 'on');
+      } catch { /* optional */ }
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   const toggleHoliday = (next: boolean) => {
