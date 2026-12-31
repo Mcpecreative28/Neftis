@@ -13,6 +13,7 @@ type Props = {
   reasoningLabel: string;
   menuOpen: () => void;
   moreOpen: () => void;
+  onConnect: () => void;
   hasConnection: boolean;
   modelValue: string;
   modelOptions: Opt[];
@@ -36,6 +37,7 @@ export default function ChatHeader({
   reasoningLabel,
   menuOpen,
   moreOpen,
+  onConnect,
   hasConnection,
   modelValue,
   modelOptions,
@@ -59,7 +61,7 @@ export default function ChatHeader({
             {hasConnection ? (
               <Dropdown value={modelValue} options={modelOptions} onChange={onModelChange} label={modelLabel} icon='spark' align='right' up />
             ) : (
-              <span className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{connectLabel}</span></span>
+              <button type='button' onClick={onConnect} className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{connectLabel}</span></button>
             )}
             <Dropdown value={level} options={thinkOptions} onChange={onLevelChange} label={reasoningLabel} icon='bulb' align='right' up variant='reasoning' />
           </div>
