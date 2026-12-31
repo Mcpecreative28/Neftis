@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Dropdown, ToastStack, field, primary, type Opt, type Toast } from './ui';
+import { ToastStack, field, type Opt, type Toast } from './ui';
 import { Icon, Spinner } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT } from './i18n';
@@ -16,8 +16,8 @@ import ChatSidebar, { type View } from './ChatSidebar';
 import ChatComposer from './ChatComposer';
 import EmptyState from './EmptyState';
 import ConversationMessages from './ConversationMessages';
+import ChatOverlays from './ChatOverlays';
 import { CommandPalette } from '@/components/shell/command-palette';
-import { Sheet } from '@/components/ui/sheet';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -900,48 +900,27 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
 
         <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={Object.entries(AI_PREFIXES).map(([id, item]) => ({ id, label: item.label, hint: '/' + id, group: 'Modes', action: () => setSelectedPrefix(id) }))} />
-        <Sheet open={Boolean(detailMessage)} onClose={() => setDetailMessage(null)} side='bottom' title={t('responseDetails')} className='max-h-[85dvh] rounded-t-2xl'>
-          {detailMessage?.stats && (
-            <div className='grid gap-4'>
-              <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
-                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('latency')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(detailMessage.stats.ms / 1000)} {t('secondsShort')}</strong></div>
-                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('route')}</span><strong className='mt-1 block break-words text-sm'>{detailMessage.stats.via}</strong></div>
-                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('inputTokens')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang).format(detailMessage.stats.inTok)}</strong></div>
-                <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('outputTokens')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang).format(detailMessage.stats.outTok)}</strong></div>
-              </div>
-              {detailMessage.steps?.length ? <div className='grid gap-2'><h3 className='text-sm font-semibold'>{t('steps')}</h3>{detailMessage.steps.map((step) => <div key={step.id} className='flex min-w-0 items-start justify-between gap-3 rounded-lg border border-[var(--line)] p-3'><div className='min-w-0'><strong className='block text-xs'>{step.text}</strong>{step.detail && <p className='mt-1 break-words text-xs text-[var(--muted)]'>{step.detail}</p>}</div><span className='shrink-0 text-xs tabular-nums text-[var(--muted)]'>{step.ms === undefined ? '—' : new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(step.ms / 1000) + ' ' + t('secondsShort')}</span></div>)}</div> : null}
-            </div>
-          )}
-        </Sheet>
-        <Sheet open={quickSettingsOpen} onClose={() => setQuickSettingsOpen(false)} side='bottom' title={t('quickSettings')} className='max-h-[85dvh] rounded-t-2xl'>
-          <div className='grid gap-4'>
-            <section className='grid gap-2'>
-              <h3 className='text-sm font-semibold'>{t('mModel')}</h3>
-              {primaryConn ? <Dropdown value={curVal} options={modelOpts} onChange={switchModel} label={t('mModel')} icon='spark' align='left' up /> : <button type='button' onClick={() => { setQuickSettingsOpen(false); openView('models'); }} className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>}
-            </section>
-            <section className='grid gap-2'>
-              <h3 className='text-sm font-semibold'>{t('thinkLevel')}</h3>
-              <Dropdown value={level} options={thinkOpts} onChange={(v) => setLevel(v as Level)} label={t('thinkLevel')} icon='bulb' align='left' up variant='reasoning' />
-            </section>
-            <section className='grid gap-2'>
-              <h3 className='text-sm font-semibold'>{t('theme')}</h3>
-              <div className='flex flex-wrap gap-2'>
-                <button type='button' onClick={() => setTheme('light')} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>{t('light')}</button>
-                <button type='button' onClick={() => setTheme('dark')} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>{t('dark')}</button>
-                <button type='button' onClick={() => setTheme('system')} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>{t('system')}</button>
-              </div>
-            </section>
-            <section className='grid gap-2'>
-              <h3 className='text-sm font-semibold'>{t('language')}</h3>
-              <div className='flex flex-wrap gap-2'>
-                <button type='button' onClick={() => setLocalePreference('system')} aria-pressed={localePreference === 'system'} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>{t('system')}</button>
-                <button type='button' onClick={() => setLocalePreference('id')} aria-pressed={localePreference === 'id'} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>Indonesia</button>
-                <button type='button' onClick={() => setLocalePreference('en')} aria-pressed={localePreference === 'en'} className='min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm'>English</button>
-              </div>
-            </section>
-            {!authPending && <a href={signedIn ? '/settings' : '/login?next=%2Fdashboard'} className='flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-medium'><Icon name='settings' className='size-4' />{signedIn ? 'Settings' : 'Sign in'}</a>}
-          </div>
-        </Sheet>
+        <ChatOverlays
+          detailMessage={detailMessage}
+          quickSettingsOpen={quickSettingsOpen}
+          onCloseDetails={() => setDetailMessage(null)}
+          onCloseQuickSettings={() => setQuickSettingsOpen(false)}
+          lang={lang}
+          t={t}
+          hasPrimaryConnection={Boolean(primaryConn)}
+          modelValue={curVal}
+          modelOptions={modelOpts}
+          onModelChange={switchModel}
+          onConnect={() => { setQuickSettingsOpen(false); openView('models'); }}
+          level={level}
+          thinkOptions={thinkOpts}
+          onLevelChange={(value) => setLevel(value as Level)}
+          onThemeChange={setTheme}
+          localePreference={localePreference}
+          onLocaleChange={setLocalePreference}
+          authPending={authPending}
+          signedIn={signedIn}
+        />
         <ToastStack items={toasts} onClose={(id) => setToasts((ts) => ts.filter((x) => x.id !== id))} />
       </main>
     </div>
