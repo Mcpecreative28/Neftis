@@ -27,6 +27,7 @@ import { useChatVoice } from './useChatVoice';
 import { useChatAttachments } from './useChatAttachments';
 import { useChatConversationActions } from './useChatConversationActions';
 import { useChatNavigationActions } from './useChatNavigationActions';
+import { useChatStopAction } from './useChatStopAction';
 import type { Att } from './files';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -259,23 +260,14 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     });
   };
 
-  const stopGeneration = async () => {
-    const jobId = chat?.jobId;
-    if (!jobId) { abortRef.current?.abort(); return; }
-    try {
-      const response = await fetch('/api/jobs/' + encodeURIComponent(jobId), { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({})) as { error?: string };
-        throw new Error(data.error || 'Unable to stop this Work session.');
-      }
-      setPausedJobId(jobId);
-      abortRef.current?.abort();
-      setChats((cs) => cs.map((item) => item.id === chat.id ? { ...item, jobStatus: 'canceled' } : item));
-      setBusy(false);
-    } catch (error) {
-      toast(error instanceof Error ? error.message : 'Unable to stop this Work session.');
-    }
-  };
+  const stopGeneration = useChatStopAction({
+    chat: chat ? { id: chat.id, jobId: chat.jobId } : null,
+    abortRef,
+    setPausedJobId,
+    setChats,
+    setBusy,
+    toast,
+  });
 
   const projectOpts: Opt[] = [{ value: '', label: 'All conversations' }, ...projects.map((project) => ({ value: project.id, label: project.name, hint: project.description || 'Project workspace' }))];
   const activeProject = projects.find((project) => project.id === activeProjectId);
