@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
+import { useRef, useState, type ClipboardEvent, type DragEvent, type Ref } from 'react';
 import { Icon, Spinner } from './icons';
 import { PrefixChips } from './PrefixChips';
 import type { Att } from './files';
@@ -23,7 +23,7 @@ function AttachmentChip({ attachment, onRemove }: { attachment: Att; onRemove?: 
 
 export default function ChatComposer({
   t, lang, attachments, reading, attachmentError, onRemoveAttachment, input, onInputChange,
-  busy, listening, composerFocused, selectedPrefix, onFocus, onBlur, onPasteFiles,
+  busy, listening, composerFocused, selectedPrefix, textareaRef, onFocus, onBlur, onPasteFiles,
   onDropFiles, onSelectPrefix, onOpenCommand, onSubmit, onStop, onToggleMic,
 }: {
   t: T;
@@ -38,6 +38,7 @@ export default function ChatComposer({
   listening: boolean;
   composerFocused: boolean;
   selectedPrefix: string;
+  textareaRef: Ref<HTMLTextAreaElement>;
   onFocus: () => void;
   onBlur: () => void;
   onPasteFiles: (files: File[]) => void;
@@ -89,7 +90,13 @@ export default function ChatComposer({
           </div>
         )}
         <textarea
+          ref={textareaRef}
           value={input}
+          inputMode='text'
+          enterKeyHint='enter'
+          autoCapitalize='sentences'
+          autoCorrect='on'
+          spellCheck={true}
           rows={1}
           placeholder={t('placeholder')}
           onFocus={onFocus}
