@@ -563,3 +563,9 @@
 .nf .nf-prefix-bar>button.is-active{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent)}
 .nf .nf-mobile-more{color:var(--text)}
 @media(max-width:420px){.nf .nf-prefix-bar{gap:4px}.nf .nf-prefix-bar>button,.nf .nf-mode-more{padding-inline:7px;font-size:10px}}
+
+
+/* Network and fallback states are informative, not decorative. */
+.nf .nf-offline-banner,.nf .nf-fallback-banner{display:flex;align-items:center;gap:8px;min-height:34px;padding-block:7px;color:var(--muted)}
+.nf .nf-offline-banner{border:1px solid var(--danger);border-radius:9px;background:color-mix(in srgb,var(--danger) 7%,var(--surface))}
+.nf .nf-fallback-banner{border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
