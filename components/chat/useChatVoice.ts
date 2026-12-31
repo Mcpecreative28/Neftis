@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { T } from './i18n';
 import type { Toast } from './ui';
 
@@ -28,7 +28,7 @@ type VoiceOptions = {
 export function useChatVoice({ lang, input, setInput, t, toast }: VoiceOptions) {
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  const [recognition, setRecognition] = useState<SpeechRecognitionInstance | null>(null);
+  const recognition = useRef<SpeechRecognitionInstance | null>(null);
 
   const toggleMic = () => {
     const browser = window as unknown as {
@@ -41,7 +41,7 @@ export function useChatVoice({ lang, input, setInput, t, toast }: VoiceOptions) 
       return;
     }
     if (listening) {
-      recognition?.stop();
+      recognition.current?.stop();
       return;
     }
 
@@ -66,7 +66,7 @@ export function useChatVoice({ lang, input, setInput, t, toast }: VoiceOptions) 
     instance.onend = () => {
       if (latest) setInput(base + latest);
       setListening(false);
-      setRecognition((current) => current === instance ? null : current);
+      if (recognition.current === instance) recognition.current = null;
     };
     instance.onerror = (event) => {
       setListening(false);
@@ -79,12 +79,12 @@ export function useChatVoice({ lang, input, setInput, t, toast }: VoiceOptions) 
       };
       if (event.error && event.error !== 'no-speech') toast(messages[event.error] ?? t('micError'));
     };
-    setRecognition(instance);
+    recognition.current = instance;
     setListening(true);
     try {
       instance.start();
     } catch {
-      setRecognition(null);
+      recognition.current = null;
       setListening(false);
       toast(t('micError'));
     }
