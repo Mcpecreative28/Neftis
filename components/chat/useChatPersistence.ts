@@ -37,7 +37,7 @@ export function writeChatStorage(key: string, value: unknown) {
   }
 }
 
-export function useChatPersistence() {
+export function useChatPersistence(busy: boolean) {
   const [ready, setReady] = useState(false);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
@@ -97,7 +97,7 @@ export function useChatPersistence() {
         : message)),
     }));
     writeChatStorage('nf-chats', slim);
-  }, [chats, ready]);
+  }, [chats, ready, busy]);
 
   return {
     ready,
