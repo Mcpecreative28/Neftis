@@ -21,9 +21,10 @@ import { CommandPalette } from '@/components/shell/command-palette';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { runChat } from './chat-runner';
+import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill, Stats, Step } from './types';
+import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill } from './types';
 import './chat.css';
 import './extras.css';
 import './chat-layout.css';
@@ -33,7 +34,6 @@ const shortModelName = (id: string) => {
   const name = id.split('/').filter(Boolean).pop() || id;
   return name.length > 30 ? name.slice(0, 27) + '…' : name;
 };
-type Ev = Record<string, unknown>;
 type ProjectContext = { id: string; name: string; description?: string; instructions?: string; chatIds?: string[] };
 type SpeechResult = { transcript: string };
 type SpeechResultList = ArrayLike<SpeechResult> & { isFinal: boolean };
@@ -60,31 +60,6 @@ function write(key: string, value: unknown) {
     /* storage unavailable or full */
   }
 }
-
-async function readEvents(body: ReadableStream<Uint8Array>, on: (e: Ev) => void) {
-  const reader = body.getReader();
-  const dec = new TextDecoder();
-  let buf = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    const lines = buf.split('\n');
-    buf = lines.pop() ?? '';
-    for (const l of lines) {
-      if (!l.trim()) continue;
-      let e: Ev | null = null;
-      try {
-        e = JSON.parse(l) as Ev;
-      } catch {
-        /* ignore a broken line */
-      }
-      if (e) on(e);
-    }
-  }
-}
-
-const titleOf = (h: Msg[]) => (h.find((m) => m.role === 'user')?.content ?? 'Chat').slice(0, 40);
 
 const taskForPrefix = (prefix?: string) => {
   if (prefix === 'image-prompt') return 'image';
