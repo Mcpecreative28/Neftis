@@ -9,6 +9,7 @@ import { Icon, Spinner } from './icons';
 import { Dropdown, IconBtn, Panel, Switch, field, ghost, primary } from './ui';
 import type { Key, T } from './i18n';
 import type { Conn, McpServer, Prefs, Skill } from './types';
+import { FreeProviderChips } from './FreeProviderChips';
 
 
 const panelId: Record<string, string> = {
@@ -243,6 +244,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
       ))}
 
       <div className='nf-api-add-form nf-bento-panel' data-span={6}>
+        <FreeProviderChips locale='id' onPick={(preset) => setForm((f) => ({ ...f, base: preset.baseUrl, model: preset.model === 'auto' ? '' : preset.model }))} />
         <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>Masukkan URL dasar, jalur /v1, atau URL endpoint lengkap. Gateway OpenAI-compatible akan diperiksa melalui beberapa pola endpoint.</small></div></div>
         <label className='nf-api-field'><span>Base URL <small>Root, /v1, atau endpoint lengkap</small></span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
         <label className='nf-api-field'><span>API key</span><div className='nf-api-key-input'><input className={field} type={showKey ? 'text' : 'password'} value={form.key} placeholder='Paste your API key' autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} /><IconBtn label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}><Icon name={showKey ? 'eyeoff' : 'eye'} /></IconBtn></div></label>

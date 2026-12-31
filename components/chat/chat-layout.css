@@ -126,3 +126,5 @@
  .nf-suggestion-icon{width:31px;height:31px}
 }
 @media(prefers-reduced-motion:reduce){.nf .nf-message-row,.nf .nf-mic-button.is-listening:before{animation:none!important}.nf-app-shell *{transition:none!important}}
+
+@import "./soft-ui.css";
