@@ -60,7 +60,7 @@ export async function getJobForUser(jobId: string, userId: string) {
   return rows[0] ?? null;
 }
 
-export type UsageRecord = { id: string; at: string; inTok: number; outTok: number; via: string };
+export type UsageRecord = { id: string; at: string; inTok: number; outTok: number; via: string; source: 'provider' | 'estimated' };
 
 export async function getUsageForUser(userId: string, since: Date): Promise<UsageRecord[]> {
   const rows = await database()`SELECT id, stats, completed_at
@@ -83,6 +83,7 @@ export async function getUsageForUser(userId: string, since: Date): Promise<Usag
       inTok: Number.isFinite(input) ? Math.max(0, Math.floor(input)) : 0,
       outTok: Number.isFinite(output) ? Math.max(0, Math.floor(output)) : 0,
       via: typeof stats.via === 'string' ? stats.via.slice(0, 180) : '',
+      source: stats.source === 'estimated' ? 'estimated' : 'provider',
     }];
   });
 }

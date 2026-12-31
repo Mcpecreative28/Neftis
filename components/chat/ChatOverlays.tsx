@@ -37,6 +37,8 @@ export default function ChatOverlays({
       <Sheet open={Boolean(detailMessage)} onClose={onCloseDetails} side='bottom' title={t('responseDetails')} className='max-h-[85dvh] rounded-t-2xl'>
         {detailMessage?.stats && (
           <div className='grid gap-4'>
+            {detailMessage.stats.source === 'estimated' && <p className='rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--muted)]'>{lang.toLowerCase().startsWith('id') ? 'Perkiraan token berbasis teks; provider tidak mengirim metadata penggunaan.' : 'Token estimate based on text because the provider did not return usage metadata.'}</p>}
+            {detailMessage.stats.source === 'estimated' && <p className='rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--muted)]'>{lang.toLowerCase().startsWith('id') ? 'Perkiraan token berbasis teks; provider tidak mengirim metadata penggunaan.' : 'Token estimate based on text because the provider did not return usage metadata.'}</p>}
             <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
               <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('latency')}</span><strong className='mt-1 block text-base tabular-nums'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(detailMessage.stats.ms / 1000)} {t('secondsShort')}</strong></div>
               <div className='rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3'><span className='block text-xs text-[var(--muted)]'>{t('route')}</span><strong className='mt-1 block break-words text-sm'>{detailMessage.stats.via}</strong></div>

@@ -101,7 +101,7 @@ export default function ConversationMessages({
                   <IconBtn label={t('saveMd')} onClick={() => onSaveMd(message.content)}><Icon name='download' className='size-4' /></IconBtn>
                   <IconBtn label={t('listen')} active={speaking} onClick={() => onSpeak(message.content)}><Icon name='speaker' className='size-4' /></IconBtn>
                   {isLast && !busy && <IconBtn label={t('regenerate')} onClick={() => onRegenerate(index)}><Icon name='refresh' className='size-4' /></IconBtn>}
-                  {message.stats && <button type='button' onClick={() => onShowDetails(message)} className='ml-2 min-h-8 rounded-md px-2 text-xs tabular-nums text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(message.stats.ms / 1000)} {t('secondsShort')} · {new Intl.NumberFormat(lang).format(message.stats.inTok + message.stats.outTok)} {t('tokens')}</button>}
+                  {message.stats && <button type='button' onClick={() => onShowDetails(message)} className='ml-2 min-h-8 rounded-md px-2 text-xs tabular-nums text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(message.stats.ms / 1000)} {t('secondsShort')} · {message.stats.source === 'estimated' ? '≈ ' : ''}{message.stats.source === 'estimated' ? '≈ ' : ''}{new Intl.NumberFormat(lang).format(message.stats.inTok + message.stats.outTok)} {t('tokens')}</button>}
                 </div>
               )}
             </div>

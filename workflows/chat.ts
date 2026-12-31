@@ -4,6 +4,7 @@ import { LEVELS, RouteError, type F, type Level, type Msg, type Route, type Tool
 import { appendJobBatch, beginJobAttempt, completeJob, failJob, readJobPayload } from '../lib/jobs/store';
 import { decryptJobPayload } from '../lib/jobs/crypto';
 import { getBuiltinPluginTools } from '../lib/ai/plugins';
+import { estimateTokensFromText } from '../lib/ai/usage';
 
 function clip(value: unknown, max: number) {
   return typeof value === 'string' ? value.slice(0, max) : '';
@@ -149,7 +150,7 @@ async function recordJobPreparation(jobId: string, attempt: number, toolCount: n
 (recordJobPreparation as typeof recordJobPreparation & { maxRetries: number }).maxRetries = 0;
 
 type RouteAttemptResult =
-  | { ok: true; stats: { ms: number; via: string; inTok: number; outTok: number } }
+  | { ok: true; stats: { ms: number; via: string; inTok: number; outTok: number; source: 'provider' | 'estimated' } }
   | { ok: false; started: boolean; status: number; message: string };
 
 async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: number, previousError: string): Promise<RouteAttemptResult> {
@@ -163,6 +164,8 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
 
   let pendingEvents: Record<string, unknown>[] = [];
   let pendingText = '';
+  let allOutputText = '';
+
   let pendingThinking = '';
   let flushChain = Promise.resolve();
 
@@ -176,7 +179,7 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
   };
 
   const emit = (event: Record<string, unknown>) => {
-    if (event.t === 'text') pendingText += clip(event.d, 4000);
+    if (event.t === 'text') { pendingText += clip(event.d, 4000); allOutputText += clip(event.d, 4000); }
     else if (event.t === 'think') pendingThinking += clip(event.d, 4000);
     else pendingEvents.push(event);
     if (pendingEvents.length >= 10 || pendingText.length >= 1600 || pendingThinking.length >= 1600) flush();
@@ -198,12 +201,16 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
     try {
       const usage = await runRoute(route, opts, emit, controller.signal);
       const ms = Date.now() - startedAt;
-      emit({ t: 'done', ms, via: route.label + ' / ' + route.model, in: usage.inTok, out: usage.outTok });
+      const inputText = [opts.system, ...opts.messages.map((message) => message.content)].filter(Boolean).join('\n');
+      const inTok = usage.inTok > 0 ? usage.inTok : estimateTokensFromText(inputText);
+      const outTok = usage.outTok > 0 ? usage.outTok : estimateTokensFromText(allOutputText);
+      const source = usage.inTok > 0 && usage.outTok > 0 ? 'provider' : 'estimated';
+      emit({ t: 'done', ms, via: route.label + ' / ' + route.model, in: inTok, out: outTok, source });
       flush();
       await flushChain;
       return {
         ok: true,
-        stats: { ms, via: route.label + ' / ' + route.model, inTok: usage.inTok, outTok: usage.outTok },
+        stats: { ms, via: route.label + ' / ' + route.model, inTok, outTok, source },
       };
     } catch (error) {
       const failure = error instanceof RouteError
