@@ -148,7 +148,7 @@ export async function runChat(
           break;
         case 'done':
           close();
-          stats = { ms: Number(e.ms), via: s(e.via), inTok: Number(e.in) || 0, outTok: Number(e.out) || 0 };
+          stats = { ms: Number(e.ms), via: s(e.via), inTok: Number(e.in) || 0, outTok: Number(e.out) || 0, source: e.source === 'estimated' ? 'estimated' : 'provider' };
           break;
         case 'error': {
           const activeStep = [...steps].reverse().find((x) => (x.kind === 'model' || x.kind === 'write') && x.state === 'run');
