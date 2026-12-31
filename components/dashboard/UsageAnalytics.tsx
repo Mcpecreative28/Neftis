@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 
-type UsageEvent = { id: string; at: string; inTok: number; outTok: number; via: string };
+type UsageEvent = { id: string; at: string; inTok: number; outTok: number; via: string; source?: 'provider' | 'estimated' };
 type UsageResponse = { usage?: UsageEvent[]; now?: string };
 type Bucket = { key: string; label: string; input: number; output: number; total: number };
 
 const copy = {
-  en: { title: 'Token usage', subtitle: 'Provider-reported tokens from completed AI runs.', input: 'Input', output: 'Output', total: 'Total tokens', range: 'Period', loading: 'Loading usage…', empty: 'No completed usage in this period.', unavailable: 'Usage data is temporarily unavailable.', day: '24 hours', week: '7 days', month: '30 days', quarter: '90 days' },
-  id: { title: 'Penggunaan token', subtitle: 'Token yang dilaporkan provider dari proses AI yang selesai.', input: 'Input', output: 'Output', total: 'Total token', range: 'Periode', loading: 'Memuat penggunaan…', empty: 'Belum ada penggunaan pada periode ini.', unavailable: 'Data penggunaan sementara tidak tersedia.', day: '24 jam', week: '7 hari', month: '30 hari', quarter: '90 hari' },
+  en: { title: 'Token usage', subtitle: 'Provider usage when available; otherwise clearly marked text estimates.', input: 'Input', output: 'Output', total: 'Total tokens', range: 'Period', loading: 'Loading usage…', empty: 'No completed usage in this period.', unavailable: 'Usage data is temporarily unavailable.', day: '24 hours', week: '7 days', month: '30 days', quarter: '90 days' },
+  id: { title: 'Penggunaan token', subtitle: 'Data provider jika tersedia; jika tidak, perkiraan teks ditandai dengan jelas.', input: 'Input', output: 'Output', total: 'Total token', range: 'Periode', loading: 'Memuat penggunaan…', empty: 'Belum ada penggunaan pada periode ini.', unavailable: 'Data penggunaan sementara tidak tersedia.', day: '24 jam', week: '7 hari', month: '30 hari', quarter: '90 hari' },
 } as const;
 
 export default function UsageAnalytics() {
@@ -71,6 +71,7 @@ export default function UsageAnalytics() {
     input: sum.input + item.inTok,
     output: sum.output + item.outTok,
   }), { input: 0, output: 0 }), [usage]);
+  const hasEstimates = usage.some((event) => event.source === 'estimated');
   const max = Math.max(1, ...series.map((bucket) => bucket.total));
   const number = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -92,6 +93,6 @@ export default function UsageAnalytics() {
         <small>{bucket.label}</small>
       </div>)}
     </div>}
-    <div className='nd-usage-legend'><span><i className='input' />{t.input}</span><span><i className='output' />{t.output}</span></div>
+    <div className='nd-usage-legend'><span><i className='input' />{t.input}</span><span><i className='output' />{t.output}</span>{hasEstimates && <small>{locale === 'id' ? 'Termasuk perkiraan untuk provider tanpa metadata token.' : 'Includes estimates for providers without token metadata.'}</small>}</div>
   </section>;
 }
