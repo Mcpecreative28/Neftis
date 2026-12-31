@@ -9,8 +9,8 @@ export async function GET(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
-  const rawDays = Number(new URL(request.url).searchParams.get('days') ?? 90);
-  const days = [1, 7, 30, 90].includes(rawDays) ? rawDays : 90;
+  const rawDays = Number(new URL(request.url).searchParams.get('days') ?? 7);
+  const days = [1, 7, 14, 30, 365].includes(rawDays) ? rawDays : 7;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
   try {
