@@ -2,6 +2,20 @@
    so every page, the chat workspace and the auth screens follow it with no extra rules.
    Selected via <html data-palette="..." data-theme="light|dark">. "neftis" is the default; other styles replace the base tokens in design-system.css and needs no block. */
 
+:root[data-palette="neftis"][data-theme="light"]{
+  --bg:#f4f5f1;--surface:#ffffff;--surface-2:#eaede5;--line:#e1e5dc;
+  --text:#1b2117;--text-secondary:#4e5849;--muted:#606a5b;--dim:#899381;
+  --accent:#66852b;--accent-ink:#ffffff;--cyan:#789e97;--violet:#827e9a;
+  --shadow:0 1px 2px rgba(27,33,23,.04),0 8px 28px rgba(27,33,23,.055);
+}
+:root[data-palette="neftis"][data-theme="dark"]{
+  --bg:#111511;--surface:#191e18;--surface-2:#222920;--line:#333d31;
+  --text:#f1f4ec;--text-secondary:#c2cbbb;--muted:#a7b09e;--dim:#788372;
+  --accent:#d4f36a;--accent-ink:#171a10;--cyan:#83c8bd;--violet:#b5a9d5;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 36px rgba(0,0,0,.24);
+}
+
+
 /* ---------- Graphite: neutral grey, green accent (clean assistant look) ---------- */
 :root[data-palette="graphite"][data-theme="light"]{
   --bg:#f7f7f8;--surface:#ffffff;--surface-2:#f0f0f2;--line:#e4e4e9;
