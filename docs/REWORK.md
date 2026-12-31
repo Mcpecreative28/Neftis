@@ -21,7 +21,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - Kandidat modul mati: `components/connectors/ConnectorHub.tsx`, `lib/connectors/catalog.ts` (lihat `docs/AUDIT.md`).
 - `ChatApp.tsx` sudah mulai dipecah: sidebar, composer, empty state, dan renderer pesan dipindah ke komponen khusus; registri prefix/preset dipakai ulang dari modul yang sudah ada.
 - `panels.tsx` sekarang menjadi facade re-export; implementasi Models, MCP, Skills, Personality, dan Plugins berada di `components/chat/panels/`.
-- Setelah ekstraksi P0 saat ini, `ChatApp.tsx` sekitar 64.6 KB / 1.058 baris (sebelumnya sekitar 81 KB / 1.172 baris). Pemecahan state dan job runner masih perlu dilanjutkan.
+- Setelah ekstraksi tahap ini, `ChatApp.tsx` sekitar 34.6 KB / 703 baris (sebelumnya sekitar 81 KB / 1.172 baris). State, request context, dan beberapa event handler masih perlu dipisah.
 
 ## Catatan tahap 2
 
@@ -57,10 +57,12 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 - PR #121: empty state dan renderer percakapan dipindah ke `EmptyState.tsx` dan `ConversationMessages.tsx` — merge; CI lulus.
 - PR #122: composer, lampiran, mode chips, textarea, send/stop/mic, drag/drop dan paste dipindah ke `ChatComposer.tsx` — merge; CI lulus.
 - PR #123: registri prefix AI, preset personality, navigasi, dan suggestion config tidak lagi diduplikasi di ChatApp — merge; CI lulus.
+- PR #124: response details dan quick settings dipindah ke `ChatOverlays.tsx` — merge; CI lulus.
+- PR #125: loop job chat/Work, polling, progress events, cancellation, dan recovery draft dipindah ke `chat-runner.ts`; event reader memakai `stream.ts` — merge; CI lint/test/build lulus.
 
 ### Langkah berikutnya
 
-1. Pisahkan state dan job orchestration dari `ChatApp.tsx` tanpa mengubah kontrak submit/stream/abort/Work.
+1. Pisahkan state dan request-context dari `ChatApp.tsx` tanpa mengubah kontrak BYOK, payload, localStorage, dan auth.
 2. Audit komponen lama `Composer.tsx`, `MessageList.tsx`, `ChatHistory.tsx`, `ChatLayout.tsx`. Hapus hanya setelah seluruh repo membuktikan tidak ada import langsung maupun barrel consumer.
 3. Pecah overlay response details dan quick settings ke komponen mandiri.
 4. Konsolidasikan stylesheet chat sesuai `DESIGN.md` setelah pemetaan selector/import dan regresi visual; jangan hapus CSS hanya berdasarkan nama file.
