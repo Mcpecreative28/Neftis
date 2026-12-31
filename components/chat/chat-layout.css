@@ -128,3 +128,15 @@
 @media(prefers-reduced-motion:reduce){.nf .nf-message-row,.nf .nf-mic-button.is-listening:before{animation:none!important}.nf-app-shell *{transition:none!important}}
 
 @import "./soft-ui.css";
+
+
+/* Keep the chat field directly touch-editable on mobile browsers. */
+.nf .nf-composer-input{
+  position:relative;
+  z-index:1;
+  pointer-events:auto;
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-touch-callout:default;
+  touch-action:pan-y;
+}
