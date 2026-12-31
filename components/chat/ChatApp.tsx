@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ToastStack, type Opt, type Toast } from './ui';
+import { ToastStack, type Opt } from './ui';
 import { Icon } from './icons';
 import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT } from './i18n';
@@ -23,6 +23,7 @@ import { runChat } from './chat-runner';
 import { useChatPersistence, writeChatStorage } from './useChatPersistence';
 import { buildSystemContext } from './chat-system-context';
 import { buildRequestBody, getRoutes, taskForPrefix } from './chat-request';
+import { useChatUiState } from './useChatUiState';
 import { readEvents } from './stream';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
@@ -36,14 +37,6 @@ const shortModelName = (id: string) => {
   const name = id.split('/').filter(Boolean).pop() || id;
   return name.length > 30 ? name.slice(0, 27) + '…' : name;
 };
-type SpeechResult = { transcript: string };
-type SpeechResultList = ArrayLike<SpeechResult> & { isFinal: boolean };
-type Rec = {
-  lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<SpeechResultList> }) => void) | null;
-  onend: (() => void) | null; onerror: ((e: { error?: string }) => void) | null;
-};
-
 export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
   const router = useRouter();
   const { locale: deviceLocale, preference: localePreference, setPreference: setLocalePreference } = useLocale();
@@ -53,46 +46,12 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const signedIn = Boolean(authSession?.user);
   const [lang, setLang] = useState('en');
   const t = makeT(lang);
-  const [view, setView] = useState<View>(initialView);
-  const [menu, setMenu] = useState(false);
-  const [commandOpen, setCommandOpen] = useState(false);
-  const [quickSettingsOpen, setQuickSettingsOpen] = useState(false);
-  const [composerFocused, setComposerFocused] = useState(false);
-  const [online, setOnline] = useState(true);
-  const [detailMessage, setDetailMessage] = useState<Msg | null>(null);
   const [conns, setConns] = useState<Conn[]>([]);
   const [connLoadError, setConnLoadError] = useState('');
   const [mcps, setMcps] = useState<McpServer[]>([]);
-  const [input, setInput] = useState('');
-  const [selectedPrefix, setSelectedPrefix] = useState('');
-  const [atts, setAtts] = useState<Att[]>([]);
-  const [attErr, setAttErr] = useState('');
-  const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, atts, setAtts, attErr, setAttErr, reading, setReading, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, listening, setListening, speaking, setSpeaking, runStartedAt, setRunStartedAt, endRef, taRef, abortRef, recRef } = useChatUiState(initialView, busy);
   const { ready, skills, setSkills, prefs, setPrefs, level, setLevel, chats, setChats, projects, setProjects, activeProjectId, setActiveProjectId, activeId, setActiveId } = useChatPersistence(busy);
-  const [pausedJobId, setPausedJobId] = useState<string | null>(null);
-  const [now, setNow] = useState(0);
-  const [search, setSearch] = useState('');
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const [editing, setEditing] = useState<{ i: number; text: string } | null>(null);
-  const [listening, setListening] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
-  const taRef = useRef<HTMLTextAreaElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const [runStartedAt, setRunStartedAt] = useState(0);
-  const recRef = useRef<Rec | null>(null);
-
-  useEffect(() => {
-    const syncOnline = () => setOnline(navigator.onLine);
-    syncOnline();
-    window.addEventListener('online', syncOnline);
-    window.addEventListener('offline', syncOnline);
-    return () => {
-      window.removeEventListener('online', syncOnline);
-      window.removeEventListener('offline', syncOnline);
-    };
-  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLang(locale === 'auto' ? deviceLocale : locale), 0);
@@ -126,21 +85,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   }, [ready, signedIn, authPending]);
 
 
-
-  useEffect(() => {
-    const initial = window.setTimeout(() => setNow(Date.now()), 0);
-    const timer = window.setInterval(() => setNow(Date.now()), 15000);
-    return () => {
-      window.clearTimeout(initial);
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!busy) return;
-    const iv = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(iv);
-  }, [busy]);
 
   const chat = chats.find((c) => c.id === activeId);
   const messages = chat?.messages ?? [];
