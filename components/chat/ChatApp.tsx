@@ -8,9 +8,9 @@ import { MAX_TOTAL, fromDoc, fromImage, fromVideo, type Att } from './files';
 import { makeT, type Key } from './i18n';
 import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
 import ConnectorHub from '@/components/connectors/ConnectorHub';
-import { PrefixChips } from './PrefixChips';
 import ChatHeader from './ChatHeader';
 import ChatSidebar from './ChatSidebar';
+import ChatComposer from './ChatComposer';
 import EmptyState from './EmptyState';
 import ConversationMessages from './ConversationMessages';
 import { CommandPalette } from '@/components/shell/command-palette';
@@ -203,20 +203,6 @@ const taskForPrefix = (prefix?: string) => {
   return 'chat';
 };
 
-function Chip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
-  return (
-    <div className='flex max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] p-1.5 pr-2.5'>
-      {a.kind === 'image' && a.preview ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={a.preview} alt='' className='size-9 shrink-0 rounded-lg object-cover' />
-      ) : (
-        <span className='grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--acc)]/15 text-[var(--acc)]'><Icon name={a.kind === 'image' ? 'image' : 'doc'} className='size-4' /></span>
-      )}
-      <span className='max-w-36 truncate text-xs'>{a.name}</span>
-      {onRemove && <button type='button' aria-label='Remove' onClick={onRemove} className='text-[var(--mute)]! transition hover:text-[var(--fg)]!'><Icon name='x' className='size-4' /></button>}
-    </div>
-  );
-}
 
 export default function ChatApp({ embedded = false, locale = 'auto', initialView = 'chat', initialConnector }: { embedded?: boolean; locale?: string; initialView?: View; initialConnector?: string }) {
   const router = useRouter();
@@ -250,7 +236,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [atts, setAtts] = useState<Att[]>([]);
   const [attErr, setAttErr] = useState('');
   const [reading, setReading] = useState(false);
-  const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pausedJobId, setPausedJobId] = useState<string | null>(null);
   const [now, setNow] = useState(0);
@@ -264,7 +249,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const abortRef = useRef<AbortController | null>(null);
   const [runStartedAt, setRunStartedAt] = useState(0);
   const recRef = useRef<Rec | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const tm = setTimeout(() => {
@@ -874,6 +858,24 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     });
   };
 
+  const stopGeneration = async () => {
+    const jobId = chat?.jobId;
+    if (!jobId) { abortRef.current?.abort(); return; }
+    try {
+      const response = await fetch('/api/jobs/' + encodeURIComponent(jobId), { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(data.error || 'Unable to stop this Work session.');
+      }
+      setPausedJobId(jobId);
+      abortRef.current?.abort();
+      setChats((cs) => cs.map((item) => item.id === chat.id ? { ...item, jobStatus: 'canceled' } : item));
+      setBusy(false);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Unable to stop this Work session.');
+    }
+  };
+
   const projectOpts: Opt[] = [{ value: '', label: 'All conversations' }, ...projects.map((project) => ({ value: project.id, label: project.name, hint: project.description || 'Project workspace' }))];
   const activeProject = projects.find((project) => project.id === activeProjectId);
   const shown = chats.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
@@ -973,68 +975,28 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
             </div>
             {!online && <div className='nf-offline-banner mx-auto mb-2 flex w-full max-w-3xl items-center gap-2 px-3 text-xs' role='status' aria-live='polite'><Icon name='network' className='size-4 shrink-0' />{t('offlineHint')}</div>}
             {primaryConn && primaryConn.skipUntil > now && conns.some((connection) => connection.id !== primaryConn.id && connection.on && !connection.empty && connection.skipUntil <= now && connection.models.some((model) => model.ok === true)) && <div className='nf-fallback-banner mx-auto mb-2 w-full max-w-3xl px-3 text-xs text-[var(--muted)]' role='status'>{t('modelFallback')}</div>}
-            <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
-              <div
-                onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setComposerFocused(false); }}
-                onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-                onDragLeave={() => setDrag(false)}
-                onDrop={(e) => { e.preventDefault(); setDrag(false); void addFiles(Array.from(e.dataTransfer.files)); }}
-                className={'nf-composer nf-composer-shell nf-glass rounded-3xl border p-3 shadow-2xl shadow-black/30 transition focus-within:border-[var(--acc)]/70 focus-within:ring-4 focus-within:ring-[var(--acc)]/15 ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
-              >
-                {(atts.length > 0 || reading || attErr) && (
-                  <div className='nf-pop mb-2.5 flex flex-wrap items-center gap-2'>
-                    {atts.map((a) => <Chip key={a.id} a={a} onRemove={() => setAtts((cur) => cur.filter((x) => x.id !== a.id))} />)}
-                    {reading && <span className='inline-flex items-center gap-2 text-xs text-[var(--mute)]'><Spinner />{t('reading')}</span>}
-                    {attErr && <span className='text-xs text-[var(--acc3)]'>{attErr}</span>}
-                  </div>
-                )}
-                {(composerFocused || selectedPrefix) && (
-                  <div className='nf-composer-modes mb-2 flex flex-wrap items-center gap-2'>
-                    <PrefixChips active={selectedPrefix} onSelect={setSelectedPrefix} prefixes={[{ id: 'code', label: 'code' }, { id: 'research', label: 'research' }, { id: 'writing', label: 'writing' }, { id: 'image-prompt', label: 'image' }]} />
-                    <button type='button' onClick={() => setCommandOpen(true)} className='nf-mode-more inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] px-2.5 text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--text)]'>{t('more')} <Icon name='chevron' className='size-3.5' /></button>
-                  </div>
-                )}
-                <textarea
-                  ref={taRef} value={input} rows={1} placeholder={t('placeholder')}
-                  onFocus={() => setComposerFocused(true)}
-                  onChange={(e) => setInput(e.target.value)}
-                  onPaste={(e) => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); void addFiles(f); } }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); }
-                  }}
-                  className='nf-composer-input block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[var(--fg)] placeholder:text-[var(--mute)]'
-                />
-                <div className='nf-composer-controls mt-2 flex items-center gap-2'>
-                  <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => fileRef.current?.click()} className='nf-attach-trigger grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='plus' className='size-5' /></button>
-                  <input ref={fileRef} type='file' accept='image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
-
-                  <div className='flex-1' />
-                  {busy ? (
-                    <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={async () => {
-                      const jobId = chat?.jobId;
-                      if (!jobId) { abortRef.current?.abort(); return; }
-                      try {
-                        const response = await fetch('/api/jobs/' + encodeURIComponent(jobId), { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' });
-                        if (!response.ok) {
-                          const data = await response.json().catch(() => ({})) as { error?: string };
-                          throw new Error(data.error || 'Unable to stop this Work session.');
-                        }
-                        setPausedJobId(jobId);
-                        abortRef.current?.abort();
-                        setChats((cs) => cs.map((item) => item.id === chat.id ? { ...item, jobStatus: 'canceled' } : item));
-                        setBusy(false);
-                      } catch (error) {
-                        toast(error instanceof Error ? error.message : 'Unable to stop this Work session.');
-                      }
-                    }} className='nf-composer-action grid size-11 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
-                  ) : (!listening && (input.trim() || atts.length > 0)) ? (
-                    <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={submit} disabled={reading} className='nf-grad nf-composer-action grid size-11 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:scale-105 active:scale-95 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
-                  ) : (
-                    <button type='button' aria-label={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} data-tip={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} onClick={toggleMic} aria-pressed={listening} className={'nf-composer-action nf-mic-button grid size-11 place-items-center rounded-full border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' className='size-5' /></button>
-                  )}
-                </div>
-              </div>
-            </div>
+            <ChatComposer
+              t={t}
+              attachments={atts}
+              reading={reading}
+              attachmentError={attErr}
+              onRemoveAttachment={(id) => setAtts((current) => current.filter((item) => item.id !== id))}
+              input={input}
+              onInputChange={setInput}
+              busy={busy}
+              listening={listening}
+              composerFocused={composerFocused}
+              selectedPrefix={selectedPrefix}
+              onFocus={() => setComposerFocused(true)}
+              onBlur={() => setComposerFocused(false)}
+              onPasteFiles={addFiles}
+              onDropFiles={addFiles}
+              onSelectPrefix={setSelectedPrefix}
+              onOpenCommand={() => setCommandOpen(true)}
+              onSubmit={submit}
+              onStop={stopGeneration}
+              onToggleMic={toggleMic}
+            />
           </>
         )}
 
