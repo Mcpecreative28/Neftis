@@ -8,7 +8,7 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 | --- | --- | --- |
 | 1. Audit | [#106](https://github.com/Mcpecreative28/Neftis/pull/106) | selesai, merge |
 | 2. Token dan komponen dasar | [#107](https://github.com/Mcpecreative28/Neftis/pull/107) | selesai, merge |
-| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118), [#119](https://github.com/Mcpecreative28/Neftis/pull/119), [#120](https://github.com/Mcpecreative28/Neftis/pull/120), [#121](https://github.com/Mcpecreative28/Neftis/pull/121), [#122](https://github.com/Mcpecreative28/Neftis/pull/122), [#123](https://github.com/Mcpecreative28/Neftis/pull/123) | berjalan; fondasi chat dan ekstraksi komponen sudah merge |
+| 3. Shell dan chat | [#118](https://github.com/Mcpecreative28/Neftis/pull/118)–[#126](https://github.com/Mcpecreative28/Neftis/pull/126) | berjalan; fondasi UX, ekstraksi komponen, job runner, dan request context sudah merge |
 | 4. Halaman lain | - | belum |
 | 5. Provider (BYOK) | [#109](https://github.com/Mcpecreative28/Neftis/pull/109) | sebagian (lapisan adapter + tes; kolom header tambahan butuh persetujuan skema) |
 | 6. Fitur AI | - | belum |
@@ -64,6 +64,6 @@ Rencana induk: instruksi "Rombak Total Neftis". Satu PR per tahap, merge ke main
 
 1. Pisahkan state dan request-context dari `ChatApp.tsx` tanpa mengubah kontrak BYOK, payload, localStorage, dan auth.
 2. Audit komponen lama `Composer.tsx`, `MessageList.tsx`, `ChatHistory.tsx`, `ChatLayout.tsx`. Hapus hanya setelah seluruh repo membuktikan tidak ada import langsung maupun barrel consumer.
-3. Pecah overlay response details dan quick settings ke komponen mandiri.
+3. Audit event handler yang masih tertinggal di \`ChatApp.tsx\`; pindahkan hanya jika batas dependensi dan lifecycle-nya jelas.
 4. Konsolidasikan stylesheet chat sesuai `DESIGN.md` setelah pemetaan selector/import dan regresi visual; jangan hapus CSS hanya berdasarkan nama file.
 5. Jalankan browser QA nyata pada viewport PRD (320, 360, 390, 430, 768, 1024, 1440) dan keyboard walkthrough. Sampai dijalankan, hasil tersebut tetap NOT VERIFIED.
