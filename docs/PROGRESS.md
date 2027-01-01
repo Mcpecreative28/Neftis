@@ -12,9 +12,10 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | Prism Aurora (overhaul visual pertama) | `design/prism-aurora` | [#146](https://github.com/Mcpecreative28/Neftis/pull/146) | MERGED (`c60d906`) |
 | Soft Prism (pengerjaan lembut, ringan, kontrol, panel) | `design/soft-prism` | [#147](https://github.com/Mcpecreative28/Neftis/pull/147) | MERGED (`57ab2d6`) |
 | Lanjutan Soft Prism | `design/soft-prism-2` | [#148](https://github.com/Mcpecreative28/Neftis/pull/148) | MERGED (`5ed7c5e`) |
-| Layout penuh, thinking real-time, provider & auto router | `fix/full-layout-ai` | siap dibuka | sedang diverifikasi |
+| Layout penuh, thinking real-time, provider & auto router | `fix/full-layout-ai` | [#149](https://github.com/Mcpecreative28/Neftis/pull/149) | MERGED (`e13263e`) |
+| QA mobile, fallback chat, integrasi Neon | `fix/mobile-layout-polish` | [#151](https://github.com/Mcpecreative28/Neftis/pull/151) | OPEN (`83c076c`) — menunggu review/merge |
 
-Branch kerja aktif: `fix/full-layout-ai` (dibuat dari `main` setelah merge PR #148).
+Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merge PR #149) untuk memperbarui catatan integrasi Vercel dan Neon.
 
 ## Sudah dikerjakan
 
@@ -63,32 +64,58 @@ Branch kerja aktif: `fix/full-layout-ai` (dibuat dari `main` setelah merge PR #1
   - Perbaikan hidrasi `ToastProvider` (portal hanya dirender setelah mount) yang sebelumnya memunculkan error hydration di halaman publik.
 - **Provider, Base URL, dan model**:
   - `lib/ai/meta.ts`: penanda format API `#format=openai|anthropic|gemini` (tidak ikut terkirim ke HTTP), normalisasi endpoint & versi host default, deteksi format dari host/path, kandidat base OpenAI-compatible.
-  - `app/api/verify/route.ts`: auto-deteksi protokol (OpenAI-compatible, Anthropic Messages, Gemini) untuk host kustom maupun endpoint lokal, fallback probe model manual, menyimpan base/formt terdeteksi, dan retest mempertahankan format. `baseWithKind` menangani konversi `generativelanguage.../v1beta` ↔ `/v1beta/openai`.
+  - `app/api/verify/route.ts`: auto-deteksi protokol (OpenAI-compatible, Anthropic Messages, Gemini) untuk host kustom maupun endpoint lokal, fallback probe model manual, menyimpan base/format terdeteksi, dan retest mempertahankan format. `baseWithKind` menangani konversi `generativelanguage.../v1beta` ↔ `/v1beta/openai`.
   - `lib/security/safe-fetch.ts`: loopback (localhost/127.0.0.1/::1) hanya diizinkan saat development atau `NEFTIS_ALLOW_LOCAL_PROVIDERS=1`; fetch publik tetap wajib HTTPS/DNS publik/port 443.
   - Preset provider (`lib/ai/free-providers.ts`): Free Claude Code lokal `http://127.0.0.1:8082/v1` (default model `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b`), Groq, Google AI Studio, OpenRouter free, Cerebras, Anthropic, OpenAI, Gemini native, DeepSeek, xAI, Mistral, Together, Fireworks, Perplexity, NVIDIA NIM, FreeLLMAPI, LM Studio, llama.cpp, Ollama. UI `FreeProviderChips` memisahkan preset gratis/lokal dari dropdown provider lain, dan `ModelsPanel` punya pilihan format API Otomatis/OpenAI-compatible/Anthropic/Gemini.
   - `lib/ai/free-route.ts`: rute gratis memakai Free Claude Code lokal sebagai default saat development/self-host opt-in, atau gateway dari `NEFTIS_FREE_LLM_BASE_URL`/`NEFTIS_FREE_LLM_API_KEY`/`NEFTIS_FREE_LLM_MODEL`. Deployment Vercel tanpa env itu tidak bisa menjangkau localhost pengunjung, jadi rute gratis tidak tersedia di sana (tidak ada klaim endpoint gratis publik).
   - Router otomatis (`chat-request.ts` + `ChatApp.tsx`): opsi `Router otomatis` (default untuk pengguna login) memberi skor model terverifikasi per tugas (code/research/document/image/video/chat), fallback berurutan, dan menghormati preferensi tersimpan; memilih model manual mengunci mode manual. Tersimpan di localStorage `nf-router-mode`. Quick settings tetap menyediakan tautan ke API key & model.
   - Referensi Free Claude Code: repo resmi https://github.com/Alishahryar1/free-claude-code dan paket https://pypi.org/project/free-claude-code/ (port 8082; `/v1` untuk OpenAI-compatible, root untuk Anthropic/Gemini).
-- **Tes & verifikasi**: `npx tsc --noEmit` bersih, lint 0 error (12 warning), 8 file tes lulus, build produksi lulus. QA publik lokal: `/login` desktop 1694px dan mobile 390px tanpa overflow; log hidrasi bersih. QA halaman ber-auth (chat, settings, API keys) belum bisa dirender di browser sandbox karena butuh sesi Neon asli dan auth tidak boleh dimock; verifikasi bagian ini lewat review kode/CSS dan perlu QA manual setelah login.
+- **Tes & verifikasi**: `npx tsc --noEmit` bersih, lint 0 error (12 warning), 8 file tes / 42 test lulus, build produksi lulus, dan dua workflow GitHub Actions "Neftis CI" pada PR #149 SUCCESS. QA publik lokal: `/login` desktop 1694px dan mobile 390px tanpa overflow; log hidrasi bersih. QA halaman ber-auth (chat, settings, API keys) belum bisa dirender di browser sandbox karena butuh sesi Neon asli dan auth tidak boleh dimock; verifikasi bagian ini lewat review kode/CSS dan perlu QA manual setelah login. PR #149 sudah di-merge ke `main` (`e13263e`).
+
+### Integrasi Vercel & Neon
+
+- **Vercel terhubung (2027-01-01 WIB)**: CLI agen sudah login sebagai `ryoga9753-1916`; project `ryoga9753-1916s-projects/neftis` (`prj_ZV1vJulMeaeJn7DzSTA7S1HiAij8`, Node.js 26.x). Deployment Production untuk merge `e13263e` (id `9007354979`) berstatus `success`/Ready. Situs https://neftis.vercel.app membalas 200 di `/`, `/login`, `/register`; `/ai` membalas 307 ke `/login?next=%2Fai` tanpa sesi. Integrasi Git Vercel tetap aktif lewat `vercel[bot]`.
+- **Env production (hanya nama)**: Vercel berisi `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`, `NEFTIS_JOBS_DATABASE_URL`, `NEFTIS_JOB_ENCRYPTION_KEY`, `DATABASE_URL`, `NEFTIS_SUPERADMIN_EMAILS`, `NEFTIS_AUTH_GUARD_DATABASE_URL`, `NEON_AUTH_BASE_URL`, dan `NEON_AUTH_COOKIE_SECRET`. Nilai env tidak dicatat di repo atau catatan ini.
+- **Neon terhubung (2027-01-01 WIB)**: API key Neon sudah tersimpan di kredensial sesi (tidak ditulis ke repo). Akun memiliki organisasi `KynoOoW` (`org-jolly-cake-69211111`, plan free) dan project `neftis` (`proud-thunder-74732434`, region `aws-ap-southeast-1`, PostgreSQL 18).
+- **Branch Neon**: branch primary/default `br-nameless-surf-biz34s34` bernama `development` berstatus `ready`; endpoint aktifnya `ep-late-morning-bi3k2igj` (read_write, 0.25–1 CU, pooler nonaktif). Lima branch lain berstatus `archived`. Tidak ada project, branch, atau data yang dibuat/diubah pada pemeriksaan ini.
+- **Neon Auth terverifikasi**: konfigurasi auth branch primary memakai provider `better_auth`, database `neftis`, path `/neftis/auth`, dan host yang cocok dengan endpoint `ep-late-morning-bi3k2igj`. `NEON_AUTH_BASE_URL` Production (env plain) juga mengarah ke host endpoint yang sama. Endpoint publik `/api/auth/ok` membalas 200 `{"ok":true}` dan `/api/auth/get-session` membalas 200 `null` tanpa cookie sesi.
+- **Catatan `DATABASE_URL`**: `DATABASE_URL` di Vercel bertipe `sensitive`, sehingga nilainya tidak dapat dibaca ulang lewat CLI pull; host persisnya belum bisa dibuktikan dari sesi ini. `NEON_AUTH_BASE_URL` dan konfigurasi auth Neon sudah tervalidasi. Tidak ada Marketplace integration Vercel yang terpasang (`vercel integration installations` kosong); koneksi memakai env Vercel manual, jadi jangan memasang integrasi duplikat tanpa konfirmasi. File `.env.local` lokal masih berisi placeholder Neon; `vercel link` menambahkan token OIDC Vercel ke file lokal yang tidak di-commit.
+
+
+### QA sesi Neon asli, provider lokal, dan perbaikan layout (PR #151)
+
+- **QA dengan sesi Neon asli**: dibuat branch Neon sementara `qa-layout-20270101` (`br-weathered-lake-bixyoaan`) dari branch primary, lalu Neon Auth di branch itu diaktifkan sementara untuk pengujian. Registrasi dan login memakai akun QA asli (bukan auth mock), lalu seluruh route ber-auth diuji di browser. Branch primary `development` dan deployment Vercel tidak diubah. Branch sementara sudah dihapus setelah QA.
+- **Migrasi `workspace_memories`**: `migrations/0005_workspace_memories.sql` diterapkan hanya ke branch QA sementara. Sebelum migrasi itu, `/memory` menampilkan error sinkronisasi; setelah diterapkan, halaman termuat dan penyimpanan memori lewat UI berhasil (baris `workspace_memories` terverifikasi). Branch primary/production masih belum memiliki tabel tersebut, jadi migrasi 0005 wajib diterapkan ke primary sebelum `/memory` dipakai di production.
+- **Perbaikan layout mobile (PR #151)**:
+  - `WorkspaceShell` kini memuat `components/dashboard/workspace-pages.css`, sehingga `/projects`, `/skills`, dan `/memory` yang dibuka langsung tidak lagi kehilangan padding/CSS.
+  - Grid Connectors di layar ≤700px menjadi 2 kolom dan ≤420px menjadi 1 kolom; sebelumnya kartu dan statistik terjepit oleh grid 12 kolom.
+  - Riwayat chat di drawer mobile kini punya area scroll sendiri (`flex: 1 1 160px`, `overflow-y: auto`) dengan mask lembut, tidak lagi terpotong di lipatan viewport.
+- **Audit responsif**: seluruh route diuji pada 360×740, 390×844, 430×932, 1024×768, dan desktop 1280×900. Tidak ada overflow horizontal atau error konsol setelah perbaikan; heading dan kartu memiliki padding benar.
+- **Provider OpenAI-compatible lokal (bukan provider eksternal)**: server stub di `127.0.0.1:3999` dipakai untuk menguji form API keys. Base URL `http://localhost:3999/v1` dengan Model ID kosong tersimpan setelah verifikasi; panel mendeteksi format OpenAI-compatible, 2 model (`qa-chat-model`, `qa-embedding-model`), dan 1 model chat terverifikasi.
+- **Chat end-to-end dengan provider lokal**: pesan di `/ai` memakai koneksi lokal dan menghasilkan jawaban `Halo dari model QA.` Metadata jawaban menampilkan `qa-chat-model`, provider `localhost`, durasi model `0.9 s`, dan total `18 tokens`; kartu proses menampilkan langkah live dan total waktu selesai (3.3–4.0 s pada pengujian).
+- **Fallback background job**: di lingkungan QA lokal (Node.js 20.20.2), `workflow/world-local` gagal start karena membutuhkan SQLite bawaan Node.js ≥22.13 (`node:sqlite`). `chat-runner` sekarang beralih ke stream langsung `/api/chat` saat `/api/jobs` membalas 503 dengan kode `JOBS_START_FAILED`/`JOBS_CONFIGURATION_MISSING`; fallback ini sudah diuji berhasil. Jalur durable job tetap dipakai bila runtime mendukung (Vercel production memakai Node.js 26.x).
+- **Batasan QA**: provider eksternal (OpenAI/Gemini/Anthropic/Groq/OpenRouter/Cerebras) dan gateway Free Claude Code nyata belum diuji live; yang teruji hanya stub OpenAI-compatible lokal. Login dan chat di deployment Vercel production belum diuji ulang dengan sesi asli; QA sesi memakai branch Neon sementara.
+- **Verifikasi PR #151**: `npm run lint` 0 error (12 warning), `npx tsc --noEmit -p tsconfig.json` bersih, 8 file / 42 test lulus, `npm run build` lulus.
 
 ## Belum dikerjakan / belum diverifikasi
 
-- QA visual halaman yang butuh sesi Neon asli: `/dashboard`, `/models`, `/projects`, `/memory`, `/settings`, `/activity`, `/artifacts`, `/skills` (manager). Tidak boleh pakai auth mock; perlu sesi asli atau review statis component/CSS.
-- QA visual `/login`, `/register`, `/ai` sudah dicek (lihat bagian lanjutan di atas).
-- QA visual detail konektor `/connectors/github` sudah dicek; form tambah konektor belum.
-- QA responsif baru sebagian: 320 & 768 untuk auth, 390 untuk connector. Sisa 360 / 430 / 1024 dan keyboard walkthrough (Tab, Esc, panah di dropdown/palette).
+- Terapkan `migrations/0005_workspace_memories.sql` ke branch primary Neon (production) setelah review/approval; saat ini tabel `workspace_memories` hanya ada di branch QA sementara yang sudah dihapus, sehingga `/memory` di production akan error sampai migrasi diterapkan.
+- Host persis `DATABASE_URL` Production belum bisa dibaca karena env bertipe `sensitive`; login dan chat di deployment production belum diuji ulang dengan sesi Neon asli. QA sesi asli sejauh ini memakai branch Neon sementara.
+- Provider eksternal (OpenAI-compatible cloud, Anthropic Messages, Gemini native, Groq, OpenRouter, Cerebras) dan gateway Free Claude Code nyata belum diuji live; hanya stub OpenAI-compatible lokal yang teruji.
+- Dua shell aplikasi masih dipakai: `WorkspaceShell` (dashboard, activity, projects, artifacts, models, skills, memory, settings) dan `nf-app-shell` (ai, providers, connectors, personality, plugins). Sebagian tautan sidebar memakai `<a href>` biasa sehingga memicu full reload; belum disatukan.
+- Fallback `/api/chat` hanya berjalan selama batas waktu request langsung (±52 detik) dan tidak dapat dilanjutkan setelah reload; jalur durable job membutuhkan runtime dengan dukungan Workflow (Node.js ≥22.13 atau Vercel).
+- QA keyboard walkthrough (Tab, Esc, panah dropdown/palette) dan screenshot regression otomatis belum dibuat.
 - Audit sisa CSS legacy di `components/chat/extras.css`, `chat.css`, `chat-layout.css` dan hard-code warna di component yang belum memakai token.
-- Halaman workspace manager sudah dimigrasikan; QA visualnya tetap butuh sesi Neon asli (belum bisa dilihat tanpa login).
-- `README.md` belum menyebut putaran desain terbaru (opsional, tidak wajib).
-- Belum ada screenshot regression test otomatis.
+- `app/workspace.css` belum diimpor di mana pun (CSS mati) dan perlu diputuskan apakah dihapus atau dipakai.
 
 ## Rencana lanjut (urutan prioritas)
 
-1. QA visual halaman publik yang sudah selesai; tinggal form tambah konektor dan pengecekan keyboard.
-2. QA visual halaman ber-auth (Memory, Projects, Skills manager, Activity, Artifacts, Dashboard, Model library, Settings) dengan sesi Neon asli; perbaiki bila ada yang belum seragam.
-3. QA responsif sisa (360/430/1024) + keyboard walkthrough; perbaiki overflow/tabrakan.
-4. Cek sisa CSS legacy yang masih menimpa skin Prism; kurangi `!important` baru bila memungkinkan.
-5. Update `AGENT_CONTINUITY.md` / `DESIGN.md` bila ada keputusan baru; buka PR lanjutan dengan trailer `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
+1. Review dan merge PR #151, lalu terapkan `migrations/0005_workspace_memories.sql` ke branch primary Neon (production) agar `/memory` berfungsi.
+2. Verifikasi login dan chat di production Vercel dengan sesi Neon asli, serta cek `DATABASE_URL` production mengarah ke endpoint yang benar.
+3. Uji live minimal satu provider OpenAI-compatible cloud dan satu provider native (Anthropic/Gemini), plus gateway Free Claude Code jika tersedia; catat hasil tanpa mengklaim yang belum diuji.
+4. Satukan shell aplikasi atau minimal ganti tautan sidebar `<a>` menjadi navigasi client agar berpindah halaman tanpa full reload.
+5. Keyboard walkthrough, bereskan CSS legacy/mati, dan pertimbangkan screenshot regression test.
+6. Update `AGENT_CONTINUITY.md` / `DESIGN.md` bila ada keputusan baru; buka PR lanjutan dengan trailer `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
 
 ## Perintah & catatan teknis
 
