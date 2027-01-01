@@ -1,5 +1,5 @@
-import StudioPage from '@/components/studio/StudioPage';
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <StudioPage />;
+  redirect('/ai');
 }

@@ -90,7 +90,7 @@ const dashboardId: Record<string, string> = {
   'reasoning mode':'mode penalaran',
   'enabled':'aktif',
   'Available tools':'Alat tersedia',
-  'Create documents, images, video and audio':'Buat dokumen, gambar, video, dan audio',
+  'Create documents, images, video and audio from chat':'Buat dokumen, gambar, video, dan audio langsung dari chat',
   'Configure your workspace':'Atur ruang kerjamu',
   'Connect services and shape how Neftis works.':'Hubungkan layanan dan atur cara kerja Neftis.',
   'Conversation history, skills and connection settings shown here are stored in this browser. Token totals include only usage reported by providers.':'Riwayat percakapan dan sebagian preferensi tersimpan di browser ini. Data provider dibaca dari akun; token hanya dihitung jika provider melaporkannya.',
@@ -99,7 +99,7 @@ const dashboardId: Record<string, string> = {
 function dashboardText(locale: 'id' | 'en', value: string) { return locale === 'id' ? (dashboardId[value] ?? value) : value; }
 
 const sections = [
-  { href: '/studio', icon: 'wand', title: 'Studio', detail: 'Create documents, images, video and audio' },
+  { href: '/ai', icon: 'spark', title: 'AI workspace', detail: 'Create documents, images, video and audio from chat' },
   { href: '/personality', icon: 'personality', title: 'Personality', detail: 'Voice, instructions and AI response style' },
   { href: '/skills', icon: 'spark', title: 'Skills', detail: 'Reusable knowledge and task workflows' },
   { href: '/connectors', icon: 'server', title: 'Connectors', detail: 'External services and MCP servers' },

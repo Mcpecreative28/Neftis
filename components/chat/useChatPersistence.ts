@@ -89,12 +89,30 @@ export function useChatPersistence(busy: boolean) {
     if (!ready) return;
     const slim = chats.slice(0, 50).map((chat) => ({
       ...chat,
-      messages: chat.messages.map((message) => (message.files
-        ? {
-            ...message,
-            files: message.files.map(({ id, kind, name, mime, size }) => ({ id, kind, name, mime, size })),
+      messages: chat.messages.map((message) => {
+        const next = { ...message };
+        if (next.files) {
+          next.files = next.files.map(({ id, kind, name, mime, size }) => ({ id, kind, name, mime, size }));
+        }
+        if (next.generation) {
+          const { media, job, ...generation } = next.generation;
+          if (generation.state === 'running') {
+            next.generation = {
+              ...generation, state: 'error', errorCode: 'interrupted',
+              finishedAt: generation.finishedAt ?? Date.now(), job: undefined,
+            };
+          } else if (media) {
+            // Inline media is kept in memory only; localStorage would exceed its quota fast.
+            next.generation = {
+              ...generation, media: undefined,
+              ...(generation.state === 'done' ? { mediaExpired: true } : {}),
+            } as typeof next.generation;
+          } else if (job) {
+            next.generation = { ...generation, job: undefined };
           }
-        : message)),
+        }
+        return next;
+      }),
     }));
     writeChatStorage('nf-chats', slim);
   }, [chats, ready, busy]);
