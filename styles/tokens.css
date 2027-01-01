@@ -64,7 +64,9 @@
   --prism-rose: #fb7185;
   --prism-amber: #fbbf24;
   --gradient-prism: linear-gradient(120deg, var(--prism-violet) 0%, var(--prism-cyan) 52%, var(--prism-amber) 100%);
-  --gradient-prism-soft: linear-gradient(135deg, color-mix(in srgb, var(--prism-violet) 20%, transparent), color-mix(in srgb, var(--prism-cyan) 14%, transparent) 55%, color-mix(in srgb, var(--prism-amber) 12%, transparent));
+  --gradient-prism-soft: linear-gradient(135deg, color-mix(in srgb, var(--prism-violet) 18%, transparent), color-mix(in srgb, var(--prism-cyan) 12%, transparent) 55%, color-mix(in srgb, var(--prism-amber) 10%, transparent));
+  /* Action gradient: calmer two-stop ramp for primary buttons (soft, not rainbow). */
+  --gradient-action: linear-gradient(135deg, color-mix(in srgb, var(--prism-violet) 92%, #fff 8%) 0%, color-mix(in srgb, var(--prism-violet) 55%, var(--prism-cyan)) 100%);
   --gradient-aurora:
     radial-gradient(42% 60% at 12% 8%, color-mix(in srgb, var(--prism-violet) 42%, transparent), transparent 70%),
     radial-gradient(38% 52% at 86% 12%, color-mix(in srgb, var(--prism-cyan) 34%, transparent), transparent 72%),
@@ -74,6 +76,9 @@
   --surface-hover: var(--surface-2);
   --border-strong: color-mix(in srgb, var(--text) 20%, var(--line));
   --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --line-soft: color-mix(in srgb, var(--line) 58%, transparent);
+  --line-hairline: color-mix(in srgb, var(--line) 42%, transparent);
+  --surface-tint: color-mix(in srgb, var(--surface) 74%, transparent);
   --accent-muted: color-mix(in srgb, var(--accent) 18%, transparent);
   --accent-border: color-mix(in srgb, var(--accent) 34%, var(--line));
   --focus: color-mix(in srgb, var(--accent) 42%, transparent);
@@ -82,12 +87,15 @@
   --gradient-composer: linear-gradient(180deg, transparent, var(--bg) 30%);
 
   /* Glassmorphism tokens */
-  --glass-bg: color-mix(in srgb, var(--surface) 64%, transparent);
-  --glass-bg-strong: color-mix(in srgb, var(--surface) 84%, transparent);
-  --glass-border: color-mix(in srgb, var(--text) 11%, transparent);
+  --glass-bg: color-mix(in srgb, var(--surface) 66%, transparent);
+  --glass-bg-strong: color-mix(in srgb, var(--surface) 86%, transparent);
+  --glass-border: color-mix(in srgb, var(--text) 9%, transparent);
   --glass-highlight: color-mix(in srgb, #ffffff 55%, transparent);
-  --glass-blur: 22px;
-  --glass-saturate: 160%;
+  /* Kept small on purpose: cheaper backdrop-filter, same soft look over a static mesh. */
+  --glass-blur: 12px;
+  --glass-saturate: 140%;
+  /* Soft edge fade used on scroll areas (chat history, conversation stream). */
+  --edge-fade: 22px;
 }
 
 :root:not([data-theme]),
@@ -107,7 +115,8 @@
   --cyan: #0e9aa0;
   --danger: #dc4c5b;
   --amber: #c2740a;
-  --shadow: 0 1px 2px rgba(23, 20, 31, 0.04), 0 18px 48px -18px rgba(23, 20, 31, 0.22);
+  --shadow: 0 1px 2px rgba(23, 20, 31, 0.03), 0 18px 48px -24px rgba(23, 20, 31, 0.18);
+  --shadow-soft: 0 1px 2px rgba(23, 20, 31, 0.03), 0 12px 32px -20px rgba(23, 20, 31, 0.16);
   --shadow-sm: 0 1px 2px rgba(23, 20, 31, 0.06);
   --shadow-md: 0 10px 30px -12px rgba(23, 20, 31, 0.18);
   --shadow-lg: 0 28px 70px -24px rgba(23, 20, 31, 0.3);
@@ -115,9 +124,9 @@
   --glass-bg: color-mix(in srgb, var(--surface) 68%, transparent);
   --glass-bg-strong: color-mix(in srgb, var(--surface) 86%, transparent);
   --glass-highlight: rgba(255, 255, 255, 0.75);
-  --aurora-opacity: 0.5;
+  --aurora-opacity: 0.42;
   --grid-ink: rgba(23, 20, 31, 0.06);
-  --grain-opacity: 0.05;
+  --grain-opacity: 0.035;
 }
 
 :root[data-theme="dark"] {
@@ -136,7 +145,8 @@
   --cyan: #5eead4;
   --danger: #ff7a85;
   --amber: #fbbf24;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 24px 60px -28px rgba(0, 0, 0, 0.6);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 36px -24px rgba(0, 0, 0, 0.5);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 14px 40px -14px rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 36px 90px -28px rgba(0, 0, 0, 0.8);
@@ -144,7 +154,7 @@
   --glass-bg: color-mix(in srgb, var(--surface) 58%, transparent);
   --glass-bg-strong: color-mix(in srgb, var(--surface) 82%, transparent);
   --glass-highlight: rgba(255, 255, 255, 0.09);
-  --aurora-opacity: 0.7;
+  --aurora-opacity: 0.55;
   --grid-ink: rgba(255, 255, 255, 0.055);
-  --grain-opacity: 0.08;
+  --grain-opacity: 0.045;
 }

@@ -102,6 +102,7 @@ export default function ChatComposer({
           spellCheck={true}
           rows={1}
           placeholder={t('placeholder')}
+          aria-label={t('placeholder')}
           onFocus={onFocus}
           onChange={(event) => onInputChange(event.target.value)}
           onPaste={handlePaste}
@@ -116,7 +117,13 @@ export default function ChatComposer({
         <div className='nf-composer-controls mt-2 flex items-center gap-2'>
           <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => fileRef.current?.click()} className='nf-attach-trigger grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='plus' className='size-5' /></button>
           <input ref={fileRef} type='file' accept='image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(event) => { onDropFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
-          <div className='flex-1' />
+          <span className='nf-composer-hint hidden flex-1 select-none items-center gap-1.5 pl-1 text-[11px] text-[var(--mute)] sm:inline-flex'>
+            <kbd className='rounded-md border border-[var(--line-soft)] px-1.5 py-0.5 font-mono text-[10px]'>Enter</kbd>
+            {lang.toLowerCase().startsWith('id') ? 'kirim' : 'send'}
+            <kbd className='ml-2 rounded-md border border-[var(--line-soft)] px-1.5 py-0.5 font-mono text-[10px]'>Shift + Enter</kbd>
+            {lang.toLowerCase().startsWith('id') ? 'baris baru' : 'new line'}
+          </span>
+          <div className='flex-1 sm:hidden' />
           {busy ? (
             <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={onStop} className='nf-composer-action grid size-11 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
           ) : (!listening && (input.trim() || attachments.length > 0)) ? (
