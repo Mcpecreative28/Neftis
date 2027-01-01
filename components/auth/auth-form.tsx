@@ -103,6 +103,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <main className="auth-page">
+      <div className="prism-ambient fx-aurora-mesh fx-grain" aria-hidden="true" />
       <div className="auth-layout">
         <section className="auth-intro" aria-label="Neftis workspace">
           <Link className="auth-brand" href="/" aria-label={authText(locale, 'Neftis home')}>
