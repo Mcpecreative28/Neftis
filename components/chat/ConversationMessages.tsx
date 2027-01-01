@@ -1,6 +1,7 @@
 'use client';
 
 import Markdown from './Markdown';
+import GenerationCard from './GenerationCard';
 import { Think } from './think';
 import { AssistantOrb, Icon } from './icons';
 import { IconBtn, field, primary } from './ui';
@@ -35,7 +36,7 @@ function MessageFileChip({ attachment }: { attachment: Att }) {
 export default function ConversationMessages({
   messages, busy, err, elapsed, editing, speaking, lang, t, prefixes,
   onEditingChange, onCancelEdit, onSaveEdit, onCopy, onSaveSkill,
-  onRetry, onSaveMd, onSpeak, onRegenerate, onShowDetails,
+  onRetry, onSaveMd, onSpeak, onRegenerate, onShowDetails, onOpenModels,
 }: {
   messages: Msg[];
   busy: boolean;
@@ -56,6 +57,7 @@ export default function ConversationMessages({
   onSpeak: (text: string) => void;
   onRegenerate: (index: number) => void;
   onShowDetails: (message: Msg) => void;
+  onOpenModels: () => void;
 }) {
   const last = messages[messages.length - 1];
 
@@ -95,7 +97,20 @@ export default function ConversationMessages({
             <AssistantOrb active={live} className='mt-1 size-7 shrink-0' />
             <div className='min-w-0 flex-1'>
               {(message.steps?.length ?? 0) > 0 && <Think steps={message.steps ?? []} think={message.think ?? ''} live={live} elapsed={elapsed} t={t} />}
-              {message.content && <div className={'nf-bubble ' + (live ? 'nf-bubble-live' : '')}><Markdown text={message.content} copyLabel={t('copy')} copiedLabel={t('copied')} /></div>}
+              {message.generation && (
+                <GenerationCard
+                  generation={message.generation}
+                  index={index}
+                  live={live}
+                  busy={busy}
+                  elapsed={elapsed}
+                  lang={lang}
+                  onRegenerate={onRegenerate}
+                  onOpenModels={onOpenModels}
+                  onCopy={onCopy}
+                />
+              )}
+              {message.content && <div className={'nf-bubble ' + (live ? 'nf-bubble-live' : 'nf-bubble-done')}><Markdown text={message.content} copyLabel={t('copy')} copiedLabel={t('copied')} /></div>}
               {isLast && err && !busy && (
                 <div className='nf-pop mt-2 flex items-center gap-3 rounded-2xl border border-[var(--acc3)]/40 bg-[var(--acc3)]/10 px-3.5 py-2.5 text-sm'>
                   <Icon name='x' className='size-4 shrink-0 text-[var(--acc3)]' />
@@ -107,7 +122,7 @@ export default function ConversationMessages({
                 const route = splitRoute(message.stats.via);
                 const estimated = message.stats.source === 'estimated';
                 return (
-                  <button type='button' onClick={() => onShowDetails(message)} className='nf-response-meta' title={t('responseDetails')} aria-label={t('responseDetails')}>
+                  <button type='button' onClick={() => onShowDetails(message)} className={'nf-response-meta' + (!live ? ' is-revealed' : '')} title={t('responseDetails')} aria-label={t('responseDetails')}>
                     <span className='nf-response-meta-model'><Icon name='spark' className='size-3.5' /><strong>{route.model}</strong>{route.provider && <small>{route.provider}</small>}</span>
                     <span className='nf-response-meta-sep' aria-hidden='true' />
                     <span>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(message.stats.ms / 1000)} {t('secondsShort')}</span>

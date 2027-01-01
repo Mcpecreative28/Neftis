@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ToastStack, type Opt, type Toast } from './ui';
 import { Icon } from './icons';
@@ -32,13 +32,17 @@ import { useChatMessageActions } from './useChatMessageActions';
 import { importSkillRepo as importSkillRepository } from './chat-skill-import';
 import type { Att } from './files';
 import { readEvents } from './stream';
+import { detectGenerationIntent } from './generation-intent';
+import { runChatGeneration, type GenCatalog } from './generation';
+import { useSmartScroll } from './useSmartScroll';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill } from './types';
+import type { Conn, Level, McpServer, Msg } from './types';
 import './chat.css';
 import './extras.css';
 import './chat-layout.css';
 import './prism.css';
+import './generation.css';
 
 const currentTime = () => Date.now();
 const shortModelName = (id: string) => {
@@ -59,7 +63,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const [routerMode, setRouterMode] = useState<RouterMode>('auto');
   const [mcps, setMcps] = useState<McpServer[]>([]);
   const [busy, setBusy] = useState(false);
-  const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, runStartedAt, setRunStartedAt, endRef, taRef, abortRef } = useChatUiState(initialView, busy);
+  const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, runStartedAt, setRunStartedAt, taRef, abortRef } = useChatUiState(initialView, busy);
   const { ready, skills, setSkills, prefs, setPrefs, level, setLevel, chats, setChats, projects, setProjects, activeProjectId, setActiveProjectId, activeId, setActiveId } = useChatPersistence(busy);
   const { attachments: atts, setAttachments: setAtts, attachmentError: attErr, reading, addFiles, removeAttachment, clearAttachments } = useChatAttachments(t);
 
@@ -126,14 +130,40 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const chat = chats.find((c) => c.id === activeId);
   const messages = chat?.messages ?? [];
   const last = messages[messages.length - 1];
-
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [messages.length, last?.content.length, last?.steps?.length, busy]);
+  const lastGeneration = last?.generation;
+  const generationSignature = lastGeneration
+    ? `${lastGeneration.state}:${lastGeneration.stage ?? ''}:${lastGeneration.job?.status ?? ''}:${lastGeneration.ms ?? ''}:${lastGeneration.finishedAt ?? ''}`
+    : '';
+  const { scrollRef, away: scrollAway, onScroll, scrollToBottom } = useSmartScroll({
+    activeId,
+    view,
+    messageCount: messages.length,
+    lastRole: last?.role,
+    lastContentLength: last?.content.length ?? 0,
+    lastStepsLength: last?.steps?.length ?? 0,
+    generationSignature,
+    busy,
+  });
+  const generationCatalogRef = useRef<{ at: number; data: GenCatalog } | null>(null);
+  const ensureGenerationCatalog = async (): Promise<GenCatalog> => {
+    const cached = generationCatalogRef.current;
+    if (cached && Date.now() - cached.at < 30000) return cached.data;
+    const response = await fetch('/api/generate', { credentials: 'same-origin', cache: 'no-store' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json() as Partial<GenCatalog>;
+    const catalog: GenCatalog = {
+      connections: Array.isArray(data.connections) ? data.connections : [],
+      models: Array.isArray(data.models) ? data.models : [],
+    };
+    generationCatalogRef.current = { at: Date.now(), data: catalog };
+    return catalog;
+  };
   useEffect(() => {
     const el = taRef.current;
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = Math.min(el.scrollHeight, 200) + 'px';
-  }, [input]);
+  }, [input, taRef]);
   const toast = (text: string, action?: Toast['action']) => {
     const id = crypto.randomUUID();
     setToasts((ts) => [...ts.slice(-2), { id, text, action }]);
@@ -195,11 +225,26 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     return text.trim();
   };
 
-  const run = (id: string, history: Msg[], existingJobId?: string) => runChat(id, history, existingJobId, {
-    signedIn, router, setChats, patchConn, markConn, setActiveId, setView, setBusy, setEditing,
-    setRunStartedAt, setNow, setInput, setAtts, abortRef, currentTime,
-    buildSystem, body, level, t, toast,
-  });
+  const run = async (id: string, history: Msg[], existingJobId?: string) => {
+    const lastMessage = history[history.length - 1];
+    const hasAttachments = (lastMessage?.files?.length ?? 0) > 0;
+    if (!existingJobId && lastMessage?.role === 'user' && !hasAttachments) {
+      const request = detectGenerationIntent(lastMessage.content, lastMessage.prefix);
+      if (request) {
+        await runChatGeneration(id, history, request, {
+          signedIn, router, setChats, setActiveId, setView, setBusy, setEditing,
+          setRunStartedAt, setNow, abortRef, currentTime,
+          ensureCatalog: ensureGenerationCatalog, lang,
+        });
+        return;
+      }
+    }
+    await runChat(id, history, existingJobId, {
+      signedIn, router, setChats, patchConn, markConn, setActiveId, setView, setBusy, setEditing,
+      setRunStartedAt, setNow, setInput, setAtts, abortRef, currentTime,
+      buildSystem, body, level, t, toast,
+    });
+  };
 
   useEffect(() => {
     if (!ready || busy || !chat?.jobId || (chat.jobStatus !== 'queued' && chat.jobStatus !== 'running') || pausedJobId === chat.jobId) return;
@@ -312,7 +357,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       ['/dashboard', 'Dashboard', 'beranda overview'],
       ['/projects', 'Projects', lang.toLowerCase().startsWith('id') ? 'proyek' : 'projects'],
       ['/artifacts', 'Library', 'artifacts pustaka'],
-      ['/studio', 'Studio', 'dokumen gambar video audio generate'],
       ['/memory', 'Memory', 'memori'],
       ['/settings', 'Settings', 'pengaturan'],
     ] as const).map(([href, label, keywords]) => ({ id: 'page-' + href.slice(1), label, hint: href, group: lang.toLowerCase().startsWith('id') ? 'Halaman' : 'Pages', keywords, action: () => router.push(href) })),
@@ -380,37 +424,45 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
         {view === 'chat' && (
           <>
-            <div className='nf-conversation-scroll flex-1 overflow-y-auto px-4 py-4'>
-              {messages.length === 0 ? (
-                <EmptyState
-                  t={t}
-                  ideas={IDEAS}
-                  onChoose={(prompt) => { setInput(prompt); taRef.current?.focus(); }}
-                />
-              ) : (
-                <ConversationMessages
-                  messages={messages}
-                  busy={busy}
-                  err={chat?.err}
-                  elapsed={elapsed}
-                  editing={editing}
-                  speaking={speaking}
-                  lang={lang}
-                  t={t}
-                  prefixes={AI_PREFIXES}
-                  onEditingChange={setEditing}
-                  onCancelEdit={() => setEditing(null)}
-                  onSaveEdit={saveEdit}
-                  onCopy={copy}
-                  onSaveSkill={addSkill}
-                  onRetry={retry}
-                  onSaveMd={saveMd}
-                  onSpeak={speak}
-                  onRegenerate={regen}
-                  onShowDetails={setDetailMessage}
-                />
+            <div className='nf-conversation-wrap relative flex min-h-0 flex-1 flex-col'>
+              <div ref={scrollRef} onScroll={onScroll} className='nf-conversation-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4'>
+                {messages.length === 0 ? (
+                  <EmptyState
+                    t={t}
+                    ideas={IDEAS}
+                    onChoose={(prompt) => { setInput(prompt); taRef.current?.focus(); }}
+                  />
+                ) : (
+                  <ConversationMessages
+                    messages={messages}
+                    busy={busy}
+                    err={chat?.err}
+                    elapsed={elapsed}
+                    editing={editing}
+                    speaking={speaking}
+                    lang={lang}
+                    t={t}
+                    prefixes={AI_PREFIXES}
+                    onEditingChange={setEditing}
+                    onCancelEdit={() => setEditing(null)}
+                    onSaveEdit={saveEdit}
+                    onCopy={copy}
+                    onSaveSkill={addSkill}
+                    onRetry={retry}
+                    onSaveMd={saveMd}
+                    onSpeak={speak}
+                    onRegenerate={regen}
+                    onShowDetails={setDetailMessage}
+                    onOpenModels={() => openView('models')}
+                  />
+                )}
+              </div>
+              {scrollAway && (
+                <button type='button' className='nf-jump-latest' onClick={scrollToBottom} aria-label={lang.toLowerCase().startsWith('id') ? 'Ke pesan terbaru' : 'Jump to latest message'}>
+                  <Icon name='chevron' className='size-4' />
+                  <span>{lang.toLowerCase().startsWith('id') ? 'Pesan terbaru' : 'Latest'}</span>
+                </button>
               )}
-              <div ref={endRef} />
             </div>
             {!online && <div className='nf-offline-banner mx-auto mb-2 flex w-full max-w-3xl items-center gap-2 px-3 text-xs' role='status' aria-live='polite'><Icon name='network' className='size-4 shrink-0' />{t('offlineHint')}</div>}
             {primaryConn && primaryConn.skipUntil > now && conns.some((connection) => connection.id !== primaryConn.id && connection.on && !connection.empty && connection.skipUntil <= now && connection.models.some((model) => model.ok === true)) && <div className='nf-fallback-banner mx-auto mb-2 w-full max-w-3xl px-3 text-xs text-[var(--muted)]' role='status'>{t('modelFallback')}</div>}

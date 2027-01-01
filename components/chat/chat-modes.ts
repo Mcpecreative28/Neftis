@@ -38,8 +38,8 @@ export const CHAT_MODE_GROUPS: ChatModeGroup[] = [
   },
   {
     id: 'audio', label: 'Audio & musik', en: 'Audio & music', icon: 'speaker',
-    hint: 'Naskah suara, voiceover, dan komposisi musik.', hintEn: 'Voice scripts, voiceover, and music composition.',
-    ids: ['music', 'audio', 'voiceover'],
+    hint: 'Suara, naskah voiceover, dan komposisi musik.', hintEn: 'Speech, voice scripts, and music composition.',
+    ids: ['speech', 'music', 'audio', 'voiceover'],
   },
   {
     id: 'automation', label: 'Agen & otomasi', en: 'Agents & automation', icon: 'network',

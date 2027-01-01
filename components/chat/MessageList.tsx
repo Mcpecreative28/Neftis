@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Msg } from './types';
 import type { T } from './i18n';
 import Markdown from './Markdown';
@@ -183,13 +183,7 @@ export function MessageList({
   emptyState,
   t,
 }: MessageListProps) {
-  const endRef = useRef<HTMLDivElement>(null);
   const [showAll, setShowAll] = useState(false);
-
-  const last = messages[messages.length - 1];
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
-  }, [messages.length, last?.content?.length, last?.steps?.length, busy]);
 
   const { start, slice } = useMemo(() => {
     if (showAll || messages.length <= WINDOW) return { start: 0, slice: messages };
@@ -250,7 +244,6 @@ export function MessageList({
             </div>
           );
         })}
-        <div ref={endRef} />
       </div>
     </div>
   );

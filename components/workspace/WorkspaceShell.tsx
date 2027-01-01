@@ -24,7 +24,6 @@ const groups = [
   { label: 'WORKSPACE', items: [
     ['/dashboard', 'Overview', 'dashboard'],
     ['/ai', 'AI workspace', 'spark'],
-    ['/studio', 'Studio', 'wand'],
     ['/activity', 'Activity', 'clock'],
     ['/projects', 'Projects', 'folder'],
     ['/artifacts', 'Artifacts', 'layers'],
@@ -43,7 +42,7 @@ const groups = [
 
 const idLabels: Record<string, string> = {
   WORKSPACE: 'RUANG KERJA', 'AI CONFIGURATION': 'KONFIGURASI AI', PREFERENCES: 'PREFERENSI',
-  Overview: 'Ringkasan', 'AI workspace': 'Ruang kerja AI', Studio: 'Studio', Activity: 'Aktivitas',
+  Overview: 'Ringkasan', 'AI workspace': 'Ruang kerja AI', Activity: 'Aktivitas',
   Projects: 'Proyek', Artifacts: 'Artefak', 'API keys': 'API key',
   'Model Library': 'Pustaka model', Personality: 'Kepribadian',
   Connectors: 'Konektor', Skills: 'Skills', Plugins: 'Plugin',
