@@ -2,7 +2,8 @@
 
 import { useRef, useState, type ClipboardEvent, type DragEvent, type Ref } from 'react';
 import { Icon, Spinner } from './icons';
-import { PrefixChips } from './PrefixChips';
+import { ModePicker } from './ModePicker';
+import { modeGroupFor, modeIcon, modeLabel } from './chat-modes';
 import type { Att } from './files';
 import type { T } from './i18n';
 
@@ -51,6 +52,8 @@ export default function ChatComposer({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
+  const langId = lang.toLowerCase().startsWith('id');
+  const activeGroup = selectedPrefix ? modeGroupFor(selectedPrefix) : undefined;
 
   const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = Array.from(event.clipboardData.files);
@@ -74,19 +77,25 @@ export default function ChatComposer({
         onDragOver={(event) => { event.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={handleDrop}
-        className={'nf-composer nf-composer-shell nf-glass fx-specular-edge fx-conic-beam rounded-3xl border p-3 transition ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
+        className={'nf-composer nf-composer-shell nf-glass fx-specular-edge fx-conic-beam rounded-3xl border p-3 transition ' + (composerFocused ? 'is-focused ' : '') + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
       >
+        {selectedPrefix && (
+          <div className='nf-active-mode'>
+            <span className='nf-active-mode-icon'><Icon name={modeIcon(selectedPrefix)} className='size-4' /></span>
+            <span className='nf-active-mode-copy'>
+              <strong>{modeLabel(selectedPrefix)}</strong>
+              <small>{activeGroup ? (langId ? activeGroup.label : activeGroup.en) + ' · ' : ''}{langId ? (activeGroup?.hint ?? 'Mode aktif untuk pesan berikutnya.') : (activeGroup?.hintEn ?? 'Active mode for the next message.')}</small>
+            </span>
+            <button type='button' className='nf-active-mode-clear' aria-label={langId ? 'Hapus mode' : 'Clear mode'} title={langId ? 'Kembali ke chat umum' : 'Back to general chat'} onClick={() => onSelectPrefix('')}>
+              <Icon name='x' className='size-3.5' />
+            </button>
+          </div>
+        )}
         {(attachments.length > 0 || reading || attachmentError) && (
           <div className='nf-pop mb-2.5 flex flex-wrap items-center gap-2'>
             {attachments.map((attachment) => <AttachmentChip key={attachment.id} attachment={attachment} onRemove={() => onRemoveAttachment(attachment.id)} />)}
             {reading && <span className='inline-flex items-center gap-2 text-xs text-[var(--mute)]'><Spinner />{t('reading')}</span>}
             {attachmentError && <span className='text-xs text-[var(--acc3)]'>{attachmentError}</span>}
-          </div>
-        )}
-        {(composerFocused || selectedPrefix) && (
-          <div className='nf-composer-modes mb-2 flex flex-wrap items-center gap-2'>
-            <PrefixChips active={selectedPrefix} onSelect={onSelectPrefix} prefixes={[{ id: 'code', label: 'code' }, { id: 'research', label: 'research' }, { id: 'writing', label: 'writing' }, { id: 'image-prompt', label: 'image' }]} />
-            <button type='button' onClick={onOpenCommand} className='nf-mode-more inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] px-2.5 text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--text)]'>{t('more')} <Icon name='chevron' className='size-3.5' /></button>
           </div>
         )}
         <textarea
@@ -116,6 +125,7 @@ export default function ChatComposer({
         />
         <div className='nf-composer-controls mt-2 flex items-center gap-2'>
           <button type='button' aria-label={t('attach')} data-tip={t('attach')} onClick={() => fileRef.current?.click()} className='nf-attach-trigger grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--panel2)] text-[var(--fg)]! transition hover:border-[var(--acc)] hover:text-[var(--acc)]!'><Icon name='plus' className='size-5' /></button>
+          <ModePicker lang={lang} selectedPrefix={selectedPrefix} onSelect={onSelectPrefix} onOpenCommand={onOpenCommand} />
           <input ref={fileRef} type='file' accept='image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.go,.rs,.sql,.sh' multiple onChange={(event) => { onDropFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
           <span className='nf-composer-hint hidden flex-1 select-none items-center gap-1.5 pl-1 text-[11px] text-[var(--mute)] sm:inline-flex'>
             <kbd className='rounded-md border border-[var(--line-soft)] px-1.5 py-0.5 font-mono text-[10px]'>Enter</kbd>

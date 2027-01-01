@@ -555,14 +555,8 @@
 @media(prefers-reduced-motion:reduce){.nf .nf-mic-button.is-listening:before,.nf .nf-mic-button.is-listening svg{animation:none}}
 
 
-/* Focus-revealed mode controls stay inside the composer. */
-.nf .nf-composer-modes{min-width:0;max-width:100%}
-.nf .nf-prefix-bar{display:flex;min-width:0;max-width:100%;flex-wrap:wrap;align-items:center;gap:6px}
-.nf .nf-prefix-bar>button,.nf .nf-mode-more{display:inline-flex;min-height:32px;align-items:center;justify-content:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:11px;font-weight:600;transition:background 150ms ease,border-color 150ms ease,color 150ms ease}
-.nf .nf-prefix-bar>button:hover,.nf .nf-mode-more:hover{border-color:var(--accent-border);color:var(--text)}
-.nf .nf-prefix-bar>button.is-active{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent)}
+/* Mode controls live in the composer footer via ModePicker. */
 .nf .nf-mobile-more{color:var(--text)}
-@media(max-width:420px){.nf .nf-prefix-bar{gap:4px}.nf .nf-prefix-bar>button,.nf .nf-mode-more{padding-inline:7px;font-size:10px}}
 
 
 /* Network and fallback states are informative, not decorative. */

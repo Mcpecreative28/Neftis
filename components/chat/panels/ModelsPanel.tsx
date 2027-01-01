@@ -8,11 +8,16 @@ import { IconBtn, Panel, Switch, field, ghost, primary } from '../ui';
 import type { T } from '../i18n';
 import type { Conn, Prefs } from '../types';
 import { FreeProviderChips } from '../FreeProviderChips';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import { CAPABILITY_LABEL, capabilityText, confidenceText, modelCapabilities, type CapabilityKey } from '../model-capabilities';
 import { getLegacyConnectionCount, post, subscribeLegacyConnections, type LegacyAiConnection, type VerifyRes } from './shared';
 
 export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadError }: {
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void; loadError?: string;
 }) {
+  const { locale } = useLocale();
+  const langId = locale === 'id';
+  const L = (idText: string, enText: string) => (langId ? idText : enText);
   const [form, setForm] = useState<{ base: string; key: string; model: string; format: ApiFormat }>({ base: '', key: '', model: '', format: 'auto' });
   const [manualModels, setManualModels] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
@@ -166,19 +171,23 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
             <IconBtn label={t('remove')} onClick={() => void remove(c.id)}><Icon name='trash' className='size-4' /></IconBtn>
           </div>
           <div className='nf-model-capability-summary'>
-            {(['chat', 'image-generation', 'video-generation', 'audio', 'embedding', 'reranking', 'moderation'] as const).map((kind) => {
-              const count = c.models.filter((model) => (model.kind ?? 'chat') === kind).length;
-              return count ? <span key={kind}>{kind.replace('-', ' ')} <b>{count}</b></span> : null;
+            {c.models.length > 0 && <span>{L('Chat siap', 'Chat ready')} <b>{c.models.filter((model) => (model.kind ?? 'chat') === 'chat' && model.ok === true).length}</b></span>}
+            {(Object.keys(CAPABILITY_LABEL) as CapabilityKey[]).map((cap) => {
+              const count = c.models.filter((model) => modelCapabilities(model).includes(cap)).length;
+              return count ? <span key={cap}><Icon name={CAPABILITY_LABEL[cap].icon} className='inline size-3.5' /> {capabilityText(cap, langId)} <b>{count}</b></span> : null;
             })}
           </div>
           <details className='nf-model-catalog'>
-            <summary>{c.models.length} discovered models · View capabilities</summary>
+            <summary>{L(`${c.models.length} model terdeteksi · Lihat kapabilitas`, `${c.models.length} discovered models · View capabilities`)}</summary>
             <div className='nf-model-catalog-list'>
               {c.models.slice(0, 60).map((model) => <div key={model.id}>
                 <strong>{model.id}</strong>
-                <span>{(model.kind ?? 'chat').replace('-', ' ')}</span>
-                <small>{model.confidence === 'name-based' ? 'Name detected' : 'Inferred'}{model.ok === true ? ' · Chat verified' : model.note ? ' · ' + model.note : ''}</small>
+                <div className='nf-model-catalog-badges'>
+                  {modelCapabilities(model).map((cap) => <span key={cap} data-cap={cap}>{capabilityText(cap, langId)}</span>)}
+                </div>
+                <small>{confidenceText(model.confidence, langId)}{model.ok === true ? L(' · Chat terverifikasi', ' · Chat verified') : model.ok === false && model.note ? ' · ' + model.note : ''}</small>
               </div>)}
+              {c.models.length > 60 && <small>{L(`${c.models.length - 60} model lainnya ada di Pustaka Model.`, `${c.models.length - 60} more models are in Model Library.`)}</small>}
             </div>
           </details>
           <div className='mt-2 flex min-w-0 flex-wrap items-center gap-2'>
