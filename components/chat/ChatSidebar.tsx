@@ -74,10 +74,10 @@ export default function ChatSidebar({
 
   return (
     <>
-      <aside className={'nf-sidebar nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:w-[84vw] max-md:max-w-[320px] max-md:transition-transform max-md:duration-300 ' + (menu ? 'max-md:translate-x-0' : 'max-md:-translate-x-full')}>
+      <aside className={'nf-sidebar nf-sidebar-drawer nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 ' + (menu ? 'is-open' : '')}>
         <div className='nf-sidebar-brand flex items-center justify-between gap-2.5 px-2 pt-1'>
           <div className='flex min-w-0 items-center gap-2.5'><Logo className='size-8' /><span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span></div>
-          <button type='button' aria-label={isId ? 'Tutup navigasi' : 'Close navigation'} onClick={onCloseMenu} className='nf-sidebar-close grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)] text-[var(--mute)] hover:bg-[var(--panel2)] md:hidden'><Icon name='x' className='size-4' /></button>
+          <button type='button' aria-label={isId ? 'Tutup navigasi' : 'Close navigation'} onClick={onCloseMenu} className='nf-sidebar-close grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)] text-[var(--mute)] hover:bg-[var(--panel2)]'><Icon name='x' className='size-4' /></button>
         </div>
         <button onClick={onNewChat} className={primary + ' nf-new-chat justify-center'}><Icon name='plus' className='size-[18px]' />{t('newChat')}</button>
         <nav className='nf-page-nav nf-sidebar-nav flex flex-col gap-1 py-1' aria-label='Workspace pages'>
@@ -126,7 +126,7 @@ export default function ChatSidebar({
                       <Icon name='chat' className='size-4 shrink-0 text-[var(--mute)]' />
                       <span className='truncate'>{chat.title}</span>
                     </button>
-                    <button aria-label={t('remove')} data-tip={t('remove')} onClick={() => onDeleteChat(chat.id)} className='mr-1.5 rounded-full p-1.5 text-[var(--mute)]! opacity-0 transition hover:bg-[var(--panel2)] hover:text-[var(--acc3)]! focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100'>
+                    <button aria-label={t('remove')} data-tip={t('remove')} onClick={() => onDeleteChat(chat.id)} className='nf-row-remove mr-1.5 rounded-full p-1.5 text-[var(--mute)]! opacity-0 transition hover:bg-[var(--panel2)] hover:text-[var(--acc3)]! focus-visible:opacity-100 group-hover:opacity-100'>
                       <Icon name='trash' className='size-4' />
                     </button>
                   </div>
@@ -139,7 +139,7 @@ export default function ChatSidebar({
           )}
         </div>
       </aside>
-      {menu && <div className='nf-sidebar-scrim absolute inset-0 z-10 bg-black/35 md:hidden' onClick={onCloseMenu} />}
+      {menu && <div className='nf-sidebar-scrim absolute inset-0 z-10 bg-black/35' onClick={onCloseMenu} />}
     </>
   );
 }

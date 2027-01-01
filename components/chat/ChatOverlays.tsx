@@ -53,6 +53,7 @@ export default function ChatOverlays({
           <section className='grid gap-2'>
             <h3 className='font-mono text-[10px] font-medium uppercase tracking-[.13em] text-[var(--muted)]'>{t('mModel')}</h3>
             {hasPrimaryConnection ? <Dropdown value={modelValue} options={modelOptions} onChange={onModelChange} label={t('mModel')} icon='spark' align='left' up /> : <button type='button' onClick={onConnect} className={primary + ' nf-model-connect'}><Icon name='key' className='size-4' /><span>{t('connect')}</span></button>}
+            {signedIn && hasPrimaryConnection && <button type='button' onClick={onConnect} className='nf-quick-connect inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[var(--line-soft)] px-4 text-[12px] font-medium text-[var(--muted)] transition hover:border-[var(--accent-border)] hover:text-[var(--text)]'><Icon name='key' className='size-4' /><span>{t('models')}</span><Icon name='chevron-right' className='size-3.5' /></button>}
           </section>
           <section className='grid gap-2'>
             <h3 className='font-mono text-[10px] font-medium uppercase tracking-[.13em] text-[var(--muted)]'>{t('thinkLevel')}</h3>
@@ -74,7 +75,7 @@ export default function ChatOverlays({
               ))}
             </div>
           </section>
-          {!authPending && <a href={signedIn ? '/settings' : '/login?next=%2Fdashboard'} className={primary + ' mt-1 no-underline'}><Icon name={signedIn ? 'settings' : 'log-in'} className='size-4' />{signedIn ? 'Settings' : 'Sign in'}</a>}
+          {!authPending && !signedIn && <a href='/login?next=%2Fdashboard' className={primary + ' mt-1 no-underline'}><Icon name='log-in' className='size-4' />Sign in</a>}
         </div>
       </Sheet>
     </>

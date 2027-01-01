@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '../../../lib/auth/require-user';
-import { assertSafeUrl } from '../../../lib/security/safe-fetch';
+import { assertSafeUrl, isLoopbackHost, localProvidersAllowed } from '../../../lib/security/safe-fetch';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { balanceOf, classifyModel, listModels, probe } from '../../../lib/ai/engine';
-import { hostKind, resolveBaseUrl } from '../../../lib/ai/meta';
+import { hostKind, normalizeBaseUrl, resolveBaseUrl, withApiFormat, type Kind } from '../../../lib/ai/meta';
 import {
   assertCredentialVaultConfigured, createUserAiConnection, getUserAiConnection,
   listUserAiConnections, updateUserAiConnection,
@@ -30,15 +30,71 @@ function verificationError(error: unknown): { message: string; status: number } 
 const MODEL = /^[A-Za-z0-9._:\/@+-]{1,120}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function kindOrder(baseUrl: string): Kind[] {
+  const primary = hostKind(baseUrl);
+  // Explicit #format=... markers are authoritative; otherwise custom hosts can
+  // probe the other wire protocols when the default OpenAI-compatible route fails.
+  if (/#format=/i.test(baseUrl)) return [primary];
+  return [primary, ...(['openai', 'anthropic', 'gemini'] as Kind[]).filter((kind) => kind !== primary)];
+}
+function baseWithKind(baseUrl: string, kind: Kind): string {
+  if (hostKind(baseUrl) === kind && !/#format=/i.test(baseUrl)) return baseUrl;
+  try {
+    const parsed = new URL(baseUrl.replace(/#.*$/, ''));
+    if (parsed.hostname === 'generativelanguage.googleapis.com') {
+      let path = parsed.pathname.replace(/\/+$/, '');
+      if (kind === 'openai') {
+        if (!/\/openai$/i.test(path)) path = (path.replace(/\/openai$/i, '').replace(/\/v1beta$/i, '') || '') + '/v1beta/openai';
+      } else if (kind === 'gemini') {
+        path = path.replace(/\/openai$/i, '');
+      }
+      parsed.pathname = path || '/v1beta';
+      parsed.hash = 'format=' + kind;
+      return normalizeBaseUrl(parsed.toString());
+    }
+    return normalizeBaseUrl(withApiFormat(baseUrl, kind));
+  } catch { return baseUrl; }
+}
+
 async function verify(baseUrl: string, key: string, manual: string, test: unknown, previous: StoredModel[] = []) {
-  const kind = hostKind(baseUrl);
+  let kind = hostKind(baseUrl);
+  let resolvedBase = baseUrl;
   let ids: string[] = [];
   let listErr = '';
-  try { ids = await listModels(kind, baseUrl, key); }
-  catch (error) {
-    listErr = error instanceof Error ? error.message : 'Could not list models';
-    if (!manual) throw new Error(listErr);
+  let discovered = false;
+  const kinds = kindOrder(baseUrl);
+  for (const candidateKind of kinds) {
+    const candidateBase = candidateKind === kind ? baseUrl : baseWithKind(baseUrl, candidateKind);
+    try {
+      const found = await listModels(candidateKind, candidateBase, key);
+      if (found.length) {
+        ids = found;
+        kind = candidateKind;
+        resolvedBase = candidateBase;
+        discovered = true;
+        listErr = '';
+        break;
+      }
+    } catch (error) {
+      listErr = error instanceof Error ? error.message : 'Could not list models';
+    }
   }
+  if (!discovered && manual) {
+    for (const candidateKind of kinds) {
+      const candidateBase = candidateKind === kind ? baseUrl : baseWithKind(baseUrl, candidateKind);
+      const result = await probe(candidateKind, candidateBase, key, manual);
+      if (result.ok === true) {
+        kind = candidateKind;
+        resolvedBase = candidateBase;
+        ids = [manual];
+        listErr = '';
+        discovered = true;
+        break;
+      }
+    }
+    if (!discovered && !listErr) listErr = 'Could not list models';
+  }
+  if (!discovered && !manual) throw new Error(listErr || 'Could not list models');
   if (manual && !ids.includes(manual)) ids = [manual, ...ids];
   const asked = Array.isArray(test)
     ? test.filter((value): value is string => typeof value === 'string')
@@ -62,7 +118,7 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
   }
   for (let i = 0; i < want.length; i += 4) {
     await Promise.all(want.slice(i, i + 4).map(async (id) => {
-      const result = await probe(kind, baseUrl, key, id);
+      const result = await probe(kind, resolvedBase, key, id);
       const old = previous.find((model) => model.id === id);
       const detected = classifyModel(id);
       results.set(id, {
@@ -86,8 +142,9 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
       confidence: saved?.confidence ?? detected.confidence,
     };
   });
-  const balance = await balanceOf(baseUrl, key);
-  return { kind, models, balance: balance?.text ?? '', empty: balance?.empty ?? false };
+  const balance = await balanceOf(resolvedBase, key);
+  const detectedBase = discovered ? resolvedBase : baseWithKind(baseUrl, kind);
+  return { kind, baseUrl: detectedBase, models, balance: balance?.text ?? '', empty: balance?.empty ?? false };
 }
 
 export async function GET() {
@@ -141,6 +198,7 @@ export async function POST(req: Request) {
         models: verified.models, model: selected, state: unlocked.length ? 'ok' : 'bad',
         note: unlocked.length ? '' : 'No models could be verified.',
         balance: verified.balance, empty: verified.empty,
+        baseUrl: verified.baseUrl,
       });
       return NextResponse.json({ ok: true, connection }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
@@ -150,7 +208,13 @@ export async function POST(req: Request) {
   }
 
   const rawBaseUrl = typeof body.baseUrl === 'string' ? body.baseUrl.trim().slice(0, 300) : '';
-  const key = typeof body.key === 'string' ? body.key.trim().slice(0, 500) : '';
+  let key = typeof body.key === 'string' ? body.key.trim().slice(0, 500) : '';
+  if (rawBaseUrl && !key && localProvidersAllowed()) {
+    try {
+      const probeUrl = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(rawBaseUrl) ? rawBaseUrl : 'https://' + rawBaseUrl);
+      if (isLoopbackHost(probeUrl.hostname)) key = 'local-no-key';
+    } catch { /* invalid URL is reported below */ }
+  }
   if (key.length < 8) return bad('Missing API key.');
   let baseUrl = '';
   try { baseUrl = resolveBaseUrl(rawBaseUrl, key); }
@@ -180,8 +244,9 @@ export async function POST(req: Request) {
     }
     providerVerified = true;
     const selectedModel = unlocked.some((model) => model.id === manual) ? manual : unlocked[0].id;
+    const savedBaseUrl = verified.baseUrl || baseUrl;
     const connection = await createUserAiConnection({
-      userId: user.id, label: new URL(baseUrl).hostname, baseUrl, key,
+      userId: user.id, label: new URL(savedBaseUrl).hostname, baseUrl: savedBaseUrl, key,
       model: selectedModel, models: verified.models, state: 'ok', note: '',
       balance: verified.balance, empty: verified.empty,
     });

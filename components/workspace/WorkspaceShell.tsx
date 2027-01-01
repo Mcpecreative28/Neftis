@@ -57,6 +57,9 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
   const { locale } = useLocale();
   const [mobileOpen, setMobileOpen] = useState(false);
   const initial = user.name.trim().slice(0, 1).toUpperCase() || 'N';
+  const navGroups = groups
+    .map((group) => ({ ...group, items: group.items.filter(([href]) => !(active === '/settings' && href === '/settings')) }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <div className={"ws-root " + className}>
@@ -68,7 +71,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
         </Link>
         <div className="ws-appbar-actions">
           <span className="ws-user-name">{user.name}</span>
-          <Link href="/settings" className="ws-icon-button" aria-label={label(locale, 'Settings')} title={label(locale, 'Settings')}><Icon name="settings" /></Link>
+          {active !== '/settings' && <Link href="/settings" className="ws-icon-button" aria-label={label(locale, 'Settings')} title={label(locale, 'Settings')}><Icon name="settings" /></Link>}
           <button type="button" className="ws-icon-button ws-mobile-trigger" aria-label={label(locale, 'Open navigation')} aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}><Icon name={mobileOpen ? 'x' : 'menu'} /></button>
           <span className="ws-avatar" title={user.email || user.name}>{initial}</span>
         </div>
@@ -81,7 +84,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
             <span className="ws-avatar ws-avatar-large">{initial}</span>
             <span className="ws-account-copy"><strong>{user.name}</strong><small>{user.email || label(locale, 'Personal workspace')}</small></span>
           </div>
-          {groups.map((group) => (
+          {navGroups.map((group) => (
             <div className="ws-nav-group" key={group.label}>
               <p>{label(locale, group.label)}</p>
               <nav aria-label={label(locale, group.label)}>
@@ -93,7 +96,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
               </nav>
             </div>
           ))}
-          <div className="ws-sidebar-foot"><span className="ws-status-dot" /><span>{label(locale, 'Personal workspace')}</span><Link href="/settings" aria-label={label(locale, 'Settings')}><Icon name="settings" /></Link></div>
+          <div className="ws-sidebar-foot"><span className="ws-status-dot" /><span>{label(locale, 'Personal workspace')}</span>{active !== '/settings' && <Link href="/settings" aria-label={label(locale, 'Settings')}><Icon name="settings" /></Link>}</div>
         </aside>
 
         <main className="ws-main">

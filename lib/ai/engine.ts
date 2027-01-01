@@ -1,5 +1,5 @@
 import { safeFetch } from '../security/safe-fetch';
-import { compatibleBaseCandidates, hostOf, type Kind } from './meta';
+import { compatibleBaseCandidates, hostOf, portOf, type Kind } from './meta';
 
 export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max';
 export type F = { kind: 'image' | 'pdf' | 'text'; name: string; mime: string; data: string };
@@ -34,6 +34,7 @@ const NUDGE: Record<Level, string> = {
 const trim = (s: string) => s.replace(/\/+$/, '');
 function apiUrl(base: string, path: string, query: Record<string, string> = {}): string {
   const url = new URL(base);
+  url.hash = '';
   url.pathname = url.pathname.replace(/\/+$/, '') + '/' + path.replace(/^\/+/, '');
   for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
   return url.toString();
@@ -103,7 +104,9 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
     const gb = o.level === 'off' ? (/flash/i.test(r.model) ? 0 : -1) : GEM[o.level];
     const gen = {
       ...(o.maxOut ? { maxOutputTokens: o.maxOut } : {}),
-      ...(gb >= 0 ? { thinkingConfig: { thinkingBudget: gb, ...(gb > 0 ? { includeThoughts: true } : {}) } } : {}),
+      ...(gb >= 0
+        ? { thinkingConfig: { thinkingBudget: gb, ...(gb > 0 ? { includeThoughts: true } : {}) } }
+        : { thinkingConfig: { includeThoughts: true } }),
     };
     return {
       url: apiUrl(base, 'models/' + encodeURIComponent(r.model) + ':streamGenerateContent', { alt: 'sse' }),
@@ -120,7 +123,7 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
   const official = host === 'api.openai.com';
   const native = official && /^(o\d|gpt-5)/.test(r.model);
   const sys = [o.system, native ? '' : NUDGE[o.level]].filter(Boolean).join('\n\n');
-  const known = /(openai\.com|deepseek\.com|groq\.com|openrouter\.ai)$/.test(host);
+  const known = /(openai\.com|deepseek\.com|groq\.com|openrouter\.ai|mistral\.ai|together\.xyz|fireworks\.ai|cerebras\.ai|x\.ai|nvidia\.com)$/.test(host);
   return {
     url: apiUrl(base, 'chat/completions'),
     headers,
@@ -163,7 +166,7 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
           emit({ t: 'text', d: d.text });
         } else if (d.type === 'thinking_delta') {
           b.thinking = String(b.thinking ?? '') + d.thinking;
-          emit({ t: 'think' });
+          emit({ t: 'think', d: d.thinking });
         } else if (d.type === 'signature_delta') {
           b.signature = d.signature;
         } else if (d.type === 'input_json_delta') {
@@ -186,7 +189,7 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
           continue;
         }
         if (!p.text) continue;
-        if (p.thought) emit({ t: 'think' });
+        if (p.thought) emit({ t: 'think', d: p.text });
         else { r.text += p.text; emit({ t: 'text', d: p.text }); }
       }
       const um = j.usageMetadata as { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } | undefined;
@@ -208,8 +211,13 @@ export async function readRound(kind: Kind, body: ReadableStream<Uint8Array>, em
     const ch = (j.choices as { delta?: Record<string, unknown> }[] | undefined)?.[0];
     const d = ch?.delta;
     if (!d) return;
-    const reason = d.reasoning_content ?? d.reasoning;
-    if (typeof reason === 'string' && reason) emit({ t: 'think' });
+    const rawReason = d.reasoning_content ?? d.reasoning;
+    const reason = typeof rawReason === 'string'
+      ? rawReason
+      : rawReason && typeof rawReason === 'object'
+        ? String((rawReason as { text?: unknown; content?: unknown }).text ?? (rawReason as { content?: unknown }).content ?? '')
+        : '';
+    if (reason) emit({ t: 'think', d: reason });
     if (typeof d.content === 'string' && d.content) {
       r.text += d.content;
       emit({ t: 'text', d: d.content });
@@ -363,20 +371,25 @@ export type ModelCapability = 'text' | 'vision' | 'image-generation' | 'video-ge
 
 export function classifyModel(id: string): { kind: ModelKind; capabilities: ModelCapability[]; confidence: 'name-based' | 'inferred' } {
   const name = id.toLowerCase();
-  if (/dall[-_ ]?e|gpt[-_]?image|imagen|stable[-_ ]?diffusion|flux[-_./]|recraft|ideogram|imagegen|image[-_ ]?generation/.test(name)) {
+  if (/dall[-_ ]?e|gpt[-_]?image|imagen|stable[-_ ]?diffusion|sdxl|flux[-_./]|recraft|ideogram|imagegen|image[-_ ]?generation|seedream|midjourney/.test(name)) {
     return { kind: 'image-generation', capabilities: ['image-generation'], confidence: 'name-based' };
   }
-  if (/sora|veo[-_./]|runway|kling|pika|luma[-_./]|wan[-_./].*video|video[-_ ]?generation/.test(name)) {
+  if (/sora|veo[-_./]|runway|kling|pika|luma[-_./]|wan[-_./].*video|seedance|hailuo|video[-_ ]?generation/.test(name)) {
     return { kind: 'video-generation', capabilities: ['video-generation'], confidence: 'name-based' };
   }
-  if (/embed(ding)?|text[-_ ]?embedding/.test(name)) return { kind: 'embedding', capabilities: ['embeddings'], confidence: 'name-based' };
+  if (/embed(ding)?|text[-_ ]?embedding|^bge[-_]|voyage[-_]|nomic[-_]embed|mxbai[-_]embed/.test(name)) return { kind: 'embedding', capabilities: ['embeddings'], confidence: 'name-based' };
   if (/rerank|re[-_ ]?rank/.test(name)) return { kind: 'reranking', capabilities: ['reranking'], confidence: 'name-based' };
-  if (/moderation|omni[-_ ]?moderation/.test(name)) return { kind: 'moderation', capabilities: ['moderation'], confidence: 'name-based' };
-  if (/whisper|transcri|asr|speech[-_ ]?to[-_ ]?text/.test(name)) return { kind: 'audio', capabilities: ['audio-input'], confidence: 'name-based' };
-  if (/tts|text[-_ ]?to[-_ ]?speech|speech[-_ ]?generation|audio[-_ ]?generation|musicgen|eleven[-_ ]?labs/.test(name)) return { kind: 'audio', capabilities: ['audio-output'], confidence: 'name-based' };
-  const vision = /gpt-4o|gpt-4\.1|gemini|claude-3|claude-sonnet|claude-opus|llava|pixtral|qwen.*vl|internvl|vision/.test(name);
+  if (/moderation|llama[-_ ]?guard|omni[-_ ]?moderation/.test(name)) return { kind: 'moderation', capabilities: ['moderation'], confidence: 'name-based' };
+  if (/whisper|transcri|asr|speech[-_ ]?to[-_ ]?text|realtime[-_ ]?audio/.test(name)) return { kind: 'audio', capabilities: ['audio-input'], confidence: 'name-based' };
+  if (/tts|text[-_ ]?to[-_ ]?speech|speech[-_ ]?generation|audio[-_ ]?generation|musicgen|eleven[-_ ]?labs|lyria|kokoro/.test(name)) return { kind: 'audio', capabilities: ['audio-output'], confidence: 'name-based' };
+  const vision = /(^|[/_.:-])(gpt-4o|gpt-4\.1|gpt-4\.5|gpt-5|o1|o3|o4|gemini|gemma-?3|claude|llava|pixtral|internvl|minicpm-v|phi-\d+.*vision|vision|vl)([/_.:-]|$)/.test(name)
+    || /qwen.*(?:vl|vision)|llama.*vision|grok.*vision|mistral.*pixtral/.test(name);
   const audio = /audio|voice|speech/.test(name);
-  const capabilities: ModelCapability[] = ['text', ...(vision ? ['vision' as const] : []), ...(audio ? ['audio-input' as const, 'audio-output' as const] : [])];
+  const capabilities: ModelCapability[] = [
+    'text',
+    ...(vision ? ['vision' as const] : []),
+    ...(audio ? ['audio-input' as const, 'audio-output' as const] : []),
+  ];
   return { kind: 'chat', capabilities, confidence: vision || audio ? 'name-based' : 'inferred' };
 }
 
@@ -397,11 +410,12 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
     const bases = kind === 'openai' ? compatibleBaseCandidates(b).slice(0, 6) : [b];
     const errors: string[] = [];
     for (const candidate of bases) {
+      const fccLocal = portOf(candidate) === '8082';
       const url = kind === 'gemini'
         ? apiUrl(candidate, 'models', { pageSize: '1000' })
         : kind === 'anthropic'
           ? apiUrl(candidate, 'models', { limit: '1000' })
-          : apiUrl(candidate, 'models');
+          : apiUrl(candidate, 'models', fccLocal ? { view: 'messages' } : {});
       try {
         const res = await safeFetch(url, {
           method: 'GET', headers: authHeaders(kind, key), timeoutMs: 5000, maxResponseBytes: 1_000_000,

@@ -73,7 +73,7 @@ export async function getUserAiConnection(userId: string, id: string) {
 }
 
 export async function updateUserAiConnection(userId: string, id: string, patch: {
-  label?: string; model?: string; enabled?: boolean; models?: StoredModel[];
+  label?: string; model?: string; enabled?: boolean; models?: StoredModel[]; baseUrl?: string;
   state?: string; note?: string; balance?: string; empty?: boolean;
 }) {
   const [record] = await db.select().from(aiConnections).where(and(eq(aiConnections.userId, userId), eq(aiConnections.id, id))).limit(1);
@@ -86,6 +86,7 @@ export async function updateUserAiConnection(userId: string, id: string, patch: 
       : availableModels.find((model) => model.ok === true)?.id ?? record.selectedModel;
   const [updated] = await db.update(aiConnections).set({
     ...(patch.label !== undefined ? { label: patch.label.slice(0, 80) } : {}),
+    ...(patch.baseUrl !== undefined ? { baseUrl: patch.baseUrl.slice(0, 300) } : {}),
     ...(patch.model !== undefined ? { selectedModel } : {}),
     ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
     ...(patch.models !== undefined ? { models: patch.models } : {}),

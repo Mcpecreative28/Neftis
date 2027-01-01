@@ -11,9 +11,10 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | --- | --- | --- | --- |
 | Prism Aurora (overhaul visual pertama) | `design/prism-aurora` | [#146](https://github.com/Mcpecreative28/Neftis/pull/146) | MERGED (`c60d906`) |
 | Soft Prism (pengerjaan lembut, ringan, kontrol, panel) | `design/soft-prism` | [#147](https://github.com/Mcpecreative28/Neftis/pull/147) | MERGED (`57ab2d6`) |
-| Lanjutan Soft Prism | `design/soft-prism-2` | siap dibuka | sedang dikerjakan |
+| Lanjutan Soft Prism | `design/soft-prism-2` | [#148](https://github.com/Mcpecreative28/Neftis/pull/148) | MERGED (`5ed7c5e`) |
+| Layout penuh, thinking real-time, provider & auto router | `fix/full-layout-ai` | siap dibuka | sedang diverifikasi |
 
-Branch kerja aktif: `design/soft-prism-2` (dibuat dari `main` setelah merge PR #147).
+Branch kerja aktif: `fix/full-layout-ai` (dibuat dari `main` setelah merge PR #148).
 
 ## Sudah dikerjakan
 
@@ -45,6 +46,31 @@ Branch kerja aktif: `design/soft-prism-2` (dibuat dari `main` setelah merge PR #
 - `ProjectsManager`, `SkillsManager`, `MemoryManager` dipindah dari `AppShell` lama ke `WorkspaceShell` + `WorkspacePageHeader`; konten memakai kelas `.nf-wm-*` (kartu kaca lembut, form lembut, empty state dashed).
 - `deleteMemory` yang tidak terpakai dihapus dari import.
 
+### Lanjutan — `fix/full-layout-ai` (layout penuh, live reasoning, provider)
+
+- **Tema Natal dihapus total**: `HolidayTheme`, `app/holiday.css`, `lib/holiday.ts`, tes holiday, toggle di Settings, dan token/selector `.ns-holiday-*`. Boot tema hanya mengurus light/dark/system dan palet `neftis|graphite|ember|aurora|midnight`.
+- **Tidak ada tombol menuju halaman yang sedang dibuka**: tautan Settings di appbar/sidebar disembunyikan saat sudah berada di `/settings`; tautan Settings di header chat dihapus; CTA Settings di overlay dihapus.
+- **Shell chat responsif v3** (`components/chat/prism.css` §9):
+  - Satu breakpoint sidebar di 1024px; grid desktop `276px minmax(0,1fr)` dengan tinggi `100dvh`, baris main `64px minmax(0,1fr) auto`.
+  - Mobile/tablet <1024px memakai shell fixed satu kolom setinggi `--nf-visual-height` (visualViewport), drawer kiri `min(88vw,336px)` dengan scrim, tutup, fokus, dan scroll sendiri; riwayat tidak lagi terpotong karena navigasi jadi grid 2 kolom dan daftar riwayat ikut scroll drawer.
+  - Header memakai kelas semantik `.nf-menu-button`, `.nf-desktop-header-controls`, `.nf-mobile-more` (bukan utility `max-md:*`), kontrol kanan tidak meluber; tombol ikon 40px di mobile, 64px bar desktop.
+  - Composer dock baru `nf-composer-dock`; `soft-ui.css` lama (penyebab composer raksasa dan safe-area ganda) dihapus, impor `soft-ui.css` di `chat-layout.css` dicabut. Tinggi composer mobile 40–132px, tombol aksi 36px.
+  - Aturan tambahan untuk 640/480/360px, layar pendek, dan `prefers-reduced-motion`.
+- **Thinking real-time + metadata jawaban**:
+  - `lib/ai/engine.ts` meneruskan reasoning delta: Anthropic `thinking_delta`, Gemini `thought: true`, OpenAI-compatible `reasoning_content`/`reasoning`.
+  - `chat-runner.ts` menyimpan teks reasoning nyata (bukan penanda `'available'`) dan menandai langkah thinking; `think.tsx` menampilkan panel reasoning live dengan shimmer heading, bar streaming, auto-scroll, dan timeline langkah.
+  - Di bawah jawaban selesai ada tombol metadata `.nf-response-meta`: model + provider, durasi detik, total token (tanda `≈` bila estimasi), dan detail in/out token serta langkah; kartu bekerja menampilkan elapsed live.
+  - Perbaikan hidrasi `ToastProvider` (portal hanya dirender setelah mount) yang sebelumnya memunculkan error hydration di halaman publik.
+- **Provider, Base URL, dan model**:
+  - `lib/ai/meta.ts`: penanda format API `#format=openai|anthropic|gemini` (tidak ikut terkirim ke HTTP), normalisasi endpoint & versi host default, deteksi format dari host/path, kandidat base OpenAI-compatible.
+  - `app/api/verify/route.ts`: auto-deteksi protokol (OpenAI-compatible, Anthropic Messages, Gemini) untuk host kustom maupun endpoint lokal, fallback probe model manual, menyimpan base/formt terdeteksi, dan retest mempertahankan format. `baseWithKind` menangani konversi `generativelanguage.../v1beta` ↔ `/v1beta/openai`.
+  - `lib/security/safe-fetch.ts`: loopback (localhost/127.0.0.1/::1) hanya diizinkan saat development atau `NEFTIS_ALLOW_LOCAL_PROVIDERS=1`; fetch publik tetap wajib HTTPS/DNS publik/port 443.
+  - Preset provider (`lib/ai/free-providers.ts`): Free Claude Code lokal `http://127.0.0.1:8082/v1` (default model `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b`), Groq, Google AI Studio, OpenRouter free, Cerebras, Anthropic, OpenAI, Gemini native, DeepSeek, xAI, Mistral, Together, Fireworks, Perplexity, NVIDIA NIM, FreeLLMAPI, LM Studio, llama.cpp, Ollama. UI `FreeProviderChips` memisahkan preset gratis/lokal dari dropdown provider lain, dan `ModelsPanel` punya pilihan format API Otomatis/OpenAI-compatible/Anthropic/Gemini.
+  - `lib/ai/free-route.ts`: rute gratis memakai Free Claude Code lokal sebagai default saat development/self-host opt-in, atau gateway dari `NEFTIS_FREE_LLM_BASE_URL`/`NEFTIS_FREE_LLM_API_KEY`/`NEFTIS_FREE_LLM_MODEL`. Deployment Vercel tanpa env itu tidak bisa menjangkau localhost pengunjung, jadi rute gratis tidak tersedia di sana (tidak ada klaim endpoint gratis publik).
+  - Router otomatis (`chat-request.ts` + `ChatApp.tsx`): opsi `Router otomatis` (default untuk pengguna login) memberi skor model terverifikasi per tugas (code/research/document/image/video/chat), fallback berurutan, dan menghormati preferensi tersimpan; memilih model manual mengunci mode manual. Tersimpan di localStorage `nf-router-mode`. Quick settings tetap menyediakan tautan ke API key & model.
+  - Referensi Free Claude Code: repo resmi https://github.com/Alishahryar1/free-claude-code dan paket https://pypi.org/project/free-claude-code/ (port 8082; `/v1` untuk OpenAI-compatible, root untuk Anthropic/Gemini).
+- **Tes & verifikasi**: `npx tsc --noEmit` bersih, lint 0 error (12 warning), 8 file tes lulus, build produksi lulus. QA publik lokal: `/login` desktop 1694px dan mobile 390px tanpa overflow; log hidrasi bersih. QA halaman ber-auth (chat, settings, API keys) belum bisa dirender di browser sandbox karena butuh sesi Neon asli dan auth tidak boleh dimock; verifikasi bagian ini lewat review kode/CSS dan perlu QA manual setelah login.
+
 ## Belum dikerjakan / belum diverifikasi
 
 - QA visual halaman yang butuh sesi Neon asli: `/dashboard`, `/models`, `/projects`, `/memory`, `/settings`, `/activity`, `/artifacts`, `/skills` (manager). Tidak boleh pakai auth mock; perlu sesi asli atau review statis component/CSS.
@@ -68,8 +94,8 @@ Branch kerja aktif: `design/soft-prism-2` (dibuat dari `main` setelah merge PR #
 
 - Dev server QA: `(set -m; npx next dev -p 3101 > /tmp/neftis-dev2.log 2>&1 &)` lalu buka `http://localhost:3101`.
 - Sebelum commit: `pkill -f "next dev -p 3101"`; `git checkout -- AGENTS.md .gitignore next-env.d.ts 2>/dev/null || true; rm -f package-lock.json tsconfig.tsbuildinfo`; jangan pernah commit `.env.local`.
-- Cek wajib sebelum PR: `npm run lint` (baseline 0 error), `npm test` (9 file / 43 test), `npm run build`.
-- localStorage QA: `neftis:theme:v1` (`dark`/`light`), `neftis:palette:v1` (`neftis`), `neftis:holiday:v1` (`off`), riwayat chat `nf-chats` (field `updatedAt` ms).
+- Cek wajib sebelum PR: `npm run lint` (baseline 0 error), `npm test` (8 file / 42 test), `npm run build`.
+- localStorage QA: `neftis:theme:v1` (`dark`/`light`), `neftis:palette:v1` (`neftis`), riwayat chat `nf-chats` (field `updatedAt` ms), mode router `nf-router-mode` (`auto`/`manual`). Tema Natal sudah dihapus.
 - Halaman `/providers`, `/plugins`, `/personality`, `/connectors`, `/` bisa diakses anonim; `/dashboard`, `/models`, `/projects`, `/memory`, `/settings`, `/activity`, `/artifacts`, `/skills` redirect ke `/login` tanpa sesi Neon asli.
 - View yang dirender lewat state ChatApp (Skills/Plugins/Personality/Connectors/API keys) memakai scroll container `.nf-settings-page`, bukan window.
 - Jangan ubah kontrak: auth, vault BYOK terenkripsi, route verify, skema DB, streaming chat. Perubahan visual/additive saja.

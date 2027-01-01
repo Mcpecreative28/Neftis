@@ -10,6 +10,14 @@ import type { Att } from './files';
 
 type Editing = { i: number; text: string } | null;
 
+function splitRoute(via: string) {
+  const trimmed = via.trim();
+  const at = trimmed.indexOf(' / ');
+  if (at === -1) return { model: trimmed || 'AI', provider: '' };
+  return { provider: trimmed.slice(0, at).trim(), model: trimmed.slice(at + 3).trim() || trimmed };
+}
+
+
 function MessageFileChip({ attachment }: { attachment: Att }) {
   return (
     <div className='flex max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel2)] p-1.5 pr-2.5'>
@@ -95,13 +103,26 @@ export default function ConversationMessages({
                   <button onClick={onRetry} className='inline-flex shrink-0 items-center gap-1.5 font-semibold text-[var(--acc)]!'><Icon name='refresh' className='size-4' />{t('retry')}</button>
                 </div>
               )}
+              {!live && message.content && message.stats && (() => {
+                const route = splitRoute(message.stats.via);
+                const estimated = message.stats.source === 'estimated';
+                return (
+                  <button type='button' onClick={() => onShowDetails(message)} className='nf-response-meta' title={t('responseDetails')} aria-label={t('responseDetails')}>
+                    <span className='nf-response-meta-model'><Icon name='spark' className='size-3.5' /><strong>{route.model}</strong>{route.provider && <small>{route.provider}</small>}</span>
+                    <span className='nf-response-meta-sep' aria-hidden='true' />
+                    <span>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(message.stats.ms / 1000)} {t('secondsShort')}</span>
+                    <span className='nf-response-meta-sep' aria-hidden='true' />
+                    <span>{estimated ? '≈ ' : ''}{new Intl.NumberFormat(lang).format(message.stats.inTok + message.stats.outTok)} {t('tokens')}</span>
+                    <Icon name='chevron' className='nf-response-meta-arrow size-3.5' />
+                  </button>
+                );
+              })()}
               {!live && message.content && (
                 <div className='nf-message-actions mt-1 flex flex-wrap items-center'>
                   <IconBtn label={t('copy')} onClick={() => onCopy(message.content)}><Icon name='copy' className='size-4' /></IconBtn>
                   <IconBtn label={t('saveMd')} onClick={() => onSaveMd(message.content)}><Icon name='download' className='size-4' /></IconBtn>
                   <IconBtn label={t('listen')} active={speaking} onClick={() => onSpeak(message.content)}><Icon name='speaker' className='size-4' /></IconBtn>
                   {isLast && !busy && <IconBtn label={t('regenerate')} onClick={() => onRegenerate(index)}><Icon name='refresh' className='size-4' /></IconBtn>}
-                  {message.stats && <button type='button' onClick={() => onShowDetails(message)} className='ml-2 min-h-8 rounded-md px-2 text-xs tabular-nums text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(message.stats.ms / 1000)} {t('secondsShort')} · {message.stats.source === 'estimated' ? '≈ ' : ''}{message.stats.source === 'estimated' ? '≈ ' : ''}{new Intl.NumberFormat(lang).format(message.stats.inTok + message.stats.outTok)} {t('tokens')}</button>}
                 </div>
               )}
             </div>
@@ -109,7 +130,7 @@ export default function ConversationMessages({
         );
       })}
       {busy && last?.role === 'user' && (
-        <div className='nf-working-status' role='status' aria-live='polite'><span className='nf-working-indicator' aria-hidden='true'><i /><i /><i /></span><span>{t('working')}</span></div>
+        <div className='nf-working-status nf-working-card' role='status' aria-live='polite'><span className='nf-working-indicator' aria-hidden='true'><i /><i /><i /></span><span>{t('working')}</span><span className='nf-working-elapsed'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(Math.max(0, elapsed) / 1000)} {t('secondsShort')}</span></div>
       )}
     </div>
   );

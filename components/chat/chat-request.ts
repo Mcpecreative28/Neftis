@@ -2,6 +2,37 @@ import type { Conn, Level, McpServer, Msg, Prefs } from './types';
 
 type Route = { id: string; model: string };
 type RoutingPreference = { connectionId?: string; modelId?: string };
+export type RouterMode = 'auto' | 'manual';
+
+function taskScore(id: string, task: string): number {
+  const name = id.toLowerCase();
+  let score = 0;
+  if (task === 'code') {
+    if (/code|coder|codestral|devstral|deepseek|qwen|claude|gpt-5|kimi|glm|o[134]\b|sonnet|opus/.test(name)) score += 8;
+    if (/mini|flash|haiku|nano|lite|small/.test(name)) score -= 3;
+  } else if (task === 'research' || task === 'document') {
+    if (/pro\b|max\b|sonnet|opus|gpt-5|gemini|r1|reasoner|qwq|kimi|large|ultra|deepseek/.test(name)) score += 7;
+    if (/flash/.test(name)) score += 2;
+    if (/mini|nano|lite|small/.test(name)) score -= 2;
+  } else if (task === 'image' || task === 'video') {
+    if (/vision|vl\b|gpt-4o|gemini|claude|pixtral|llava|internvl/.test(name)) score += 8;
+  } else if (task === 'chat') {
+    if (/flash|mini|haiku|small|lite|instant/.test(name)) score += 4;
+    if (/reasoner|thinking/.test(name)) score -= 1;
+  }
+  return score;
+}
+
+function orderForAuto(verified: string[], task: string, preferred: string, selected: string): string[] {
+  const unique = verified.filter((id, index, all) => all.indexOf(id) === index);
+  const ranked = [...unique].sort((a, b) => {
+    const scoreA = taskScore(a, task) + (a === preferred ? 50 : 0) + (a === selected ? 1 : 0);
+    const scoreB = taskScore(b, task) + (b === preferred ? 50 : 0) + (b === selected ? 1 : 0);
+    return scoreB - scoreA;
+  });
+  return [preferred, ...ranked.filter((id) => id !== preferred)].filter(Boolean).slice(0, 3);
+}
+
 
 export function taskForPrefix(prefix?: string) {
   if (prefix === 'image-prompt') return 'image';
@@ -28,16 +59,25 @@ export function getRoutes(
   signedIn: boolean,
   conns: Conn[],
   routingPreferenceRaw: string | null,
+  mode: RouterMode = 'manual',
 ): Route[] {
   if (!signedIn) return [];
   const preference = parsePreference(routingPreferenceRaw, task);
-  const live = conns.filter((connection) => connection.on && !connection.empty).flatMap((connection) => {
+  const active = conns.filter((connection) => connection.on && !connection.empty);
+  const auto = mode === 'auto';
+  const orderedConnections = auto && preference?.connectionId
+    ? [...active].sort((a, b) => Number(b.id === preference.connectionId) - Number(a.id === preference.connectionId))
+    : active;
+  const live = orderedConnections.flatMap((connection) => {
     const verified = connection.models.filter((model) => model.ok === true);
-    const selected = verified.find((model) => model.id === connection.model)?.id ?? verified[0]?.id ?? '';
+    if (!verified.length) return [];
+    const selected = verified.find((model) => model.id === connection.model)?.id ?? verified[0].id;
     const preferred = preference?.connectionId === connection.id && verified.some((model) => model.id === preference.modelId)
       ? preference.modelId ?? selected
-      : selected;
-    const orderedModels = [preferred, ...verified.map((model) => model.id).filter((id) => id !== preferred)].filter(Boolean).slice(0, 3);
+      : auto ? '' : selected;
+    const orderedModels = auto
+      ? orderForAuto(verified.map((model) => model.id), task, preferred, selected)
+      : [preferred || selected, ...verified.map((model) => model.id).filter((id) => id !== (preferred || selected))].filter(Boolean).slice(0, 3);
     return orderedModels.map((model) => ({ id: connection.id, label: connection.label, model, skipUntil: connection.skipUntil }));
   });
   const available = live.filter((route) => route.skipUntil <= Date.now());

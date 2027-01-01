@@ -65,6 +65,17 @@ describe('chat request context', () => {
     expect(routes).toHaveLength(3);
   });
 
+  it('ranks verified models per task in auto mode without inventing routes', () => {
+    const auto = getRoutes('code', true, [connection({
+      models: [
+        { id: 'phi-mini', ok: true, note: '' },
+        { id: 'qwen-coder-large', ok: true, note: '' },
+        { id: 'unverified-coder', ok: false, note: '' },
+      ],
+    })], null, 'auto');
+    expect(auto.map((route) => route.model)).toEqual(['qwen-coder-large', 'phi-mini']);
+  });
+
   it('does not expose routes when the user is signed out or routing data is malformed', () => {
     expect(getRoutes('chat', false, [connection()], null)).toEqual([]);
     expect(getRoutes('chat', true, [connection()], '{broken')).toHaveLength(3);
