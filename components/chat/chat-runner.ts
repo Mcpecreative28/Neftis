@@ -5,7 +5,7 @@ import type { Chat, Conn, Level, Msg, Stats, Step } from './types';
 import type { Att } from './files';
 import type { View } from './ChatSidebar';
 import type { T } from './i18n';
-import { readEvents, type Ev } from './stream';
+import type { Ev } from './stream';
 
 type RunnerDependencies = {
   signedIn: boolean;
@@ -120,11 +120,15 @@ export async function runChat(
           }
           break;
         }
-        case 'think':
-          // A provider may signal private reasoning tokens. Their contents are
-          // never rendered; visible progress is based on observable work events.
-          think = 'available';
+        case 'think': {
+          const lastStep = steps[steps.length - 1];
+          if (!(lastStep && lastStep.kind === 'think' && lastStep.state === 'run')) {
+            close();
+            push({ kind: 'think', text: t('sThink') });
+          }
+          writing = false;
           break;
+        }
         case 'toolprep': {
           const l = steps[steps.length - 1];
           if (!(l && l.kind === 'tool' && !l.key && l.state === 'run')) { close(); push({ kind: 'tool', text: t('sToolPrep') }); }
@@ -208,9 +212,9 @@ export async function runChat(
           if (snapshot.text.length > text.length && !writing) { close(); writing = true; push({ kind: 'write', text: t('sWrite') }); }
           text = snapshot.text;
         }
-        if (snapshot.thinking) {
+        if (typeof snapshot.thinking === 'string' && snapshot.thinking.trim()) {
           if (!(steps[steps.length - 1]?.kind === 'think' && steps[steps.length - 1]?.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
-          think = 'available';
+          think = snapshot.thinking.slice(-12000);
           writing = false;
         }
         if (snapshot.stats) stats = snapshot.stats;
@@ -223,7 +227,7 @@ export async function runChat(
           break;
         }
         await new Promise<void>((resolve) => {
-          const timer = window.setTimeout(resolve, 1200);
+          const timer = window.setTimeout(resolve, 600);
           ctl.signal.addEventListener('abort', () => { window.clearTimeout(timer); resolve(); }, { once: true });
         });
       }

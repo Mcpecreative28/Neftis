@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compatibleBaseCandidates, hostKind, normalizeBaseUrl, resolveBaseUrl } from '@/lib/ai/meta';
+import { compatibleBaseCandidates, hostKind, normalizeBaseUrl, resolveBaseUrl, withApiFormat } from '@/lib/ai/meta';
 
 describe('normalizeBaseUrl', () => {
   it('strips known endpoint paths and trims slashes', () => {
@@ -19,6 +19,18 @@ describe('normalizeBaseUrl', () => {
   it('rejects API keys passed as query parameters', () => {
     expect(() => normalizeBaseUrl('https://x.com/v1?api_key=abc')).toThrow();
   });
+
+  it('keeps an explicit protocol marker and strips endpoint suffixes', () => {
+    const marked = withApiFormat('https://gateway.example.com/v1/chat/completions', 'gemini');
+    expect(marked).toBe('https://gateway.example.com/v1#format=gemini');
+    expect(normalizeBaseUrl(marked)).toBe(marked);
+    expect(hostKind(marked)).toBe('gemini');
+  });
+
+  it('keeps the Anthropic root versioned for the free local proxy', () => {
+    expect(normalizeBaseUrl('http://127.0.0.1:8082')).toBe('http://127.0.0.1:8082/v1');
+    expect(normalizeBaseUrl('http://127.0.0.1:8082#format=anthropic')).toBe('http://127.0.0.1:8082/v1#format=anthropic');
+  });
 });
 
 describe('hostKind', () => {
@@ -28,6 +40,8 @@ describe('hostKind', () => {
     expect(hostKind('https://generativelanguage.googleapis.com/v1beta/openai')).toBe('openai');
     expect(hostKind('https://openrouter.ai/api/v1')).toBe('openai');
     expect(hostKind('https://my-own-host.example.com/v1')).toBe('openai');
+    expect(hostKind('https://gateway.example.com/v1#format=anthropic')).toBe('anthropic');
+    expect(hostKind('https://generativelanguage.googleapis.com/v1beta/openai')).toBe('openai');
   });
 });
 

@@ -21,7 +21,7 @@ import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { runChat } from './chat-runner';
 import { useChatPersistence } from './useChatPersistence';
 import { buildSystemContext } from './chat-system-context';
-import { buildRequestBody, getRoutes, taskForPrefix } from './chat-request';
+import { buildRequestBody, getRoutes, taskForPrefix, type RouterMode } from './chat-request';
 import { useChatUiState } from './useChatUiState';
 import { useChatVoice } from './useChatVoice';
 import { useChatAttachments } from './useChatAttachments';
@@ -56,6 +56,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const t = makeT(lang);
   const [conns, setConns] = useState<Conn[]>([]);
   const [connLoadError, setConnLoadError] = useState('');
+  const [routerMode, setRouterMode] = useState<RouterMode>('auto');
   const [mcps, setMcps] = useState<McpServer[]>([]);
   const [busy, setBusy] = useState(false);
   const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, runStartedAt, setRunStartedAt, endRef, taRef, abortRef } = useChatUiState(initialView, busy);
@@ -77,6 +78,16 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       window.removeEventListener('resize', syncViewport);
       document.documentElement.style.removeProperty('--nf-visual-height');
     };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const savedMode = localStorage.getItem('nf-router-mode');
+        if (savedMode === 'manual' || savedMode === 'auto') setRouterMode(savedMode);
+      } catch { /* storage may be unavailable */ }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -146,7 +157,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const routesForTask = (task: string) => {
     let preference: string | null = null;
     try { preference = localStorage.getItem('nf-model-routing'); } catch { preference = null; }
-    return getRoutes(task, signedIn, conns, preference);
+    return getRoutes(task, signedIn, conns, preference, routerMode);
   };
 
   const buildSystem = (prefix?: string) => buildSystemContext({
@@ -252,12 +263,22 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   ];
 
   const primaryConn = conns.find((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
-  const modelOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: shortModelName(m.id), hint: c.label + ' · ' + m.id })));
-  const curVal = primaryConn ? primaryConn.id + '::' + primaryConn.model : '';
-  if (primaryConn && !modelOpts.some((o) => o.value === curVal)) modelOpts.unshift({ value: curVal, label: shortModelName(primaryConn.model || '-'), hint: primaryConn.label + ' · ' + (primaryConn.model || '-') });
+  const providerOpts: Opt[] = conns.filter((c) => c.on && !c.empty).flatMap((c) => c.models.filter((m) => m.ok === true).slice(0, 120).map((m) => ({ value: c.id + '::' + m.id, label: shortModelName(m.id), hint: c.label + ' · ' + m.id })));
+  const modelOpts: Opt[] = signedIn
+    ? [{ value: '__auto__', label: t('autoRouter'), hint: t('autoRouterHint') }, ...providerOpts]
+    : providerOpts;
+  const curVal = routerMode === 'auto' && signedIn ? '__auto__' : (primaryConn ? primaryConn.id + '::' + primaryConn.model : '');
+  if (!modelOpts.some((o) => o.value === curVal) && curVal) modelOpts.unshift({ value: curVal, label: shortModelName(primaryConn?.model || '-'), hint: (primaryConn?.label || '') + ' · ' + (primaryConn?.model || '-') });
   const switchModel = (v: string) => {
+    if (v === '__auto__') {
+      setRouterMode('auto');
+      try { localStorage.setItem('nf-router-mode', 'auto'); } catch { /* storage may be unavailable */ }
+      return;
+    }
     const [cid, ...rest] = v.split('::');
     const model = rest.join('::');
+    setRouterMode('manual');
+    try { localStorage.setItem('nf-router-mode', 'manual'); } catch { /* storage may be unavailable */ }
     setConns((cs) => {
       const c = cs.find((x) => x.id === cid);
       return c ? [{ ...c, model }, ...cs.filter((x) => x.id !== cid)] : cs;
@@ -341,7 +362,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           menuOpen={() => setMenu(true)}
           moreOpen={() => setQuickSettingsOpen(true)}
           onConnect={() => openView('models')}
-          hasConnection={Boolean(primaryConn)}
+          hasConnection={modelOpts.length > 0}
           modelValue={curVal}
           modelOptions={modelOpts}
           onModelChange={switchModel}
@@ -433,7 +454,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           onCloseQuickSettings={() => setQuickSettingsOpen(false)}
           lang={lang}
           t={t}
-          hasPrimaryConnection={Boolean(primaryConn)}
+          hasPrimaryConnection={modelOpts.length > 0}
           modelValue={curVal}
           modelOptions={modelOpts}
           onModelChange={switchModel}

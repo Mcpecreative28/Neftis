@@ -18,7 +18,7 @@ export async function post<R>(url: string, body: unknown): Promise<R> {
   return { ...payload, _status: res.status } as R & { _status: number };
 }
 
-export type VerifyRes = { ok: boolean; error?: string; connection?: Conn; _status?: number };
+export type VerifyRes = { ok: boolean; error?: string; kind?: string; connection?: Conn; _status?: number };
 export type LegacyAiConnection = { id?: unknown; baseUrl?: unknown; key?: unknown; model?: unknown };
 
 export function getLegacyConnectionCount(): number {

@@ -1,4 +1,5 @@
 import dns from 'node:dns';
+import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import { Readable } from 'node:stream';
@@ -29,6 +30,30 @@ export function isPublicIp(ip: string): boolean {
   return false;
 }
 
+/**
+ * Local model servers (Ollama, LM Studio, llama.cpp, Free Claude Code) are
+ * allowed only during development or when the operator explicitly opts in on
+ * a self-hosted deployment. Production defaults keep blocking loopback/LAN.
+ */
+export function localProvidersAllowed(): boolean {
+  return process.env.NODE_ENV === 'development' || process.env.NEFTIS_ALLOW_LOCAL_PROVIDERS === '1';
+}
+
+function normalizedHost(u: URL): string {
+  return u.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
+}
+
+export function isLoopbackHost(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
+  if (host === 'localhost' || host === '::1') return true;
+  if (net.isIPv4(host)) return host.startsWith('127.');
+  if (net.isIPv6(host)) {
+    if (host === '::ffff:127.0.0.1') return true;
+    return false;
+  }
+  return false;
+}
+
 /** Validates a user-supplied URL. Throws an Error with a readable message. */
 export function assertSafeUrl(raw: string): URL {
   let u: URL;
@@ -37,10 +62,15 @@ export function assertSafeUrl(raw: string): URL {
   } catch {
     throw new Error('The URL is not valid');
   }
-  if (u.protocol !== 'https:') throw new Error('The URL must start with https://');
   if (u.username || u.password) throw new Error('The URL must not contain credentials');
+  const host = normalizedHost(u);
+  const loopback = isLoopbackHost(host) && localProvidersAllowed();
+  if (loopback) {
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('The URL must use http:// or https://');
+    return u;
+  }
+  if (u.protocol !== 'https:') throw new Error('The URL must start with https://');
   if (u.port && u.port !== '443') throw new Error('Only the default https port is allowed');
-  const host = u.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
   if (net.isIP(host) !== 0) {
     if (!isPublicIp(host)) throw new Error('The URL must point to a public address');
   } else if (!host.includes('.') || host === 'localhost' || /\.(localhost|local|internal|lan|home)$/.test(host)) {
@@ -80,9 +110,16 @@ export function safeFetch(
       headers['Content-Type'] = headers['Content-Type'] ?? 'application/json';
       headers['Content-Length'] = String(Buffer.byteLength(init.body));
     }
-    const req = https.request(
+    const localLoopback = isLoopbackHost(normalizedHost(url)) && localProvidersAllowed();
+    const transport = url.protocol === 'http:' ? http : https;
+    const options = {
+      method: init.method ?? (init.body !== undefined ? 'POST' : 'GET'), headers,
+      ...(localLoopback ? {} : { lookup: guardedLookup }),
+      timeout: init.timeoutMs ?? 120000,
+    };
+    const req = transport.request(
       url,
-      { method: init.method ?? (init.body !== undefined ? 'POST' : 'GET'), headers, lookup: guardedLookup, timeout: init.timeoutMs ?? 120000 },
+      options,
       (res) => {
         const h = new Headers();
         for (const [k, v] of Object.entries(res.headers)) {

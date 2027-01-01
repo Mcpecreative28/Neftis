@@ -66,7 +66,7 @@ export default function ChatComposer({
   };
 
   return (
-    <div className='nf-composer-dock nf-safe-b relative mx-auto w-full max-w-3xl px-3'>
+    <div className='nf-composer-dock relative mx-auto w-full max-w-3xl px-3'>
       <div
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onBlur();

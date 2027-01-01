@@ -2,9 +2,9 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { hostOf, normalizeBaseUrl } from '@/lib/ai/meta';
+import { hostKind, hostOf, withApiFormat, type ApiFormat } from '@/lib/ai/meta';
 import { Icon, Spinner } from '../icons';
-import { Dropdown, IconBtn, Panel, Switch, field, ghost, primary } from '../ui';
+import { IconBtn, Panel, Switch, field, ghost, primary } from '../ui';
 import type { T } from '../i18n';
 import type { Conn, Prefs } from '../types';
 import { FreeProviderChips } from '../FreeProviderChips';
@@ -13,7 +13,7 @@ import { getLegacyConnectionCount, post, subscribeLegacyConnections, type Legacy
 export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadError }: {
   t: T; conns: Conn[]; setConns: (c: Conn[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; toast: (s: string) => void; loadError?: string;
 }) {
-  const [form, setForm] = useState({ base: '', key: '', model: '' });
+  const [form, setForm] = useState<{ base: string; key: string; model: string; format: ApiFormat }>({ base: '', key: '', model: '', format: 'auto' });
   const [manualModels, setManualModels] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
@@ -85,17 +85,27 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
     setConns(a);
   };
 
+  const isLocalBase = (raw: string) => {
+    try {
+      const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw.trim()) ? raw.trim() : 'https://' + raw.trim());
+      const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+      return host === 'localhost' || host === '::1' || host.startsWith('127.');
+    } catch { return false; }
+  };
+  const localBase = isLocalBase(form.base);
   const add = async () => {
-    if (!form.key.trim()) return;
+    if (!form.key.trim() && !localBase) return;
     setBusy('add');
     try {
-      const baseUrl = form.base.trim() ? normalizeBaseUrl(form.base) : '';
-      const d = await post<VerifyRes>('/api/verify', { baseUrl, key: form.key.trim(), model: form.model.trim() });
+      let baseUrl = '';
+      try { baseUrl = form.base.trim() ? withApiFormat(form.base, form.format) : ''; }
+      catch (error) { toast(error instanceof Error ? error.message : t('mBad')); return; }
+      const d = await post<VerifyRes>('/api/verify', { baseUrl, key: form.key.trim() || (localBase ? 'local-no-key' : ''), model: form.model.trim() });
       if (d._status === 401) { setAuthRequired(true); return; }
       if (!d.ok || !d.connection) { toast(d.error || t('mBad')); return; }
       setConns([...conns, d.connection]);
       setForm({ ...form, key: '', model: '' });
-      toast(t('mOk'));
+      toast(t('mOk') + (d.kind ? ' · ' + d.kind : ''));
     } catch (error) {
       toast(error instanceof Error ? error.message : t('mBad'));
     } finally {
@@ -142,7 +152,7 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
   return (
     <Panel title='API keys' sub='Kelola koneksi provider AI dan kunci API yang tersimpan di akunmu.' active='models'>
       {loadError && <div className='nf-api-load-error nf-bento-panel' data-span={12} role='alert'>{loadError}</div>}
-      <section className='nf-api-hero nf-bento-panel' data-span={12}><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Connect an AI provider</h3><p>Neftis checks common gateway paths, discovers available models, and lets you test a Model ID manually. Verified alternatives are tried automatically if a model fails.</p></div><span className='nf-api-auto'>AUTO</span></section>
+      <section className='nf-api-hero nf-bento-panel' data-span={12}><div className='nf-api-hero-mark'><Icon name='key' /></div><div><span className='nf-section-eyebrow'>BRING YOUR OWN KEY</span><h3>Connect an AI provider</h3><p>Hubungkan provider apa pun: OpenAI-compatible, Anthropic, Gemini, gateway kustom, maupun server lokal. Neftis memeriksa beberapa pola endpoint, mendeteksi format API, menemukan model, dan menguji Model ID manual. Router otomatis memilih kandidat terverifikasi terbaik dan beralih ke cadangan bila model gagal.</p></div><span className='nf-api-auto'>AUTO</span></section>
       {authRequired && <div role='alert' className='nf-bento-panel rounded-2xl border border-[var(--acc3)]/35 bg-[var(--acc3)]/8 p-4' data-span={12}><div className='text-sm font-semibold text-[var(--fg)]'>Masuk diperlukan</div><p className='mt-1 text-sm text-[var(--mute)]'>Sesi akun belum terdeteksi. Masuk kembali untuk menyimpan dan memverifikasi koneksi API.</p><a href='/login?next=%2Fai' className={primary + ' mt-3'}>Masuk ke Neftis</a></div>}
       {legacyCount > 0 && <section className='nf-api-recovery nf-bento-panel' data-span={12} role='status'><div><strong>{legacyCount} API key lama ditemukan di browser ini</strong><p>Pindahkan ke akun Neftis agar tersimpan aman dan bisa dipakai lintas perangkat. Data browser baru dihapus setelah semua key berhasil disimpan.</p></div><button type='button' className={primary} disabled={legacyBusy} onClick={() => void recoverLegacy()}>{legacyBusy ? <><Spinner />Memindahkan…</> : 'Pulihkan API keys'}</button></section>}
       {conns.map((c, i) => (
@@ -187,8 +197,8 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
               Verify model
             </button>
           </div>
-          <p className='mt-1 truncate text-xs text-[var(--mute)]'>
-            {hostOf(c.baseUrl)} / {t('mModels', { n: c.models.filter((m) => m.ok === true).length })}
+          <p className='mt-1 truncate text-xs text-[var(--mute)]' title={c.baseUrl}>
+            {hostOf(c.baseUrl)}{(() => { try { const u = new URL(c.baseUrl); return u.pathname !== '/' ? u.pathname.replace(/\/$/, '') : ''; } catch { return ''; } })()} / {hostKind(c.baseUrl) === 'anthropic' ? 'Anthropic' : hostKind(c.baseUrl) === 'gemini' ? 'Gemini' : 'OpenAI-compatible'} / {t('mModels', { n: c.models.filter((m) => m.ok === true).length })}
             {c.balance ? ' / ' + t('mBalance') + ' ' + c.balance : ''}
             {c.limits ? ' / ' + c.limits : ''}
           </p>
@@ -207,13 +217,14 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
       ))}
 
       <div className='nf-api-add-form nf-bento-panel' data-span={6}>
-        <FreeProviderChips locale='id' onPick={(preset) => setForm((f) => ({ ...f, base: preset.baseUrl, model: preset.model === 'auto' ? '' : preset.model }))} />
-        <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>Masukkan URL dasar, jalur /v1, atau URL endpoint lengkap. Gateway OpenAI-compatible akan diperiksa melalui beberapa pola endpoint.</small></div></div>
+        <FreeProviderChips locale='id' onPick={(preset) => setForm((f) => ({ ...f, base: preset.baseUrl, model: preset.model === 'auto' ? '' : preset.model, format: preset.format ?? 'auto' }))} />
+        <div className='nf-api-form-heading'><div><strong>{t('mAdd')}</strong><small>Tempel Base URL apa pun: OpenAI-compatible, Anthropic Messages, Gemini native, gateway kustom, atau server lokal. Format dideteksi otomatis; jika ragu, pilih format manual. Base URL bisa root, /v1, atau endpoint lengkap.</small><small>{t('freeNote')}</small></div></div>
         <label className='nf-api-field'><span>Base URL <small>Root, /v1, atau endpoint lengkap</small></span><input className={field} value={form.base} placeholder='https://api.example.com/v1' inputMode='url' spellCheck={false} onChange={(e) => setForm({ ...form, base: e.target.value })} /></label>
-        <label className='nf-api-field'><span>API key</span><div className='nf-api-key-input'><input className={field} type={showKey ? 'text' : 'password'} value={form.key} placeholder='Paste your API key' autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} /><IconBtn label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}><Icon name={showKey ? 'eyeoff' : 'eye'} /></IconBtn></div></label>
+        <label className='nf-api-field'><span>Format API <small>Otomatis mendeteksi dari host, key, dan path</small></span><select className={field} value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value as ApiFormat })}><option value='auto'>Otomatis</option><option value='openai'>OpenAI-compatible (chat/completions)</option><option value='anthropic'>Anthropic Messages</option><option value='gemini'>Gemini generateContent</option></select></label>
+        <label className='nf-api-field'><span>API key <small>{localBase ? 'Opsional untuk server lokal tanpa auth' : 'Wajib untuk provider cloud'}</small></span><div className='nf-api-key-input'><input className={field} type={showKey ? 'text' : 'password'} value={form.key} placeholder={localBase ? 'Opsional untuk server lokal' : 'Paste your API key'} autoComplete='off' onChange={(e) => setForm({ ...form, key: e.target.value })} /><IconBtn label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}><Icon name={showKey ? 'eyeoff' : 'eye'} /></IconBtn></div></label>
         <label className='nf-api-field'><span>Model ID <small>Opsional · isi manual jika katalog tidak tersedia</small></span><input className={field} value={form.model} placeholder='provider/model-id' autoComplete='off' spellCheck={false} onChange={(e) => setForm({ ...form, model: e.target.value })} /></label>
         <div>
-          <button className={primary} disabled={busy === 'add' || !form.key.trim()} onClick={() => void add()}>
+          <button className={primary} disabled={busy === 'add' || (!form.key.trim() && !localBase)} onClick={() => void add()}>
             {busy === 'add' ? <><Spinner />{t('mVerifying')}</> : <><Icon name='check' className='size-4' />{t('mVerify')}</>}
           </button>
         </div>

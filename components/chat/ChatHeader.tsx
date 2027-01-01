@@ -54,11 +54,11 @@ export default function ChatHeader({
   onOpenCommand,
 }: Props) {
   return (
-    <header className='nf-topbar flex items-center gap-2 px-3 py-2.5 md:px-5'>
-      <button aria-label={menuLabel} onClick={menuOpen} className='grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line-soft)] bg-[color-mix(in_srgb,var(--panel2)_60%,transparent)] md:hidden'><Icon name='menu' /></button>
+    <header className='nf-topbar flex items-center gap-2 px-3 py-2.5'>
+      <button aria-label={menuLabel} onClick={menuOpen} className='nf-menu-button grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line-soft)] bg-[color-mix(in_srgb,var(--panel2)_60%,transparent)]'><Icon name='menu' /></button>
       <h1 className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--mute)]'>{title}</h1>
       <div className='nf-header-actions ml-auto flex min-w-0 items-center gap-2'>
-        <div className='nf-desktop-header-controls hidden items-center gap-2 md:flex'>
+        <div className='nf-desktop-header-controls items-center gap-2'>
           {onOpenCommand && (
             <button
               type='button'
@@ -80,10 +80,10 @@ export default function ChatHeader({
             )}
             <Dropdown value={level} options={thinkOptions} onChange={onLevelChange} label={reasoningLabel} icon='bulb' align='right' up variant='reasoning' />
           </div>
-          {!authPending && (
-            <a aria-label={signedIn ? 'Dashboard' : lang === 'id' ? 'Masuk atau daftar' : 'Sign in'} title={signedIn ? 'Dashboard' : lang === 'id' ? 'Masuk / Daftar' : 'Sign in'} href={signedIn ? '/settings' : '/login?next=%2Fdashboard'} className='nf-account-link nf-settings-link inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--line)_65%,transparent)] bg-[color-mix(in_srgb,var(--panel2)_50%,transparent)] px-3.5 text-[12.5px] font-semibold text-[var(--fg)]! transition hover:border-[var(--acc-border)] hover:bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)]'>
-              <Icon name={signedIn ? 'settings' : 'log-in'} className='size-4' />
-              {signedIn ? (lang === 'id' ? 'Pengaturan' : 'Settings') : (lang === 'id' ? 'Masuk / Daftar' : 'Sign in')}
+          {!authPending && !signedIn && (
+            <a aria-label={lang === 'id' ? 'Masuk atau daftar' : 'Sign in'} title={lang === 'id' ? 'Masuk / Daftar' : 'Sign in'} href='/login?next=%2Fdashboard' className='nf-account-link inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--line)_65%,transparent)] bg-[color-mix(in_srgb,var(--panel2)_50%,transparent)] px-3.5 text-[12.5px] font-semibold text-[var(--fg)]! transition hover:border-[var(--acc-border)] hover:bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)]'>
+              <Icon name='log-in' className='size-4' />
+              {lang === 'id' ? 'Masuk / Daftar' : 'Sign in'}
             </a>
           )}
           {signedIn && (
@@ -92,7 +92,7 @@ export default function ChatHeader({
             </button>
           )}
         </div>
-        <button type='button' aria-label={moreLabel} title={moreLabel} onClick={moreOpen} className='nf-mobile-more grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line-soft)] bg-[color-mix(in_srgb,var(--panel2)_60%,transparent)] text-[var(--text)] md:hidden'><Icon name='dots' /></button>
+        <button type='button' aria-label={moreLabel} title={moreLabel} onClick={moreOpen} className='nf-mobile-more grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line-soft)] bg-[color-mix(in_srgb,var(--panel2)_60%,transparent)] text-[var(--text)]'><Icon name='dots' /></button>
       </div>
     </header>
   );
