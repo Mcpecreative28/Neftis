@@ -312,6 +312,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       ['/dashboard', 'Dashboard', 'beranda overview'],
       ['/projects', 'Projects', lang.toLowerCase().startsWith('id') ? 'proyek' : 'projects'],
       ['/artifacts', 'Library', 'artifacts pustaka'],
+      ['/studio', 'Studio', 'dokumen gambar video audio generate'],
       ['/memory', 'Memory', 'memori'],
       ['/settings', 'Settings', 'pengaturan'],
     ] as const).map(([href, label, keywords]) => ({ id: 'page-' + href.slice(1), label, hint: href, group: lang.toLowerCase().startsWith('id') ? 'Halaman' : 'Pages', keywords, action: () => router.push(href) })),

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
+import { extOf, makeFile } from '@/components/chat/artifacts';
 import WorkspaceShell, { BentoGrid, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
@@ -20,6 +21,9 @@ const workspaceId: Record<string, string> = {
   'Riwayat percakapan':'Conversation history','Aktivitas yang tersimpan di browser ini.':'Activity saved in this browser.','Percakapan tanpa judul':'Untitled conversation','Belum ada pesan':'No messages yet','Belum ada aktivitas':'No activity yet','Percakapan yang kamu mulai akan muncul di sini.':'Conversations you start will appear here.','Mulai percakapan':'Start a conversation',
   'Ruang kerja proyek':'Project workspace','Kumpulkan percakapan dan pekerjaan berdasarkan tujuan.':'Organize conversations and work by goal.','Proyek baru':'New project','Nama proyek':'Project name','Deskripsi':'Description','Instruksi proyek':'Project instructions','Tujuan proyek':'Project goal','Konteks, aturan, dan preferensi yang harus dipakai AI di proyek ini':'Context, rules and preferences for the AI in this project','Batal':'Cancel','Simpan perubahan':'Save changes','Buat proyek':'Create project','Belum ada deskripsi.':'No description yet.','conversation':'conversation','conversations linked':'conversations linked','Buka proyek':'Open project','Belum ada proyek':'No projects yet','Buat ruang pertama untuk mengatur pekerjaanmu.':'Create your first space to organize your work.','Cognee memory':'Cognee memory','Import':'Import','Export':'Export','Simpan file dari hasil percakapan.':'Files saved from conversation results.','File yang disimpan dari hasil percakapan.':'Files saved from conversation results.','Cari artefak…':'Search artifacts…','Cari artefak':'Search artifacts','File kosong':'Empty file','Unduh':'Download','Hapus':'Delete','Tidak ada hasil':'No results','Belum ada artefak':'No artifacts yet','Simpan file dari jawaban Neftis untuk mengumpulkannya di sini.':'Save files from Neftis responses to collect them here.','Buka chat':'Open chat',
   'Saved artifacts':'Saved artifacts','Create a new project':'Create a new project','Time unavailable':'Waktu tidak tersedia',
+  'Gagal membuat berkas. Format atau isi artefak tidak didukung.':'Could not build the file. This artifact format or content is not supported.',
+  'Menyiapkan…':'Preparing…','Buka Studio':'Open Studio',
+  'Simpan file dari jawaban Neftis atau Studio untuk mengumpulkannya di sini.':'Save files from Neftis responses or Studio to collect them here.',
 };
 function workspaceText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return workspaceId[value] ?? value;
@@ -203,25 +207,55 @@ export function ProjectsPage() {
 }
 
 
+function artifactIcon(name: string) {
+  const ext = extOf(name);
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) return 'image';
+  if (['mp4', 'webm', 'mov', 'mkv'].includes(ext)) return 'video';
+  if (['mp3', 'wav', 'ogg', 'opus', 'm4a', 'flac'].includes(ext)) return 'speaker';
+  if (['csv', 'tsv', 'xlsx'].includes(ext)) return 'chart';
+  if (['html', 'htm'].includes(ext)) return 'globe';
+  if (['json', 'xml', 'yaml', 'yml'].includes(ext)) return 'braces';
+  if (['js', 'ts', 'tsx', 'jsx', 'py', 'css', 'sh', 'sql'].includes(ext)) return 'code';
+  return 'doc';
+}
+
 export function ArtifactsPage() {
   const { locale } = useLocale();
   const [items, setItems] = useState<Artifact[]>([]);
-  const download = (item: Artifact) => {
-    const url = URL.createObjectURL(new Blob([item.content], { type: 'text/plain;charset=utf-8' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = item.name;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
   const [query, setQuery] = useState('');
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
+  const download = async (item: Artifact) => {
+    setDownloadingId(item.id);
+    setActionError('');
+    try {
+      const blob = await makeFile(item.name, item.content || '');
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = item.name;
+      anchor.rel = 'noopener';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2500);
+    } catch {
+      setActionError(workspaceText(locale, 'Gagal membuat berkas. Format atau isi artefak tidak didukung.'));
+    } finally {
+      setDownloadingId(null);
+    }
+  };
   useEffect(() => {
-    const timer = window.setTimeout(() => setItems(readLocal<Artifact[]>('nf-artifacts', [])), 0);
+    const timer = window.setTimeout(() => {
+      const stored = readLocal<Artifact[]>('nf-artifacts', []);
+      setItems(Array.isArray(stored) ? stored.filter((item) => item && typeof item === 'object' && typeof item.id === 'string' && typeof item.name === 'string') : []);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, []);
   const remove = (id: string) => {
     const next = items.filter((item) => item.id !== id);
     setItems(next);
+    setActionError('');
     try { localStorage.setItem('nf-artifacts', JSON.stringify(next)); } catch { /* storage may be unavailable */ }
   };
   const visible = items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
@@ -229,11 +263,12 @@ export function ArtifactsPage() {
     <section className='nw-panel ws-bento-panel'>
       <div className='nw-panel-head'><div><h2>{workspaceText(locale, 'Saved artifacts')}</h2><p>{workspaceText(locale, 'File yang disimpan dari hasil percakapan.')}</p></div><span className='nw-count'>{items.length}</span></div>
       <input className='nw-artifact-search' value={query} onChange={(event) => setQuery(event.target.value)} placeholder={workspaceText(locale, 'Cari artefak…')} aria-label={workspaceText(locale, 'Cari artefak')} />
+      {actionError && <p className='nw-artifact-error' role='alert'>{actionError}</p>}
       {visible.length ? <div className='nw-list'>{visible.map((item) => <article className='nw-row' key={item.id}>
-        <span className='nw-row-icon'><Icon name='doc' /></span><span className='nw-row-copy'><strong>{item.name}</strong><small>{(item.content || '').slice(0, 110) || workspaceText(locale, 'File kosong')}</small></span><time>{dateLabel(item.createdAt, locale)}</time>
-        <button type='button' className='nw-artifact-download' onClick={() => download(item)} >{workspaceText(locale, 'Unduh')}</button>
+        <span className='nw-row-icon'><Icon name={artifactIcon(item.name)} /></span><span className='nw-row-copy'><strong>{item.name}</strong><small>{(item.content || '').replace(/\s+/g, ' ').trim().slice(0, 110) || workspaceText(locale, 'File kosong')}</small></span><time>{dateLabel(item.createdAt, locale)}</time>
+        <button type='button' className='nw-artifact-download' onClick={() => { void download(item); }} disabled={downloadingId === item.id}>{downloadingId === item.id ? workspaceText(locale, 'Menyiapkan…') : workspaceText(locale, 'Unduh')}</button>
         <button type='button' className='nw-artifact-remove' aria-label={workspaceText(locale, 'Hapus') + ' ' + item.name} onClick={() => remove(item.id)}><Icon name='trash' /></button>
-      </article>)}</div> : <div className='nw-empty'><Icon name='layers' /><strong>{workspaceText(locale, items.length ? 'Tidak ada hasil' : 'Belum ada artefak')}</strong><p>{workspaceText(locale, 'Simpan file dari jawaban Neftis untuk mengumpulkannya di sini.')}</p><Link href='/ai'>{workspaceText(locale, 'Buka chat')} <Icon name='chevron' /></Link></div>}
+      </article>)}</div> : <div className='nw-empty'><Icon name='layers' /><strong>{workspaceText(locale, items.length ? 'Tidak ada hasil' : 'Belum ada artefak')}</strong><p>{workspaceText(locale, 'Simpan file dari jawaban Neftis atau Studio untuk mengumpulkannya di sini.')}</p><div className='nw-empty-links'><Link href='/studio'>{workspaceText(locale, 'Buka Studio')} <Icon name='chevron' /></Link><Link href='/ai'>{workspaceText(locale, 'Buka chat')} <Icon name='chevron' /></Link></div></div>}
     </section>
   </WorkspaceFrame>;
 }
