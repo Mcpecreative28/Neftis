@@ -73,13 +73,14 @@ Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merg
 
 ### Integrasi Vercel & Neon
 
-- **Vercel (status terverifikasi)**: repo `Mcpecreative28/Neftis` sudah memakai integrasi Git Vercel; commit `main` sebelumnya dideploy otomatis oleh `vercel[bot]` ke Production. Situs produksi https://neftis.vercel.app merespons 200 di `/login`, sedangkan `/ai` mengembalikan 307 ke login bila belum ada sesi. Deployment Production terakhir yang teramati sebelum merge PR #149 adalah commit `5ed7c5e` (id `9007049513`); status deployment untuk `e13263e` perlu dicek setelah antrean build selesai.
-- **Neon (belum terverifikasi dari sesi ini)**: belum ada kredensial/otorisasi Neon di sesi agen. File `.env.local` lokal hanya berisi nilai placeholder (`DATABASE_URL` mengarah ke `localhost:5432`, `NEON_AUTH_BASE_URL` ke `example.neon.tech`, `NEXT_PUBLIC_APP_URL` ke localhost), jadi tidak bisa dipakai untuk membuktikan atau mengubah database/auth produksi. Jangan menganggap koneksi Neon produksi sudah tervalidasi sebelum otorisasi akun tersedia dan nama env Vercel bisa dicek.
-- **Akses akun agen**: Vercel menunggu persetujuan login perangkat (device flow); Neon memerlukan API key/otorisasi akun. Tidak ada token atau secret yang disimpan di repo. Jangan provisioning project Neon baru atau memasang integrasi Marketplace duplikat tanpa konfirmasi pengguna; proyek `neftis` sudah punya integrasi Git.
+- **Vercel terhubung (2027-01-01 WIB)**: CLI agen sudah login sebagai `ryoga9753-1916`; project `ryoga9753-1916s-projects/neftis` (`prj_ZV1vJulMeaeJn7DzSTA7S1HiAij8`, Node.js 26.x). Deployment Production untuk merge `e13263e` (id `9007354979`) berstatus `success`/Ready. Situs https://neftis.vercel.app membalas 200 di `/`, `/login`, `/register`; `/ai` membalas 307 ke `/login?next=%2Fai` tanpa sesi. Integrasi Git Vercel tetap aktif lewat `vercel[bot]`.
+- **Env production (hanya nama)**: Vercel berisi `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`, `NEFTIS_JOBS_DATABASE_URL`, `NEFTIS_JOB_ENCRYPTION_KEY`, `DATABASE_URL`, `NEFTIS_SUPERADMIN_EMAILS`, `NEFTIS_AUTH_GUARD_DATABASE_URL`, `NEON_AUTH_BASE_URL`, dan `NEON_AUTH_COOKIE_SECRET`. Nilai env tidak dicatat di repo atau catatan ini.
+- **Neon Auth produksi merespons**: endpoint publik `/api/auth/ok` membalas 200 `{"ok":true}` dan `/api/auth/get-session` membalas 200 `null` tanpa cookie sesi, jadi layanan auth Neon terjangkau dari deployment Production. Tidak ada Marketplace integration Vercel yang terpasang (`vercel integration installations` kosong); koneksi Neon saat ini memakai env Vercel yang sudah dikonfigurasi manual, bukan resource Marketplace.
+- **Akses akun Neon masih menunggu**: API key Neon belum diterima di sesi agen, sehingga daftar project/branch Neon dan verifikasi bahwa `DATABASE_URL` produksi memang menunjuk ke project Neon belum bisa dilakukan. File `.env.local` lokal masih berisi placeholder Neon (`localhost`, `example.neon.tech`); `vercel link` menambahkan token OIDC Vercel ke file lokal yang tidak di-commit. Jangan provisioning project Neon baru atau memasang integrasi Marketplace duplikat tanpa konfirmasi pengguna.
 
 ## Belum dikerjakan / belum diverifikasi
 
-- Akses akun Vercel dan Neon belum terautentikasi di sesi agen; deployment Production untuk merge `e13263e` belum dicek dan koneksi database/auth Neon produksi belum tervalidasi. `.env.local` hanya placeholder.
+- Akses akun Neon belum terautentikasi di sesi agen; daftar project/branch Neon dan asal `DATABASE_URL` produksi belum tervalidasi. `.env.local` lokal masih placeholder Neon.
 - QA visual halaman yang butuh sesi Neon asli: `/dashboard`, `/models`, `/projects`, `/memory`, `/settings`, `/activity`, `/artifacts`, `/skills` (manager). Tidak boleh pakai auth mock; perlu sesi asli atau review statis component/CSS.
 - QA visual `/login`, `/register`, `/ai` sudah dicek (lihat bagian lanjutan di atas).
 - QA visual detail konektor `/connectors/github` sudah dicek; form tambah konektor belum.
@@ -91,7 +92,7 @@ Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merg
 
 ## Rencana lanjut (urutan prioritas)
 
-1. Selesaikan otorisasi Vercel (device flow) dan Neon (API key), lalu verifikasi project `neftis`, deployment `main` terbaru, nama env Vercel, serta project/branch Neon tanpa membuka nilai secret.
+1. Selesaikan otorisasi Neon (API key), lalu verifikasi project/branch Neon dan asal `DATABASE_URL` produksi tanpa membuka nilai secret.
 2. Bila env Neon produksi belum lengkap, lengkapi `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`, dan `NEXT_PUBLIC_APP_URL` sesuai kontrak aplikasi; jalankan migrasi hanya bila diperlukan dan atas konfirmasi.
 3. QA visual halaman ber-auth (Memory, Projects, Skills manager, Activity, Artifacts, Dashboard, Model library, Settings) dengan sesi Neon asli; perbaiki bila ada yang belum seragam.
 4. QA responsif sisa (360/430/1024) + keyboard walkthrough; perbaiki overflow/tabrakan, termasuk form tambah konektor.
