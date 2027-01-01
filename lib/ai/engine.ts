@@ -368,8 +368,18 @@ function modelRows(payload: unknown, depth = 0): ModelRecord[] {
 
 export type ModelKind = 'chat' | 'image-generation' | 'video-generation' | 'audio' | 'embedding' | 'reranking' | 'moderation' | 'unknown';
 export type ModelCapability = 'text' | 'vision' | 'image-generation' | 'video-generation' | 'audio-input' | 'audio-output' | 'embeddings' | 'reranking' | 'moderation';
+export type ModelConfidence = 'provider' | 'name-based' | 'inferred';
+export type ModelDetection = { kind: ModelKind; capabilities: ModelCapability[]; confidence: ModelConfidence };
+export type DiscoveredModel = ModelDetection & { id: string };
 
-export function classifyModel(id: string): { kind: ModelKind; capabilities: ModelCapability[]; confidence: 'name-based' | 'inferred' } {
+const CAPABILITY_ORDER: ModelCapability[] = ['text', 'vision', 'image-generation', 'video-generation', 'audio-input', 'audio-output', 'embeddings', 'reranking', 'moderation'];
+
+function orderedCapabilities(values: Iterable<ModelCapability>): ModelCapability[] {
+  const set = new Set(values);
+  return CAPABILITY_ORDER.filter((value) => set.has(value));
+}
+
+export function classifyModel(id: string): ModelDetection {
   const name = id.toLowerCase();
   if (/dall[-_ ]?e|gpt[-_]?image|imagen|stable[-_ ]?diffusion|sdxl|flux[-_./]|recraft|ideogram|imagegen|image[-_ ]?generation|seedream|midjourney/.test(name)) {
     return { kind: 'image-generation', capabilities: ['image-generation'], confidence: 'name-based' };
@@ -393,16 +403,147 @@ export function classifyModel(id: string): { kind: ModelKind; capabilities: Mode
   return { kind: 'chat', capabilities, confidence: vision || audio ? 'name-based' : 'inferred' };
 }
 
-function modelIds(payload: unknown): string[] {
-  return [...new Set(modelRows(payload)
-    .map((model) => {
-      const value = model.id ?? model.modelId ?? model.model_id ?? model.model ?? model.slug ?? model.name ?? model.model_name;
-      return typeof value === 'string' ? value.replace(/^models\//, '').trim() : '';
-    })
-    .filter(Boolean))];
+function flattenMeta(value: unknown, depth = 0): string[] {
+  if (depth > 3 || value === null || value === undefined) return [];
+  if (typeof value === 'string') return [value.toLowerCase()];
+  if (typeof value === 'number' || typeof value === 'boolean') return [];
+  if (Array.isArray(value)) return value.flatMap((item) => flattenMeta(item, depth + 1));
+  if (typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).flatMap(([key, item]) => {
+      if (item === false || item === null || item === undefined) return [];
+      if (item === true) return [key.toLowerCase()];
+      return [...flattenMeta(key, depth + 1), ...flattenMeta(item, depth + 1)];
+    });
+  }
+  return [];
 }
 
-export async function listModels(kind: Kind, base: string, key: string): Promise<string[]> {
+function metaTokens(values: string[]): string[] {
+  return values.flatMap((value) => [value, ...value.split(/[\s,;|+]+/)])
+    .map((part) => part.replace(/_/g, '-').replace(/\//g, '-').replace(/^-+|-+$/g, '').trim())
+    .filter(Boolean);
+}
+
+function hasToken(tokens: string[], pattern: RegExp): boolean {
+  return tokens.some((token) => pattern.test(token));
+}
+
+/** Uses provider-declared metadata when the /models payload includes it, then falls back to name patterns. */
+export function classifyModelRecord(record: Record<string, unknown>): ModelDetection {
+  const idValue = record.id ?? record.modelId ?? record.model_id ?? record.model ?? record.slug ?? record.name ?? record.model_name;
+  const id = typeof idValue === 'string' ? idValue.replace(/^models\//, '').trim() : '';
+  const base = classifyModel(id || 'unknown');
+
+  const arch = record.architecture && typeof record.architecture === 'object' ? record.architecture as Record<string, unknown> : {};
+  const mods = record.modalities && typeof record.modalities === 'object' && !Array.isArray(record.modalities) ? record.modalities as Record<string, unknown> : {};
+  const inputRaw = flattenMeta([
+    arch.input_modalities, arch.inputModalities, arch.input_modality,
+    mods.input, mods.input_modalities, record.input_modalities, record.inputModalities, record.input_modality,
+  ]);
+  const outputRaw = flattenMeta([
+    arch.output_modalities, arch.outputModalities, arch.output_modality,
+    mods.output, mods.output_modalities, record.output_modalities, record.outputModalities, record.output_modality,
+  ]);
+  const modalitySource = [
+    arch.modality, arch.modalities, mods.modality, record.modality,
+    Array.isArray(record.modalities) ? record.modalities : null,
+  ];
+  for (const raw of flattenMeta(modalitySource)) {
+    if (!raw.includes('->')) continue;
+    const [left, right] = raw.split('->', 2);
+    inputRaw.push(left);
+    outputRaw.push(right);
+  }
+  const inputTokens = metaTokens(inputRaw);
+  const outputTokens = metaTokens(outputRaw);
+  const allTokens = metaTokens(flattenMeta([
+    record.type, record.task, record.pipeline_tag, record.category,
+    record.capability, record.capabilities, record.features,
+    record.endpoints, record.endpoint, record.api_endpoint, record.supported_endpoint, record.supported_endpoints,
+    record.supportedGenerationMethods, record.supported_generation_methods, record.supported_parameters,
+    arch.modality, arch.input_modalities, arch.output_modalities,
+  ]));
+
+  const metaSignals = inputTokens.length + outputTokens.length + allTokens.length > 0;
+  if (!metaSignals) return base;
+
+  const imageInput = hasToken(inputTokens, /^(image|images|image-input|vision|multimodal)$/) || hasToken(allTokens, /^(vision|image-input|image-understanding)$/);
+  const audioInput = hasToken(inputTokens, /^(audio|speech|voice|audio-input)$/) || hasToken(allTokens, /^(audio-input|speech-to-text|automatic-speech-recognition|transcription|transcribe|asr)$/);
+  const imageOutput = hasToken(outputTokens, /^(image|images|image-output|image-generation|text-to-image|image-synthesis|t2i)$/) || hasToken(allTokens, /^(image-generation|text-to-image|image-synthesis|imagegen|image-output|t2i|images?-generations?|image-generations?)$/);
+  const videoOutput = hasToken(outputTokens, /^(video|videos|video-output|video-generation|text-to-video|t2v)$/) || hasToken(allTokens, /^(video-generation|text-to-video|video-output|t2v|videos?-generations?|video-generations?)$/);
+  const audioOutput = hasToken(outputTokens, /^(audio|speech|voice|audio-output|audio-generation|text-to-speech|tts|speech-generation)$/) || hasToken(allTokens, /(^|-)(audio-output|audio-generation|text-to-speech|tts|speech-generation)$|audio-speech$/);
+  const textOutput = hasToken(outputTokens, /^(text|chat)$/) || hasToken(allTokens, /(^|-)(chat|llm|text-generation|chat-completions|generatecontent|generate-content)$/);
+  const embedding = hasToken(allTokens, /(^|[/-])(embed|embeddings?|feature-extraction|embedcontent|embeddings?[/-]generation)([/-]|$)/);
+  const rerank = hasToken(allTokens, /(^|[/-])(rerank|reranking|re-rank)([/-]|$)/);
+  const moderation = hasToken(allTokens, /(^|[/-])(moderation|moderations|content-safety|guardrail)([/-]|$)/);
+  const speechInput = hasToken(allTokens, /(speech-to-text|automatic-speech-recognition|transcription|transcribe|audio[/-]transcriptions|\basr\b)/);
+  const speechOutput = hasToken(allTokens, /(text-to-speech|speech-generation|audio[/-]speech|\btts\b)/);
+
+  const caps = new Set<ModelCapability>(base.capabilities);
+  const addText = () => { if (base.kind === 'chat' || textOutput) caps.add('text'); };
+  if (imageInput) caps.add('vision');
+  if (audioInput || speechInput) caps.add('audio-input');
+  if (audioOutput || speechOutput) caps.add('audio-output');
+  if (imageOutput) caps.add('image-generation');
+  if (videoOutput) caps.add('video-generation');
+  if (embedding) caps.add('embeddings');
+  if (rerank) caps.add('reranking');
+  if (moderation) caps.add('moderation');
+
+  const modalityDeclared = [...inputTokens, ...outputTokens].some((token) => /^(text|image|images|audio|video|speech|voice)$/.test(token));
+  if (modalityDeclared && base.kind === 'chat') {
+    if (!imageInput) caps.delete('vision');
+    if (!audioInput) caps.delete('audio-input');
+    if (!audioOutput) caps.delete('audio-output');
+  }
+
+  let kind: ModelKind = base.kind;
+  if (imageOutput) kind = 'image-generation';
+  else if (videoOutput) kind = 'video-generation';
+  else if (embedding) kind = 'embedding';
+  else if (rerank) kind = 'reranking';
+  else if (moderation) kind = 'moderation';
+  else if (audioInput || audioOutput || speechInput || speechOutput) {
+    const chatWithAudio = (base.kind === 'chat' && (textOutput || audioOutput || audioInput)) && !speechInput && !speechOutput;
+    kind = chatWithAudio ? 'chat' : 'audio';
+    if (kind === 'audio') {
+      caps.delete('text');
+      if (speechInput || (audioInput && !audioOutput && !speechOutput)) caps.delete('audio-output');
+      if (speechOutput || (audioOutput && !audioInput && !speechInput)) caps.delete('audio-input');
+    }
+  } else if (textOutput && (base.kind === 'chat' || base.kind === 'unknown')) {
+    kind = 'chat';
+  }
+  if (kind === 'chat') addText();
+  else if (kind === 'image-generation') caps.delete('text');
+  else if (kind === 'video-generation') caps.delete('text');
+  else if (kind === 'embedding' || kind === 'reranking' || kind === 'moderation') caps.delete('text');
+
+  return { kind, capabilities: orderedCapabilities(caps), confidence: 'provider' };
+}
+
+function modelRecordId(model: ModelRecord): string {
+  const value = model.id ?? model.modelId ?? model.model_id ?? model.model ?? model.slug ?? model.name ?? model.model_name;
+  return typeof value === 'string' ? value.replace(/^models\//, '').trim() : '';
+}
+
+function modelRecords(payload: unknown, depth = 0): ModelRecord[] {
+  return modelRows(payload, depth).filter((model) => Boolean(modelRecordId(model)));
+}
+
+function detectRecords(payload: unknown): DiscoveredModel[] {
+  const seen = new Set<string>();
+  const models: DiscoveredModel[] = [];
+  for (const record of modelRecords(payload)) {
+    const id = modelRecordId(record);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    models.push({ id, ...classifyModelRecord(record) });
+  }
+  return models;
+}
+
+export async function discoverModels(kind: Kind, base: string, key: string): Promise<DiscoveredModel[]> {
   const b = trim(base);
   const aimlApi = kind === 'openai' && hostOf(b) === 'api.aimlapi.com';
 
@@ -421,8 +562,8 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
           method: 'GET', headers: authHeaders(kind, key), timeoutMs: 5000, maxResponseBytes: 1_000_000,
         });
         if (res.ok) {
-          const ids = modelIds(await res.json().catch(() => ({})));
-          if (ids.length) return ids;
+          const models = detectRecords(await res.json().catch(() => ({})));
+          if (models.length) return models;
           errors.push('HTTP 200 returned no recognizable model IDs at ' + new URL(url).pathname);
           continue;
         }
@@ -449,8 +590,8 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
       method: 'GET', headers: { Accept: 'application/json' }, timeoutMs: 12000, maxResponseBytes: 2_000_000,
     });
     if (catalog.ok) {
-      const ids = modelIds(await catalog.json().catch(() => null));
-      if (ids.length) return ids;
+      const models = detectRecords(await catalog.json().catch(() => null));
+      if (models.length) return models;
       catalogErrors.push('Public catalog returned no recognizable model IDs');
     } else {
       catalogErrors.push('Public catalog HTTP ' + catalog.status);
@@ -474,8 +615,8 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
         await res.body?.cancel().catch(() => {});
         continue;
       }
-      const ids = modelIds(await res.json().catch(() => null));
-      if (ids.length) return ids;
+      const models = detectRecords(await res.json().catch(() => null));
+      if (models.length) return models;
       fallbackErrors.push(url.replace(origin, '') + ' returned no model IDs');
     } catch (error) {
       fallbackErrors.push(error instanceof Error ? error.message : 'Request failed');
@@ -487,6 +628,10 @@ export async function listModels(kind: Kind, base: string, key: string): Promise
     502,
     false,
   );
+}
+
+export async function listModels(kind: Kind, base: string, key: string): Promise<string[]> {
+  return (await discoverModels(kind, base, key)).map((model) => model.id);
 }
 
 /** Sends a tiny real request to find out whether this key may use the model. */

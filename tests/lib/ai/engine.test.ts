@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authHeaders, buildHistory, buildRequest, classifyModel, type Msg, type Route } from '@/lib/ai/engine';
+import { authHeaders, buildHistory, buildRequest, classifyModel, classifyModelRecord, type Msg, type Route } from '@/lib/ai/engine';
 
 const route = (baseUrl: string, model = 'test-model'): Route => ({ id: 'r1', label: 'r1', baseUrl, key: 'sk-test', model });
 const opts = { system: 'sys', history: [] as unknown[], tools: [], level: 'off' as const, maxOut: 100 };
@@ -58,5 +58,62 @@ describe('classifyModel', () => {
     const result = classifyModel('gpt-4o');
     expect(result.kind).toBe('chat');
     expect(result.capabilities).toContain('vision');
+  });
+});
+
+describe('provider-declared model metadata', () => {
+  it('uses modality metadata for vision chat models and marks provider confidence', () => {
+    const model = classifyModelRecord({
+      id: 'corp/assistant-x',
+      architecture: { input_modalities: ['text', 'image'], output_modalities: ['text'] },
+    });
+    expect(model.kind).toBe('chat');
+    expect(model.capabilities).toEqual(['text', 'vision']);
+    expect(model.confidence).toBe('provider');
+  });
+
+  it('detects image, video, audio, embedding, and rerank models from metadata', () => {
+    expect(classifyModelRecord({
+      id: 'corp/painter-x',
+      architecture: { input_modalities: ['text'], output_modalities: ['image'] },
+    })).toMatchObject({ kind: 'image-generation', capabilities: ['image-generation'], confidence: 'provider' });
+    expect(classifyModelRecord({
+      id: 'corp/motion-x',
+      architecture: { input_modalities: ['text', 'image'], output_modalities: ['video'] },
+    })).toMatchObject({ kind: 'video-generation', capabilities: ['vision', 'video-generation'], confidence: 'provider' });
+    expect(classifyModelRecord({
+      id: 'corp/voice-x',
+      endpoints: ['/v1/audio/speech'],
+    })).toMatchObject({ kind: 'audio', capabilities: ['audio-output'], confidence: 'provider' });
+    expect(classifyModelRecord({
+      id: 'corp/vector-x',
+      type: 'embedding',
+    })).toMatchObject({ kind: 'embedding', capabilities: ['embeddings'], confidence: 'provider' });
+    expect(classifyModelRecord({
+      id: 'corp/ranker-x',
+      supported_endpoints: ['/rerank'],
+    })).toMatchObject({ kind: 'reranking', capabilities: ['reranking'], confidence: 'provider' });
+  });
+
+  it('removes name-based vision when provider metadata declares text-only input', () => {
+    const model = classifyModelRecord({
+      id: 'gpt-4o-mini',
+      architecture: { input_modalities: ['text'], output_modalities: ['text'] },
+    });
+    expect(model).toEqual({ kind: 'chat', capabilities: ['text'], confidence: 'provider' });
+  });
+
+  it('keeps audio chat models as chat when both text and audio are declared', () => {
+    const model = classifyModelRecord({
+      id: 'corp/voice-chat-x',
+      architecture: { input_modalities: ['text', 'audio'], output_modalities: ['text', 'audio'] },
+    });
+    expect(model.kind).toBe('chat');
+    expect(model.capabilities).toEqual(['text', 'audio-input', 'audio-output']);
+    expect(model.confidence).toBe('provider');
+  });
+
+  it('falls back to name detection when payload has no capability metadata', () => {
+    expect(classifyModelRecord({ id: 'dall-e-3', object: 'model' })).toEqual(classifyModel('dall-e-3'));
   });
 });

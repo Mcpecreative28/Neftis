@@ -3,7 +3,7 @@ import { getAuthenticatedUser } from '../../../lib/auth/require-user';
 import { assertSafeUrl, isLoopbackHost, localProvidersAllowed } from '../../../lib/security/safe-fetch';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { consumeRateLimit } from '../../../lib/security/rate-limit';
-import { balanceOf, classifyModel, listModels, probe } from '../../../lib/ai/engine';
+import { balanceOf, classifyModel, discoverModels, probe, type ModelDetection } from '../../../lib/ai/engine';
 import { hostKind, normalizeBaseUrl, resolveBaseUrl, withApiFormat, type Kind } from '../../../lib/ai/meta';
 import {
   assertCredentialVaultConfigured, createUserAiConnection, getUserAiConnection,
@@ -56,19 +56,26 @@ function baseWithKind(baseUrl: string, kind: Kind): string {
   } catch { return baseUrl; }
 }
 
+const KIND_LABEL: Record<string, string> = {
+  chat: 'chat', 'image-generation': 'pembuat gambar', 'video-generation': 'pembuat video',
+  audio: 'audio', embedding: 'embedding', reranking: 'reranking', moderation: 'moderasi', unknown: 'tidak dikenal',
+};
+
 async function verify(baseUrl: string, key: string, manual: string, test: unknown, previous: StoredModel[] = []) {
   let kind = hostKind(baseUrl);
   let resolvedBase = baseUrl;
   let ids: string[] = [];
+  const details = new Map<string, ModelDetection>();
   let listErr = '';
   let discovered = false;
   const kinds = kindOrder(baseUrl);
   for (const candidateKind of kinds) {
     const candidateBase = candidateKind === kind ? baseUrl : baseWithKind(baseUrl, candidateKind);
     try {
-      const found = await listModels(candidateKind, candidateBase, key);
+      const found = await discoverModels(candidateKind, candidateBase, key);
       if (found.length) {
-        ids = found;
+        ids = found.map((model) => model.id);
+        for (const model of found) details.set(model.id, { kind: model.kind, capabilities: model.capabilities, confidence: model.confidence });
         kind = candidateKind;
         resolvedBase = candidateBase;
         discovered = true;
@@ -87,6 +94,7 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
         kind = candidateKind;
         resolvedBase = candidateBase;
         ids = [manual];
+        details.set(manual, classifyModel(manual));
         listErr = '';
         discovered = true;
         break;
@@ -96,18 +104,19 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
   }
   if (!discovered && !manual) throw new Error(listErr || 'Could not list models');
   if (manual && !ids.includes(manual)) ids = [manual, ...ids];
+  const detectedOf = (id: string): ModelDetection => details.get(id) ?? classifyModel(id);
   const asked = Array.isArray(test)
     ? test.filter((value): value is string => typeof value === 'string')
-    : ids.filter((id) => classifyModel(id).kind === 'chat').slice(0, 4);
-  const want = [...(manual && classifyModel(manual).kind === 'chat' ? [manual] : []), ...asked]
-    .filter((id, index, all) => MODEL.test(id) && classifyModel(id).kind === 'chat' && all.indexOf(id) === index)
+    : ids.filter((id) => detectedOf(id).kind === 'chat').slice(0, 4);
+  const want = [...(manual && detectedOf(manual).kind === 'chat' ? [manual] : []), ...asked]
+    .filter((id, index, all) => MODEL.test(id) && detectedOf(id).kind === 'chat' && all.indexOf(id) === index)
     .slice(0, 4);
   // Keep manually requested model IDs even when the provider's public catalog
   // omits them, so a successful probe can be saved and selected afterwards.
   ids = [...new Set([...want, ...ids])].slice(0, 200);
   const results = new Map<string, StoredModel>();
   for (const id of ids.slice(0, 200)) {
-    const detected = classifyModel(id);
+    const detected = detectedOf(id);
     if (detected.kind !== 'chat') {
       results.set(id, {
         id, ok: null,
@@ -120,7 +129,7 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
     await Promise.all(want.slice(i, i + 4).map(async (id) => {
       const result = await probe(kind, resolvedBase, key, id);
       const old = previous.find((model) => model.id === id);
-      const detected = classifyModel(id);
+      const detected = detectedOf(id);
       results.set(id, {
         id, ok: result.ok === null && old?.ok === true ? true : result.ok,
         note: result.note || old?.note || '',
@@ -128,18 +137,17 @@ async function verify(baseUrl: string, key: string, manual: string, test: unknow
       });
     }));
   }
-  if (manual && classifyModel(manual).kind !== 'chat') {
-    throw new Error('Model terdeteksi sebagai ' + classifyModel(manual).kind + ', bukan model chat. Model ini belum bisa dipilih untuk percakapan.');
+  if (manual && detectedOf(manual).kind !== 'chat') {
+    const detectedKind = detectedOf(manual).kind;
+    throw new Error('Model terdeteksi sebagai ' + (KIND_LABEL[detectedKind] ?? detectedKind) + ', bukan model chat. Model ini tetap tersimpan di katalog kapabilitas, tetapi belum bisa dipilih untuk percakapan.');
   }
   if (listErr && manual && !want.some((id) => results.get(id)?.ok === true)) throw new Error(results.get(manual)?.note || listErr);
   const models = ids.slice(0, 200).map((id) => {
-    const detected = classifyModel(id);
+    const detected = detectedOf(id);
     const saved = previous.find((model) => model.id === id);
     return results.get(id) ?? {
       id, ok: saved?.ok ?? null, note: saved?.note ?? 'Not tested yet.',
-      kind: saved?.kind ?? detected.kind,
-      capabilities: saved?.capabilities ?? detected.capabilities,
-      confidence: saved?.confidence ?? detected.confidence,
+      kind: detected.kind, capabilities: detected.capabilities, confidence: detected.confidence,
     };
   });
   const balance = await balanceOf(resolvedBase, key);

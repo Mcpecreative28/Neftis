@@ -13,9 +13,10 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | Soft Prism (pengerjaan lembut, ringan, kontrol, panel) | `design/soft-prism` | [#147](https://github.com/Mcpecreative28/Neftis/pull/147) | MERGED (`57ab2d6`) |
 | Lanjutan Soft Prism | `design/soft-prism-2` | [#148](https://github.com/Mcpecreative28/Neftis/pull/148) | MERGED (`5ed7c5e`) |
 | Layout penuh, thinking real-time, provider & auto router | `fix/full-layout-ai` | [#149](https://github.com/Mcpecreative28/Neftis/pull/149) | MERGED (`e13263e`) |
-| QA mobile, fallback chat, integrasi Neon | `fix/mobile-layout-polish` | [#151](https://github.com/Mcpecreative28/Neftis/pull/151) | OPEN (`83c076c`) — menunggu review/merge |
+| QA mobile, fallback chat, integrasi Neon | `fix/mobile-layout-polish` | [#151](https://github.com/Mcpecreative28/Neftis/pull/151) | MERGED (`d641285`) |
+| Deteksi kemampuan model & rombak mode chat | `feat/model-capabilities-chat-modes` | (dibuka setelah commit) | DALAM REVIEW |
 
-Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merge PR #149) untuk memperbarui catatan integrasi Vercel dan Neon.
+Branch kerja aktif: `feat/model-capabilities-chat-modes` (dibuat dari `main` setelah merge PR #150 dan #151).
 
 ## Sudah dikerjakan
 
@@ -97,6 +98,19 @@ Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merg
 - **Batasan QA**: provider eksternal (OpenAI/Gemini/Anthropic/Groq/OpenRouter/Cerebras) dan gateway Free Claude Code nyata belum diuji live; yang teruji hanya stub OpenAI-compatible lokal. Login dan chat di deployment Vercel production belum diuji ulang dengan sesi asli; QA sesi memakai branch Neon sementara.
 - **Verifikasi PR #151**: `npm run lint` 0 error (12 warning), `npx tsc --noEmit -p tsconfig.json` bersih, 8 file / 42 test lulus, `npm run build` lulus.
 
+### Deteksi kemampuan model & rombak mode chat (`feat/model-capabilities-chat-modes`)
+
+- **Deteksi kemampuan dari metadata provider (heuristik, bukan uji live)**: `lib/ai/engine.ts` kini membaca metadata model dari respons `/models` (OpenAI-compatible, Anthropic, Gemini) dan mengelompokkan model ke `chat`, `image-generation`, `video-generation`, `audio`, `embedding`/`reranking`/`moderation`, atau `other`. Setiap model membawa `kind`, `capabilities` (teks, vision/foto, pembuat gambar, pembuat video, input/output audio, embedding, reranking, moderasi), `confidence` (`provider` / `name-based` / `inferred`), dan catatan singkat. Bila metadata tidak tersedia, klasifikasi memakai pola nama model dan ditandai jelas sebagai perkiraan.
+- **Alur verifikasi tetap aman**: `app/api/verify/route.ts` menyimpan model non-chat dengan `ok: null` dan tidak mengirim probe chat ke model tersebut; hanya model chat yang lulus probe (`ok: true`) yang bisa dipilih sebagai model chat atau dirutekan. Model non-chat tetap tampil di inventaris kapabilitas dengan label "Non-chat" dan tidak bisa dipilih untuk chat. Kontrak `POST /api/verify`, `PATCH /api/verify/[id]`, dan `localStorage nf-model-routing` tidak diubah.
+- **Perpustakaan model (`/models`) dirombak**: kartu ringkasan (model terdeteksi, chat siap, vision/gambar, media generatif), pencarian yang mencakup label kapabilitas Indonesia/Inggris, filter kapabilitas dengan jumlah (Semua, Chat, Vision/foto, Gambar, Video, Audio, Embedding & utilitas, Lainnya), lalu daftar dikelompokkan per kapabilitas (Chat & penalaran, Pembuat gambar, Pembuat video, Audio & suara, Embedding & utilitas, Lainnya). Kartu menampilkan badge kapabilitas, sumber keyakinan (metadata provider / nama model), status chat, kontrol aktif/gunakan/rutekan untuk model chat, dan catatan jujur bahwa klasifikasi berasal dari metadata atau pola nama. Model non-chat tidak menampilkan tombol "Gunakan".
+- **Ringkasan kapabilitas di API keys & models**: `ModelsPanel` menampilkan chip ringkasan (Chat siap, Teks, Vision/gambar, Pembuat gambar/video, Output audio, Embedding, Reranking) dan badge kapabilitas per model beserta sumber keyakinan dan catatan, memakai helper bersama `components/chat/model-capabilities.ts`.
+- **Mode chat dirombak**: 71 mode `AI_PREFIXES` dikelompokkan menjadi 7 grup di `components/chat/chat-modes.ts` (Sering dipakai, Kode & teknis, Dokumen & kerja, Belajar & latihan, Visual & desain, Audio & musik, Agen & otomasi), masing-masing mode masuk tepat satu grup (dijaga tes). `ModePicker` baru berupa menu portal dengan pencarian, tab grup, opsi "General chat", pilihan per grup, dan footer jumlah mode; bisa dibuka dari composer di desktop dan mobile. `PrefixChips.tsx` lama dan CSS baris prefix dihapus.
+- **Composer & banner mode aktif**: pemicu mode kini menampilkan ikon + label ("Mode" atau nama mode aktif) dengan lebar yang benar; saat mode dipilih muncul banner ringkas berisi nama mode, grup, deskripsi, dan tombol hapus (x). Setelah pesan terkirim mode kembali ke general chat dan badge mode tampil di gelembung pesan. Aturan CSS legacy yang memaksa semua tombol kontrol selebar 34–44px ditimpa khusus pemicu mode.
+- **Perbaikan layout dari QA**: kartu statistik `/models` di layar ≤420px menjadi grid 2×2 (sebelumnya kena override bento menjadi 1 kolom), strip filter dan tab grup mode memakai mask fade lembut di kedua sisi saat bisa digulir, tab grup mode membungkus rapi di desktop (tidak terpotong) dan tetap gulir horizontal dengan fade di mobile, tab aktif otomatis digulir ke area terlihat.
+- **QA lokal**: branch Neon sementara `qa-models-modes-20270101` (Neon Auth aktif, migrasi 0005 diterapkan hanya di branch QA) dipakai untuk login akun QA asli dan menguji `/models`, `/providers`, `/ai` dengan stub provider OpenAI-compatible lokal 8 model (2 chat teks, 1 chat teks+vision, 1 pembuat gambar, 1 pembuat video+vision, 1 output audio, 1 embedding, 1 reranking). Hasil: `/models` desktop 1440px dan mobile 390px tanpa overflow; statistik 2×2 di mobile; filter dan kartu grup tampil; deteksi stub sesuai metadata (3 chat, 3 vision/gambar, 1 gambar, 1 video, 1 audio, 2 embedding/utilitas, 0 lainnya); `/providers` menampilkan ringkasan kapabilitas; `/ai` desktop dan mobile tanpa overflow, pemicu mode berlabel, menu mode muat di viewport, tab aktif terlihat, banner mode aktif tampil, dan pemilihan mode berfungsi. Branch QA, endpoint, auth, dan file sementara sudah dihapus/dibersihkan; branch primary Neon tidak diubah.
+- **Verifikasi branch**: `npm run lint` 0 error (12 warning lama), `npm test -- --run` 9 file / 49 test lulus (termasuk tes klasifikasi kapabilitas dan kelengkapan grup mode), `npx tsc --noEmit -p tsconfig.json` bersih, `npm run build` sukses (26 halaman statis).
+- **Batasan**: deteksi kapabilitas non-chat belum diuji terhadap respons provider eksternal nyata (baru stub lokal dan unit test); probe tetap hanya menguji endpoint chat sehingga `ok` hanya bermakna untuk model chat. Format metadata di luar pola umum OpenAI-compatible/Anthropic/Gemini bisa jatuh ke klasifikasi nama. Login dan chat di deployment Vercel production belum diuji ulang untuk perubahan ini.
+
 ## Belum dikerjakan / belum diverifikasi
 
 - Terapkan `migrations/0005_workspace_memories.sql` ke branch primary Neon (production) setelah review/approval; saat ini tabel `workspace_memories` hanya ada di branch QA sementara yang sudah dihapus, sehingga `/memory` di production akan error sampai migrasi diterapkan.
@@ -106,6 +120,7 @@ Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merg
 - Fallback `/api/chat` hanya berjalan selama batas waktu request langsung (±52 detik) dan tidak dapat dilanjutkan setelah reload; jalur durable job membutuhkan runtime dengan dukungan Workflow (Node.js ≥22.13 atau Vercel).
 - QA keyboard walkthrough (Tab, Esc, panah dropdown/palette) dan screenshot regression otomatis belum dibuat.
 - Audit sisa CSS legacy di `components/chat/extras.css`, `chat.css`, `chat-layout.css` dan hard-code warna di component yang belum memakai token.
+- Validasi respons metadata provider eksternal nyata (OpenAI, Gemini, Anthropic, Groq, OpenRouter, Cerebras) untuk memastikan klasifikasi kapabilitas sesuai; saat ini baru diuji dengan stub OpenAI-compatible lokal dan unit test.
 - `app/workspace.css` belum diimpor di mana pun (CSS mati) dan perlu diputuskan apakah dihapus atau dipakai.
 
 ## Rencana lanjut (urutan prioritas)
@@ -115,13 +130,14 @@ Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merg
 3. Uji live minimal satu provider OpenAI-compatible cloud dan satu provider native (Anthropic/Gemini), plus gateway Free Claude Code jika tersedia; catat hasil tanpa mengklaim yang belum diuji.
 4. Satukan shell aplikasi atau minimal ganti tautan sidebar `<a>` menjadi navigasi client agar berpindah halaman tanpa full reload.
 5. Keyboard walkthrough, bereskan CSS legacy/mati, dan pertimbangkan screenshot regression test.
-6. Update `AGENT_CONTINUITY.md` / `DESIGN.md` bila ada keputusan baru; buka PR lanjutan dengan trailer `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
+6. Review dan merge PR deteksi kapabilitas model & mode chat; setelah merge, verifikasi ulang provider nyata dan lanjutkan pembersihan CSS legacy.
+7. Update `AGENT_CONTINUITY.md` / `DESIGN.md` bila ada keputusan baru; buka PR lanjutan dengan trailer `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
 
 ## Perintah & catatan teknis
 
 - Dev server QA: `(set -m; npx next dev -p 3101 > /tmp/neftis-dev2.log 2>&1 &)` lalu buka `http://localhost:3101`.
 - Sebelum commit: `pkill -f "next dev -p 3101"`; `git checkout -- AGENTS.md .gitignore next-env.d.ts 2>/dev/null || true; rm -f package-lock.json tsconfig.tsbuildinfo`; jangan pernah commit `.env.local`.
-- Cek wajib sebelum PR: `npm run lint` (baseline 0 error), `npm test` (8 file / 42 test), `npm run build`.
+- Cek wajib sebelum PR: `npm run lint` (baseline 0 error), `npm test` (9 file / 49 test), `npx tsc --noEmit -p tsconfig.json`, `npm run build`.
 - localStorage QA: `neftis:theme:v1` (`dark`/`light`), `neftis:palette:v1` (`neftis`), riwayat chat `nf-chats` (field `updatedAt` ms), mode router `nf-router-mode` (`auto`/`manual`). Tema Natal sudah dihapus.
 - Halaman `/providers`, `/plugins`, `/personality`, `/connectors`, `/` bisa diakses anonim; `/dashboard`, `/models`, `/projects`, `/memory`, `/settings`, `/activity`, `/artifacts`, `/skills` redirect ke `/login` tanpa sesi Neon asli.
 - View yang dirender lewat state ChatApp (Skills/Plugins/Personality/Connectors/API keys) memakai scroll container `.nf-settings-page`, bukan window.

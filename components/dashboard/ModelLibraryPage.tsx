@@ -5,32 +5,54 @@ import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
 import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
-import type { Conn } from '@/components/chat/types';
+import type { Conn, ModelInfo } from '@/components/chat/types';
+import {
+  CAPABILITY_LABEL, MODEL_FILTERS, MODEL_GROUPS, capabilityText, confidenceText,
+  matchesFilter, modelCapabilities, modelGroup, modelKind, type CapabilityKey, type ModelGroupId,
+} from '@/components/chat/model-capabilities';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useRememberedState } from '@/lib/use-remembered-state';
 import './workspace-pages.css';
 
-
-const modelId: Record<string, string> = {
-  'General chat':'Chat umum','Code & engineering':'Kode & engineering','Research & analysis':'Riset & analisis','Image':'Gambar','Video':'Video','Music':'Musik','Documents':'Dokumen',
-  'AI SYSTEM / MODEL REGISTRY':'SISTEM AI / DAFTAR MODEL','Model Library':'Pustaka model','Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.':'Models discovered and verified from your API connections.','Tambah provider':'Add provider','API key tersimpan tidak dapat dimuat. Data lama di browser tidak diubah.':'Saved API keys could not be loaded. Existing browser data was not changed.','Verified models':'Model terverifikasi','Other discovered':'Lainnya ditemukan','Providers':'Provider','Cari model atau provider…':'Search models or providers…','ACTIVE CHAT MODEL':'MODEL CHAT AKTIF','Open workspace':'Buka ruang kerja','Verified model tree':'Daftar model terverifikasi','Model yang lolos probe dan dapat dipilih untuk chat.':'Models that passed the probe and can be selected for chat.','verified':'terverifikasi','Enabled':'Aktif','Paused':'Dijeda','Chat completion · probe passed':'Chat completion · probe berhasil','task defaults':'pengaturan tugas','Active':'Aktif','Use model':'Gunakan model','Assign task':'Atur tugas','Default':'Bawaan','Belum ada model terverifikasi':'No verified models yet','Hubungkan provider dan jalankan verifikasi model terlebih dahulu.':'Connect a provider and verify its models first.','API keys':'API key','Discovered but not verified':'Ditemukan tetapi belum diverifikasi','Probe failed':'Probe gagal','Not tested':'Belum dites','Pemilihan model disimpan pada browser ini. Status probe hanya membuktikan kompatibilitas endpoint chat, bukan kemampuan image, video, audio, atau tool lainnya.':'Model selection is saved in this browser. A successful probe only confirms chat endpoint compatibility, not image, video, audio or other tool capabilities.','Settings':'Pengaturan','Overview':'Ringkasan','Activity':'Aktivitas','Projects':'Proyek','Artifacts':'Artefak','AI workspace':'Ruang kerja AI','Personality':'Kepribadian','Connectors':'Konektor','Skills':'Skills','Plugins':'Plugin','Memory network':'Jaringan memori',
+type LibraryModel = ModelInfo & {
+  connectionId: string;
+  connection: string;
+  baseUrl: string;
+  on: boolean;
+  active: boolean;
 };
-function modelText(locale: 'id' | 'en', value: string) {
-  if (locale === 'id') return modelId[value] ?? value;
-  return Object.entries(modelId).find(([, indonesian]) => indonesian === value)?.[0] ?? value;
-}
+
+const EXAMPLE_LIMIT = 12;
 
 function hostOf(value: string) { try { return new URL(value).hostname; } catch { return value; } }
 
+function modelSort(a: LibraryModel, b: LibraryModel): number {
+  if (a.active !== b.active) return a.active ? -1 : 1;
+  if ((a.ok === true) !== (b.ok === true)) return a.ok === true ? -1 : 1;
+  return a.id.localeCompare(b.id);
+}
+
 export default function ModelLibraryPage() {
   const { locale } = useLocale();
+  const langId = locale === 'id';
+  const L = (idText: string, enText: string) => (langId ? idText : enText);
   const { data: session, isPending } = authClient.useSession();
   const [connections, setConnections] = useState<Conn[]>([]);
   const [connectionLoadError, setConnectionLoadError] = useState(false);
   const [query, setQuery] = useRememberedState('models:search-query', '');
+  const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState<{ connection: string; model: string } | null>(null);
   const [routing, setRouting] = useState<Record<string, { connectionId: string; modelId: string }>>({});
-  const tasks = [{ id: 'chat', label: modelText(locale, 'General chat') }, { id: 'code', label: modelText(locale, 'Code & engineering') }, { id: 'research', label: modelText(locale, 'Research & analysis') }, { id: 'image', label: modelText(locale, 'Image') }, { id: 'video', label: modelText(locale, 'Video') }, { id: 'music', label: modelText(locale, 'Music') }, { id: 'document', label: modelText(locale, 'Documents') }];
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const tasks = [
+    { id: 'chat', label: L('Chat umum', 'General chat') },
+    { id: 'code', label: L('Kode & engineering', 'Code & engineering') },
+    { id: 'research', label: L('Riset & analisis', 'Research & analysis') },
+    { id: 'image', label: L('Gambar', 'Image') },
+    { id: 'video', label: L('Video', 'Video') },
+    { id: 'music', label: L('Musik', 'Music') },
+    { id: 'document', label: L('Dokumen', 'Documents') },
+  ];
 
   useEffect(() => {
     const routingTimer = window.setTimeout(() => {
@@ -59,13 +81,38 @@ export default function ModelLibraryPage() {
     if (!isPending && !session?.user) window.location.replace('/login?next=%2Fmodels');
   }, [isPending, session]);
 
-  const models = useMemo(() => connections.flatMap((connection) => connection.models.map((model) => ({
-    ...model, connectionId: connection.id, connection: connection.label, baseUrl: connection.baseUrl,
+  const allModels = useMemo<LibraryModel[]>(() => connections.flatMap((connection) => connection.models.map((model) => ({
+    ...model,
+    connectionId: connection.id,
+    connection: connection.label,
+    baseUrl: connection.baseUrl,
+    on: connection.on,
     active: connection.on && connection.model === model.id,
-  }))).filter((model) => model.id.toLowerCase().includes(query.toLowerCase()) || model.connection.toLowerCase().includes(query.toLowerCase())), [connections, query]);
+  }))), [connections]);
 
-  const verified = models.filter((model) => model.ok === true);
-  const pending = models.filter((model) => model.ok !== true);
+  const searched = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return allModels;
+    return allModels.filter((model) => `${model.id} ${model.connection} ${hostOf(model.baseUrl)} ${modelCapabilities(model).map((cap) => `${cap} ${CAPABILITY_LABEL[cap]?.id ?? ''} ${CAPABILITY_LABEL[cap]?.en ?? ''}`).join(' ')}`.toLowerCase().includes(needle));
+  }, [allModels, query]);
+
+  const filtered = useMemo(() => searched.filter((model) => matchesFilter(model, filter)), [searched, filter]);
+  const grouped = useMemo(() => {
+    const map = new Map<ModelGroupId, LibraryModel[]>();
+    for (const model of filtered) {
+      const group = modelGroup(model);
+      map.set(group, [...(map.get(group) ?? []), model]);
+    }
+    for (const [group, items] of map) map.set(group, items.sort(modelSort));
+    return map;
+  }, [filtered]);
+
+  const verifiedChat = allModels.filter((model) => modelKind(model) === 'chat' && model.ok === true).length;
+  const visionCount = allModels.filter((model) => modelCapabilities(model).includes('vision')).length;
+  const imageCount = allModels.filter((model) => modelKind(model) === 'image-generation').length;
+  const videoCount = allModels.filter((model) => modelKind(model) === 'video-generation').length;
+  const audioCount = allModels.filter((model) => modelKind(model) === 'audio').length;
+  const filterCounts = useMemo<Record<string, number>>(() => Object.fromEntries(MODEL_FILTERS.map((item) => [item.id, searched.filter((model) => matchesFilter(model, item.id)).length])), [searched]);
 
   const assignTask = (task: string, connectionId: string, modelId: string) => {
     const next = { ...routing, [task]: { connectionId, modelId } };
@@ -87,36 +134,165 @@ export default function ModelLibraryPage() {
 
   if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
 
+  const searching = Boolean(query.trim()) || filter !== 'all';
+
   return (
     <WorkspaceShell className='nw-shell' active='/models' user={{ name: session.user.name || session.user.email || 'Workspace', email: session.user.email }} hideHeader>
       <section className='nw-content nw-page-content nw-model-page'>
-          <WorkspacePageHeader eyebrow={modelText(locale, 'AI SYSTEM / MODEL REGISTRY')} title={modelText(locale, 'Model Library')} description={modelText(locale, 'Model yang ditemukan dan berhasil diverifikasi dari koneksi API-mu.')} actions={<Link className='nw-primary' href='/providers'><Icon name='plus' />{modelText(locale, 'Tambah provider')}</Link>} />
-          {connectionLoadError && <div className='nm-load-error' role='alert'>API key tersimpan tidak dapat dimuat. Data lama di browser tidak diubah.</div>}
-          <BentoGrid className='nm-overview nm-overview-models'><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Verified models')}</span><strong>{verified.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Other discovered')}</span><strong>{pending.length}</strong></BentoPanel><BentoPanel span={4} className='nm-model-stat'><span>{modelText(locale, 'Providers')}</span><strong>{connections.length}</strong></BentoPanel></BentoGrid>
-          <BentoGrid className='nm-search-layout'>
-          <label className='nm-search ws-bento-card' data-span={8}><Icon name='search' /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={modelText(locale, 'Cari model atau provider…')} /></label>
-          {selected && <BentoPanel span={4} className='nm-selected'><span className='nm-selected-mark'><Icon name='check' /></span><div><small>{modelText(locale, 'ACTIVE CHAT MODEL')}</small><strong>{connections.find((item) => item.id === selected.connection)?.label} / {selected.model}</strong></div><Link href='/ai' >{modelText(locale, 'Open workspace')} <Icon name='chevron' /></Link></BentoPanel>}
-          </BentoGrid>
-          <section className='nw-panel nm-panel nm-provider-grid ws-bento-panel'>
-            <div className='nw-panel-head nm-provider-grid-head'><div><h2>{modelText(locale, 'Verified model tree')}</h2><p>{modelText(locale, 'Model yang lolos probe dan dapat dipilih untuk chat.')}</p></div><span className='nw-count'>{verified.length}</span></div>
-            {connections.filter((connection) => connection.models.some((model) => model.ok === true && (model.id.toLowerCase().includes(query.toLowerCase()) || connection.label.toLowerCase().includes(query.toLowerCase())))).map((connection) => (
-              <section className='nm-provider ws-bento-card' data-span={6} key={connection.id}>
-                <div className='nm-provider-head'><span className='nm-provider-icon'><Icon name='server' /></span><div><strong>{connection.label}</strong><small>{hostOf(connection.baseUrl)} · {connection.models.filter((model) => model.ok === true).length} {modelText(locale, 'verified')}</small></div><span className={connection.on ? 'nm-state is-on' : 'nm-state'}>{modelText(locale, connection.on ? 'Enabled' : 'Paused')}</span></div>
-                <div className='nm-model-list'>{connection.models.filter((model) => model.ok === true && model.id.toLowerCase().includes(query.toLowerCase())).map((model) => {
-                  const active = connection.id === selected?.connection && model.id === selected.model;
-                  const assigned = tasks.filter((task) => routing[task.id]?.connectionId === connection.id && routing[task.id]?.modelId === model.id);
-                  return <div className='nm-model-entry' key={model.id}>
-                    <button type='button' aria-pressed={active} className={'nm-model-row' + (active ? ' is-selected' : '')} onClick={() => choose(connection.id, model.id)}><span className='nm-model-dot' /><span><strong>{model.id}</strong><small>{modelText(locale, 'Chat completion · probe passed')}{assigned.length ? ' · ' + assigned.length + ' ' + modelText(locale, 'task defaults') : ''}</small></span>{active ? <span className='nm-active-label'>{modelText(locale, 'Active')}</span> : <span className='nm-use-label'>{modelText(locale, 'Use model')}</span>}</button>
-                    <details className='nm-route-menu'><summary>{modelText(locale, 'Assign task')}</summary><div>{tasks.map((task) => <button type='button' key={task.id} onClick={() => assignTask(task.id, connection.id, model.id)}>{task.label}{routing[task.id]?.connectionId === connection.id && routing[task.id]?.modelId === model.id ? ' · Default' : ''}</button>)}</div></details>
-                  </div>;
-                })}</div>
+        <WorkspacePageHeader
+          eyebrow={L('SISTEM AI / DAFTAR MODEL', 'AI SYSTEM / MODEL REGISTRY')}
+          title={L('Pustaka model', 'Model Library')}
+          description={L('Model dari koneksi API-mu, dideteksi kapabilitasnya lalu dikelompokkan berdasarkan dukungan: chat, foto, gambar, video, audio, dan embedding.', 'Models from your API connections, with detected capabilities grouped by support: chat, image input, image generation, video, audio, and embeddings.')}
+          actions={<Link className='nw-primary' href='/providers'><Icon name='plus' />{L('Tambah provider', 'Add provider')}</Link>}
+        />
+        {connectionLoadError && <div className='nm-load-error' role='alert'>{L('API key tersimpan tidak dapat dimuat. Data lama di browser tidak diubah.', 'Saved API keys could not be loaded. Existing browser data was not changed.')}</div>}
+
+        <BentoGrid className='nm-overview nm-overview-models'>
+          <BentoPanel span={3} className='nm-model-stat'><span>{L('Model terdeteksi', 'Detected models')}</span><strong>{allModels.length}</strong></BentoPanel>
+          <BentoPanel span={3} className='nm-model-stat'><span>{L('Chat siap dipakai', 'Chat ready')}</span><strong>{verifiedChat}</strong></BentoPanel>
+          <BentoPanel span={3} className='nm-model-stat'><span>Vision / {L('foto', 'image')}</span><strong>{visionCount}</strong></BentoPanel>
+          <BentoPanel span={3} className='nm-model-stat'><span>{L('Media generatif', 'Generative media')}</span><strong>{imageCount + videoCount + audioCount}</strong><small>{imageCount} {L('gambar', 'image')} · {videoCount} video · {audioCount} audio</small></BentoPanel>
+        </BentoGrid>
+
+        <BentoGrid className='nm-search-layout'>
+          <label className='nm-search ws-bento-card' data-span={8}>
+            <Icon name='search' />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={L('Cari model, provider, atau kapabilitas…', 'Search models, providers, or capabilities…')} />
+          </label>
+          {selected && (
+            <BentoPanel span={4} className='nm-selected'>
+              <span className='nm-selected-mark'><Icon name='check' /></span>
+              <div><small>{L('MODEL CHAT AKTIF', 'ACTIVE CHAT MODEL')}</small><strong>{connections.find((item) => item.id === selected.connection)?.label} / {selected.model}</strong></div>
+              <Link href='/ai'>{L('Buka ruang kerja', 'Open workspace')} <Icon name='chevron' /></Link>
+            </BentoPanel>
+          )}
+        </BentoGrid>
+
+        <div className='nm-cap-filters' role='tablist' aria-label={L('Filter kapabilitas model', 'Filter models by capability')}>
+          {MODEL_FILTERS.map((item) => (
+            <button
+              key={item.id}
+              type='button'
+              role='tab'
+              aria-selected={filter === item.id}
+              className={'nm-cap-filter' + (filter === item.id ? ' is-active' : '')}
+              onClick={() => setFilter(item.id)}
+            >
+              <Icon name={item.icon} className='size-3.5' />
+              <span>{langId ? item.labelId : item.labelEn}</span>
+              <strong>{filterCounts[item.id] ?? 0}</strong>
+            </button>
+          ))}
+        </div>
+
+        <section className='nw-panel nm-panel nm-cap-panel ws-bento-panel'>
+          <div className='nw-panel-head'>
+            <div>
+              <h2>{L('Katalog model per kapabilitas', 'Models by capability')}</h2>
+              <p>{L('Dikelompokkan dari metadata provider bila tersedia, lalu dari pola nama model. Model chat hanya bisa dipilih setelah lolos probe.', 'Grouped from provider metadata when available, then from model name patterns. Chat models can be selected only after passing the probe.')}</p>
+            </div>
+            <span className='nw-count'>{filtered.length}</span>
+          </div>
+
+          {filtered.length === 0 && (
+            <div className='nw-empty'>
+              <Icon name='network' />
+              <strong>{allModels.length === 0 ? L('Belum ada model terdeteksi', 'No models detected yet') : L('Tidak ada model yang cocok', 'No matching models')}</strong>
+              <p>{allModels.length === 0 ? L('Hubungkan provider dan jalankan verifikasi model terlebih dahulu.', 'Connect a provider and verify its models first.') : L('Ubah kata kunci atau pilih filter kapabilitas lain.', 'Change the search query or choose another capability filter.')}</p>
+              {allModels.length === 0 && <Link href='/providers'>{L('API dan model', 'API and models')} <Icon name='chevron' /></Link>}
+            </div>
+          )}
+
+          {MODEL_GROUPS.map((group) => {
+            const items = grouped.get(group.id);
+            if (!items?.length) return null;
+            const shown = searching || expanded[group.id] ? items : items.slice(0, EXAMPLE_LIMIT);
+            const hidden = items.length - shown.length;
+            return (
+              <section className='nm-cap-group' key={group.id} aria-labelledby={'nm-cap-group-' + group.id}>
+                <header className='nm-cap-group-head'>
+                  <span className='nm-provider-icon'><Icon name={group.icon} /></span>
+                  <div><h3 id={'nm-cap-group-' + group.id}>{langId ? group.label : group.en}</h3><p>{langId ? group.hintId : group.hintEn}</p></div>
+                  <span className='nw-count'>{items.length}</span>
+                </header>
+                <div className='nm-cap-grid'>
+                  {shown.map((model) => {
+                    const caps = modelCapabilities(model);
+                    const kind = modelKind(model);
+                    const chat = kind === 'chat';
+                    const ready = chat && model.ok === true;
+                    const active = model.connectionId === selected?.connection && model.id === selected.model;
+                    const assigned = tasks.filter((task) => routing[task.id]?.connectionId === model.connectionId && routing[task.id]?.modelId === model.id);
+                    return (
+                      <article className={'nm-cap-card' + (active ? ' is-selected' : '')} key={model.connectionId + '::' + model.id}>
+                        <div className='nm-cap-card-head'>
+                          <span className='nm-cap-icon'><Icon name={group.icon} /></span>
+                          <div className='nm-cap-title'>
+                            <strong>{model.id}</strong>
+                            <small>{model.connection} · {hostOf(model.baseUrl)}{model.on ? '' : ' · ' + L('dijeda', 'paused')}</small>
+                          </div>
+                          {chat ? (
+                            <span className={'nm-cap-state ' + (active ? 'is-active' : ready ? 'is-ready' : model.ok === false ? 'is-failed' : 'is-idle')}>
+                              {active ? L('Aktif', 'Active') : ready ? L('Siap chat', 'Chat ready') : model.ok === false ? L('Probe gagal', 'Probe failed') : L('Belum dites', 'Not tested')}
+                            </span>
+                          ) : (
+                            <span className='nm-cap-state is-passive'>{L('Non-chat', 'Non-chat')}</span>
+                          )}
+                        </div>
+                        <div className='nm-cap-badges'>
+                          {caps.map((cap: CapabilityKey) => (
+                            <span className='nm-cap-badge' data-cap={cap} key={cap}>
+                              <Icon name={CAPABILITY_LABEL[cap].icon} className='size-3' />
+                              {capabilityText(cap, langId)}
+                            </span>
+                          ))}
+                          <span className='nm-cap-confidence'>{confidenceText(model.confidence, langId)}</span>
+                        </div>
+                        {chat && !ready && model.note && (
+                          <p className='nm-cap-note'>{model.ok === false ? model.note : L('Probe chat belum dijalankan untuk model ini.', 'The chat probe has not run for this model yet.')}</p>
+                        )}
+                        {chat && ready && (
+                          <div className='nm-cap-actions'>
+                            <button type='button' aria-pressed={active} className={'nm-cap-use' + (active ? ' is-active' : '')} onClick={() => choose(model.connectionId, model.id)}>
+                              <Icon name={active ? 'check' : 'spark'} className='size-3.5' />
+                              {active ? L('Model aktif', 'Active model') : L('Gunakan model', 'Use model')}
+                            </button>
+                            <details className='nm-route-menu'>
+                              <summary>{L('Atur tugas', 'Assign task')}{assigned.length ? ' · ' + assigned.length : ''}</summary>
+                              <div>
+                                {tasks.map((task) => {
+                                  const isDefault = routing[task.id]?.connectionId === model.connectionId && routing[task.id]?.modelId === model.id;
+                                  return <button type='button' key={task.id} className={isDefault ? 'is-default' : ''} aria-pressed={isDefault} onClick={() => assignTask(task.id, model.connectionId, model.id)}>{task.label}{isDefault ? ' · ' + L('Bawaan', 'Default') : ''}</button>;
+                                })}
+                              </div>
+                            </details>
+                          </div>
+                        )}
+                        {!chat && (
+                          <p className='nm-cap-note'>{L('Tidak bisa dipilih lewat chat; terdaftar untuk inventaris kapabilitas.', 'Not selectable as chat; listed for capability inventory.')}</p>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+                {hidden > 0 && (
+                  <button type='button' className='nm-cap-more' onClick={() => setExpanded((state) => ({ ...state, [group.id]: true }))}>
+                    {L(`Tampilkan ${hidden} model lainnya`, `Show ${hidden} more models`)}
+                    <Icon name='chevron' className='size-3.5' />
+                  </button>
+                )}
               </section>
-            ))}
-            {verified.length === 0 && <div className='nw-empty'><Icon name='network' /><strong>{modelText(locale, 'Belum ada model terverifikasi')}</strong><p>{modelText(locale, 'Hubungkan provider dan jalankan verifikasi model terlebih dahulu.')}</p><Link href='/providers'>{modelText(locale, 'API keys')} <Icon name='chevron' /></Link></div>}
-          </section>
-          {pending.length > 0 && <details className='nw-panel nm-pending ws-bento-panel'><summary><span>{modelText(locale, 'Discovered but not verified')}</span><strong>{pending.length}</strong></summary><div>{pending.map((model) => <div key={model.connectionId + model.id}><span>{model.id}</span><small>{model.connection} · {modelText(locale, model.ok === false ? 'Probe failed' : 'Not tested')}</small></div>)}</div></details>}
-          <p className='nw-footnote'>{modelText(locale, 'Pemilihan model disimpan pada browser ini. Status probe hanya membuktikan kompatibilitas endpoint chat, bukan kemampuan image, video, audio, atau tool lainnya.')}</p>
+            );
+          })}
         </section>
+
+        <p className='nw-footnote'>
+          {L(
+            'Pemilihan model disimpan di browser ini. Deteksi memakai metadata provider bila tersedia atau pola nama model, jadi belum tentu terbukti sampai dipakai. Probe hanya menguji endpoint chat; kapabilitas gambar, video, audio, dan embedding tidak diuji langsung di sini.',
+            'Model selection is stored in this browser. Detection uses provider metadata when available or model name patterns, so it is not proof until used. The probe only tests the chat endpoint; image, video, audio, and embedding capabilities are not directly tested here.',
+          )}
+        </p>
+      </section>
     </WorkspaceShell>
   );
 }
