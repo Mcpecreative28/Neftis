@@ -75,12 +75,14 @@ Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merg
 
 - **Vercel terhubung (2027-01-01 WIB)**: CLI agen sudah login sebagai `ryoga9753-1916`; project `ryoga9753-1916s-projects/neftis` (`prj_ZV1vJulMeaeJn7DzSTA7S1HiAij8`, Node.js 26.x). Deployment Production untuk merge `e13263e` (id `9007354979`) berstatus `success`/Ready. Situs https://neftis.vercel.app membalas 200 di `/`, `/login`, `/register`; `/ai` membalas 307 ke `/login?next=%2Fai` tanpa sesi. Integrasi Git Vercel tetap aktif lewat `vercel[bot]`.
 - **Env production (hanya nama)**: Vercel berisi `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`, `NEFTIS_JOBS_DATABASE_URL`, `NEFTIS_JOB_ENCRYPTION_KEY`, `DATABASE_URL`, `NEFTIS_SUPERADMIN_EMAILS`, `NEFTIS_AUTH_GUARD_DATABASE_URL`, `NEON_AUTH_BASE_URL`, dan `NEON_AUTH_COOKIE_SECRET`. Nilai env tidak dicatat di repo atau catatan ini.
-- **Neon Auth produksi merespons**: endpoint publik `/api/auth/ok` membalas 200 `{"ok":true}` dan `/api/auth/get-session` membalas 200 `null` tanpa cookie sesi, jadi layanan auth Neon terjangkau dari deployment Production. Tidak ada Marketplace integration Vercel yang terpasang (`vercel integration installations` kosong); koneksi Neon saat ini memakai env Vercel yang sudah dikonfigurasi manual, bukan resource Marketplace.
-- **Akses akun Neon masih menunggu**: API key Neon belum diterima di sesi agen, sehingga daftar project/branch Neon dan verifikasi bahwa `DATABASE_URL` produksi memang menunjuk ke project Neon belum bisa dilakukan. File `.env.local` lokal masih berisi placeholder Neon (`localhost`, `example.neon.tech`); `vercel link` menambahkan token OIDC Vercel ke file lokal yang tidak di-commit. Jangan provisioning project Neon baru atau memasang integrasi Marketplace duplikat tanpa konfirmasi pengguna.
+- **Neon terhubung (2027-01-01 WIB)**: API key Neon sudah tersimpan di kredensial sesi (tidak ditulis ke repo). Akun memiliki organisasi `KynoOoW` (`org-jolly-cake-69211111`, plan free) dan project `neftis` (`proud-thunder-74732434`, region `aws-ap-southeast-1`, PostgreSQL 18).
+- **Branch Neon**: branch primary/default `br-nameless-surf-biz34s34` bernama `development` berstatus `ready`; endpoint aktifnya `ep-late-morning-bi3k2igj` (read_write, 0.25–1 CU, pooler nonaktif). Lima branch lain berstatus `archived`. Tidak ada project, branch, atau data yang dibuat/diubah pada pemeriksaan ini.
+- **Neon Auth terverifikasi**: konfigurasi auth branch primary memakai provider `better_auth`, database `neftis`, path `/neftis/auth`, dan host yang cocok dengan endpoint `ep-late-morning-bi3k2igj`. `NEON_AUTH_BASE_URL` Production (env plain) juga mengarah ke host endpoint yang sama. Endpoint publik `/api/auth/ok` membalas 200 `{"ok":true}` dan `/api/auth/get-session` membalas 200 `null` tanpa cookie sesi.
+- **Catatan `DATABASE_URL`**: `DATABASE_URL` di Vercel bertipe `sensitive`, sehingga nilainya tidak dapat dibaca ulang lewat CLI pull; host persisnya belum bisa dibuktikan dari sesi ini. `NEON_AUTH_BASE_URL` dan konfigurasi auth Neon sudah tervalidasi. Tidak ada Marketplace integration Vercel yang terpasang (`vercel integration installations` kosong); koneksi memakai env Vercel manual, jadi jangan memasang integrasi duplikat tanpa konfirmasi. File `.env.local` lokal masih berisi placeholder Neon; `vercel link` menambahkan token OIDC Vercel ke file lokal yang tidak di-commit.
 
 ## Belum dikerjakan / belum diverifikasi
 
-- Akses akun Neon belum terautentikasi di sesi agen; daftar project/branch Neon dan asal `DATABASE_URL` produksi belum tervalidasi. `.env.local` lokal masih placeholder Neon.
+- Host persis `DATABASE_URL` Production belum bisa dibaca karena env bertipe `sensitive`; validasi end-to-end database perlu uji lewat aplikasi dengan sesi login asli. `.env.local` lokal masih placeholder Neon.
 - QA visual halaman yang butuh sesi Neon asli: `/dashboard`, `/models`, `/projects`, `/memory`, `/settings`, `/activity`, `/artifacts`, `/skills` (manager). Tidak boleh pakai auth mock; perlu sesi asli atau review statis component/CSS.
 - QA visual `/login`, `/register`, `/ai` sudah dicek (lihat bagian lanjutan di atas).
 - QA visual detail konektor `/connectors/github` sudah dicek; form tambah konektor belum.
@@ -92,12 +94,11 @@ Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merg
 
 ## Rencana lanjut (urutan prioritas)
 
-1. Selesaikan otorisasi Neon (API key), lalu verifikasi project/branch Neon dan asal `DATABASE_URL` produksi tanpa membuka nilai secret.
-2. Bila env Neon produksi belum lengkap, lengkapi `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `NEFTIS_CREDENTIAL_ENCRYPTION_KEY`, dan `NEXT_PUBLIC_APP_URL` sesuai kontrak aplikasi; jalankan migrasi hanya bila diperlukan dan atas konfirmasi.
-3. QA visual halaman ber-auth (Memory, Projects, Skills manager, Activity, Artifacts, Dashboard, Model library, Settings) dengan sesi Neon asli; perbaiki bila ada yang belum seragam.
-4. QA responsif sisa (360/430/1024) + keyboard walkthrough; perbaiki overflow/tabrakan, termasuk form tambah konektor.
-5. Cek sisa CSS legacy yang masih menimpa skin Prism; kurangi `!important` baru bila memungkinkan.
-6. Update `AGENT_CONTINUITY.md` / `DESIGN.md` bila ada keputusan baru; buka PR lanjutan dengan trailer `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
+1. Uji end-to-end login dan query database lewat aplikasi dengan sesi Neon asli; verifikasi apakah `DATABASE_URL` Production memakai project/endpoint Neon yang sama (env `sensitive` tidak bisa dibaca ulang lewat CLI).
+2. QA visual halaman ber-auth (Memory, Projects, Skills manager, Activity, Artifacts, Dashboard, Model library, Settings) dengan sesi Neon asli; perbaiki bila ada yang belum seragam.
+3. QA responsif sisa (360/430/1024) + keyboard walkthrough; perbaiki overflow/tabrakan, termasuk form tambah konektor.
+4. Cek sisa CSS legacy yang masih menimpa skin Prism; kurangi `!important` baru bila memungkinkan.
+5. Update `AGENT_CONTINUITY.md` / `DESIGN.md` bila ada keputusan baru; buka PR lanjutan dengan trailer `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
 
 ## Perintah & catatan teknis
 
