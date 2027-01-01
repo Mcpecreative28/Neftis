@@ -4,6 +4,7 @@ import { assertSafeUrl } from '../../../lib/security/safe-fetch';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { createUserMcpConnection, listUserMcpConnections, type McpAuth } from '../../../lib/mcp/vault';
+import { sanitizeApiKey } from '../../../lib/ai/api-key';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   if (new TextEncoder().encode(raw).byteLength > 16_384) return NextResponse.json({ error: 'Request is too large.' }, { status: 413 });
   const body = (() => { try { return JSON.parse(raw) as Record<string, unknown>; } catch { return null; } })();
   const url = typeof body?.url === 'string' ? body.url.trim().slice(0, 400) : '';
-  const token = typeof body?.token === 'string' ? body.token.trim().slice(0, 800) : '';
+  const token = sanitizeApiKey(body?.token, 800);
   const auth = AUTH.has(String(body?.auth)) ? body?.auth as McpAuth : 'bearer';
   const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 80) : '';
   const catalogId = typeof body?.catalogId === 'string' ? body.catalogId.slice(0, 80) : undefined;

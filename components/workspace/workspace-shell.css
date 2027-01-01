@@ -21,3 +21,17 @@
 @media(max-width:700px){.ws-appbar{height:56px;padding:0 13px}.ws-frame{display:block;min-height:calc(100dvh - 56px)}.ws-sidebar{position:fixed;z-index:60;top:56px;bottom:0;left:0;width:min(84vw,292px);height:auto;min-height:0;transform:translateX(-105%);transition:transform .2s ease;box-shadow:12px 0 32px rgba(20,30,20,.1)}.ws-sidebar.is-open{transform:translateX(0)}.ws-mobile-scrim{position:fixed;z-index:55;inset:56px 0 0;display:block;width:100%;border:0;background:rgba(15,22,16,.3)}.ws-mobile-trigger{display:grid}.ws-user-name{display:none}.ws-page-header{align-items:flex-start;flex-direction:column;gap:13px;margin-bottom:18px}.ws-page-actions{width:100%}.ws-bento-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ws-bento-panel[data-span="3"],.ws-bento-panel[data-span="4"],.ws-bento-panel[data-span="5"],.ws-bento-panel[data-span="6"],.ws-bento-panel[data-span="7"],.ws-bento-panel[data-span="8"],.ws-bento-panel[data-span="9"],.ws-bento-grid>[data-span="3"],.ws-bento-grid>[data-span="4"],.ws-bento-grid>[data-span="5"],.ws-bento-grid>[data-span="6"],.ws-bento-grid>[data-span="7"],.ws-bento-grid>[data-span="8"],.ws-bento-grid>[data-span="9"]{grid-column:span 1}.ws-bento-panel[data-span="12"],.ws-bento-grid>[data-span="12"]{grid-column:1/-1}}
 @media(max-width:420px){.ws-bento-grid{grid-template-columns:1fr}.ws-bento-panel[data-span],.ws-bento-grid>[data-span]{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.ws-root *,.ws-root *:before,.ws-root *:after{transition-duration:.01ms!important}}
+
+/* Profile link affordances shared across workspace pages. */
+.ws-root .ws-avatar-link,
+.ws-root .ws-sidebar-account-link {
+  transition: transform .14s var(--ease-out, ease), border-color .14s var(--ease-out, ease), background .14s var(--ease-out, ease);
+}
+.ws-root .ws-avatar-link:hover { transform: translateY(-1px) scale(1.03); }
+.ws-root .ws-sidebar-account-link { border-radius: 12px; }
+.ws-root .ws-sidebar-account-link:hover { background: color-mix(in srgb, var(--surface-2) 75%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .ws-root .ws-avatar-link,
+  .ws-root .ws-sidebar-account-link { transition: none; }
+  .ws-root .ws-avatar-link:hover { transform: none; }
+}

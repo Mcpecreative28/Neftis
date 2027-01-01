@@ -7,6 +7,7 @@ import { Button, Input } from '@/components/ui';
 import { deleteProject, listProjects, uid, upsertProject } from '@/lib/workspace/storage';
 import type { ProjectItem } from '@/lib/workspace/types';
 import { useLocale } from '@/components/i18n/LocaleProvider';
+import WorkspaceLoading from '@/components/workspace/WorkspaceLoading';
 
 const copy = {
   en: {
@@ -60,7 +61,7 @@ export default function ProjectsManager() {
   }, [draft, items]);
 
   if (isPending || !session?.user) {
-    return <main className="grid min-h-[100dvh] place-items-center text-[var(--muted)] text-[var(--text-sm)]">{t.loading}</main>;
+    return <WorkspaceLoading label={t.loading} />;
   }
   const uname = session.user.name || session.user.email?.split('@')[0] || 'User';
 

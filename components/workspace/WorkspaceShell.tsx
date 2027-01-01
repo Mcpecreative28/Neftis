@@ -35,9 +35,9 @@ const groups = [
     ['/connectors', 'Connectors', 'plug'],
     ['/skills', 'Skills', 'graduation-cap'],
     ['/plugins', 'Plugins', 'puzzle'],
-    ['/memory', 'Memory network', 'brain'],
+    ['/memory', 'Memory', 'brain'],
   ] },
-  { label: 'PREFERENCES', items: [ ['/settings', 'Settings', 'settings'] ] },
+  { label: 'PREFERENCES', items: [ ['/profile', 'Profile', 'user'], ['/settings', 'Settings', 'settings'] ] },
 ] as const;
 
 const idLabels: Record<string, string> = {
@@ -46,7 +46,7 @@ const idLabels: Record<string, string> = {
   Projects: 'Proyek', Artifacts: 'Artefak', 'API keys': 'API key',
   'Model Library': 'Pustaka model', Personality: 'Kepribadian',
   Connectors: 'Konektor', Skills: 'Skills', Plugins: 'Plugin',
-  'Memory network': 'Jaringan memori', Settings: 'Pengaturan',
+  'Memory network': 'Jaringan memori', Memory: 'Memori', Profile: 'Profil', Settings: 'Pengaturan',
   'Personal workspace': 'Ruang kerja pribadi', 'Open navigation': 'Buka navigasi',
 };
 
@@ -59,7 +59,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
   const [mobileOpen, setMobileOpen] = useState(false);
   const initial = user.name.trim().slice(0, 1).toUpperCase() || 'N';
   const navGroups = groups
-    .map((group) => ({ ...group, items: group.items.filter(([href]) => !(active === '/settings' && href === '/settings')) }))
+    .map((group) => ({ ...group, items: group.items.filter(([href]) => href !== active) }))
     .filter((group) => group.items.length > 0);
 
   return (
@@ -74,17 +74,26 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
           <span className="ws-user-name">{user.name}</span>
           {active !== '/settings' && <Link href="/settings" className="ws-icon-button" aria-label={label(locale, 'Settings')} title={label(locale, 'Settings')}><Icon name="settings" /></Link>}
           <button type="button" className="ws-icon-button ws-mobile-trigger" aria-label={label(locale, 'Open navigation')} aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}><Icon name={mobileOpen ? 'x' : 'menu'} /></button>
-          <span className="ws-avatar" title={user.email || user.name}>{initial}</span>
+          {active === '/profile'
+            ? <span className="ws-avatar" title={user.email || user.name}>{initial}</span>
+            : <Link href="/profile" className="ws-avatar ws-avatar-link" aria-label={label(locale, 'Profile')} title={label(locale, 'Profile')}>{initial}</Link>}
         </div>
       </header>
 
       {mobileOpen && <button type="button" className="ws-mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
       <div className="ws-frame">
         <aside className={'ws-sidebar' + (mobileOpen ? ' is-open' : '')}>
-          <div className="ws-sidebar-account">
-            <span className="ws-avatar ws-avatar-large">{initial}</span>
-            <span className="ws-account-copy"><strong>{user.name}</strong><small>{user.email || label(locale, 'Personal workspace')}</small></span>
-          </div>
+          {active === '/profile' ? (
+            <div className="ws-sidebar-account">
+              <span className="ws-avatar ws-avatar-large">{initial}</span>
+              <span className="ws-account-copy"><strong>{user.name}</strong><small>{user.email || label(locale, 'Personal workspace')}</small></span>
+            </div>
+          ) : (
+            <Link href="/profile" className="ws-sidebar-account ws-sidebar-account-link" onClick={() => setMobileOpen(false)}>
+              <span className="ws-avatar ws-avatar-large">{initial}</span>
+              <span className="ws-account-copy"><strong>{user.name}</strong><small>{user.email || label(locale, 'Personal workspace')}</small></span>
+            </Link>
+          )}
           {navGroups.map((group) => (
             <div className="ws-nav-group" key={group.label}>
               <p>{label(locale, group.label)}</p>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
 import UsageAnalytics from './UsageAnalytics';
+import WorkspaceLoading from '@/components/workspace/WorkspaceLoading';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './dashboard.css';
 import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
@@ -39,8 +40,8 @@ const dashboardId: Record<string, string> = {
   'Kelola kunci provider AI yang tersimpan':'Kelola API key provider AI',
   'Model Library':'Pustaka model',
   'Verified models and active selection':'Model terverifikasi dan pilihan aktif',
-  'Memory network':'Jaringan memori',
-  'Connections across saved work':'Relasi antarpekerjaan tersimpan',
+  'Memory':'Memori',
+  'Facts and preferences used in chat':'Fakta dan preferensi yang dipakai di chat',
   'Overview':'Ringkasan',
   'Activity':'Aktivitas',
   'Projects':'Proyek',
@@ -106,7 +107,7 @@ const sections = [
   { href: '/plugins', icon: 'puzzle', title: 'Plugins', detail: 'Tools available to your assistant' },
   { href: '/providers', icon: 'key', title: 'API keys', detail: 'Kelola kunci provider AI yang tersimpan' },
   { href: '/models', icon: 'network', title: 'Model Library', detail: 'Verified models and active selection' },
-  { href: '/memory', icon: 'network', title: 'Memory network', detail: 'Connections across saved work' },
+  { href: '/memory', icon: 'brain', title: 'Memory', detail: 'Facts and preferences used in chat' },
 ] as const;
 
 export default function DashboardApp() {
@@ -176,7 +177,7 @@ export default function DashboardApp() {
   }, [chats, connections, mcps, skills, prefs]);
 
   if (isPending || !session?.user) {
-    return <main className='nd-loading'><span className='nd-loader' />Neftis</main>;
+    return <WorkspaceLoading />;
   }
 
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';

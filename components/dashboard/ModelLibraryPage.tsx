@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
 import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
+import WorkspaceLoading from '@/components/workspace/WorkspaceLoading';
 import type { Conn, ModelInfo } from '@/components/chat/types';
 import {
   CAPABILITY_LABEL, MODEL_FILTERS, MODEL_GROUPS, capabilityText, confidenceText,
@@ -132,7 +133,7 @@ export default function ModelLibraryPage() {
     setSelected({ connection: connectionId, model: modelId });
   };
 
-  if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
+  if (isPending || !session?.user) return <WorkspaceLoading />;
 
   const searching = Boolean(query.trim()) || filter !== 'all';
 

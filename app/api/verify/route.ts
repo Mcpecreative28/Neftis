@@ -5,6 +5,7 @@ import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import { consumeRateLimit } from '../../../lib/security/rate-limit';
 import { balanceOf, classifyModel, discoverModels, probe, type ModelDetection } from '../../../lib/ai/engine';
 import { hostKind, normalizeBaseUrl, resolveBaseUrl, withApiFormat, type Kind } from '../../../lib/ai/meta';
+import { sanitizeApiKey } from '../../../lib/ai/api-key';
 import {
   assertCredentialVaultConfigured, createUserAiConnection, getUserAiConnection,
   listUserAiConnections, updateUserAiConnection,
@@ -216,7 +217,7 @@ export async function POST(req: Request) {
   }
 
   const rawBaseUrl = typeof body.baseUrl === 'string' ? body.baseUrl.trim().slice(0, 300) : '';
-  let key = typeof body.key === 'string' ? body.key.trim().slice(0, 500) : '';
+  let key = sanitizeApiKey(body.key);
   if (rawBaseUrl && !key && localProvidersAllowed()) {
     try {
       const probeUrl = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(rawBaseUrl) ? rawBaseUrl : 'https://' + rawBaseUrl);
