@@ -302,3 +302,5 @@
  .nm-cap-title strong{font-size:11px}
  .nm-cap-state{font-size:8px;padding:3px 6px}
 }
+
+.nw-empty-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px}.nw-artifact-error{margin:0 0 10px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--danger,#dc4c5b) 32%,var(--line));border-radius:9px;background:color-mix(in srgb,var(--danger,#dc4c5b) 6%,transparent);color:color-mix(in srgb,var(--danger,#dc4c5b) 78%,var(--text));font-size:10px;line-height:1.5}

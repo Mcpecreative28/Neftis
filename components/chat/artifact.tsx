@@ -87,7 +87,8 @@ export default function FileCard({ name, content, closed }: { name: string; cont
             // eslint-disable-next-line @next/next/no-img-element
             <img src={url} alt={name} className='mx-auto max-h-96 w-full bg-white object-contain' />
           )}
-          {ext === 'webm' && <video src={url} controls className='w-full bg-black' />}\n          {ext === 'wav' && <audio src={url} controls className='w-full p-3' />}
+          {ext === 'webm' && <video src={url} controls className='w-full bg-black' />}
+          {ext === 'wav' && <audio src={url} controls className='w-full p-3' />}
           {ext === 'html' && <iframe sandbox='' srcDoc={content} title={name} className='h-80 w-full bg-white' />}
           {TEXTUAL.has(ext) && ext !== 'html' && <pre className='max-h-72 overflow-auto p-3.5 text-xs leading-relaxed'>{content.slice(0, 6000)}</pre>}
         </div>

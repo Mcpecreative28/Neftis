@@ -14,6 +14,7 @@ const NAV: NavGroup[] = [
     label: 'Workspace',
     items: [
       { href: '/ai', label: 'Chat' },
+      { href: '/studio', label: 'Studio' },
       { href: '/dashboard', label: 'Overview' },
       { href: '/activity', label: 'Activity' },
       { href: '/projects', label: 'Projects' },

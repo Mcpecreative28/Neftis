@@ -116,3 +116,15 @@ export async function resolveAiConnectionsForChat(userId: string, requested: { i
     return [{ id: record.id, label: record.label, baseUrl: record.baseUrl, key: decrypt(record), model: item.model }];
   });
 }
+
+/**
+ * Resolves one enabled connection for non-chat generation. The model id is
+ * validated by the caller; credentials never leave the server.
+ */
+export async function resolveAiConnectionForGeneration(userId: string, id: string) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(id)) return null;
+  const [record] = await db.select().from(aiConnections).where(and(eq(aiConnections.userId, userId), eq(aiConnections.id, id))).limit(1);
+  if (!record || !record.enabled) return null;
+  return { id: record.id, label: record.label, baseUrl: record.baseUrl, key: decrypt(record), models: record.models };
+}

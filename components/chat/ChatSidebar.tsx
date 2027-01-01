@@ -88,6 +88,9 @@ export default function ChatSidebar({
             <Icon name='briefcase' className='size-[18px]' />Work
             <span className='nf-work-badge'>MODE</span>
           </button>
+          <a href='/studio' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+            <Icon name='wand' className='size-[18px]' />Studio
+          </a>
           <a href='/projects' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='folder' className='size-[18px]' />{isId ? 'Proyek' : 'Projects'}
           </a>

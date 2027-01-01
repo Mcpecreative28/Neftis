@@ -14,9 +14,10 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | Lanjutan Soft Prism | `design/soft-prism-2` | [#148](https://github.com/Mcpecreative28/Neftis/pull/148) | MERGED (`5ed7c5e`) |
 | Layout penuh, thinking real-time, provider & auto router | `fix/full-layout-ai` | [#149](https://github.com/Mcpecreative28/Neftis/pull/149) | MERGED (`e13263e`) |
 | QA mobile, fallback chat, integrasi Neon | `fix/mobile-layout-polish` | [#151](https://github.com/Mcpecreative28/Neftis/pull/151) | MERGED (`d641285`) |
-| Deteksi kemampuan model & rombak mode chat | `feat/model-capabilities-chat-modes` | [#152](https://github.com/Mcpecreative28/Neftis/pull/152) | OPEN — menunggu review/merge |
+| Deteksi kemampuan model & rombak mode chat | `feat/model-capabilities-chat-modes` | [#152](https://github.com/Mcpecreative28/Neftis/pull/152) | MERGED (`9eec0bf`) |
+| Studio generasi, katalog Free Claude Code, rapikan chat & halaman | `feat/studio-generation-catalog` | [#153](https://github.com/Mcpecreative28/Neftis/pull/153) | OPEN — QA lokal selesai, menunggu review/merge |
 
-Branch kerja aktif: `feat/model-capabilities-chat-modes` (dibuat dari `main` setelah merge PR #150 dan #151).
+Branch kerja aktif: `feat/studio-generation-catalog` (dibuat dari `main` setelah merge PR #152).
 
 ## Sudah dikerjakan
 
@@ -111,11 +112,29 @@ Branch kerja aktif: `feat/model-capabilities-chat-modes` (dibuat dari `main` set
 - **Verifikasi branch**: `npm run lint` 0 error (12 warning lama), `npm test -- --run` 9 file / 49 test lulus (termasuk tes klasifikasi kapabilitas dan kelengkapan grup mode), `npx tsc --noEmit -p tsconfig.json` bersih, `npm run build` sukses (26 halaman statis).
 - **Batasan**: deteksi kapabilitas non-chat belum diuji terhadap respons provider eksternal nyata (baru stub lokal dan unit test); probe tetap hanya menguji endpoint chat sehingga `ok` hanya bermakna untuk model chat. Format metadata di luar pola umum OpenAI-compatible/Anthropic/Gemini bisa jatuh ke klasifikasi nama. Login dan chat di deployment Vercel production belum diuji ulang untuk perubahan ini.
 
+### Studio generasi, katalog Free Claude Code, dan perapian halaman (`feat/studio-generation-catalog`)
+
+- **Katalog provider dari Free Claude Code**: `lib/ai/free-providers.ts` kini memuat 60 preset (preset Neftis + 41 endpoint dari katalog Free Claude Code). `FreeProviderChips` dirombak menjadi katalog yang bisa dicari dan difilter (Semua 60, Gratis 4, Lokal 5, Cloud 51), dengan link docs/API key per provider. Katalog menjelaskan dengan jujur bahwa endpoint dan contoh model berasal dari katalog FCC + preset Neftis, sedangkan API key tetap milik pengguna atau lewat gateway FCC lokal (`127.0.0.1:8082/v1`); Neftis tidak membundel kunci gratis. Bug grid ditemukan saat QA (baris kartu tertekan menjadi 2px di dalam area scroll) dan diperbaiki dengan `grid-auto-rows: max-content` + `align-content: start` di `components/chat/prism.css`.
+- **Studio generasi (`/studio`)**: halaman baru yang memakai koneksi dan API key pengguna, dengan 4 mode:
+  - Dokumen: 15 format (`pdf`, `docx`, `xlsx`, `pptx`, `odt`, `rtf`, `md`, `txt`, `html`, `csv`, `tsv`, `json`, `xml`, `yaml`, `svg`). Model chat menulis isi, Neftis membangun file di perangkat untuk diunduh; dokumen bisa disimpan ke Artifacts.
+  - Gambar: endpoint OpenAI-compatible `/images/generations` atau Gemini native/Imagen, pilihan rasio aspek, pratinjau, unduh.
+  - Video: job async OpenAI-compatible `/videos` atau Gemini Veo (`predictLongRunning`), polling status setiap 5 detik (maks. 10 menit), pratinjau, unduh.
+  - Audio: TTS lewat `/audio/speech` (MP3/WAV/Opus) atau Gemini TTS, plus musik WAV 16-bit yang disintesis lokal di browser dari skor nada yang ditulis model chat. Musik bisa disimpan ke Artifacts.
+- **API & keamanan**: `app/api/generate/route.ts` (`runtime = nodejs`, `maxDuration = 60`) hanya menerima sesi login, memakai ulang vault kredensial terenkripsi (`resolveAiConnectionForGeneration`), membatasi body 64 KB, rate limit `studio` 30/jam dan `studio-video` 180/jam, serta tidak pernah mengirim API key ke browser. Respons media inline dibatasi 3 MB; error provider ditampilkan apa adanya tanpa membuat sukses palsu. Model non-chat atau provider yang tidak mendukung endpoint media (termasuk Anthropic) ditolak dengan pesan jelas.
+- **Format & validasi file**: `components/chat/artifacts.ts` mendapat pembangun PPTX/ODT/RTF, dan tombol Unduh di halaman Artifacts kini memakai `makeFile` sesuai format (termasuk artefak lama). Validasi lokal membuka PPTX dengan python-pptx (2 slide), DOCX dengan python-docx, serta memeriksa zip/XML ODT/PPTX/DOCX/XLSX, header RTF, PDF `%PDF-1.4`, dan WAV RIFF/WAVE.
+- **Navigasi & halaman**: Studio ditambahkan ke sidebar workspace, sidebar chat, command palette, app shell, dashboard, dan empty state Artifacts (tautan ke Studio/AI). Halaman Artifacts menangani unduhan async dengan status `Menyiapkan…`, error alert, filter item rusak, ikon jenis berkas, dan ringkasan yang dinormalisasi. `/studio` masuk daftar route ber-auth.
+- **Mobile chat**: tombol tiga titik (More) dipindah ke sisi kanan header mobile dan tidak lagi berada di tengah; kontrol kanan memakai `.nf-header-actions` dengan lebar otomatis dan gap rapat. Drawer mobile menampilkan riwayat chat penuh dengan scroll dan fade lembut (tidak terpotong).
+- **Tes baru**: `tests/lib/ai/studio.test.ts` (format katalog, `stripFence`, `extractInlineMedia`, `pcmToWav`, validasi `SAFE_MODEL` termasuk penolakan `../secret`) dan `tests/chat/studio-artifacts.test.ts` (MIME/ekstensi docx/xlsx/pptx/odt/rtf/teks, sintesis WAV, penjaga XML paragraf PPTX). Total suite menjadi 11 file / 66 tes lulus; `npm run lint` 0 error (13 warning lama/baru), `npx tsc --noEmit -p tsconfig.json` bersih, `npm run build` lulus.
+- **QA lokal dengan sesi Neon asli**: branch Neon sementara `qa-studio-20270101` (`br-winter-sea-bilsul3e`, endpoint `ep-summer-dawn-bihoq9y8`) dipakai dengan Neon Auth aktif dan migrasi 0005; branch primary tidak diubah. Akun QA asli dibuat lewat halaman register; karena email dummy tidak punya inbox, `emailVerified` akun QA ditandai `true` hanya di branch sementara agar login bisa diuji (bukan mock auth, bukan perubahan production). Provider diuji memakai stub OpenAI-compatible lokal `http://localhost:3999/v1` dengan 8 model dan 3 model chat terverifikasi.
+- **Hasil QA browser**: login berhasil; `/providers` mendeteksi 8 model (3 chat, 1 gambar, 1 video, 3 audio/utilitas); katalog 60 preset bisa dicari dan tampil benar di desktop 1440×900 dan mobile 390×844; `/studio` menghasilkan PDF (`QA Brief.pdf`), PNG, MP3, WAV musik, dan MP4 video dengan polling job; unduhan Studio, unduhan Artifacts, dan simpan ke Artifacts bekerja. Respons chat menampilkan model `qa-chat-model`, provider lokal, durasi, token, dan detail langkah. Semua route (`/dashboard`, `/ai`, `/studio`, `/activity`, `/projects`, `/artifacts`, `/providers`, `/models`, `/personality`, `/connectors`, `/skills`, `/plugins`, `/memory`, `/settings`) dicek tanpa overflow horizontal di 390×844 dan 1440×900; drawer mobile dan header tiga titik rapi.
+- **Batasan**: hanya stub OpenAI-compatible lokal yang diuji live; provider eksternal dan gateway Free Claude Code nyata belum diuji. Format dokumen mencakup 15 format umum, bukan seluruh format yang ada di dunia. Hasil media tidak disimpan ke Artifacts (hanya dokumen dan musik) dan dibatasi 3 MB per respons inline. PDF dibuat sebagai PDF teks sederhana, bukan mesin tata letak penuh; file Office dibuat dari teks markdown model sehingga kompleksitas dokumen terbatas. Branch QA, endpoint, auth, dan file sementara dibersihkan setelah QA; branch primary Neon tetap belum menerapkan migrasi 0005.
+
 ## Belum dikerjakan / belum diverifikasi
 
 - Terapkan `migrations/0005_workspace_memories.sql` ke branch primary Neon (production) setelah review/approval; saat ini tabel `workspace_memories` hanya ada di branch QA sementara yang sudah dihapus, sehingga `/memory` di production akan error sampai migrasi diterapkan.
 - Host persis `DATABASE_URL` Production belum bisa dibaca karena env bertipe `sensitive`; login dan chat di deployment production belum diuji ulang dengan sesi Neon asli. QA sesi asli sejauh ini memakai branch Neon sementara.
-- Provider eksternal (OpenAI-compatible cloud, Anthropic Messages, Gemini native, Groq, OpenRouter, Cerebras) dan gateway Free Claude Code nyata belum diuji live; hanya stub OpenAI-compatible lokal yang teruji.
+- Provider eksternal (OpenAI-compatible cloud, Anthropic Messages, Gemini native, Groq, OpenRouter, Cerebras) dan gateway Free Claude Code nyata belum diuji live; hanya stub OpenAI-compatible lokal yang teruji, termasuk untuk Studio (gambar, video, TTS, musik).
+- Studio belum diuji dengan endpoint media nyata; kualitas/kompatibilitas `/images/generations`, `/videos`, `/audio/speech`, Gemini TTS/Veo, dan batas ukuran respons 3 MB bisa berbeda per provider. Format dokumen mencakup 15 format; format lain di luar daftar belum didukung.
 - Dua shell aplikasi masih dipakai: `WorkspaceShell` (dashboard, activity, projects, artifacts, models, skills, memory, settings) dan `nf-app-shell` (ai, providers, connectors, personality, plugins). Sebagian tautan sidebar memakai `<a href>` biasa sehingga memicu full reload; belum disatukan.
 - Fallback `/api/chat` hanya berjalan selama batas waktu request langsung (±52 detik) dan tidak dapat dilanjutkan setelah reload; jalur durable job membutuhkan runtime dengan dukungan Workflow (Node.js ≥22.13 atau Vercel).
 - QA keyboard walkthrough (Tab, Esc, panah dropdown/palette) dan screenshot regression otomatis belum dibuat.
@@ -125,20 +144,20 @@ Branch kerja aktif: `feat/model-capabilities-chat-modes` (dibuat dari `main` set
 
 ## Rencana lanjut (urutan prioritas)
 
-1. Review dan merge PR #151, lalu terapkan `migrations/0005_workspace_memories.sql` ke branch primary Neon (production) agar `/memory` berfungsi.
-2. Verifikasi login dan chat di production Vercel dengan sesi Neon asli, serta cek `DATABASE_URL` production mengarah ke endpoint yang benar.
-3. Uji live minimal satu provider OpenAI-compatible cloud dan satu provider native (Anthropic/Gemini), plus gateway Free Claude Code jika tersedia; catat hasil tanpa mengklaim yang belum diuji.
-4. Satukan shell aplikasi atau minimal ganti tautan sidebar `<a>` menjadi navigasi client agar berpindah halaman tanpa full reload.
-5. Keyboard walkthrough, bereskan CSS legacy/mati, dan pertimbangkan screenshot regression test.
-6. Review dan merge PR deteksi kapabilitas model & mode chat; setelah merge, verifikasi ulang provider nyata dan lanjutkan pembersihan CSS legacy.
+1. Review dan merge PR `feat/studio-generation-catalog`; setelah merge, buka `/studio` dan katalog provider di deployment Vercel.
+2. Terapkan `migrations/0005_workspace_memories.sql` ke branch primary Neon (production) agar `/memory` berfungsi; branch QA sudah dibersihkan.
+3. Verifikasi login dan chat di production Vercel dengan sesi Neon asli, serta cek `DATABASE_URL` production mengarah ke endpoint yang benar.
+4. Uji live minimal satu provider OpenAI-compatible cloud dan satu provider native (Anthropic/Gemini), plus gateway Free Claude Code jika tersedia; lanjutkan uji endpoint media Studio (gambar/video/TTS) dan catat hasil tanpa mengklaim yang belum diuji.
+5. Satukan shell aplikasi atau minimal ganti tautan sidebar `<a>` menjadi navigasi client agar berpindah halaman tanpa full reload.
+6. Keyboard walkthrough, bereskan CSS legacy/mati, dan pertimbangkan screenshot regression test.
 7. Update `AGENT_CONTINUITY.md` / `DESIGN.md` bila ada keputusan baru; buka PR lanjutan dengan trailer `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
 
 ## Perintah & catatan teknis
 
 - Dev server QA: `(set -m; npx next dev -p 3101 > /tmp/neftis-dev2.log 2>&1 &)` lalu buka `http://localhost:3101`.
 - Sebelum commit: `pkill -f "next dev -p 3101"`; `git checkout -- AGENTS.md .gitignore next-env.d.ts 2>/dev/null || true; rm -f package-lock.json tsconfig.tsbuildinfo`; jangan pernah commit `.env.local`.
-- Cek wajib sebelum PR: `npm run lint` (baseline 0 error), `npm test` (9 file / 49 test), `npx tsc --noEmit -p tsconfig.json`, `npm run build`.
+- Cek wajib sebelum PR: `npm run lint` (baseline 0 error), `npm test -- --run` (11 file / 66 test), `npx tsc --noEmit -p tsconfig.json`, `npm run build`.
 - localStorage QA: `neftis:theme:v1` (`dark`/`light`), `neftis:palette:v1` (`neftis`), riwayat chat `nf-chats` (field `updatedAt` ms), mode router `nf-router-mode` (`auto`/`manual`). Tema Natal sudah dihapus.
-- Halaman `/providers`, `/plugins`, `/personality`, `/connectors`, `/` bisa diakses anonim; `/dashboard`, `/models`, `/projects`, `/memory`, `/settings`, `/activity`, `/artifacts`, `/skills` redirect ke `/login` tanpa sesi Neon asli.
+- Halaman `/providers`, `/plugins`, `/personality`, `/connectors`, `/` bisa diakses anonim; `/dashboard`, `/models`, `/projects`, `/memory`, `/settings`, `/activity`, `/artifacts`, `/skills`, `/studio` redirect ke `/login` tanpa sesi Neon asli.
 - View yang dirender lewat state ChatApp (Skills/Plugins/Personality/Connectors/API keys) memakai scroll container `.nf-settings-page`, bukan window.
 - Jangan ubah kontrak: auth, vault BYOK terenkripsi, route verify, skema DB, streaming chat. Perubahan visual/additive saja.

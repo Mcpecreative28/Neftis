@@ -1,5 +1,5 @@
 import {
-  IconAlignLeft, IconAffiliate, IconArrowRight, IconArrowUp, IconBook, IconBriefcase, IconDeviceDesktop,
+  IconAlignLeft, IconAffiliate, IconArrowRight, IconArrowUp, IconBook, IconBookmark, IconBriefcase, IconDeviceDesktop,
   IconBrandGithub, IconBraces, IconBulb, IconCalculator, IconChartLine, IconCheck,
   IconChevronDown, IconChevronRight, IconChevronLeft, IconChevronUp, IconDotsVertical, IconClock, IconCode, IconCompass, IconCopy, IconDownload,
   IconExternalLink, IconEye, IconEyeOff, IconFileText, IconFolder, IconHeart,
@@ -75,6 +75,7 @@ const icons: Record<string, ComponentType<IconProps>> = {
   palette: IconPalette,
   compass: IconCompass,
   book: IconBook,
+  bookmark: IconBookmark,
   'align-left': IconAlignLeft,
   sun: IconSun,
   moon: IconMoon,
