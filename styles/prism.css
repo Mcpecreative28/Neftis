@@ -1,0 +1,549 @@
+/*
+ * Neftis — "Prism Aurora" application skin (workspace, auth, settings, pages).
+ * Loaded last from app/globals.css so it layers over legacy component CSS.
+ * Chat workspace has its own skin in components/chat/prism.css.
+ *
+ * Named effects used here (defined in styles/effects.css):
+ *  - Aurora gradient mesh .......... .fx-aurora-mesh on .prism-ambient
+ *  - Film grain .................... .fx-grain on .prism-ambient
+ *  - Glassmorphism ................. translucent surfaces + backdrop-filter blur/saturate
+ *  - Specular edge ................. top hairline highlight (inset box-shadow)
+ *  - Pointer spotlight ............. radial hover highlight on bento cards
+ *  - Prism text gradient ........... background-clip:text on display headings
+ *  - Shimmer / spin ................ loading states
+ */
+
+/* ---------------------------------------------------------------------------
+ * 1. Ambient layer shared by workspace + auth
+ * ------------------------------------------------------------------------- */
+.prism-ambient {
+  position: fixed;
+  inset: -18% -12%;
+  z-index: -1;
+  opacity: calc(var(--aurora-opacity, 0.55) * 0.9);
+  pointer-events: none;
+  background-size: 140% 140%;
+  animation: fx-aurora-drift 30s var(--ease-in-out) infinite;
+}
+.prism-ambient::after {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: calc(var(--grain-opacity, 0.06) * 3);
+  mix-blend-mode: overlay;
+  content: "";
+}
+.ws-root,
+.auth-page {
+  position: relative;
+  isolation: isolate;
+  background: var(--bg);
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. Workspace shell — glass sidebar + floating app bar
+ * ------------------------------------------------------------------------- */
+.ws-root {
+  font-family: var(--font-sans);
+  color: var(--text);
+  --sidebar-width: 264px;
+}
+.ws-root .ws-appbar {
+  height: 62px;
+  padding: 0 clamp(16px, 2.6vw, 34px);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--line) 45%, transparent);
+}
+.ws-root .ws-brand {
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.ws-root .ws-brand-mark {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.ws-root .ws-appbar-actions { gap: 8px; }
+.ws-root .ws-user-name { font-size: 12px; color: var(--muted); }
+.ws-root .ws-icon-button {
+  width: 36px; height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  color: var(--text-secondary);
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring);
+}
+.ws-root .ws-icon-button:hover {
+  background: var(--surface-2);
+  border-color: var(--accent-border);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+.ws-root .ws-avatar {
+  width: 34px; height: 34px;
+  border: 0;
+  background: var(--gradient-prism);
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.ws-root .ws-frame {
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  max-width: 1560px;
+  min-height: calc(100dvh - 62px);
+}
+.ws-root .ws-sidebar {
+  top: 62px;
+  height: calc(100dvh - 62px);
+  gap: 22px;
+  padding: 18px 14px 14px;
+  border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.ws-root .ws-sidebar-account {
+  gap: 10px;
+  padding: 4px 6px 15px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+.ws-root .ws-account-copy strong { font-size: 13px; font-weight: 600; }
+.ws-root .ws-account-copy small { font-size: 11px; color: var(--muted); }
+.ws-root .ws-nav-group { gap: 8px; }
+.ws-root .ws-nav-group > p {
+  padding: 0 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.ws-root .ws-nav-group nav { gap: 3px; }
+.ws-root .ws-nav-item {
+  position: relative;
+  gap: 11px;
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+.ws-root .ws-nav-item svg { width: 17px; height: 17px; color: var(--muted); stroke-width: 1.7; transition: color var(--duration-fast) var(--ease-out); }
+.ws-root .ws-nav-item:hover { background: color-mix(in srgb, var(--surface-2) 75%, transparent); color: var(--text); }
+.ws-root .ws-nav-item:hover svg { color: var(--text); }
+.ws-root .ws-nav-item.is-active {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--cyan) 10%, transparent));
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 40%, transparent), 0 6px 18px -12px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.ws-root .ws-nav-item.is-active svg { color: var(--accent); }
+.ws-root .ws-nav-item.is-active::before {
+  position: absolute;
+  left: -14px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--gradient-prism);
+  content: "";
+}
+.ws-root .ws-sidebar-foot {
+  padding: 12px 10px 4px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  font-size: 11px;
+  color: var(--muted);
+}
+.ws-root .ws-status-dot {
+  width: 7px; height: 7px;
+  background: #34d399;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #34d399 22%, transparent);
+}
+.ws-root .ws-sidebar-foot > a { width: 30px; height: 30px; border-radius: 9px; }
+.ws-root .ws-sidebar-foot > a:hover { background: var(--surface-2); color: var(--text); }
+
+.ws-root .ws-main { background: transparent; }
+.ws-root .ws-page-header {
+  margin-bottom: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+.ws-root .ws-eyebrow {
+  margin-bottom: 10px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ws-root .ws-page-title h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(34px, 4vw, 52px);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+.ws-root .ws-page-title h1 em {
+  font-style: italic;
+  background: var(--gradient-prism);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ws-root .ws-page-description {
+  margin-top: 10px;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.ws-root .ws-page-actions { gap: 10px; }
+
+/* Bento surfaces → frosted glass */
+.ws-root .ws-bento-grid { gap: 14px; }
+.ws-root .ws-bento-panel {
+  position: relative;
+  padding: clamp(18px, 2vw, 26px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-panel);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-md);
+}
+.ws-root .ws-bento-card {
+  position: relative;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+  transition: border-color var(--duration-normal) var(--ease-out), background var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out);
+}
+.ws-root .ws-bento-card:hover {
+  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-md);
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. Shared page primitives (workspace-pages / settings / connectors)
+ * ------------------------------------------------------------------------- */
+body :is(.nw-shell, .ns-shell, .nw-content, .ns-content, .nw-panel, .ns-section, .nw-project-card, .nw-project-form, .nmem-panel, .nm-panel, .ch-detail-main, .ch-cognee-hero, .ch-card) {
+  font-family: var(--font-sans);
+}
+body :is(.nw-panel, .ns-section, .nmem-panel, .nm-panel, .ch-detail-main, .ch-card) {
+  border: 1px solid var(--glass-border) !important;
+  border-radius: var(--radius-panel) !important;
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-md);
+}
+body :is(.nw-panel-head h2, .ns-section-heading h2, .nm-section-head h2, .nmem-head h2) {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+}
+body :is(.nw-panel-head p, .ns-section-heading p) { font-size: 12.5px; line-height: 1.55; }
+body :is(.nw-row, .ns-links > a, .nw-project-card) {
+  border-radius: var(--radius-card);
+  transition: border-color var(--duration-normal) var(--ease-out), background var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out);
+}
+body :is(.nw-project-card, .ns-links > a) {
+  border: 1px solid var(--glass-border) !important;
+  background: color-mix(in srgb, var(--surface) 68%, transparent) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent);
+}
+body :is(.nw-project-card, .ns-links > a):hover {
+  border-color: var(--accent-border) !important;
+  background: color-mix(in srgb, var(--surface) 92%, transparent) !important;
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-md);
+}
+body :is(.nw-primary, .ns-primary, .nm-primary, .nw-secondary, .ns-secondary, .ch-primary, .ch-secondary, .ch-back) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: transform var(--duration-fast) var(--ease-spring), box-shadow var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), filter var(--duration-fast) var(--ease-out);
+}
+body :is(.nw-primary, .ns-primary, .nm-primary, .ch-primary) {
+  border: 0;
+  background: var(--gradient-prism);
+  color: #fff;
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+:is(.nf, .ws-root, .auth-page) :is(.nw-primary, .ns-primary, .nm-primary, .ch-primary):hover { filter: brightness(1.07) saturate(1.08); transform: translateY(-1px); }
+:is(.nw-primary, .ns-primary, .nm-primary, .ch-primary):active { transform: translateY(0) scale(0.98); }
+body :is(.nw-secondary, .ns-secondary, .ch-secondary, .ch-back) {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  color: var(--text);
+}
+body :is(.nw-secondary, .ns-secondary, .ch-secondary, .ch-back):hover { border-color: var(--accent-border); background: var(--surface-2); }
+body :is(.nw-shell, .ns-shell) :is(input, textarea, select) {
+  border-radius: 12px;
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  font-size: 13.5px;
+}
+body :is(.nw-shell, .ns-shell) :is(input, textarea, select):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. Auth — split aurora stage + frosted card
+ * ------------------------------------------------------------------------- */
+.auth-page {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+.auth-page .auth-layout {
+  position: relative;
+  z-index: 1;
+}
+.auth-page .auth-brand {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+.auth-page .auth-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--gradient-prism);
+  color: #fff;
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+  overflow: hidden;
+}
+.auth-page .auth-brand-mark svg { width: 22px; height: 22px; }
+.auth-page .auth-intro-kicker,
+.auth-page .auth-card-top .section-kicker,
+.auth-page .auth-intro-foot,
+.auth-page .auth-module > span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.auth-page .auth-intro-copy h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(40px, 4.6vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+.auth-page .auth-intro-copy p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 44ch;
+}
+.auth-page .auth-module-grid { gap: 10px; }
+.auth-page .auth-module {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  transition: transform var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out);
+}
+.auth-page .auth-module:hover { transform: translateY(-2px); border-color: var(--accent-border); }
+.auth-page .auth-module-primary {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--glass-bg)), color-mix(in srgb, var(--cyan) 10%, var(--glass-bg)));
+}
+.auth-page .auth-module strong { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.auth-page .auth-module small { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.auth-page .auth-card {
+  position: relative;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: var(--radius-panel) !important;
+  background: var(--glass-bg-strong) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(170%) !important;
+  backdrop-filter: blur(28px) saturate(170%) !important;
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 40px 90px -40px rgba(10, 8, 24, 0.5) !important;
+}
+.auth-page .auth-card::before {
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(140deg, color-mix(in srgb, #fff 60%, transparent), transparent 34%, transparent 66%, color-mix(in srgb, var(--accent) 45%, transparent));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  content: "";
+  pointer-events: none;
+}
+.auth-page .auth-symbol {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 18px;
+  border-radius: 15px;
+  background: var(--gradient-prism);
+  color: #fff;
+  box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--accent) 85%, transparent);
+}
+.auth-page .auth-symbol svg { width: 28px; height: 28px; }
+.auth-page .auth-card h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+.auth-page .auth-lead { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.auth-page .auth-social-button {
+  border: 1px solid var(--line) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface) 70%, transparent) !important;
+  color: var(--text) !important;
+  font-size: 13px;
+  font-weight: 550;
+  transition: border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring);
+}
+.auth-page .auth-social-button:hover {
+  border-color: var(--accent-border) !important;
+  background: var(--surface-2) !important;
+  transform: translateY(-1px);
+}
+.auth-page .auth-divider span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+.auth-page .auth-fields label > span {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text-secondary);
+}
+.auth-page .auth-fields input {
+  min-height: 46px;
+  border: 1px solid var(--line) !important;
+  border-radius: 13px !important;
+  background: color-mix(in srgb, var(--surface) 62%, transparent) !important;
+  color: var(--text);
+  font-size: 14px;
+  padding-inline: 14px;
+  transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out);
+}
+.auth-page .auth-fields input:focus {
+  outline: none;
+  border-color: var(--accent) !important;
+  background: var(--surface) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.auth-page .auth-submit {
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px !important;
+  background: var(--gradient-prism) !important;
+  color: #fff !important;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  box-shadow: 0 16px 34px -16px color-mix(in srgb, var(--accent) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  transition: transform var(--duration-fast) var(--ease-spring), filter var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+}
+.auth-page .auth-submit:hover:not(:disabled) { filter: brightness(1.07) saturate(1.08); transform: translateY(-1px); }
+.auth-page .auth-submit:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+.auth-page .auth-switch { color: var(--muted); font-size: 13px; }
+.auth-page .auth-switch a { color: var(--accent); font-weight: 600; }
+.auth-page .auth-switch a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.auth-page .auth-error {
+  border: 1px solid color-mix(in srgb, var(--danger) 36%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+  font-size: 12.5px;
+}
+.auth-page .auth-verification {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+.auth-page .auth-verification input {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-size: 20px;
+}
+.auth-page .auth-resend { color: var(--accent); font-size: 12.5px; font-weight: 550; }
+.auth-page .auth-footer { color: var(--dim); font-size: 11px; }
+
+/* ---------------------------------------------------------------------------
+ * 5. Connect the shared primitives to the dashboard bento wrapper
+ * ------------------------------------------------------------------------- */
+.ws-root :is(.nd-shell, .nw-shell, .ns-shell) {
+  background: transparent !important;
+}
+.ws-root :is(.nd-content, .nw-content, .ns-content) {
+  max-width: 1400px !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * 6. Responsive tuning
+ * ------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .ws-root { --sidebar-width: 212px; }
+  .auth-page .auth-intro-copy h2 { font-size: clamp(34px, 5.4vw, 48px); }
+}
+@media (max-width: 700px) {
+  .ws-root .ws-appbar { height: 56px; }
+  .ws-root .ws-sidebar { top: 56px; width: min(86vw, 300px); border-radius: 0 24px 24px 0; }
+  .ws-root .ws-frame { min-height: calc(100dvh - 56px); }
+  .ws-root .ws-page-title h1 { font-size: clamp(30px, 8.4vw, 38px); }
+  .ws-root .ws-bento-panel { border-radius: 20px; }
+  .auth-page .auth-card { border-radius: 22px !important; }
+  .auth-page .auth-layout { padding-inline: 14px; }
+}
+@media (max-width: 420px) {
+  .auth-page .auth-layout { padding-inline: 10px; }
+  .auth-page .auth-social-grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prism-ambient { animation: none; }
+  .ws-root *, .auth-page * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

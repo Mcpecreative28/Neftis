@@ -13,6 +13,27 @@ The visual character is **calm technical editorial**:
 - Distinctive through hierarchy and composition, not decoration.
 - Light mode is the default; dark mode is a first-class equivalent.
 
+## Prism Aurora direction (current, supersedes earlier rules)
+
+Neftis now uses the **Prism Aurora** direction: dark-first glassmorphism over an animated aurora gradient mesh with film grain, and a violet → cyan → amber prism accent (`--prism-violet`, `--prism-cyan`, `--prism-rose`, `--prism-amber`). Light mode keeps the same structure on a warm alabaster canvas. This intentionally replaces the earlier "calm technical editorial" olive/lime character and the earlier ban on glass, glow, and decorative gradients. Where the rules below conflict with this section (glass, gradients, ambient background, legacy overrides), this section wins until the legacy chat stylesheets are retired.
+
+Named primitives (defined in `styles/effects.css`) — use these class names, not ad-hoc styling:
+- Backgrounds: `.fx-aurora-mesh` (slow `fx-aurora-drift` + `fx-hue-drift`), `.fx-grain` (SVG `feTurbulence` noise), `.fx-dot-grid`.
+- Glass and depth: `.fx-glass` (backdrop blur + saturation), `.fx-specular-edge` (1px inset specular highlight), `.fx-spotlight` (pointer-tracked radial highlight via `--fx-x`/`--fx-y`).
+- Motion: `.fx-reveal` (`fx-reveal-up`), `.fx-spring-pop`, `.fx-float` (`fx-float-y`), `.fx-ping`, `.fx-shimmer` (`fx-shimmer-sweep`), `.fx-caret` (`fx-caret-blink`), `.fx-orb` (`fx-orb-breathe`).
+- Signature focus: `.fx-conic-beam` (rotating conic border via registered `@property --fx-beam-angle`, `fx-beam-spin` on hover/focus-within).
+- Type: `.fx-text-prism` (gradient-clipped display text).
+
+Layering:
+- `styles/tokens.css` — colour, glass (`--glass-blur`, `--glass-saturate`), prism spectrum, motion tokens for light and dark.
+- `styles/effects.css` — named, reusable effect classes and keyframes.
+- `styles/prism.css` — app-wide skin: `.prism-ambient`, workspace shell, bento panels, shared page primitives, auth split screen.
+- `components/chat/prism.css` — chat skin loaded last inside `ChatApp`: aurora chat canvas, glass sidebar and topbar, centered serif welcome hero, spotlight suggestion cards, floating capsule composer with conic beam ring.
+- `app/themes.css` — palettes `graphite`, `ember`, `aurora`, `midnight` override tokens only; `neftis` is the default.
+- Fonts: Inter (UI), Instrument Serif (display), JetBrains Mono (eyebrows, indices, metadata), wired in `app/layout.tsx`.
+
+Some chat overrides use `!important` with doubled specificity to beat legacy `!important` rules in `chat-layout.css`; new work should extend `components/chat/prism.css` rather than adding another stylesheet.
+
 ## Reference principles
 
 Use product-design principles, not copied brand assets or screenshots:

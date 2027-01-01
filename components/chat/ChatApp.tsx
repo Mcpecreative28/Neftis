@@ -38,6 +38,7 @@ import type { Chat, Conn, Level, McpServer, Msg, Prefs, Skill } from './types';
 import './chat.css';
 import './extras.css';
 import './chat-layout.css';
+import './prism.css';
 
 const currentTime = () => Date.now();
 const shortModelName = (id: string) => {

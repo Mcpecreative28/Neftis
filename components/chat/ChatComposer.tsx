@@ -74,7 +74,7 @@ export default function ChatComposer({
         onDragOver={(event) => { event.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={handleDrop}
-        className={'nf-composer nf-composer-shell nf-glass rounded-3xl border p-3 shadow-2xl shadow-black/30 transition focus-within:border-[var(--acc)]/70 focus-within:ring-4 focus-within:ring-[var(--acc)]/15 ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
+        className={'nf-composer nf-composer-shell nf-glass fx-specular-edge fx-conic-beam rounded-3xl border p-3 transition ' + (drag ? 'border-[var(--acc)]' : 'border-[var(--line)]')}
       >
         {(attachments.length > 0 || reading || attachmentError) && (
           <div className='nf-pop mb-2.5 flex flex-wrap items-center gap-2'>

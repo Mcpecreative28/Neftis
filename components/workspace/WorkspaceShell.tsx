@@ -60,6 +60,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
 
   return (
     <div className={"ws-root " + className}>
+      <div className="prism-ambient fx-aurora-mesh fx-grain" aria-hidden="true" />
       <header className="ws-appbar">
         <Link href="/ai" className="ws-brand" aria-label="Neftis AI workspace">
           <Logo className="ws-brand-mark" />

@@ -2,14 +2,14 @@
    every other rule keeps using the shared tokens. Applied via <html data-holiday="xmas">. */
 
 :root[data-holiday="xmas"]:not([data-theme="dark"]) {
-  --accent: #2f6b3f; /* hijau pinus */
+  --accent: #c2415a; /* festive rose, harmonised with the Prism palette */
   --accent-ink: #ffffff;
   --holiday-red: #8f2f2b; /* merah tua */
   --holiday-gold: #b98a2e; /* emas */
 }
 :root[data-holiday="xmas"][data-theme="dark"] {
-  --accent: #7fc98b;
-  --accent-ink: #0d1a10;
+  --accent: #ff8fa3;
+  --accent-ink: #1f070c;
   --holiday-red: #e08a84;
   --holiday-gold: #e3c069;
 }
