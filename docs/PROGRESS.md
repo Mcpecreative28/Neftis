@@ -13,6 +13,7 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | Soft Prism (pengerjaan lembut, ringan, kontrol, panel) | `design/soft-prism` | [#147](https://github.com/Mcpecreative28/Neftis/pull/147) | MERGED (`57ab2d6`) |
 | Lanjutan Soft Prism | `design/soft-prism-2` | [#148](https://github.com/Mcpecreative28/Neftis/pull/148) | MERGED (`5ed7c5e`) |
 | Layout penuh, thinking real-time, provider & auto router | `fix/full-layout-ai` | [#149](https://github.com/Mcpecreative28/Neftis/pull/149) | MERGED (`e13263e`) |
+| QA mobile, fallback chat, integrasi Neon | `fix/mobile-layout-polish` | [#151](https://github.com/Mcpecreative28/Neftis/pull/151) | OPEN (`83c076c`) — menunggu review/merge |
 
 Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merge PR #149) untuk memperbarui catatan integrasi Vercel dan Neon.
 
@@ -80,25 +81,41 @@ Branch kerja aktif: `docs/progress-vercel-neon` (dibuat dari `main` setelah merg
 - **Neon Auth terverifikasi**: konfigurasi auth branch primary memakai provider `better_auth`, database `neftis`, path `/neftis/auth`, dan host yang cocok dengan endpoint `ep-late-morning-bi3k2igj`. `NEON_AUTH_BASE_URL` Production (env plain) juga mengarah ke host endpoint yang sama. Endpoint publik `/api/auth/ok` membalas 200 `{"ok":true}` dan `/api/auth/get-session` membalas 200 `null` tanpa cookie sesi.
 - **Catatan `DATABASE_URL`**: `DATABASE_URL` di Vercel bertipe `sensitive`, sehingga nilainya tidak dapat dibaca ulang lewat CLI pull; host persisnya belum bisa dibuktikan dari sesi ini. `NEON_AUTH_BASE_URL` dan konfigurasi auth Neon sudah tervalidasi. Tidak ada Marketplace integration Vercel yang terpasang (`vercel integration installations` kosong); koneksi memakai env Vercel manual, jadi jangan memasang integrasi duplikat tanpa konfirmasi. File `.env.local` lokal masih berisi placeholder Neon; `vercel link` menambahkan token OIDC Vercel ke file lokal yang tidak di-commit.
 
+
+### QA sesi Neon asli, provider lokal, dan perbaikan layout (PR #151)
+
+- **QA dengan sesi Neon asli**: dibuat branch Neon sementara `qa-layout-20270101` (`br-weathered-lake-bixyoaan`) dari branch primary, lalu Neon Auth di branch itu diaktifkan sementara untuk pengujian. Registrasi dan login memakai akun QA asli (bukan auth mock), lalu seluruh route ber-auth diuji di browser. Branch primary `development` dan deployment Vercel tidak diubah. Branch sementara sudah dihapus setelah QA.
+- **Migrasi `workspace_memories`**: `migrations/0005_workspace_memories.sql` diterapkan hanya ke branch QA sementara. Sebelum migrasi itu, `/memory` menampilkan error sinkronisasi; setelah diterapkan, halaman termuat dan penyimpanan memori lewat UI berhasil (baris `workspace_memories` terverifikasi). Branch primary/production masih belum memiliki tabel tersebut, jadi migrasi 0005 wajib diterapkan ke primary sebelum `/memory` dipakai di production.
+- **Perbaikan layout mobile (PR #151)**:
+  - `WorkspaceShell` kini memuat `components/dashboard/workspace-pages.css`, sehingga `/projects`, `/skills`, dan `/memory` yang dibuka langsung tidak lagi kehilangan padding/CSS.
+  - Grid Connectors di layar ≤700px menjadi 2 kolom dan ≤420px menjadi 1 kolom; sebelumnya kartu dan statistik terjepit oleh grid 12 kolom.
+  - Riwayat chat di drawer mobile kini punya area scroll sendiri (`flex: 1 1 160px`, `overflow-y: auto`) dengan mask lembut, tidak lagi terpotong di lipatan viewport.
+- **Audit responsif**: seluruh route diuji pada 360×740, 390×844, 430×932, 1024×768, dan desktop 1280×900. Tidak ada overflow horizontal atau error konsol setelah perbaikan; heading dan kartu memiliki padding benar.
+- **Provider OpenAI-compatible lokal (bukan provider eksternal)**: server stub di `127.0.0.1:3999` dipakai untuk menguji form API keys. Base URL `http://localhost:3999/v1` dengan Model ID kosong tersimpan setelah verifikasi; panel mendeteksi format OpenAI-compatible, 2 model (`qa-chat-model`, `qa-embedding-model`), dan 1 model chat terverifikasi.
+- **Chat end-to-end dengan provider lokal**: pesan di `/ai` memakai koneksi lokal dan menghasilkan jawaban `Halo dari model QA.` Metadata jawaban menampilkan `qa-chat-model`, provider `localhost`, durasi model `0.9 s`, dan total `18 tokens`; kartu proses menampilkan langkah live dan total waktu selesai (3.3–4.0 s pada pengujian).
+- **Fallback background job**: di lingkungan QA lokal (Node.js 20.20.2), `workflow/world-local` gagal start karena membutuhkan SQLite bawaan Node.js ≥22.13 (`node:sqlite`). `chat-runner` sekarang beralih ke stream langsung `/api/chat` saat `/api/jobs` membalas 503 dengan kode `JOBS_START_FAILED`/`JOBS_CONFIGURATION_MISSING`; fallback ini sudah diuji berhasil. Jalur durable job tetap dipakai bila runtime mendukung (Vercel production memakai Node.js 26.x).
+- **Batasan QA**: provider eksternal (OpenAI/Gemini/Anthropic/Groq/OpenRouter/Cerebras) dan gateway Free Claude Code nyata belum diuji live; yang teruji hanya stub OpenAI-compatible lokal. Login dan chat di deployment Vercel production belum diuji ulang dengan sesi asli; QA sesi memakai branch Neon sementara.
+- **Verifikasi PR #151**: `npm run lint` 0 error (12 warning), `npx tsc --noEmit -p tsconfig.json` bersih, 8 file / 42 test lulus, `npm run build` lulus.
+
 ## Belum dikerjakan / belum diverifikasi
 
-- Host persis `DATABASE_URL` Production belum bisa dibaca karena env bertipe `sensitive`; validasi end-to-end database perlu uji lewat aplikasi dengan sesi login asli. `.env.local` lokal masih placeholder Neon.
-- QA visual halaman yang butuh sesi Neon asli: `/dashboard`, `/models`, `/projects`, `/memory`, `/settings`, `/activity`, `/artifacts`, `/skills` (manager). Tidak boleh pakai auth mock; perlu sesi asli atau review statis component/CSS.
-- QA visual `/login`, `/register`, `/ai` sudah dicek (lihat bagian lanjutan di atas).
-- QA visual detail konektor `/connectors/github` sudah dicek; form tambah konektor belum.
-- QA responsif baru sebagian: 320 & 768 untuk auth, 390 untuk connector. Sisa 360 / 430 / 1024 dan keyboard walkthrough (Tab, Esc, panah di dropdown/palette).
+- Terapkan `migrations/0005_workspace_memories.sql` ke branch primary Neon (production) setelah review/approval; saat ini tabel `workspace_memories` hanya ada di branch QA sementara yang sudah dihapus, sehingga `/memory` di production akan error sampai migrasi diterapkan.
+- Host persis `DATABASE_URL` Production belum bisa dibaca karena env bertipe `sensitive`; login dan chat di deployment production belum diuji ulang dengan sesi Neon asli. QA sesi asli sejauh ini memakai branch Neon sementara.
+- Provider eksternal (OpenAI-compatible cloud, Anthropic Messages, Gemini native, Groq, OpenRouter, Cerebras) dan gateway Free Claude Code nyata belum diuji live; hanya stub OpenAI-compatible lokal yang teruji.
+- Dua shell aplikasi masih dipakai: `WorkspaceShell` (dashboard, activity, projects, artifacts, models, skills, memory, settings) dan `nf-app-shell` (ai, providers, connectors, personality, plugins). Sebagian tautan sidebar memakai `<a href>` biasa sehingga memicu full reload; belum disatukan.
+- Fallback `/api/chat` hanya berjalan selama batas waktu request langsung (±52 detik) dan tidak dapat dilanjutkan setelah reload; jalur durable job membutuhkan runtime dengan dukungan Workflow (Node.js ≥22.13 atau Vercel).
+- QA keyboard walkthrough (Tab, Esc, panah dropdown/palette) dan screenshot regression otomatis belum dibuat.
 - Audit sisa CSS legacy di `components/chat/extras.css`, `chat.css`, `chat-layout.css` dan hard-code warna di component yang belum memakai token.
-- Halaman workspace manager sudah dimigrasikan; QA visualnya tetap butuh sesi Neon asli (belum bisa dilihat tanpa login).
-- `README.md` belum menyebut putaran desain terbaru (opsional, tidak wajib).
-- Belum ada screenshot regression test otomatis.
+- `app/workspace.css` belum diimpor di mana pun (CSS mati) dan perlu diputuskan apakah dihapus atau dipakai.
 
 ## Rencana lanjut (urutan prioritas)
 
-1. Uji end-to-end login dan query database lewat aplikasi dengan sesi Neon asli; verifikasi apakah `DATABASE_URL` Production memakai project/endpoint Neon yang sama (env `sensitive` tidak bisa dibaca ulang lewat CLI).
-2. QA visual halaman ber-auth (Memory, Projects, Skills manager, Activity, Artifacts, Dashboard, Model library, Settings) dengan sesi Neon asli; perbaiki bila ada yang belum seragam.
-3. QA responsif sisa (360/430/1024) + keyboard walkthrough; perbaiki overflow/tabrakan, termasuk form tambah konektor.
-4. Cek sisa CSS legacy yang masih menimpa skin Prism; kurangi `!important` baru bila memungkinkan.
-5. Update `AGENT_CONTINUITY.md` / `DESIGN.md` bila ada keputusan baru; buka PR lanjutan dengan trailer `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
+1. Review dan merge PR #151, lalu terapkan `migrations/0005_workspace_memories.sql` ke branch primary Neon (production) agar `/memory` berfungsi.
+2. Verifikasi login dan chat di production Vercel dengan sesi Neon asli, serta cek `DATABASE_URL` production mengarah ke endpoint yang benar.
+3. Uji live minimal satu provider OpenAI-compatible cloud dan satu provider native (Anthropic/Gemini), plus gateway Free Claude Code jika tersedia; catat hasil tanpa mengklaim yang belum diuji.
+4. Satukan shell aplikasi atau minimal ganti tautan sidebar `<a>` menjadi navigasi client agar berpindah halaman tanpa full reload.
+5. Keyboard walkthrough, bereskan CSS legacy/mati, dan pertimbangkan screenshot regression test.
+6. Update `AGENT_CONTINUITY.md` / `DESIGN.md` bila ada keputusan baru; buka PR lanjutan dengan trailer `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
 
 ## Perintah & catatan teknis
 
