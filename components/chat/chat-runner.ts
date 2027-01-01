@@ -44,9 +44,10 @@ export async function runChat(
     buildSystem, body, level, t, toast,
   } = deps;
     if (!signedIn) { router.push('/login?next=%2Fdashboard'); return; }
+    const stamp = Date.now();
     setChats((cs) => (cs.some((c) => c.id === id)
-      ? cs.map((c) => (c.id === id ? { ...c, messages: history, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
-      : [{ id, title: titleOf(history), messages: history, ...(existingJobId ? { jobId: existingJobId, jobStatus: 'running' as const } : {}) }, ...cs]));
+      ? cs.map((c) => (c.id === id ? { ...c, messages: history, updatedAt: stamp, err: undefined, jobId: existingJobId ?? c.jobId, jobStatus: existingJobId ? 'running' : 'queued' } : c))
+      : [{ id, title: titleOf(history), messages: history, updatedAt: stamp, ...(existingJobId ? { jobId: existingJobId, jobStatus: 'running' as const } : {}) }, ...cs]));
     setActiveId(id);
     setView('chat');
     setBusy(true);
@@ -73,6 +74,7 @@ export async function runChat(
     };
     const commit = () => setChats((cs) => cs.map((c) => (c.id === id ? {
       ...c,
+      updatedAt: Date.now(),
       messages: [...history, { role: 'assistant' as const, content: text, think, steps: steps.map((x) => ({ ...x })), ...(stats ? { stats } : {}) }],
     } : c)));
     let raf = 0;
@@ -183,7 +185,7 @@ export async function runChat(
         if (!data.jobId) throw new Error('The server did not return a job ID.');
         jobId = data.jobId;
       }
-      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: 'running', err: undefined } : item));
+      setChats((cs) => cs.map((item) => item.id === id ? { ...item, updatedAt: Date.now(), jobId, jobStatus: 'running', err: undefined } : item));
 
       let cursor = 0;
       while (!ctl.signal.aborted) {
@@ -230,7 +232,7 @@ export async function runChat(
     }
     if (raf) cancelAnimationFrame(raf);
     if (ctl.signal.aborted) {
-      setChats((cs) => cs.map((item) => item.id === id ? { ...item, jobId, jobStatus: item.jobStatus === 'canceled' ? 'canceled' : 'running' } : item));
+      setChats((cs) => cs.map((item) => item.id === id ? { ...item, updatedAt: Date.now(), jobId, jobStatus: item.jobStatus === 'canceled' ? 'canceled' : 'running' } : item));
       setBusy(false);
       abortRef.current = null;
       return;
@@ -245,7 +247,7 @@ export async function runChat(
       }
     }
     commit();
-    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, err: failed || undefined, jobId, jobStatus: canceled ? 'canceled' : failed ? 'failed' : 'completed' } : c)));
+    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, updatedAt: Date.now(), err: failed || undefined, jobId, jobStatus: canceled ? 'canceled' : failed ? 'failed' : 'completed' } : c)));
     setBusy(false);
     abortRef.current = null;
 }

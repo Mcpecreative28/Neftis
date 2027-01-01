@@ -8,7 +8,7 @@ import {
   IconPencil, IconPhoto, IconPlug, IconPlus, IconPuzzle, IconRefresh, IconSchool,
   IconSearch, IconServer, IconSettings, IconSparkles, IconSquare, IconSun, IconMoon,
   IconStack2, IconTerminal2, IconTextSize, IconTrash, IconUpload, IconUser,
-  IconUserCog, IconVideo, IconVolume2, IconWand, IconX,
+  IconUserCog, IconVideo, IconVolume2, IconWand, IconX, IconHistory, IconBrain, IconCommand, IconAdjustmentsHorizontal, IconWorld,
 } from '@tabler/icons-react';
 import type { ComponentType } from 'react';
 import type { IconProps } from '@tabler/icons-react';
@@ -79,9 +79,16 @@ const icons: Record<string, ComponentType<IconProps>> = {
   sun: IconSun,
   moon: IconMoon,
   monitor: IconDeviceDesktop,
+  history: IconHistory,
+  brain: IconBrain,
+  command: IconCommand,
+  sliders: IconAdjustmentsHorizontal,
+  globe: IconWorld,
+  projects: IconFolder,
+  edit: IconPencil,
 };
 
-export function Icon({ name, className = 'size-5', stroke = 1.7 }: { name: string; className?: string; stroke?: number }) {
+export function Icon({ name, className = 'size-5', stroke = 1.6 }: { name: string; className?: string; stroke?: number }) {
   const Glyph = icons[name] ?? IconSparkles;
   return <Glyph className={className} size='1em' stroke={stroke} aria-hidden='true' />;
 }
@@ -103,7 +110,7 @@ export function Logo({ className = 'size-8' }: { className?: string; spin?: bool
 
 /** Minimal assistant mark; motion is limited to opacity and a short pulse. */
 export function ThinkOrb({ className = 'size-5' }: { className?: string }) {
-  return <IconSparkles className={className} size='1em' stroke={1.7} aria-hidden='true' />;
+  return <IconSparkles className={className} size='1em' stroke={1.6} aria-hidden='true' />;
 }
 
 export function AssistantOrb({ active = false, className = 'size-7' }: { active?: boolean; className?: string }) {

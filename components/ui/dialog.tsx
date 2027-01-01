@@ -41,10 +41,10 @@ export function Dialog({
   return createPortal(
     <div
       role="presentation"
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-4"
       onMouseDown={onBackdrop}
     >
-      <div className="absolute inset-0 bg-black/40" aria-hidden />
+      <div className="absolute inset-0 bg-black/35 backdrop-blur-[2px]" aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
@@ -52,7 +52,7 @@ export function Dialog({
         aria-labelledby={title ? 'dialog-title' : undefined}
         tabIndex={-1}
         className={[
-          'relative w-full max-w-md max-h-[min(90dvh,640px)] overflow-auto',
+          'fx-dialog-panel relative w-full max-w-md max-h-[min(90dvh,640px)] overflow-auto',
           'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)]',
           'rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] p-[var(--space-5)]',
           className,

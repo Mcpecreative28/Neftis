@@ -32,6 +32,16 @@ Layering:
 - `app/themes.css` — palettes `graphite`, `ember`, `aurora`, `midnight` override tokens only; `neftis` is the default.
 - Fonts: Inter (UI), Instrument Serif (display), JetBrains Mono (eyebrows, indices, metadata), wired in `app/layout.tsx`.
 
+### Soft Prism pass (current)
+
+The second pass keeps Prism Aurora's vocabulary but lowers its cost and hardens its edges:
+- Ambient aurora is a static mesh (`.fx-aurora-mesh`, `.prism-ambient`, app shell `::before`); continuous drift is opt-in through `.fx-aurora-drift` only.
+- Surfaces are softer: `--line-soft` / `--line-hairline` hairlines, `--shadow-soft`, and lighter glass (`--glass-blur: 12px`, `--glass-saturate: 140%`), with backdrop blur removed on mobile and from large panels.
+- Primary actions use the calmer `--gradient-action` instead of the full prism spectrum.
+- Scroll edges fade instead of clipping: `.fx-edge-fade-y`, `.fx-edge-fade-y-end`, and a `mask-image` on `.nf-history-list` and `.nf-conversation-scroll`.
+- Chat history is grouped by recency (`Today`, `Yesterday`, `Previous 7 days`, `Older`) through `.nf-history-group` / `.nf-history-bucket`; chats store `updatedAt` so existing chats fall into `Older` gracefully.
+- Shared controls: pill select triggers with searchable `Dropdown`, 22px `Switch`, round icon buttons, soft glass dialogs/palette (`fx-dialog-panel`, `z-[1000]`) with grouped commands.
+
 Some chat overrides use `!important` with doubled specificity to beat legacy `!important` rules in `chat-layout.css`; new work should extend `components/chat/prism.css` rather than adding another stylesheet.
 
 ## Reference principles

@@ -219,10 +219,14 @@ export function ModelsPanel({ t, conns, setConns, prefs, setPrefs, toast, loadEr
         </div>
       </div>
 
-      <label className='flex flex-col gap-1.5'>
-        <span className='text-xs text-[var(--mute)]'>{t('mMaxOut')}</span>
-        <input className={field} inputMode='numeric' value={prefs.maxOut} placeholder={t('mMaxHint')} onChange={(e) => setPrefs({ ...prefs, maxOut: e.target.value.replace(/\D/g, '') })} />
-      </label>
+      <section className='nf-api-maxout nf-bento-panel' data-span={6}>
+        <div className='nf-section-eyebrow'>OUTPUT LIMIT</div>
+        <label className='flex flex-col gap-1.5'>
+          <span>{t('mMaxOut')}</span>
+          <input className={field} inputMode='numeric' value={prefs.maxOut} placeholder={t('mMaxHint')} aria-label={t('mMaxOut')} onChange={(e) => setPrefs({ ...prefs, maxOut: e.target.value.replace(/\D/g, '') })} />
+          <small>{t('mMaxHint')}</small>
+        </label>
+      </section>
     </Panel>
   );
 }

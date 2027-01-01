@@ -13,18 +13,30 @@ export type CommandItem = {
   action: () => void;
 };
 
+function SearchGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.2-3.2" />
+    </svg>
+  );
+}
+
 export function CommandPalette({
   open,
   onClose,
   items,
+  placeholder = 'Cari perintah, chat, halaman…',
 }: {
   open: boolean;
   onClose: () => void;
   items: CommandItem[];
+  placeholder?: string;
 }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -35,14 +47,38 @@ export function CommandPalette({
     });
   }, [items, query]);
 
+  // Group while keeping the flat index used by keyboard navigation.
+  const groups = useMemo(() => {
+    const out: { name: string; rows: { item: CommandItem; index: number }[] }[] = [];
+    filtered.forEach((item, index) => {
+      const name = item.group ?? '';
+      const last = out[out.length - 1];
+      if (last && last.name === name) last.rows.push({ item, index });
+      else out.push({ name, rows: [{ item, index }] });
+    });
+    return out;
+  }, [filtered]);
+
   useEffect(() => {
     if (!open) return;
     const id = requestAnimationFrame(() => inputRef.current?.focus());
     return () => cancelAnimationFrame(id);
   }, [open]);
 
-  const run = (item: CommandItem) => {
+  useEffect(() => {
+    if (!open) return;
+    const el = listRef.current?.querySelector<HTMLElement>('[data-active="true"]');
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [active, open, query]);
+
+  const close = () => {
+    setQuery('');
+    setActive(0);
     onClose();
+  };
+
+  const run = (item: CommandItem) => {
+    close();
     item.action();
   };
 
@@ -65,44 +101,69 @@ export function CommandPalette({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} className="p-0 max-w-lg overflow-hidden">
-      <div className="border-b border-[var(--line)]">
+    <Dialog open={open} onClose={close} className="p-0 max-w-[36rem] overflow-hidden">
+      <div className="flex items-center gap-3 px-4 border-b border-[color-mix(in_srgb,var(--line)_70%,transparent)]">
+        <span className="text-[var(--muted)] shrink-0"><SearchGlyph /></span>
         <input
           ref={inputRef}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Cari perintah, chat, halaman…"
-          className="w-full h-12 px-4 bg-transparent text-[var(--text-md)] text-[var(--text)] placeholder:text-[var(--muted)] outline-none"
+          placeholder={placeholder}
+          className="w-full h-[52px] bg-transparent text-[14px] text-[var(--text)] placeholder:text-[var(--muted)] outline-none"
           aria-label="Command palette"
+          role="combobox"
+          aria-expanded
+          aria-controls="command-palette-list"
+          aria-activedescendant={filtered[active] ? `cmd-${filtered[active].id}` : undefined}
         />
+        <kbd className="hidden sm:inline-flex h-6 shrink-0 items-center rounded-full border border-[var(--line)] bg-[var(--panel2)] px-2 font-mono text-[10px] text-[var(--muted)]">esc</kbd>
       </div>
-      <ul className="max-h-[min(50dvh,360px)] overflow-auto py-2" role="listbox">
+      <div ref={listRef} id="command-palette-list" role="listbox" className="max-h-[min(52dvh,380px)] overflow-auto overscroll-contain p-2">
         {filtered.length === 0 && (
-          <li className="px-4 py-3 text-[var(--text-sm)] text-[var(--muted)]">Tidak ada hasil</li>
+          <div className="flex flex-col items-center gap-1 px-4 py-8 text-center">
+            <span className="text-[13px] font-medium text-[var(--text)]">Tidak ada hasil</span>
+            <span className="text-[11.5px] text-[var(--muted)]">Coba kata lain seperti chat, model, atau pengaturan.</span>
+          </div>
         )}
-        {filtered.map((item, i) => (
-          <li key={item.id} role="option" aria-selected={i === active}>
-            <button
-              type="button"
-              className={[
-                'w-full text-left px-4 py-2.5 flex items-center justify-between gap-3',
-                'text-[var(--text-sm)] transition-colors',
-                i === active ? 'bg-[var(--accent-muted)] text-[var(--text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg)]',
-              ].join(' ')}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => run(item)}
-            >
-              <span className="font-medium text-[var(--text)]">{item.label}</span>
-              {item.hint && <span className="text-[var(--text-xs)] text-[var(--muted)] shrink-0">{item.hint}</span>}
-            </button>
-          </li>
+        {groups.map((group) => (
+          <div key={group.name || 'root'} className="pb-1">
+            {group.name && (
+              <div className="px-3 pb-1.5 pt-2.5 font-mono text-[9.5px] font-medium uppercase tracking-[.13em] text-[var(--dim)]">
+                {group.name}
+              </div>
+            )}
+            {group.rows.map(({ item, index }) => (
+              <button
+                key={item.id}
+                id={`cmd-${item.id}`}
+                type="button"
+                role="option"
+                aria-selected={index === active}
+                data-active={index === active}
+                onMouseEnter={() => setActive(index)}
+                onClick={() => run(item)}
+                className={[
+                  'flex w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2.5 text-left transition-colors',
+                  'text-[13px]',
+                  index === active
+                    ? 'bg-[color-mix(in_srgb,var(--acc)_11%,transparent)] text-[var(--text)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[color-mix(in_srgb,var(--panel2)_75%,transparent)]',
+                ].join(' ')}
+              >
+                <span className="min-w-0 truncate font-medium text-[var(--text)]">{item.label}</span>
+                {item.hint && (
+                  <span className="shrink-0 font-mono text-[10px] text-[var(--muted)]">{item.hint}</span>
+                )}
+              </button>
+            ))}
+          </div>
         ))}
-      </ul>
-      <div className="px-4 py-2 border-t border-[var(--line)] text-[var(--text-xs)] text-[var(--muted)] flex gap-3">
-        <span>↑↓ navigasi</span>
-        <span>↵ pilih</span>
-        <span>esc tutup</span>
+      </div>
+      <div className="flex items-center gap-4 border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)] px-4 py-2.5 text-[10.5px] text-[var(--muted)]">
+        <span className="inline-flex items-center gap-1.5"><kbd className="font-mono">↑↓</kbd> navigasi</span>
+        <span className="inline-flex items-center gap-1.5"><kbd className="font-mono">↵</kbd> pilih</span>
+        <span className="ml-auto hidden sm:inline-flex items-center gap-1.5"><kbd className="font-mono">⌘K</kbd> buka</span>
       </div>
     </Dialog>
   );

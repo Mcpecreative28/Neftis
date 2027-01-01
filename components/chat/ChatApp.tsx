@@ -15,7 +15,7 @@ import ChatComposer from './ChatComposer';
 import EmptyState from './EmptyState';
 import ConversationMessages from './ConversationMessages';
 import ChatOverlays from './ChatOverlays';
-import { CommandPalette } from '@/components/shell/command-palette';
+import { CommandPalette, useCommandPaletteHotkey, type CommandItem } from '@/components/shell/command-palette';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { runChat } from './chat-runner';
@@ -238,6 +238,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     t,
   });
 
+  useCommandPaletteHotkey(() => setCommandOpen(true));
+
   const { copy, saveMarkdown: saveMd } = useChatMessageActions(toast, t);
 
   const thinkOpts: Opt[] = [
@@ -274,6 +276,25 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const projectOpts: Opt[] = [{ value: '', label: 'All conversations' }, ...projects.map((project) => ({ value: project.id, label: project.name, hint: project.description || 'Project workspace' }))];
   const activeProject = projects.find((project) => project.id === activeProjectId);
   const shown = chats.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
+  const commandItems: CommandItem[] = [
+    { id: 'new-chat', label: lang.toLowerCase().startsWith('id') ? 'Chat baru' : 'New chat', hint: 'N', group: lang.toLowerCase().startsWith('id') ? 'Aksi' : 'Actions', keywords: 'new chat obrolan', action: newChat },
+    { id: 'toggle-theme', label: lang.toLowerCase().startsWith('id') ? (isLightTheme ? 'Ganti ke tema gelap' : 'Ganti ke tema terang') : (isLightTheme ? 'Switch to dark theme' : 'Switch to light theme'), hint: isLightTheme ? '◐' : '◑', group: lang.toLowerCase().startsWith('id') ? 'Aksi' : 'Actions', keywords: 'theme tema terang gelap', action: () => setTheme(isLightTheme ? 'dark' : 'light') },
+    ...Object.entries(AI_PREFIXES).map(([id, item]) => ({ id: 'mode-' + id, label: item.label, hint: '/' + id, group: lang.toLowerCase().startsWith('id') ? 'Mode' : 'Modes', keywords: 'mode prefix ' + id, action: () => { openView('chat'); setSelectedPrefix(id); } })),
+    ...([
+      ['models', lang.toLowerCase().startsWith('id') ? 'API key & model' : 'API keys & models', 'key model byok'],
+      ['skills', 'Skills', 'skill'],
+      ['plugins', 'Plugins', 'plugin alat'],
+      ['personality', 'Personality', 'persona gaya suara'],
+      ['connectors', 'Connectors', 'mcp konektor'],
+    ] as const).map(([id, label, keywords]) => ({ id: 'view-' + id, label, hint: 'NEFTIS', group: lang.toLowerCase().startsWith('id') ? 'Ruang kerja AI' : 'AI workspace', keywords, action: () => openView(id as View) })),
+    ...([
+      ['/dashboard', 'Dashboard', 'beranda overview'],
+      ['/projects', 'Projects', lang.toLowerCase().startsWith('id') ? 'proyek' : 'projects'],
+      ['/artifacts', 'Library', 'artifacts pustaka'],
+      ['/memory', 'Memory', 'memori'],
+      ['/settings', 'Settings', 'pengaturan'],
+    ] as const).map(([href, label, keywords]) => ({ id: 'page-' + href.slice(1), label, hint: href, group: lang.toLowerCase().startsWith('id') ? 'Halaman' : 'Pages', keywords, action: () => router.push(href) })),
+  ];
   const elapsed = now - runStartedAt;
 
   return (
@@ -332,6 +353,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           lang={lang}
           isLightTheme={isLightTheme}
           onThemeToggle={() => setTheme(isLightTheme ? 'dark' : 'light')}
+          onOpenCommand={() => setCommandOpen(true)}
         />
 
         {view === 'chat' && (
@@ -403,7 +425,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
         {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
 
-        <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={Object.entries(AI_PREFIXES).map(([id, item]) => ({ id, label: item.label, hint: '/' + id, group: 'Modes', action: () => setSelectedPrefix(id) }))} />
+        <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} placeholder={lang.toLowerCase().startsWith('id') ? 'Cari perintah, chat, halaman…' : 'Search commands, chats, pages…'} />
         <ChatOverlays
           detailMessage={detailMessage}
           quickSettingsOpen={quickSettingsOpen}

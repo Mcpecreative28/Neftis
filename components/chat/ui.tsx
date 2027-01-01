@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './icons';
 import { BentoGrid, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
@@ -8,9 +8,9 @@ import { BentoGrid, WorkspacePageHeader } from '@/components/workspace/Workspace
 export type Opt = { value: string; label: string; hint?: string; disabled?: boolean; mark?: 'ok' | 'lock' };
 export type Toast = { id: string; text: string; action?: { label: string; run: () => void } };
 
-export const field = 'w-full rounded-lg border border-[var(--line)] bg-[var(--panel2)] px-3 py-2.5 text-[var(--fg)] placeholder:text-[var(--mute)]/70 transition focus:border-[var(--acc)] focus:ring-2 focus:ring-[var(--acc)]/15';
-export const primary = 'nf-grad inline-flex items-center gap-2 rounded-lg px-4 py-2.5 font-semibold text-[var(--accfg)]! shadow-none transition hover:brightness-105 active:scale-[.99] disabled:opacity-40';
-export const ghost = 'inline-flex items-center gap-2 rounded-lg border border-[var(--line)] bg-transparent px-4 py-2.5 text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-50';
+export const field = 'w-full rounded-[14px] border border-[color-mix(in_srgb,var(--line)_70%,transparent)] bg-[color-mix(in_srgb,var(--panel2)_70%,transparent)] px-3.5 py-2.5 text-[13px] leading-6 text-[var(--fg)] placeholder:text-[color-mix(in_srgb,var(--mute)_80%,transparent)] transition focus:border-[var(--acc)] focus:bg-[var(--panel)] focus:ring-[3px] focus:ring-[color-mix(in_srgb,var(--acc)_15%,transparent)] focus:outline-none';
+export const primary = 'nf-grad inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-5 text-[13px] font-semibold text-[var(--accfg)]! shadow-none transition hover:brightness-105 active:scale-[.99] disabled:opacity-40';
+export const ghost = 'inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--line)_70%,transparent)] bg-transparent px-4 text-[13px] font-medium text-[var(--fg)]! transition hover:border-[var(--acc-border)] hover:bg-[color-mix(in_srgb,var(--panel2)_75%,transparent)] disabled:opacity-50';
 
 /** Custom select. Replaces the browser select so the list matches the app. */
 export function Dropdown({
@@ -19,11 +19,14 @@ export function Dropdown({
   value: string; options: Opt[]; onChange: (v: string) => void; label: string; icon?: string; up?: boolean; align?: 'left' | 'right'; searchLabel?: string; variant?: 'default' | 'reasoning'; fullWidth?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean; maxHeight: number } | null>(null);
   const [themeVars, setThemeVars] = useState<CSSProperties>({});
+  const close = () => { setOpen(false); setQuery(''); };
 
   useEffect(() => {
     if (!open) return;
@@ -42,9 +45,9 @@ export function Dropdown({
     };
     const onDown = (e: PointerEvent) => {
       const n = e.target as Node;
-      if (!menuRef.current?.contains(n) && !triggerRef.current?.contains(n)) setOpen(false);
+      if (!menuRef.current?.contains(n) && !triggerRef.current?.contains(n)) { setOpen(false); setQuery(''); }
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); setQuery(''); } };
     const onScroll = (e: Event) => {
       const target = e.target;
       if (target instanceof Node && menuRef.current?.contains(target)) return;
@@ -65,6 +68,18 @@ export function Dropdown({
   }, [open, fullWidth, align, up]);
 
   const cur = options.find((o) => o.value === value);
+  const searchable = options.length >= 8;
+  const shownOptions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!searchable || !q) return options;
+    return options.filter((o) => `${o.label} ${o.hint ?? ''} ${o.value}`.toLowerCase().includes(q));
+  }, [options, query, searchable]);
+
+  useEffect(() => {
+    if (!open || !searchable) return;
+    const id = requestAnimationFrame(() => searchRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [open, searchable]);
   // Portal to the viewport and copy the active workspace theme tokens onto the menu.
   const host = typeof document !== 'undefined' ? document.body : null;
   return (
@@ -73,7 +88,7 @@ export function Dropdown({
         type='button' aria-haspopup='listbox' aria-expanded={open} aria-label={label}
         ref={triggerRef}
         onClick={() => {
-          if (open) { setOpen(false); return; }
+          if (open) { close(); return; }
           const r = triggerRef.current?.getBoundingClientRect();
           if (!r) return;
           const themeRoot = triggerRef.current?.closest('.nf');
@@ -90,7 +105,7 @@ export function Dropdown({
           setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight });
           setOpen(true);
         }}
-        className={'nf-select-trigger flex max-w-full items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel2)] px-3 text-left text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc)] ' + (variant === 'reasoning' ? 'h-11 min-w-[142px] sm:min-w-[164px]' : 'h-10') + (fullWidth ? ' w-full' : '')}
+        className={'nf-select-trigger flex max-w-full items-center gap-2.5 rounded-full border border-[color-mix(in_srgb,var(--line)_65%,transparent)] bg-[color-mix(in_srgb,var(--panel2)_55%,transparent)] px-3.5 text-left text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc-border)] hover:bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)] ' + (variant === 'reasoning' ? 'h-10 min-w-[128px] sm:min-w-[150px]' : 'h-10') + (fullWidth ? ' w-full' : '')}
       >
         {icon && <Icon name={icon} className='size-4 shrink-0 text-[var(--acc)]' />}
         <span className='min-w-0 flex-1 truncate'>{cur?.label ?? '-'}</span>
@@ -98,10 +113,28 @@ export function Dropdown({
         <Icon name='chevron' className={'size-4 shrink-0 opacity-60 transition ' + (open ? 'rotate-180' : '')} />
       </button>
       {open && pos && host && createPortal(
-        <div ref={menuRef} style={{ ...themeVars, position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight, transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 99999 } as CSSProperties} className='nf-select-menu rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-1.5 text-[var(--fg)] shadow-2xl shadow-black/20'>
-          {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[11px] font-semibold uppercase tracking-[.12em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs text-[var(--mute)]'>{cur?.hint ?? ''}</div></div>}
-          <div role='listbox' style={{ maxHeight: Math.max(56, pos.maxHeight - (variant === 'reasoning' ? 58 : 16)), overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
-            {options.map((o) => <button key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled} onClick={() => { onChange(o.value); setOpen(false); }} className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[var(--panel2)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[var(--panel2)]' : '')}><span className='min-w-0'><span className='block truncate'>{o.label}</span>{o.hint && <span className='block truncate text-[11px] text-[var(--mute)]'>{o.hint}</span>}</span>{o.mark === 'lock' ? <Icon name='lock' className='size-4 shrink-0 text-[var(--mute)]' /> : o.value === value || o.mark === 'ok' ? <Icon name='check' className='size-4 shrink-0 text-[var(--acc2)]' /> : null}</button>)}
+        <div ref={menuRef} style={{ ...themeVars, position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight, transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 99999 } as CSSProperties} className='nf-select-menu rounded-[20px] border border-[color-mix(in_srgb,var(--line)_70%,transparent)] bg-[var(--panel)] p-1.5 text-[var(--fg)] shadow-[0_24px_60px_-24px_rgba(8,6,20,0.5)]'>
+          {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[10px] font-semibold uppercase tracking-[.13em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs leading-relaxed text-[var(--mute)]'>{cur?.hint ?? ''}</div></div>}
+          {searchable && (
+            <div className='mx-1 mb-1.5 flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-[color-mix(in_srgb,var(--panel2)_70%,transparent)] px-3'>
+              <Icon name='search' className='size-3.5 shrink-0 text-[var(--mute)]' />
+              <input
+                ref={searchRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && shownOptions[0] && !shownOptions[0].disabled) { e.preventDefault(); onChange(shownOptions[0].value); close(); }
+                }}
+                placeholder={searchLabel}
+                aria-label={searchLabel}
+                className='h-9 w-full min-w-0 bg-transparent text-[12.5px] text-[var(--fg)] outline-none placeholder:text-[var(--mute)]'
+              />
+              {query && <button type='button' aria-label='Clear search' onClick={() => { setQuery(''); searchRef.current?.focus(); }} className='grid size-6 shrink-0 place-items-center rounded-full text-[var(--mute)] hover:bg-[var(--panel2)] hover:text-[var(--fg)]'><Icon name='x' className='size-3.5' /></button>}
+            </div>
+          )}
+          <div role='listbox' style={{ maxHeight: Math.max(56, pos.maxHeight - (variant === 'reasoning' ? 58 : 16) - (searchable ? 46 : 0)), overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
+            {shownOptions.length === 0 && <div className='px-3 py-4 text-center text-[12px] text-[var(--mute)]'>Tidak ada hasil</div>}
+            {shownOptions.map((o) => <button key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled} onClick={() => { onChange(o.value); close(); }} className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-[13px] px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[color-mix(in_srgb,var(--acc)_10%,transparent)]' : '')}><span className='min-w-0'><span className='block truncate'>{o.label}</span>{o.hint && <span className='block truncate pt-0.5 text-[11px] text-[var(--mute)]'>{o.hint}</span>}</span>{o.mark === 'lock' ? <Icon name='lock' className='size-4 shrink-0 text-[var(--mute)]' /> : o.value === value || o.mark === 'ok' ? <Icon name='check' className='size-4 shrink-0 text-[var(--acc2)]' /> : null}</button>)}
           </div>
         </div>, host
       )}
@@ -114,16 +147,16 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: () => v
   return (
     <button
       type='button' role='switch' aria-checked={on} aria-label={label} onClick={onChange}
-      className={'nf-switch relative h-6 w-11 shrink-0 rounded-full border transition ' + (on ? 'is-on border-transparent' : 'border-[var(--line)] bg-[var(--panel2)]')}
+      className={'nf-switch relative h-[22px] w-10 shrink-0 rounded-full border transition ' + (on ? 'is-on border-transparent' : 'border-[color-mix(in_srgb,var(--line)_70%,transparent)] bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)]')}
     >
-      <span className={'nf-switch-thumb absolute top-0.5 size-5 rounded-full transition-all ' + (on ? 'left-[22px]' : 'left-0.5')} />
+      <span className={'nf-switch-thumb absolute top-[2px] size-[16px] rounded-full transition-all ' + (on ? 'left-[20px]' : 'left-[3px]')} />
     </button>
   );
 }
 
 export function IconBtn({ label, onClick, children, active = false }: { label: string; onClick: () => void; children: ReactNode; active?: boolean }) {
   return (
-    <button type='button' aria-label={label} data-tip={label} onClick={onClick} className={'grid size-8 shrink-0 place-items-center rounded-lg transition hover:bg-[var(--panel2)] ' + (active ? 'text-[var(--acc)]!' : 'text-[var(--mute)]! hover:text-[var(--fg)]!')}>
+    <button type='button' aria-label={label} data-tip={label} onClick={onClick} className={'grid size-9 shrink-0 place-items-center rounded-full transition hover:bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)] active:scale-95 ' + (active ? 'text-[var(--acc)]!' : 'text-[var(--mute)]! hover:text-[var(--fg)]!')}>
       {children}
     </button>
   );
@@ -134,10 +167,10 @@ export function ToastStack({ items, onClose }: { items: Toast[]; onClose: (id: s
   return (
     <div className='pointer-events-none absolute inset-x-0 bottom-28 z-[80] flex flex-col items-center gap-2 px-3' aria-live='polite'>
       {items.map((x) => (
-        <div key={x.id} className='nf-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-4 py-2.5 text-sm shadow-2xl shadow-black/40'>
+        <div key={x.id} className='nf-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-full border border-[var(--line-soft)] bg-[color-mix(in_srgb,var(--panel)_92%,transparent)] py-2.5 pl-4 pr-3 text-[13px] shadow-[0_18px_40px_-20px_rgba(8,6,20,0.45)] backdrop-blur-[12px]'>
           <span className='[overflow-wrap:anywhere]'>{x.text}</span>
           {x.action && (
-            <button onClick={() => { x.action?.run(); onClose(x.id); }} className='shrink-0 font-semibold text-[var(--acc)]!'>{x.action.label}</button>
+            <button onClick={() => { x.action?.run(); onClose(x.id); }} className='shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold text-[var(--acc)]! transition hover:bg-[color-mix(in_srgb,var(--acc)_10%,transparent)]'>{x.action.label}</button>
           )}
         </div>
       ))}
