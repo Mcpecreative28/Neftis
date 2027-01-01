@@ -10,12 +10,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       <select
         ref={ref}
         className={[
-          'w-full h-9 px-3 text-[var(--text-base)] text-[var(--text)]',
-          'bg-[var(--surface)] border rounded-[var(--radius-md)]',
-          'focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent',
+          'ui-select w-full h-[42px] px-3.5 text-[13px] text-[var(--text)]',
+          'bg-[color-mix(in_srgb,var(--surface)_66%,transparent)] border border-[var(--line-soft)] rounded-[14px]',
+          'focus:outline-none focus:border-[var(--accent)] focus:ring-[3px] focus:ring-[color-mix(in_srgb,var(--accent)_15%,transparent)]',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'transition-colors duration-[var(--duration-fast)]',
-          error ? 'border-[var(--danger)]' : 'border-[var(--line)]',
+          error ? 'border-[var(--danger)]' : '',
           className,
         ].filter(Boolean).join(' ')}
         {...rest}

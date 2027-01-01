@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
-import { AppShell } from '@/components/shell';
+import WorkspaceShell, { WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import { Button, Input } from '@/components/ui';
 import { deleteProject, listProjects, uid, upsertProject } from '@/lib/workspace/storage';
 import type { ProjectItem } from '@/lib/workspace/types';
@@ -65,48 +65,42 @@ export default function ProjectsManager() {
   const uname = session.user.name || session.user.email?.split('@')[0] || 'User';
 
   return (
-    <AppShell user={{ name: uname, email: session.user.email }} title={t.title}>
-      <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[var(--tracking-wide)] text-[var(--muted)]">{t.eyebrow}</p>
-        <h1 className="mt-1 text-[var(--text-lg)] font-semibold">{t.title}</h1>
-        <p className="mt-1 text-[var(--text-sm)] text-[var(--text-secondary)]">{t.subtitle}</p>
-        <div className="mt-5"><Button type="button" onClick={() => setDraft(emptyDraft())}>{t.add}</Button></div>
-        {draft && (
-          <div className="mt-4 rounded-[var(--radius-lg)] border border-[var(--line)] bg-[var(--surface)] p-4">
-            <div className="flex flex-col gap-3">
-              <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={t.namePh} />
-              <Input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder={t.descPh} />
-              <textarea value={draft.instructions} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} placeholder={t.instrPh} rows={5}
-                className="w-full rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[var(--text-sm)] outline-none focus:border-[var(--accent)]" />
-              <div className="flex gap-2">
-                <Button type="button" onClick={save}>{t.save}</Button>
-                <Button type="button" variant="ghost" onClick={() => setDraft(null)}>{t.cancel}</Button>
+    <WorkspaceShell active="/projects" user={{ name: uname, email: session.user.email }} hideHeader>
+      <section className="nw-content nw-page-content">
+        <WorkspacePageHeader eyebrow={t.eyebrow} title={t.title} description={t.subtitle} actions={<Button type="button" onClick={() => setDraft(emptyDraft())}>{t.add}</Button>} />
+        <div className="nf-wm">
+          {draft && (
+            <div className="nf-wm-form">
+              <div className="flex flex-col gap-3">
+                <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={t.namePh} aria-label={t.namePh} />
+                <Input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder={t.descPh} aria-label={t.descPh} />
+                <textarea value={draft.instructions} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} placeholder={t.instrPh} rows={5} aria-label={t.instrPh} className="ui-textarea" />
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" onClick={save}>{t.save}</Button>
+                  <Button type="button" variant="ghost" onClick={() => setDraft(null)}>{t.cancel}</Button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-        <ul className="mt-6 flex flex-col gap-3">
-          {ready && items.length === 0 && !draft && (
-            <li className="rounded-[var(--radius-md)] border border-dashed border-[var(--line)] px-4 py-8 text-center text-[var(--text-sm)] text-[var(--muted)]">{t.empty}</li>
           )}
-          {items.map((p) => (
-            <li key={p.id} className="rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--surface)] p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="font-medium text-[var(--text)]">{p.name}</h2>
-                  {p.description && <p className="mt-0.5 text-[var(--text-sm)] text-[var(--text-secondary)]">{p.description}</p>}
-                  {p.instructions && <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[var(--text-xs)] text-[var(--muted)]">{p.instructions}</p>}
-                  <p className="mt-2 text-[10px] text-[var(--muted)]">{t.chats}: {p.chatIds.length || t.none} · {t.files}: {p.files.length || t.none}</p>
+          <ul className="nf-wm-list">
+            {ready && items.length === 0 && !draft && <li className="nf-wm-empty">{t.empty}</li>}
+            {items.map((p) => (
+              <li key={p.id} className="nf-wm-card">
+                <div className="nf-wm-copy">
+                  <h2>{p.name}</h2>
+                  {p.description && <p className="nf-wm-desc">{p.description}</p>}
+                  {p.instructions && <p className="nf-wm-body">{p.instructions}</p>}
+                  <p className="nf-wm-meta">{t.chats}: {p.chatIds.length || t.none} · {t.files}: {p.files.length || t.none}</p>
                 </div>
-                <div className="flex shrink-0 gap-2">
-                  <button type="button" className="text-[var(--text-xs)] text-[var(--accent)]" onClick={() => setDraft({ id: p.id, name: p.name, description: p.description, instructions: p.instructions, chatIds: [...p.chatIds], files: [...p.files] })}>{t.edit}</button>
-                  <button type="button" className="text-[var(--text-xs)] text-[var(--muted)] hover:text-red-500" onClick={() => { if (window.confirm(t.confirmDelete)) setItems(deleteProject(p.id)); }}>{t.remove}</button>
+                <div className="nf-wm-actions">
+                  <button type="button" className="nf-wm-link" onClick={() => setDraft({ id: p.id, name: p.name, description: p.description, instructions: p.instructions, chatIds: [...p.chatIds], files: [...p.files] })}>{t.edit}</button>
+                  <button type="button" className="nf-wm-link is-danger" onClick={() => { if (window.confirm(t.confirmDelete)) setItems(deleteProject(p.id)); }}>{t.remove}</button>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </AppShell>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </WorkspaceShell>
   );
 }

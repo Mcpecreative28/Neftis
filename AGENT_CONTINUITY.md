@@ -1,5 +1,7 @@
 # AGENT_CONTINUITY — Neftis V2
 
+> Catatan progres rombak UI terbaru (Prism Aurora / Soft Prism, PR #146–#147 dan lanjutannya) ada di [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
 ## Status (2026-12-31)
 
 - Repository: https://github.com/Mcpecreative28/Neftis
