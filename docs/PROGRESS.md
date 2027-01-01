@@ -15,7 +15,7 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | Layout penuh, thinking real-time, provider & auto router | `fix/full-layout-ai` | [#149](https://github.com/Mcpecreative28/Neftis/pull/149) | MERGED (`e13263e`) |
 | QA mobile, fallback chat, integrasi Neon | `fix/mobile-layout-polish` | [#151](https://github.com/Mcpecreative28/Neftis/pull/151) | MERGED (`d641285`) |
 | Deteksi kemampuan model & rombak mode chat | `feat/model-capabilities-chat-modes` | [#152](https://github.com/Mcpecreative28/Neftis/pull/152) | MERGED (`9eec0bf`) |
-| Studio generasi, katalog Free Claude Code, rapikan chat & halaman | `feat/studio-generation-catalog` | PR baru (dibuka setelah commit) | QA lokal selesai — siap review |
+| Studio generasi, katalog Free Claude Code, rapikan chat & halaman | `feat/studio-generation-catalog` | [#153](https://github.com/Mcpecreative28/Neftis/pull/153) | OPEN — QA lokal selesai, menunggu review/merge |
 
 Branch kerja aktif: `feat/studio-generation-catalog` (dibuat dari `main` setelah merge PR #152).
 
