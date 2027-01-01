@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Icon, Logo } from '@/components/chat/icons';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-shell.css';
+import '@/components/dashboard/workspace-pages.css';
 
 type WorkspaceUser = { name: string; email?: string | null };
 type WorkspaceShellProps = {
