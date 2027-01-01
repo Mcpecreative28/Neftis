@@ -16,7 +16,7 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | QA mobile, fallback chat, integrasi Neon | `fix/mobile-layout-polish` | [#151](https://github.com/Mcpecreative28/Neftis/pull/151) | MERGED (`d641285`) |
 | Deteksi kemampuan model & rombak mode chat | `feat/model-capabilities-chat-modes` | [#152](https://github.com/Mcpecreative28/Neftis/pull/152) | MERGED (`9eec0bf`) |
 | Studio generasi, katalog Free Claude Code, rapikan chat & halaman | `feat/studio-generation-catalog` | [#153](https://github.com/Mcpecreative28/Neftis/pull/153) | MERGED (`9d6d531`) |
-| Generasi langsung di chat, smart scroll, animasi, konektor satu ketuk | `feat/chat-native-generation` | — | QA lokal selesai — siap commit/PR |
+| Generasi langsung di chat, smart scroll, animasi, konektor satu ketuk | `feat/chat-native-generation` | [#154](https://github.com/Mcpecreative28/Neftis/pull/154) | OPEN — QA lokal selesai, menunggu review/merge |
 
 Branch kerja aktif: `feat/chat-native-generation` (dibuat dari `main` setelah merge PR #153).
 
@@ -130,7 +130,7 @@ Branch kerja aktif: `feat/chat-native-generation` (dibuat dari `main` setelah me
 - **Hasil QA browser**: login berhasil; `/providers` mendeteksi 8 model (3 chat, 1 gambar, 1 video, 3 audio/utilitas); katalog 60 preset bisa dicari dan tampil benar di desktop 1440×900 dan mobile 390×844; `/studio` menghasilkan PDF (`QA Brief.pdf`), PNG, MP3, WAV musik, dan MP4 video dengan polling job; unduhan Studio, unduhan Artifacts, dan simpan ke Artifacts bekerja. Respons chat menampilkan model `qa-chat-model`, provider lokal, durasi, token, dan detail langkah. Semua route (`/dashboard`, `/ai`, `/studio`, `/activity`, `/projects`, `/artifacts`, `/providers`, `/models`, `/personality`, `/connectors`, `/skills`, `/plugins`, `/memory`, `/settings`) dicek tanpa overflow horizontal di 390×844 dan 1440×900; drawer mobile dan header tiga titik rapi.
 - **Batasan**: hanya stub OpenAI-compatible lokal yang diuji live; provider eksternal dan gateway Free Claude Code nyata belum diuji. Format dokumen mencakup 15 format umum, bukan seluruh format yang ada di dunia. Hasil media tidak disimpan ke Artifacts (hanya dokumen dan musik) dan dibatasi 3 MB per respons inline. PDF dibuat sebagai PDF teks sederhana, bukan mesin tata letak penuh; file Office dibuat dari teks markdown model sehingga kompleksitas dokumen terbatas. Branch QA, endpoint, auth, dan file sementara dibersihkan setelah QA; branch primary Neon tetap belum menerapkan migrasi 0005.
 
-### Generasi langsung di chat, smart scroll, animasi, dan konektor satu ketuk (`feat/chat-native-generation`)
+### Generasi langsung di chat, smart scroll, animasi, dan konektor satu ketuk (PR #154)
 
 - **Generasi langsung di chat untuk semua jenis**: `components/chat/generation-intent.ts` mendeteksi permintaan generasi dari bahasa alami (mis. "buatkan video…", "buatkan musik…", "buatkan suara narasi…") dan prefix eksplisit, lalu memilih salah satu dari 5 jenis: dokumen, gambar, video, suara, musik. Deteksi sengaja konservatif agar obrolan analisis, ringkasan, atau pertanyaan biasa tetap masuk chat. `components/chat/generation.ts` memilih model yang kompatibel dari katalog `/api/generate`, memanggil mode yang sesuai, mem-polling video setiap 5 detik (maks. 10 menit), dan mendukung pembatalan. Permintaan dengan lampiran tetap memakai jalur chat biasa.
 - **Kartu generasi dan animasi per jenis**: `components/chat/GenerationCard.tsx` + `generation.css` menampilkan status berjalan, selesai, gagal, dibatalkan, dan error. Visual berjalan berbeda per jenis: kertas/tulisan untuk dokumen, scan grid untuk gambar, reel film dan gerigi untuk video, waveform untuk suara, equalizer untuk musik. Animasi penyelesaian juga berbeda: reveal blur untuk gambar, curtain untuk video, unfold untuk dokumen, audio masuk untuk suara/musik, dan settle untuk kartu. Kartu selesai menampilkan pratinjau, unduh, salin (dokumen), simpan ke Pustaka (dokumen/musik), buat ulang, serta metadata model, provider, waktu, dan token. Semua animasi berhenti dan elemen dekoratif disembunyikan saat `prefers-reduced-motion: reduce`.
@@ -163,7 +163,7 @@ Branch kerja aktif: `feat/chat-native-generation` (dibuat dari `main` setelah me
 
 ## Rencana lanjut (urutan prioritas)
 
-1. Review dan merge PR `feat/chat-native-generation`; setelah merge, deploy dan uji `/ai`, redirect `/studio`, serta konektor di Vercel.
+1. Review dan merge PR #154 (`feat/chat-native-generation`); setelah merge, deploy dan uji `/ai`, redirect `/studio`, serta konektor di Vercel.
 2. Terapkan `migrations/0005_workspace_memories.sql` ke branch primary Neon (production) agar `/memory` berfungsi; branch QA sudah dibersihkan.
 3. Verifikasi login dan chat di production Vercel dengan sesi Neon asli, serta cek `DATABASE_URL` production mengarah ke endpoint yang benar.
 4. Uji live minimal satu provider OpenAI-compatible cloud dan satu provider native (Anthropic/Gemini), plus gateway Free Claude Code jika tersedia; uji juga generasi gambar/video/TTS/musik dengan provider nyata, OAuth konektor sampai callback, dan catat hasil tanpa mengklaim yang belum diuji.
