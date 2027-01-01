@@ -17,7 +17,7 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | Deteksi kemampuan model & rombak mode chat | `feat/model-capabilities-chat-modes` | [#152](https://github.com/Mcpecreative28/Neftis/pull/152) | MERGED (`9eec0bf`) |
 | Studio generasi, katalog Free Claude Code, rapikan chat & halaman | `feat/studio-generation-catalog` | [#153](https://github.com/Mcpecreative28/Neftis/pull/153) | MERGED (`9d6d531`) |
 | Generasi langsung di chat, smart scroll, animasi, konektor satu ketuk | `feat/chat-native-generation` | [#154](https://github.com/Mcpecreative28/Neftis/pull/154) | MERGED (`3e37c43`) |
-| Halaman profil, memori cloud, loading state, panel API key & konektor | `feat/pages-profile-memory-usage` | — (menyusul) | QA lokal selesai; siap commit/PR |
+| Halaman profil, memori cloud, loading state, panel API key & konektor | `feat/pages-profile-memory-usage` | [#155](https://github.com/Mcpecreative28/Neftis/pull/155) | OPEN — QA lokal selesai, menunggu review/merge |
 
 Branch kerja aktif: `feat/pages-profile-memory-usage` (dibuat dari `main` setelah merge PR #154).
 
