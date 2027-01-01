@@ -14,7 +14,7 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | Lanjutan Soft Prism | `design/soft-prism-2` | [#148](https://github.com/Mcpecreative28/Neftis/pull/148) | MERGED (`5ed7c5e`) |
 | Layout penuh, thinking real-time, provider & auto router | `fix/full-layout-ai` | [#149](https://github.com/Mcpecreative28/Neftis/pull/149) | MERGED (`e13263e`) |
 | QA mobile, fallback chat, integrasi Neon | `fix/mobile-layout-polish` | [#151](https://github.com/Mcpecreative28/Neftis/pull/151) | MERGED (`d641285`) |
-| Deteksi kemampuan model & rombak mode chat | `feat/model-capabilities-chat-modes` | (dibuka setelah commit) | DALAM REVIEW |
+| Deteksi kemampuan model & rombak mode chat | `feat/model-capabilities-chat-modes` | [#152](https://github.com/Mcpecreative28/Neftis/pull/152) | OPEN — menunggu review/merge |
 
 Branch kerja aktif: `feat/model-capabilities-chat-modes` (dibuat dari `main` setelah merge PR #150 dan #151).
 
