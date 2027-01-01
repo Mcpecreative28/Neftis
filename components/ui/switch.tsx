@@ -20,20 +20,20 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={[
-          'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full',
+          'relative inline-flex h-[22px] w-10 shrink-0 cursor-pointer items-center rounded-full border transition-colors',
           'transition-colors duration-[var(--duration-fast)]',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2',
           'disabled:opacity-50 disabled:cursor-not-allowed',
-          checked ? 'bg-[var(--accent)]' : 'bg-[var(--line-strong)]',
+          checked ? 'border-transparent bg-[var(--accent)]' : 'border-[color-mix(in_srgb,var(--line)_70%,transparent)] bg-[color-mix(in_srgb,var(--surface-2)_80%,transparent)]',
           className,
         ].filter(Boolean).join(' ')}
         {...rest}
       >
         <span
           className={[
-            'pointer-events-none block size-4 rounded-full bg-white shadow',
+            'pointer-events-none block size-4 rounded-full bg-white shadow-sm',
             'transition-transform duration-[var(--duration-fast)] ease-[var(--ease-out)]',
-            checked ? 'translate-x-4' : 'translate-x-0.5',
+            checked ? 'translate-x-[21px]' : 'translate-x-[3px]',
           ].join(' ')}
         />
       </button>

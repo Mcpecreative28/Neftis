@@ -517,6 +517,49 @@ body :is(.nw-shell, .ns-shell) :is(input, textarea, select):focus {
 }
 .auth-page .auth-resend { color: var(--accent); font-size: 12.5px; font-weight: 550; }
 .auth-page .auth-footer { color: var(--dim); font-size: 11px; }
+.auth-page .auth-language label {
+  gap: 10px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.auth-page .auth-language select {
+  min-height: 34px;
+  padding: 0 30px 0 13px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--surface) 72%, transparent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b87a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  appearance: none;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+}
+.auth-page .auth-language select:hover { border-color: var(--accent-border); }
+.auth-page .auth-language select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* Shared UI primitives (components/ui) used by workspace managers */
+.ui-primary-action {
+  background-image: var(--gradient-action);
+  color: #fff;
+  box-shadow: 0 12px 26px -16px color-mix(in srgb, var(--accent) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.ui-select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b87a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+}
 
 /* ---------------------------------------------------------------------------
  * 5. Connect the shared primitives to the dashboard bento wrapper
@@ -584,6 +627,63 @@ body :is(.nw-shell, .ns-shell) :is(input, textarea, select):focus {
 .ws-root .nw-empty { border-radius: 20px; border-style: dashed; border-color: var(--line-soft); }
 .ws-root .nw-footnote { color: var(--dim); }
 
+/* Workspace managers (projects / skills / memory) */
+.ui-textarea {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--surface) 66%, transparent);
+  padding: 11px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  resize: vertical;
+  outline: none;
+  transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out);
+}
+.ui-textarea::placeholder { color: var(--muted); }
+.ui-textarea:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.nf-wm { display: flex; flex-direction: column; gap: 14px; }
+.nf-wm-form, .nf-wm-card, .nf-wm-empty {
+  border: 1px solid var(--line-soft);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent), var(--shadow-soft);
+}
+.nf-wm-form { padding: 18px 20px; background: color-mix(in srgb, var(--surface) 84%, transparent); }
+.nf-wm-import { display: flex; flex-wrap: wrap; gap: 8px; }
+.nf-wm-import > :first-child { flex: 1 1 220px; }
+.nf-wm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.nf-wm-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px; transition: border-color var(--duration-fast) var(--ease-out); }
+.nf-wm-card:hover { border-color: var(--accent-border); }
+.nf-wm-copy { min-width: 0; flex: 1; }
+.nf-wm-copy h2 { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+.nf-wm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nf-wm-desc { margin-top: 4px; font-size: 12px; color: var(--text-secondary); }
+.nf-wm-body { margin-top: 6px; font-size: 13px; line-height: 1.6; color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.nf-wm-body.is-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nf-wm-meta { margin-top: 8px; font-size: 11px; color: var(--dim); overflow-wrap: anywhere; }
+.nf-wm-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 10px; }
+.nf-wm-actions { display: flex; gap: 6px; }
+.nf-wm-link { border: 1px solid transparent; border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; color: var(--accent); transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.nf-wm-link:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.nf-wm-link.is-danger { color: var(--dim); }
+.nf-wm-link.is-danger:hover { color: #ef4444; background: color-mix(in srgb, #ef4444 10%, transparent); }
+.nf-wm-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.nf-wm-chip { border-radius: 999px; background: color-mix(in srgb, var(--surface-2) 80%, transparent); padding: 2px 8px; font-size: 10px; color: var(--dim); }
+.nf-wm-toggle { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-secondary); }
+.nf-wm-error { font-size: 12px; color: #ef4444; }
+.nf-wm-empty { padding: 36px 16px; text-align: center; font-size: 13px; color: var(--dim); border-style: dashed; }
+@media (max-width: 640px) {
+  .nf-wm-card { flex-direction: column; }
+  .nf-wm-side { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+  .nf-wm-import > button { width: 100%; }
+}
+
 /* Memory network */
 .ws-root :is(.nmem-stat, .nmem-panel, .nm-cognee-card) { border-radius: 20px; }
 .ws-root .nmem-node-list > * { border-radius: 14px; }
@@ -625,6 +725,9 @@ body :is(.nw-shell, .ns-shell) :is(input, textarea, select):focus {
 @media (max-width: 420px) {
   .auth-page .auth-layout { padding-inline: 10px; }
   .auth-page .auth-social-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 380px) {
+  .auth-page .auth-module-grid { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

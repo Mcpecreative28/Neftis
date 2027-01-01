@@ -2,7 +2,7 @@
 
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
-const control = 'w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-text placeholder:text-dim transition duration-200 ease-[var(--easing)] focus:border-accent disabled:cursor-not-allowed disabled:opacity-55';
+const control = 'w-full rounded-[14px] border border-[var(--line-soft)] bg-[color-mix(in_srgb,var(--surface)_66%,transparent)] px-3.5 text-[13px] text-[var(--text)] placeholder:text-[var(--dim)] transition duration-200 ease-[var(--easing)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-none focus:ring-[3px] focus:ring-[color-mix(in_srgb,var(--accent)_15%,transparent)] disabled:cursor-not-allowed disabled:opacity-55';
 
 function FieldShell({ id, label, hint, error, children }: { id: string; label: string; hint?: ReactNode; error?: string; children: ReactNode }) {
   return (
@@ -33,7 +33,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? fieldId + '-error' : hint ? fieldId + '-hint' : undefined}
-        className={[control, 'h-10', error ? 'border-danger' : '', className].filter(Boolean).join(' ')}
+        className={[control, 'h-[42px]', error ? 'border-[var(--danger)]' : '', className].filter(Boolean).join(' ')}
         {...rest}
       />
     </FieldShell>

@@ -118,7 +118,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           <div className="auth-module-grid" aria-label="Workspace areas">
             <div className="auth-module auth-module-primary"><span>01 / {authText(locale, 'CHAT')}</span><strong>{authText(locale, 'AI workspace')}</strong><small>{authText(locale, 'Conversations and ongoing work')}</small></div>
             <div className="auth-module"><span>02 / {authText(locale, 'MODELS')}</span><strong>{authText(locale, 'Model Library')}</strong></div>
-            <div className="auth-module"><span>04 / {authText(locale, 'CONNECTORS')}</span><strong>{authText(locale, 'Connected services')}</strong></div>
+            <div className="auth-module"><span>03 / {authText(locale, 'CONNECTORS')}</span><strong>{authText(locale, 'Connected services')}</strong></div>
           </div>
           <div className="auth-intro-foot"><span>NEFTIS / V2</span><span>{authText(locale, 'YOUR WORKSPACE, YOUR SETUP')}</span></div>
         </section>

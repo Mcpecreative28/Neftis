@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
-import { AppShell } from '@/components/shell';
+import WorkspaceShell, { WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
 import { Button, Input, Switch } from '@/components/ui';
-import { deleteMemory, listMemory, saveMemory, uid } from '@/lib/workspace/storage';
+import { listMemory, saveMemory, uid } from '@/lib/workspace/storage';
 import type { MemoryItem } from '@/lib/workspace/types';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 
@@ -161,58 +161,52 @@ export default function MemoryManager() {
   const name = session.user.name || session.user.email?.split('@')[0] || 'User';
 
   return (
-    <AppShell user={{ name, email: session.user.email }} title={t.title}>
-      <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[var(--tracking-wide)] text-[var(--muted)]">{t.eyebrow}</p>
-        <h1 className="mt-1 text-[var(--text-lg)] font-semibold tracking-[var(--tracking-tight)]">{t.title}</h1>
-        <p className="mt-1 text-[var(--text-sm)] text-[var(--text-secondary)]">{t.subtitle}</p>
-        <div className="mt-5"><Button type="button" onClick={() => setDraft(emptyDraft())}>{t.add}</Button></div>
-        {error && <p role="status" className="mt-3 text-[var(--text-sm)] text-red-500">{error}</p>}
-        {draft && (
-          <div className="mt-4 rounded-[var(--radius-lg)] border border-[var(--line)] bg-[var(--surface)] p-4">
-            <div className="flex flex-col gap-3">
-              <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder={t.titlePh} />
-              <textarea value={draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} placeholder={t.contentPh} rows={4}
-                className="w-full rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[var(--text-sm)] outline-none focus:border-[var(--accent)]" />
-              <Input value={draft.tags} onChange={(e) => setDraft({ ...draft, tags: e.target.value })} placeholder={t.tagsPh} />
-              <label className="flex items-center gap-2 text-[var(--text-sm)]">
-                <Switch checked={draft.enabled} onCheckedChange={(v) => setDraft({ ...draft, enabled: v })} />
-                {t.enabled}
-              </label>
-              <div className="flex gap-2">
-                <Button type="button" loading={saving} onClick={save}>{t.save}</Button>
-                <Button type="button" variant="ghost" onClick={() => setDraft(null)}>{t.cancel}</Button>
+    <WorkspaceShell active="/memory" user={{ name, email: session.user.email }} hideHeader>
+      <section className="nw-content nw-page-content">
+        <WorkspacePageHeader eyebrow={t.eyebrow} title={t.title} description={t.subtitle} actions={<Button type="button" onClick={() => setDraft(emptyDraft())}>{t.add}</Button>} />
+        <div className="nf-wm">
+          {error && <p role="status" className="nf-wm-error">{error}</p>}
+          {draft && (
+            <div className="nf-wm-form">
+              <div className="flex flex-col gap-3">
+                <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder={t.titlePh} aria-label={t.titlePh} />
+                <textarea value={draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} placeholder={t.contentPh} rows={4} aria-label={t.contentPh} className="ui-textarea" />
+                <Input value={draft.tags} onChange={(e) => setDraft({ ...draft, tags: e.target.value })} placeholder={t.tagsPh} aria-label={t.tagsPh} />
+                <label className="nf-wm-toggle">
+                  <Switch checked={draft.enabled} onCheckedChange={(v) => setDraft({ ...draft, enabled: v })} />
+                  {t.enabled}
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" loading={saving} onClick={save}>{t.save}</Button>
+                  <Button type="button" variant="ghost" onClick={() => setDraft(null)}>{t.cancel}</Button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-        <ul className="mt-6 flex flex-col gap-2">
-          {ready && items.length === 0 && !draft && (
-            <li className="rounded-[var(--radius-md)] border border-dashed border-[var(--line)] px-4 py-8 text-center text-[var(--text-sm)] text-[var(--muted)]">{t.empty}</li>
           )}
-          {items.map((m) => (
-            <li key={m.id} className="rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--surface)] p-4">
-              <div className="flex items-start gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-medium text-[var(--text)]">{m.title}</h2>
-                    {!m.enabled && <span className="rounded-full bg-[var(--bg)] px-2 py-0.5 text-[10px] text-[var(--muted)]">off</span>}
+          <ul className="nf-wm-list">
+            {ready && items.length === 0 && !draft && <li className="nf-wm-empty">{t.empty}</li>}
+            {items.map((m) => (
+              <li key={m.id} className="nf-wm-card">
+                <div className="nf-wm-copy">
+                  <div className="nf-wm-head">
+                    <h2>{m.title}</h2>
+                    {!m.enabled && <span className="nf-wm-chip">off</span>}
                   </div>
-                  <p className="mt-1 whitespace-pre-wrap text-[var(--text-sm)] text-[var(--text-secondary)]">{m.content}</p>
-                  {m.tags.length > 0 && <p className="mt-2 text-[10px] text-[var(--muted)]">{m.tags.join(' · ')}</p>}
+                  <p className="nf-wm-body">{m.content}</p>
+                  {m.tags.length > 0 && <p className="nf-wm-meta">{m.tags.join(' · ')}</p>}
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-2">
+                <div className="nf-wm-side">
                   <Switch checked={m.enabled} disabled={saving} onCheckedChange={() => void persist({ ...m, enabled: !m.enabled, updatedAt: Date.now() })} label={t.enabled} />
-                  <div className="flex gap-1">
-                    <button type="button" disabled={saving} className="text-[var(--text-xs)] text-[var(--accent)]" onClick={() => setDraft({ id: m.id, title: m.title, content: m.content, tags: m.tags.join(', '), enabled: m.enabled })}>{t.edit}</button>
-                    <button type="button" disabled={saving} className="text-[var(--text-xs)] text-[var(--muted)] hover:text-red-500" onClick={() => void remove(m.id)}>{t.remove}</button>
+                  <div className="nf-wm-actions">
+                    <button type="button" disabled={saving} className="nf-wm-link" onClick={() => setDraft({ id: m.id, title: m.title, content: m.content, tags: m.tags.join(', '), enabled: m.enabled })}>{t.edit}</button>
+                    <button type="button" disabled={saving} className="nf-wm-link is-danger" onClick={() => void remove(m.id)}>{t.remove}</button>
                   </div>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </AppShell>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </WorkspaceShell>
   );
 }

@@ -12,17 +12,17 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   loading?: boolean;
 };
 
-const base = 'inline-flex select-none items-center justify-center gap-2 rounded-[var(--radius-control)] font-medium transition duration-200 ease-[var(--easing)] disabled:cursor-not-allowed disabled:opacity-55 active:scale-[.98]';
+const base = 'inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.005em] transition duration-200 ease-[var(--easing)] disabled:cursor-not-allowed disabled:opacity-55 active:scale-[.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_22%,transparent)]';
 
 const variantClass: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-accent-ink hover:brightness-95',
-  ghost: 'border border-line bg-surface text-text hover:bg-surface-2',
+  primary: 'ui-primary-action hover:brightness-105',
+  ghost: 'border border-[color-mix(in_srgb,var(--line)_70%,transparent)] bg-transparent text-[var(--text)] hover:border-[var(--accent-border)] hover:bg-[color-mix(in_srgb,var(--surface-2)_75%,transparent)]',
   danger: 'border border-danger bg-transparent text-danger hover:bg-danger/10',
 };
 
 const sizeClass: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs',
-  md: 'h-10 px-4 text-sm',
+  sm: 'h-8 px-3.5 text-xs',
+  md: 'h-[42px] px-5 text-[13px]',
 };
 
 /** Primary action control. Label must be a verb ("Simpan", "Tes koneksi"). */
