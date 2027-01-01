@@ -5,7 +5,7 @@ import type { Chat, Conn, Level, Msg, Stats, Step } from './types';
 import type { Att } from './files';
 import type { View } from './ChatSidebar';
 import type { T } from './i18n';
-import type { Ev } from './stream';
+import { readEvents, type Ev } from './stream';
 
 type RunnerDependencies = {
   signedIn: boolean;
@@ -173,6 +173,7 @@ export async function runChat(
     const ctl = new AbortController();
     abortRef.current = ctl;
     let jobId = existingJobId ?? '';
+    let direct = false;
     try {
       if (!jobId) {
         const queued = await fetch('/api/jobs', {
@@ -182,61 +183,81 @@ export async function runChat(
           body: body(history, buildSystem(history[history.length - 1]?.prefix), level),
         });
         if (!queued.ok) {
-          const data = (await queued.json().catch(() => ({}))) as { error?: string };
-          throw new Error(data.error || 'Unable to start background job (' + queued.status + ')');
+          const data = (await queued.json().catch(() => ({}))) as { code?: string; error?: string };
+          if (queued.status === 503 && (data.code === 'JOBS_START_FAILED' || data.code === 'JOBS_CONFIGURATION_MISSING')) {
+            direct = true;
+          } else {
+            throw new Error(data.error || 'Unable to start background job (' + queued.status + ')');
+          }
+        } else {
+          const data = (await queued.json()) as { jobId?: string };
+          if (!data.jobId) throw new Error('The server did not return a job ID.');
+          jobId = data.jobId;
         }
-        const data = (await queued.json()) as { jobId?: string };
-        if (!data.jobId) throw new Error('The server did not return a job ID.');
-        jobId = data.jobId;
       }
-      setChats((cs) => cs.map((item) => item.id === id ? { ...item, updatedAt: Date.now(), jobId, jobStatus: 'running', err: undefined } : item));
+      if (!direct) {
+        setChats((cs) => cs.map((item) => item.id === id ? { ...item, updatedAt: Date.now(), jobId, jobStatus: 'running', err: undefined } : item));
 
-      let cursor = 0;
-      while (!ctl.signal.aborted) {
-        const res = await fetch('/api/jobs/' + encodeURIComponent(jobId), { cache: 'no-store', signal: ctl.signal });
-        if (!res.ok) {
-          const data = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(data.error || 'Unable to read background job (' + res.status + ')');
-        }
-        const snapshot = (await res.json()) as {
-          status: 'queued' | 'running' | 'completed' | 'failed' | 'canceled';
-          events?: Ev[];
-          text?: string;
-          thinking?: string;
-          error?: string | null;
-          stats?: Stats | null;
-        };
-        const events = Array.isArray(snapshot.events) ? snapshot.events : [];
-        while (cursor < events.length) handle(events[cursor++]);
-        if (typeof snapshot.text === 'string' && snapshot.text.length >= text.length) {
-          if (snapshot.text.length > text.length && !writing) { close(); writing = true; push({ kind: 'write', text: t('sWrite') }); }
-          text = snapshot.text;
-        }
-        if (typeof snapshot.thinking === 'string' && snapshot.thinking.trim()) {
-          if (!(steps[steps.length - 1]?.kind === 'think' && steps[steps.length - 1]?.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
-          think = snapshot.thinking.slice(-12000);
-          writing = false;
-        }
-        if (snapshot.stats) stats = snapshot.stats;
-        schedule();
+        let cursor = 0;
+        while (!ctl.signal.aborted) {
+          const res = await fetch('/api/jobs/' + encodeURIComponent(jobId), { cache: 'no-store', signal: ctl.signal });
+          if (!res.ok) {
+            const data = (await res.json().catch(() => ({}))) as { error?: string };
+            throw new Error(data.error || 'Unable to read background job (' + res.status + ')');
+          }
+          const snapshot = (await res.json()) as {
+            status: 'queued' | 'running' | 'completed' | 'failed' | 'canceled';
+            events?: Ev[];
+            text?: string;
+            thinking?: string;
+            error?: string | null;
+            stats?: Stats | null;
+          };
+          const events = Array.isArray(snapshot.events) ? snapshot.events : [];
+          while (cursor < events.length) handle(events[cursor++]);
+          if (typeof snapshot.text === 'string' && snapshot.text.length >= text.length) {
+            if (snapshot.text.length > text.length && !writing) { close(); writing = true; push({ kind: 'write', text: t('sWrite') }); }
+            text = snapshot.text;
+          }
+          if (typeof snapshot.thinking === 'string' && snapshot.thinking.trim()) {
+            if (!(steps[steps.length - 1]?.kind === 'think' && steps[steps.length - 1]?.state === 'run')) { close(); push({ kind: 'think', text: t('sThink') }); }
+            think = snapshot.thinking.slice(-12000);
+            writing = false;
+          }
+          if (snapshot.stats) stats = snapshot.stats;
+          schedule();
 
-        if (snapshot.status === 'completed') break;
-        if (snapshot.status === 'canceled') { canceled = true; break; }
-        if (snapshot.status === 'failed') {
-          failed = snapshot.error || t('failed');
-          break;
+          if (snapshot.status === 'completed') break;
+          if (snapshot.status === 'canceled') { canceled = true; break; }
+          if (snapshot.status === 'failed') {
+            failed = snapshot.error || t('failed');
+            break;
+          }
+          await new Promise<void>((resolve) => {
+            const timer = window.setTimeout(resolve, 600);
+            ctl.signal.addEventListener('abort', () => { window.clearTimeout(timer); resolve(); }, { once: true });
+          });
         }
-        await new Promise<void>((resolve) => {
-          const timer = window.setTimeout(resolve, 600);
-          ctl.signal.addEventListener('abort', () => { window.clearTimeout(timer); resolve(); }, { once: true });
+      } else {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctl.signal,
+          body: body(history, buildSystem(history[history.length - 1]?.prefix), level),
         });
+        if (!res.ok || !res.body) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(data.error || 'Unable to reach the chat service (' + res.status + ')');
+        }
+        await readEvents(res.body, handle);
+        schedule();
       }
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) failed = e instanceof Error ? e.message : t('failed');
     }
     if (raf) cancelAnimationFrame(raf);
     if (ctl.signal.aborted) {
-      setChats((cs) => cs.map((item) => item.id === id ? { ...item, updatedAt: Date.now(), jobId, jobStatus: item.jobStatus === 'canceled' ? 'canceled' : 'running' } : item));
+      setChats((cs) => cs.map((item) => item.id === id ? { ...item, updatedAt: Date.now(), jobId, jobStatus: item.jobStatus === 'canceled' || !jobId ? 'canceled' : 'running' } : item));
       setBusy(false);
       abortRef.current = null;
       return;
