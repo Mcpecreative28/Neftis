@@ -21,7 +21,7 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | Panel admin, pengumuman bansos, notifikasi, usage, mode berpikir tenang, layar penuh & PWA | `feat/admin-announcements-thinking-usage` | [#156](https://github.com/Mcpecreative28/Neftis/pull/156) | MERGED (`47266be`) |
 | Landing publik editorial, About, FAQ, dan pengerasan keamanan | `feat/landing-about-faq-security` | [#157](https://github.com/Mcpecreative28/Neftis/pull/157) | MERGED |
 | Unifikasi Editorial Paper, viewport mobile, pencarian global, plugins/skills/connectors, pengerasan keamanan | `feat/editorial-unification-security-audit` | [#158](https://github.com/Mcpecreative28/Neftis/pull/158) | MERGED (`107ae3f`) |
-| Gerak halus, mode imersif stabil, morph mic-ke-kirim, select kustom | `feat/motion-viewport-polish` | — | Sedang dikerjakan |
+| Gerak halus, mode imersif stabil, morph mic-ke-kirim, select kustom | `feat/motion-viewport-polish` | [#159](https://github.com/Mcpecreative28/Neftis/pull/159) | OPEN — menunggu review/merge |
 
 Branch kerja aktif: `feat/motion-viewport-polish` (dibuat dari `origin/main` setelah merge PR #158, commit `107ae3f`).
 
