@@ -7,6 +7,7 @@ import { copy } from './copy';
 import PublicHeader from './PublicHeader';
 import PublicFooter from './PublicFooter';
 import { DocumentFragment, HeroWorkspace, ProviderFragment, ShowcaseFragment, ThinkingFragment } from './UiFragments';
+import { BrandMark } from './BrandMark';
 
 export default function LandingPage() {
   const { locale } = useLocale();
@@ -39,11 +40,14 @@ export default function LandingPage() {
         <section className="nf-hero">
           <div className="nf-container nf-hero-inner">
             <div className="nf-hero-copy">
-              <span className="nf-hero-badge">{ui.badge}</span>
-              <h1 className="nf-hero-title">{landing.headline.join(' ')}</h1>
+              <span className="nf-hero-badge"><span className="nf-hero-badge-dot" aria-hidden="true" />{ui.badge}</span>
+              <h1 className="nf-hero-title">
+                <span>{landing.headline[0]}</span>{' '}
+                <span className="nf-hero-accent">{landing.headline.slice(1).join(' ')}</span>
+              </h1>
               <p className="nf-hero-standfirst">{landing.standfirst}</p>
               <div className="nf-hero-actions">
-                <Link href="/ai" className="nf-button nf-button--primary">{landing.cta}</Link>
+                <Link href="/ai" className="nf-button nf-button--primary">{landing.cta}<span className="nf-button-arrow" aria-hidden="true">→</span></Link>
                 <Link href="/faq" className="nf-button nf-button--soft">{landing.showcase.secondary}</Link>
               </div>
               <dl className="nf-hero-facts">
@@ -219,6 +223,7 @@ export default function LandingPage() {
         <section className="nf-close" aria-labelledby="nf-close-title">
           <div className="nf-container">
             <div className="nf-close-inner">
+              <span className="nf-close-mark" aria-hidden="true"><BrandMark /></span>
               <h2 id="nf-close-title" className="nf-close-title">{landing.closeHeadline.join(' ')}</h2>
               <p>{landing.closeBody}</p>
               <Link href="/ai" className="nf-button nf-button--primary">{landing.closeButton}</Link>

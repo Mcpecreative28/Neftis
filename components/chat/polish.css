@@ -176,3 +176,204 @@
   .nf .nf-plugin-hero > div:nth-child(2) { flex: none; }
   .nf .nf-plugin-add-link { grid-column: 1 / -1; justify-content: center; width: 100%; }
 }
+
+/* ---------------------------------------------------------------------------
+ * Mobile workspace breathing room
+ * Loaded last: replaces the tight overrides in prism.css for phones without
+ * changing desktop density or the shared palette.
+ * ------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .nf.nf-app-shell .nf-conversation-scroll { padding: 18px 16px 12px !important; }
+  .nf.nf-app-shell .nf-message-stream { gap: 22px !important; padding: 18px 2px 26px; }
+  .nf.nf-app-shell .nf-welcome {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100% !important;
+    max-width: 620px !important;
+    gap: 24px !important;
+    margin: 0 auto;
+    padding: 26px 2px 16px !important;
+  }
+  .nf.nf-app-shell .nf-welcome-copy { gap: 12px !important; max-width: none; }
+  .nf.nf-app-shell .nf-welcome-brand {
+    gap: 9px;
+    padding: 5px 12px 5px 9px;
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 64%, transparent);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .nf.nf-app-shell .nf-welcome-brand svg { width: 19px; height: 19px; }
+  .nf.nf-app-shell .nf-welcome-title {
+    max-width: 15ch;
+    font-size: clamp(30px, 8.4vw, 38px) !important;
+    line-height: 1.08 !important;
+    letter-spacing: -0.045em !important;
+  }
+  .nf.nf-app-shell .nf-welcome-copy > p {
+    max-width: 38ch;
+    font-size: 13px !important;
+    line-height: 1.65 !important;
+  }
+  .nf.nf-app-shell .nf-suggestion-list { grid-template-columns: 1fr !important; gap: 10px !important; }
+  .nf.nf-app-shell .nf-suggestion-card {
+    grid-template-columns: 40px minmax(0, 1fr) 18px !important;
+    gap: 12px !important;
+    min-height: 74px !important;
+    padding: 13px 14px !important;
+    border-color: var(--line) !important;
+    border-radius: 16px !important;
+    background: var(--surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 0 10px 26px -24px rgba(8, 40, 46, 0.42) !important;
+  }
+  .nf.nf-app-shell .nf-suggestion-index { display: none !important; }
+  .nf.nf-app-shell .nf-suggestion-icon {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+  }
+  .nf.nf-app-shell .nf-suggestion-copy { gap: 4px; }
+  .nf.nf-app-shell .nf-suggestion-copy strong { font-size: 13.5px !important; font-weight: 650; }
+  .nf.nf-app-shell .nf-suggestion-copy small { font-size: 12px !important; line-height: 1.5 !important; }
+  .nf.nf-app-shell .nf-suggestion-arrow { width: 17px; height: 17px; }
+  .nf.nf-app-shell .nf-composer-dock { padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 12px) !important; }
+  .nf.nf-app-shell .nf-composer {
+    padding: 12px 12px 10px !important;
+    border-radius: 22px !important;
+    background: var(--surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 0 16px 36px -28px rgba(6, 35, 40, 0.45), 0 2px 6px -2px rgba(6, 35, 40, 0.08) !important;
+  }
+  .nf.nf-app-shell .nf-composer-input {
+    min-height: 44px !important;
+    padding: 6px 4px !important;
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+  }
+  .nf.nf-app-shell .nf-composer-controls { min-height: 38px; gap: 8px; margin-top: 6px !important; }
+  .nf.nf-app-shell .nf-composer-controls .nf-attach-trigger,
+  .nf.nf-app-shell .nf-composer-controls .nf-composer-action {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    border-radius: 50% !important;
+  }
+  .nf.nf-app-shell .nf-mode-trigger { height: 38px !important; padding: 0 11px !important; font-size: 12px !important; }
+  .nf.nf-app-shell .nf-composer-selects { margin-bottom: 8px; }
+}
+
+@media (max-width: 767px) and (max-height: 640px) {
+  .nf.nf-app-shell .nf-welcome { gap: 18px !important; padding-top: 16px !important; }
+  .nf.nf-app-shell .nf-welcome-title { font-size: clamp(26px, 7.3vw, 32px) !important; }
+  .nf.nf-app-shell .nf-suggestion-card { min-height: 64px !important; padding: 10px 12px !important; }
+  .nf.nf-app-shell .nf-suggestion-icon { width: 36px !important; height: 36px !important; }
+  .nf.nf-app-shell .nf-composer-input { min-height: 38px !important; }
+}
+
+/* ---------------------------------------------------------------------------
+ * Fullscreen on phones: the app topbar collapses completely. Native Fullscreen
+ * API removes Chrome's toolbar; here the app keeps only small floating chips
+ * for menu, quick settings, and exit so content starts right under the status
+ * bar without a second bar eating vertical space.
+ * ------------------------------------------------------------------------- */
+@keyframes nf-fs-chip-in {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 767px) {
+  html.nf-fullscreen .nf.nf-app-shell > .nf-main {
+    grid-template-rows: 0 minmax(0, 1fr) auto !important;
+  }
+  html.nf-fullscreen .nf.nf-app-shell > .nf-main:has(> .announce-strip) {
+    grid-template-rows: 0 auto minmax(0, 1fr) auto !important;
+  }
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar {
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-bottom: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    z-index: 46;
+  }
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar h1 { display: none !important; }
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar .nf-desktop-header-controls { display: none !important; }
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar .nf-menu-button,
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar > .nf-header-actions {
+    position: fixed !important;
+    z-index: 47;
+  }
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar .nf-menu-button {
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+    left: max(10px, env(safe-area-inset-left, 0px)) !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    border: 1px solid color-mix(in srgb, var(--line) 72%, transparent) !important;
+    border-radius: 50% !important;
+    background: color-mix(in srgb, var(--surface) 82%, transparent) !important;
+    color: var(--text) !important;
+    box-shadow: 0 10px 26px -18px rgba(5, 30, 34, 0.55) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    animation: nf-fs-chip-in 0.26s var(--ease-out) both;
+  }
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar > .nf-header-actions {
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    margin: 0 !important;
+    gap: 8px !important;
+    pointer-events: auto;
+    transform-origin: top right;
+    animation: nf-fs-chip-in 0.26s var(--ease-out) both;
+  }
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar .nf-mobile-more,
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar .nf-fullscreen-toggle {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    border: 1px solid color-mix(in srgb, var(--line) 72%, transparent) !important;
+    border-radius: 50% !important;
+    background: color-mix(in srgb, var(--surface) 82%, transparent) !important;
+    color: var(--text) !important;
+    box-shadow: 0 10px 26px -18px rgba(5, 30, 34, 0.55) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar .nf-fullscreen-toggle[aria-pressed="true"] {
+    border-color: var(--accent-border) !important;
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface)) !important;
+    color: var(--accent) !important;
+  }
+  html.nf-fullscreen .nf.nf-app-shell .announce-strip {
+    margin-top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+  }
+  html.nf-fullscreen .nf.nf-app-shell .nf-conversation-scroll {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+  }
+  html.nf-fullscreen .nf.nf-app-shell .nf-welcome { padding-top: 10px !important; }
+  html.nf-fullscreen .nf.nf-app-shell .nf-view-slot > .nf-settings-page,
+  html.nf-fullscreen .nf.nf-app-shell .nf-view-slot > .ch-page {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 58px) !important;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 640px) {
+  html.nf-fullscreen .nf.nf-app-shell .nf-welcome { padding-top: 6px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar .nf-menu-button,
+  html.nf-fullscreen .nf.nf-app-shell .nf-topbar > .nf-header-actions { animation: none !important; }
+}
