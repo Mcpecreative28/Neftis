@@ -58,8 +58,19 @@
 }
 
 /* ---------- Smooth switch between styles (colour properties only) ---------- */
-html.theme-switching, html.theme-switching * {
-  transition: background-color .18s ease, border-color .18s ease, color .18s ease !important;
+html.theme-switching,
+html.theme-switching body,
+html.theme-switching .nf,
+html.theme-switching .ws-root,
+html.theme-switching .nf-site {
+  transition: background-color .28s ease, color .24s ease, border-color .24s ease, fill .24s ease, stroke .24s ease !important;
+}
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition-property: background-color, border-color, color, fill, stroke !important;
+  transition-duration: .24s !important;
+  transition-timing-function: ease !important;
 }
 
 /* ---------- Style picker in Settings → Appearance ---------- */

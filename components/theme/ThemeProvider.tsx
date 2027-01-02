@@ -48,6 +48,7 @@ const ACCENT_KEY = 'neftis:accent:v1';
 const PALETTE_KEY = 'neftis:palette:v1';
 const DEFAULT_PALETTE: PaletteName = 'neftis';
 const listeners = new Set<() => void>();
+let themeSwitchTimer: number | null = null;
 
 function isTheme(value: string | null): value is ThemeMode {
   return value === 'system' || value === 'light' || value === 'dark';
@@ -83,9 +84,14 @@ function subscribe(callback: () => void) {
 
 function notify() {
   // Briefly enable colour transitions so switching styles fades instead of jumping.
+  // A single timer prevents rapid toggles from clearing the class mid-transition.
   const root = document.documentElement;
   root.classList.add('theme-switching');
-  window.setTimeout(() => root.classList.remove('theme-switching'), 260);
+  if (themeSwitchTimer !== null) window.clearTimeout(themeSwitchTimer);
+  themeSwitchTimer = window.setTimeout(() => {
+    root.classList.remove('theme-switching');
+    themeSwitchTimer = null;
+  }, 340);
   listeners.forEach((callback) => callback());
 }
 

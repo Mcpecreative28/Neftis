@@ -12,7 +12,11 @@ export default function FullscreenToggle({ lang = 'id', className = '' }: Props)
   useEffect(() => {
     const doc = document as Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null };
     const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
-    const sync = () => setActive(Boolean(document.fullscreenElement ?? doc.webkitFullscreenElement));
+    const sync = () => {
+      const next = Boolean(document.fullscreenElement ?? doc.webkitFullscreenElement);
+      setActive(next);
+      document.documentElement.classList.toggle('nf-fullscreen', next);
+    };
     const timer = window.setTimeout(() => {
       setSupported(Boolean(doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled ?? root.requestFullscreen ?? root.webkitRequestFullscreen));
       sync();
@@ -23,6 +27,9 @@ export default function FullscreenToggle({ lang = 'id', className = '' }: Props)
       window.clearTimeout(timer);
       document.removeEventListener('fullscreenchange', sync);
       document.removeEventListener('webkitfullscreenchange', sync);
+      if (!(document.fullscreenElement ?? doc.webkitFullscreenElement)) {
+        document.documentElement.classList.remove('nf-fullscreen');
+      }
     };
   }, []);
 
@@ -51,8 +58,11 @@ export default function FullscreenToggle({ lang = 'id', className = '' }: Props)
     : (id ? 'Full screen' : 'Layar penuh');
 
   return (
-    <button type='button' className={className} aria-label={label} title={label} aria-pressed={active} onClick={toggle}>
-      <Icon name={active ? 'minimize' : 'maximize'} />
+    <button type='button' className={'nf-fullscreen-toggle ' + className} aria-label={label} title={label} aria-pressed={active} onClick={toggle}>
+      <span className='nf-fs-icons' aria-hidden='true'>
+        <span className='nf-fs-icon nf-fs-icon-max'><Icon name='maximize' /></span>
+        <span className='nf-fs-icon nf-fs-icon-min'><Icon name='minimize' /></span>
+      </span>
     </button>
   );
 }

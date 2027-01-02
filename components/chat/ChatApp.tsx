@@ -47,6 +47,7 @@ import './extras.css';
 import './chat-layout.css';
 import './prism.css';
 import './generation.css';
+import './polish.css';
 
 const currentTime = () => Date.now();
 const shortModelName = (id: string) => {
@@ -521,11 +522,15 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           </>
         )}
 
-        {view === 'models' && <ModelsPanel t={t} conns={conns} setConns={setConns} prefs={prefs} setPrefs={setPrefs} toast={toast} loadError={connLoadError} loading={connLoading && signedIn && !authPending} onRetry={() => void loadConns()} />}
-        {view === 'connectors' && <ConnectorHub selectedId={initialConnector} servers={mcps} setServers={setMcps} loading={mcpLoading && signedIn && !authPending} loadError={mcpLoadError} onRetry={() => void loadMcps()} />}
-        {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} onImportRepo={importSkillRepo} />}
-        {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
-        {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
+        {view !== 'chat' && (
+          <div key={view} className='nf-view-slot'>
+            {view === 'models' && <ModelsPanel t={t} conns={conns} setConns={setConns} prefs={prefs} setPrefs={setPrefs} toast={toast} loadError={connLoadError} loading={connLoading && signedIn && !authPending} onRetry={() => void loadConns()} />}
+            {view === 'connectors' && <ConnectorHub selectedId={initialConnector} servers={mcps} setServers={setMcps} loading={mcpLoading && signedIn && !authPending} loadError={mcpLoadError} onRetry={() => void loadMcps()} />}
+            {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} onImportRepo={importSkillRepo} />}
+            {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
+            {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
+          </div>
+        )}
 
         <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} placeholder={lang.toLowerCase().startsWith('id') ? 'Cari chat, konektor, skill, plugin, halaman…' : 'Search chats, connectors, skills, plugins, pages…'} />
         <ChatOverlays

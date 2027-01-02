@@ -1,0 +1,160 @@
+/* Motion layer for chat: loaded after generation.css so it owns composer and
+   select transitions without fighting the older glass overrides. */
+
+/* ---------- Custom select ---------- */
+.nf .nf-select-trigger {
+  transition: border-color .2s ease, background-color .22s ease, box-shadow .26s ease, color .2s ease, transform .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+.nf .nf-select-trigger.is-open {
+  border-color: var(--acc-border, var(--accent-border)) !important;
+  background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc, var(--accent)) 12%, transparent), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.nf-select-trigger .nf-select-chevron {
+  rotate: 0deg;
+  transition: rotate .34s cubic-bezier(.34, 1.56, .64, 1), transform .34s cubic-bezier(.34, 1.56, .64, 1), opacity .2s ease;
+}
+.nf-select-trigger.is-open .nf-select-chevron {
+  rotate: 180deg !important;
+  transform: none !important;
+  opacity: .92;
+}
+.nf-select-menu {
+  --nf-menu-shift: -6px;
+  transform-origin: top left;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  animation: nf-select-in .2s cubic-bezier(.22, 1, .36, 1) both !important;
+  contain: layout paint;
+  will-change: transform, opacity;
+}
+.nf-select-menu.is-up { --nf-menu-shift: 6px; transform-origin: bottom left; }
+.nf-select-menu.is-align-right { transform-origin: top right; }
+.nf-select-menu.is-up.is-align-right { transform-origin: bottom right; }
+.nf-select-menu[data-state="closing"] {
+  animation: nf-select-out .14s cubic-bezier(.4, 0, 1, 1) both !important;
+  pointer-events: none;
+}
+.nf-select-menu .nf-select-option {
+  animation: nf-select-option-in .24s cubic-bezier(.22, 1, .36, 1) both;
+  animation-delay: calc(var(--nf-opt, 0) * 12ms);
+}
+.nf-select-menu[data-state="closing"] .nf-select-option { animation: none; }
+.nf-select-menu .nf-select-option:active { transform: scale(.985); }
+
+@keyframes nf-select-in {
+  from { opacity: 0; scale: .955; translate: 0 var(--nf-menu-shift); }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes nf-select-out {
+  from { opacity: 1; scale: 1; translate: 0 0; }
+  to { opacity: 0; scale: .975; translate: 0 var(--nf-menu-shift); }
+}
+@keyframes nf-select-option-in {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* ---------- Composer mic -> send morph ---------- */
+.nf.nf-app-shell .nf-morph-action {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  background: color-mix(in srgb, var(--surface) 70%, transparent) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+  transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), border-color .2s ease, color .2s ease, box-shadow .24s ease !important;
+}
+.nf.nf-app-shell .nf-morph-action::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 50%;
+  background: var(--gradient-action, linear-gradient(135deg, var(--acc, var(--accent)), var(--acc2, var(--cyan))));
+  opacity: 0;
+  content: "";
+  pointer-events: none;
+  transform: scale(.78);
+  transition: opacity .22s ease, transform .3s cubic-bezier(.34, 1.56, .64, 1);
+}
+.nf.nf-app-shell .nf-morph-action.is-listening {
+  border-color: color-mix(in srgb, var(--acc3) 65%, var(--line)) !important;
+  background: color-mix(in srgb, var(--acc3) 9%, var(--panel2)) !important;
+  color: var(--acc3) !important;
+}
+.nf.nf-app-shell .nf-morph-action > .nf-morph-icons { position: relative; z-index: 1; }
+.nf.nf-app-shell .nf-morph-action:hover { transform: translateY(-1px); }
+.nf.nf-app-shell .nf-morph-action:active { transform: scale(.94); }
+.nf.nf-app-shell .nf-morph-action:disabled { cursor: not-allowed; opacity: .4; }
+.nf.nf-app-shell .nf-morph-action.is-send {
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--acc, var(--accent)) 72%, transparent), inset 0 1px 0 rgba(255, 255, 255, .32) !important;
+  animation: nf-morph-send-pop .36s cubic-bezier(.34, 1.56, .64, 1);
+}
+.nf.nf-app-shell .nf-morph-action.is-send:hover { border-color: transparent !important; color: #fff !important; }
+.nf.nf-app-shell .nf-morph-action.is-send::after { opacity: 1; transform: scale(1); }
+.nf-morph-ring {
+  position: absolute;
+  inset: -5px;
+  z-index: 2;
+  display: none;
+  border: 1px solid var(--acc, var(--accent));
+  border-radius: 50%;
+  pointer-events: none;
+}
+.nf-morph-action.is-send .nf-morph-ring { display: block; animation: nf-morph-send-ring .46s ease-out both; }
+.nf-morph-icons {
+  position: relative;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 50%;
+}
+.nf-morph-icon {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  will-change: transform, opacity;
+}
+.nf-morph-mic {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(0) scale(1);
+  transition: opacity .15s ease, transform .3s cubic-bezier(.22, 1, .36, 1);
+}
+.nf-morph-send {
+  opacity: 0;
+  transform: translate3d(-7px, 10px, 0) rotate(-38deg) scale(.5);
+  transition: opacity .14s ease, transform .28s cubic-bezier(.22, 1, .36, 1);
+}
+.nf-morph-action.is-send .nf-morph-mic {
+  opacity: 0;
+  transform: translate3d(6px, -11px, 0) rotate(30deg) scale(.5);
+}
+.nf-morph-action.is-send .nf-morph-send {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(0) scale(1);
+  transition: opacity .16s ease .03s, transform .42s cubic-bezier(.34, 1.56, .64, 1) .03s;
+}
+@keyframes nf-morph-send-pop {
+  0% { transform: scale(.9); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@keyframes nf-morph-send-ring {
+  from { opacity: .45; transform: scale(.78); }
+  to { opacity: 0; transform: scale(1.2); }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-select-trigger, .nf-select-chevron, .nf-select-menu, .nf-select-menu .nf-select-option,
+  .nf-morph-action, .nf-morph-action::after, .nf-morph-icon {
+    transition: none !important;
+    animation: none !important;
+  }
+  .nf-morph-action.is-send .nf-morph-ring { display: none; }
+}

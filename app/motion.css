@@ -1,0 +1,57 @@
+/* Shared soft page/view transitions. Transform + opacity only so compositing
+   stays cheap on low-end mobile devices. */
+
+@keyframes nf-route-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nf-view-in {
+  from { opacity: 0; transform: translate3d(0, 5px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.nf.nf-app-shell,
+.ws-root,
+.auth-page,
+.nf-site {
+  animation: nf-route-in .36s cubic-bezier(.22, 1, .36, 1) backwards;
+}
+
+.nf-view-slot {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  animation: nf-view-in .34s cubic-bezier(.22, 1, .36, 1) backwards;
+}
+.nf-view-slot > .nf-settings-page,
+.nf-view-slot > .ch-page {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+.nf-view-slot > .ch-page {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nf-main > .nf-conversation-wrap,
+.nf-main > .nf-composer {
+  animation: nf-view-in .34s cubic-bezier(.22, 1, .36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf.nf-app-shell,
+  .ws-root,
+  .auth-page,
+  .nf-site,
+  .nf-view-slot,
+  .nf-main > .nf-conversation-wrap,
+  .nf-main > .nf-composer {
+    animation: none !important;
+  }
+}

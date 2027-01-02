@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { resolveImmersive } from '@/lib/ui/immersive';
 
 const IMMERSIVE_CLASS = 'nf-immersive';
 const MOBILE_QUERY = '(max-width: 767px)';
@@ -26,12 +27,25 @@ export default function AppRuntime() {
     if (!root) return;
     const viewport = window.visualViewport;
     let frame = 0;
+    let lastHeight = -1;
+    let lastTop = -1;
     const apply = () => {
       frame = 0;
-      const height = Math.round(viewport?.height ?? window.innerHeight);
-      const top = Math.round(viewport?.offsetTop ?? 0);
-      root.style.setProperty('--nf-visual-height', `${height}px`);
-      root.style.setProperty('--nf-visual-top', `${Math.max(0, top)}px`);
+      const rawHeight = viewport?.height ?? window.innerHeight;
+      const height = Math.round(rawHeight);
+      // Mobile browsers report 0 or a tiny viewport for a frame while entering
+      // or leaving fullscreen. Ignore those frames instead of collapsing the app.
+      if (!Number.isFinite(height) || height < 120) return;
+      const rawTop = viewport?.offsetTop ?? 0;
+      const top = Math.round(Number.isFinite(rawTop) ? Math.max(0, rawTop) : 0);
+      if (height !== lastHeight) {
+        root.style.setProperty('--nf-visual-height', `${height}px`);
+        lastHeight = height;
+      }
+      if (top !== lastTop) {
+        root.style.setProperty('--nf-visual-top', `${top}px`);
+        lastTop = top;
+      }
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(apply);
@@ -41,12 +55,18 @@ export default function AppRuntime() {
     viewport?.addEventListener('scroll', schedule);
     window.addEventListener('resize', schedule);
     window.addEventListener('orientationchange', schedule);
+    document.addEventListener('fullscreenchange', schedule);
+    document.addEventListener('webkitfullscreenchange', schedule);
+    window.addEventListener('pageshow', schedule);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       viewport?.removeEventListener('resize', schedule);
       viewport?.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('orientationchange', schedule);
+      document.removeEventListener('fullscreenchange', schedule);
+      document.removeEventListener('webkitfullscreenchange', schedule);
+      window.removeEventListener('pageshow', schedule);
       root.style.removeProperty('--nf-visual-height');
       root.style.removeProperty('--nf-visual-top');
     };
@@ -66,13 +86,15 @@ export default function AppRuntime() {
 
     const mainScroller = (target: EventTarget | null): Element | null => {
       if (!(target instanceof Element)) return null;
-      if (target.closest('aside, .nf-sidebar, .nf-select-menu, .nf-menus, textarea, input, .nf-history-list')) return null;
-      if (target.matches('.ws-main')) return target;
-      if (target.closest('.nf-main')) {
-        const overflow = window.getComputedStyle(target).overflowY;
-        if (overflow === 'auto' || overflow === 'scroll') return target;
-      }
-      return null;
+      const candidate = target.matches('.ws-main, .nf-conversation-scroll, .nf-settings-page, .ch-page')
+        ? target
+        : target.closest('.ws-main, .nf-conversation-scroll, .nf-settings-page, .ch-page');
+      return candidate ?? null;
+    };
+
+    const isTyping = () => {
+      const active = document.activeElement;
+      return active instanceof HTMLElement && active.matches('textarea, input, [contenteditable="true"]');
     };
 
     const apply = () => {
@@ -80,14 +102,14 @@ export default function AppRuntime() {
       if (pendingY === null || !media.matches) return;
       const y = pendingY;
       pendingY = null;
-      const delta = y - lastY;
-      if (y <= 24) {
-        document.body.classList.remove(IMMERSIVE_CLASS);
-      } else if (delta > 10 && y > 72) {
-        document.body.classList.add(IMMERSIVE_CLASS);
-      } else if (delta < -8) {
-        document.body.classList.remove(IMMERSIVE_CLASS);
+      // Do not flicker the app bar while a field is focused (keyboard resize,
+      // caret scrolling, and textarea growth can emit synthetic scroll events).
+      if (isTyping()) {
+        lastY = y;
+        return;
       }
+      const next = resolveImmersive(document.body.classList.contains(IMMERSIVE_CLASS), y, lastY);
+      document.body.classList.toggle(IMMERSIVE_CLASS, next);
       lastY = y;
     };
 
@@ -117,7 +139,7 @@ export default function AppRuntime() {
       if (!media.matches) document.body.classList.remove(IMMERSIVE_CLASS);
     };
 
-    document.addEventListener('scroll', onScroll, true);
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     document.addEventListener('focusin', onFocus);
     media.addEventListener('change', onViewportChange);
     return () => {

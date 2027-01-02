@@ -136,11 +136,30 @@ export default function ChatComposer({
           <div className='flex-1 sm:hidden' />
           {busy ? (
             <button type='button' aria-label={t('stop')} data-tip={t('stop')} onClick={onStop} className='nf-composer-action grid size-11 place-items-center rounded-full border border-[var(--acc)] bg-[var(--panel2)] text-[var(--acc)]! transition hover:bg-[var(--acc)]/15'><Icon name='stop' className='size-5 fill-current' /></button>
-          ) : (!listening && (input.trim() || attachments.length > 0)) ? (
-            <button type='button' aria-label={t('send')} data-tip={t('send')} onClick={onSubmit} disabled={reading} className='nf-grad nf-composer-action grid size-11 place-items-center rounded-full text-[var(--accfg)]! shadow-lg shadow-[var(--acc)]/25 transition hover:scale-105 active:scale-95 disabled:opacity-40'><Icon name='send' className='size-5' stroke={2.2} /></button>
-          ) : (
-            <button type='button' aria-label={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} data-tip={listening ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input') : t('dictate')} onClick={onToggleMic} aria-pressed={listening} className={'nf-composer-action nf-mic-button grid size-11 place-items-center rounded-full border bg-[var(--panel2)] transition hover:border-[var(--acc)] ' + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}><Icon name='mic' className='size-5' /></button>
-          )}
+          ) : (() => {
+            const showSend = !listening && (Boolean(input.trim()) || attachments.length > 0);
+            const micLabel = listening
+              ? (lang.toLowerCase().startsWith('id') ? 'Hentikan input suara' : 'Stop voice input')
+              : t('dictate');
+            const actionLabel = showSend ? t('send') : micLabel;
+            return (
+              <button
+                type='button'
+                aria-label={actionLabel}
+                data-tip={actionLabel}
+                onClick={showSend ? onSubmit : onToggleMic}
+                disabled={showSend && reading}
+                aria-pressed={showSend ? undefined : listening}
+                className={'nf-composer-action nf-mic-button nf-morph-action grid size-11 place-items-center rounded-full border ' + (showSend ? 'is-send' : '') + (listening ? ' is-listening border-[var(--acc3)] text-[var(--acc3)]!' : ' border-[var(--line)] text-[var(--fg)]!')}
+              >
+                <span className='nf-morph-icons' aria-hidden='true'>
+                  <span className='nf-morph-icon nf-morph-mic'><Icon name='mic' className='size-5' /></span>
+                  <span className='nf-morph-icon nf-morph-send'><Icon name='send' className='size-5' stroke={2.2} /></span>
+                </span>
+                <span className='nf-morph-ring' aria-hidden='true' />
+              </button>
+            );
+          })()}
         </div>
       </div>
     </div>
