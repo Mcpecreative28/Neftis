@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog } from '@/components/ui';
+import { matchesSearch, scoreSearch } from '@/lib/search/normalize';
 
 export type CommandItem = {
   id: string;
@@ -10,6 +11,8 @@ export type CommandItem = {
   hint?: string;
   group?: string;
   keywords?: string;
+  /** Long-tail data (chats, connectors, tools, skills) appears only while a query is typed. */
+  idle?: boolean;
   action: () => void;
 };
 
@@ -38,26 +41,30 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((item) => {
-      const hay = `${item.label} ${item.hint ?? ''} ${item.keywords ?? ''} ${item.group ?? ''}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [items, query]);
-
-  // Group while keeping the flat index used by keyboard navigation.
-  const groups = useMemo(() => {
-    const out: { name: string; rows: { item: CommandItem; index: number }[] }[] = [];
-    filtered.forEach((item, index) => {
+  const search = useMemo(() => {
+    const q = query.trim();
+    const source = q ? items.filter((item) => matchesSearch(`${item.label} ${item.hint ?? ''} ${item.keywords ?? ''} ${item.group ?? ''}`, q)) : items.filter((item) => !item.idle);
+    const map = new Map<string, { name: string; rows: { item: CommandItem; score: number; order: number; index: number }[] }>();
+    source.forEach((item, order) => {
       const name = item.group ?? '';
-      const last = out[out.length - 1];
-      if (last && last.name === name) last.rows.push({ item, index });
-      else out.push({ name, rows: [{ item, index }] });
+      const hay = `${item.label} ${item.hint ?? ''} ${item.keywords ?? ''} ${item.group ?? ''}`;
+      const bucket = map.get(name) ?? { name, rows: [] };
+      bucket.rows.push({ item, score: q ? scoreSearch(item.label, hay, q) : 1, order, index: 0 });
+      map.set(name, bucket);
     });
-    return out;
-  }, [filtered]);
+    const groups = Array.from(map.values());
+    const flat: CommandItem[] = [];
+    for (const group of groups) {
+      group.rows.sort((a, b) => b.score - a.score || a.order - b.order);
+      for (const row of group.rows) {
+        row.index = flat.length;
+        flat.push(row.item);
+      }
+    }
+    return { groups, flat, hiddenIdle: q ? 0 : items.filter((item) => item.idle).length };
+  }, [items, query]);
+  const { groups, flat, hiddenIdle } = search;
+  const activeIndex = Math.min(active, Math.max(flat.length - 1, 0));
 
   useEffect(() => {
     if (!open) return;
@@ -85,13 +92,13 @@ export function CommandPalette({
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActive((i) => Math.min(i + 1, Math.max(filtered.length - 1, 0)));
+      setActive(Math.min(activeIndex + 1, Math.max(flat.length - 1, 0)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActive((i) => Math.max(i - 1, 0));
-    } else if (e.key === 'Enter' && filtered[active]) {
+      setActive(Math.max(activeIndex - 1, 0));
+    } else if (e.key === 'Enter' && flat[activeIndex]) {
       e.preventDefault();
-      run(filtered[active]);
+      run(flat[activeIndex]);
     }
   };
 
@@ -115,12 +122,12 @@ export function CommandPalette({
           role="combobox"
           aria-expanded
           aria-controls="command-palette-list"
-          aria-activedescendant={filtered[active] ? `cmd-${filtered[active].id}` : undefined}
+          aria-activedescendant={flat[activeIndex] ? `cmd-${flat[activeIndex].id}` : undefined}
         />
         <kbd className="hidden sm:inline-flex h-6 shrink-0 items-center rounded-full border border-[var(--line)] bg-[var(--panel2)] px-2 font-mono text-[10px] text-[var(--muted)]">esc</kbd>
       </div>
       <div ref={listRef} id="command-palette-list" role="listbox" className="max-h-[min(52dvh,380px)] overflow-auto overscroll-contain p-2">
-        {filtered.length === 0 && (
+        {flat.length === 0 && (
           <div className="flex flex-col items-center gap-1 px-4 py-8 text-center">
             <span className="text-[13px] font-medium text-[var(--text)]">Tidak ada hasil</span>
             <span className="text-[11.5px] text-[var(--muted)]">Coba kata lain seperti chat, model, atau pengaturan.</span>
@@ -139,14 +146,14 @@ export function CommandPalette({
                 id={`cmd-${item.id}`}
                 type="button"
                 role="option"
-                aria-selected={index === active}
-                data-active={index === active}
+                aria-selected={index === activeIndex}
+                data-active={index === activeIndex}
                 onMouseEnter={() => setActive(index)}
                 onClick={() => run(item)}
                 className={[
                   'flex w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2.5 text-left transition-colors',
                   'text-[13px]',
-                  index === active
+                  index === activeIndex
                     ? 'bg-[color-mix(in_srgb,var(--acc)_11%,transparent)] text-[var(--text)]'
                     : 'text-[var(--text-secondary)] hover:bg-[color-mix(in_srgb,var(--panel2)_75%,transparent)]',
                 ].join(' ')}
@@ -159,6 +166,11 @@ export function CommandPalette({
             ))}
           </div>
         ))}
+        {hiddenIdle > 0 && flat.length > 0 && (
+          <div className="px-3 pb-1 pt-2 text-[11px] text-[var(--muted)]">
+            Ketik untuk mencari {hiddenIdle} chat, konektor, plugin, skill, memori, dan item lainnya.
+          </div>
+        )}
       </div>
       <div className="flex items-center gap-4 border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)] px-4 py-2.5 text-[10.5px] text-[var(--muted)]">
         <span className="inline-flex items-center gap-1.5"><kbd className="font-mono">↑↓</kbd> navigasi</span>

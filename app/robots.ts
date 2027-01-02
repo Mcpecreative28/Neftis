@@ -5,8 +5,14 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [{
       userAgent: '*',
-      allow: ['/', '/about', '/faq'],
-      disallow: ['/api/', '/admin', '/ai', '/dashboard', '/profile', '/settings', '/projects', '/activity', '/artifacts', '/login', '/register', '/connectors', '/memory', '/studio', '/usage', '/skills', '/verify'],
+      allow: ['/', '/about', '/faq', '/login', '/register'],
+      // Auth screens stay crawlable so their noindex directive is visible;
+      // private workspace routes and APIs are not advertised to crawlers.
+      disallow: [
+        '/api/', '/admin', '/ai', '/dashboard', '/profile', '/settings', '/projects',
+        '/activity', '/artifacts', '/connectors', '/memory', '/studio', '/skills',
+        '/plugins', '/models', '/providers', '/personality',
+      ],
     }],
     sitemap: base + '/sitemap.xml',
   };

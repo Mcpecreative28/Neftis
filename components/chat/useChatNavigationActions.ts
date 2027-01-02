@@ -6,15 +6,20 @@ import type { Chat } from './types';
 import type { View } from './ChatSidebar';
 import type { Toast } from './ui';
 
-const CHAT_APP_VIEW_ROUTES = new Set(['/providers', '/personality', '/plugins']);
+const VIEW_ROUTES: Record<Exclude<View, 'chat'>, string> = {
+  models: '/providers',
+  connectors: '/connectors',
+  skills: '/skills',
+  plugins: '/plugins',
+  personality: '/personality',
+};
 
-export function syncChatUrl(chatId?: string | null) {
+export function syncChatUrl(chatId?: string | null, view: View = 'chat') {
   if (typeof window === 'undefined') return;
-  const path = window.location.pathname;
-  const isViewRoute = path === '/connectors' || path.startsWith('/connectors/') || CHAT_APP_VIEW_ROUTES.has(path);
-  if (!isViewRoute) return;
   const query = chatId ? `?chat=${encodeURIComponent(chatId)}` : '';
-  window.history.replaceState(null, '', `/${query}`);
+  const target = view === 'chat' ? `/ai${query}` : VIEW_ROUTES[view];
+  const current = window.location.pathname + window.location.search;
+  if (current !== target) window.history.replaceState(null, '', target);
 }
 
 type Dependencies = {
@@ -48,7 +53,7 @@ export function useChatNavigationActions(deps: Dependencies) {
   const openView = (view: View) => {
     setView(view);
     setMenu(false);
-    if (view === 'chat') syncChatUrl(activeId);
+    syncChatUrl(activeId, view);
   };
 
   const deleteChat = (id: string) => {

@@ -2638,3 +2638,90 @@
   .nf .nf-think-step-pulse,
   .nf .nf-think-live:before { animation: none !important; }
 }
+
+/* Editorial Paper pass for chat — shared palette, flat surfaces, larger labels. */
+.nf.nf-app-shell::before,
+.nf.nf-app-shell::after { display: none !important; content: none !important; }
+.nf { --font-display: var(--font-public, "Bricolage Grotesque"), var(--font-inter, Inter), sans-serif; }
+.nf.nf-app-shell { background: var(--bg) !important; }
+.nf.nf-app-shell > .nf-sidebar { background: var(--surface) !important; border-right: 1px solid var(--line) !important; box-shadow: none !important; }
+.nf.nf-app-shell .nf-sidebar-brand .nf-gradtext {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.nf.nf-app-shell .nf-new-chat {
+  min-height: 44px !important;
+  border-radius: 10px !important;
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+.nf.nf-app-shell .nf-sidebar-nav .nf-nav-item { min-height: 40px; border-radius: 9px; font-size: 13.5px !important; color: var(--text-secondary) !important; }
+.nf.nf-app-shell .nf-sidebar-nav .nf-nav-item:hover { background: var(--surface-2) !important; color: var(--text) !important; }
+.nf.nf-app-shell .nf-sidebar-nav .nf-nav-item.is-active { background: var(--accent-soft) !important; border-color: transparent !important; color: var(--text) !important; font-weight: 600; }
+.nf.nf-app-shell .nf-sidebar-nav .nf-nav-item.is-active::before { display: none; }
+.nf.nf-app-shell .nf-sidebar-nav .nf-nav-caption { font-size: 10.5px !important; letter-spacing: 0.12em; }
+.nf.nf-app-shell .nf-history-head span:first-child { font-size: 10.5px !important; letter-spacing: 0.1em; }
+.nf.nf-app-shell .nf-history-head span:last-child { font-size: 11px !important; }
+.nf.nf-app-shell .nf-history-list > div button:first-child { font-size: 12.5px !important; min-height: 38px; }
+.nf.nf-app-shell .nf-sidebar input { border-radius: 9px !important; font-size: 13px !important; }
+.nf.nf-app-shell .nf-topbar {
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.nf.nf-app-shell .nf-topbar h1 { font-size: 13.5px !important; font-weight: 600 !important; }
+.nf.nf-app-shell .nf-header-model-stack .nf-select-trigger { font-size: 12.5px !important; border-radius: 10px !important; }
+.nf.nf-app-shell .nf-composer-selects .nf-select-trigger,
+.nf.nf-app-shell .nf-composer-controls .nf-select-trigger { font-size: 12px !important; border-radius: 9px !important; }
+.nf.nf-app-shell .nf-welcome-title {
+  font-family: var(--font-display) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.04em !important;
+}
+.nf.nf-app-shell .nf-welcome-kicker { font-size: 11px !important; letter-spacing: 0.11em; }
+.nf.nf-app-shell .nf-welcome-copy > p { font-size: 14px !important; }
+.nf.nf-app-shell .nf-suggestion-copy strong { font-size: 13px !important; }
+.nf.nf-app-shell .nf-suggestion-copy small { font-size: 11.5px !important; }
+.nf.nf-app-shell .nf-suggestion-card { border-radius: 11px !important; box-shadow: none !important; }
+.nf.nf-app-shell .nf-suggestion-card:hover { transform: none !important; }
+.nf.nf-app-shell .nf-composer {
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+  border-color: var(--line) !important;
+}
+.nf.nf-app-shell .nf-composer:focus-within { box-shadow: 0 0 0 3px var(--focus) !important; }
+.nf.nf-app-shell .nf-select-menu { box-shadow: 0 14px 32px -20px rgba(4, 24, 26, 0.4) !important; }
+.nf .nf-settings-page .ws-page-title h1 { font-family: var(--font-display) !important; font-weight: 600 !important; }
+.nf .nf-settings-bento .ws-bento-panel { border-radius: 14px !important; background: var(--surface) !important; box-shadow: none !important; }
+.nf .nf-response-meta { font-size: 11.5px !important; }
+.nf .nf-response-meta-model small { font-size: 11px !important; }
+.nf .nf-working-status { font-size: 12px !important; }
+.nf .nf-skill-templates > summary > b,
+.nf .nf-plugin-source-tag,
+.nf .nf-provider-badge { font-size: 10.5px !important; }
+.nf .nf-skill-card .nf-skill-card-title > span,
+.nf .nf-plugin-card-copy > span { font-size: 10.5px !important; }
+.nf .nf-plugin-card-copy small { font-size: 12px !important; }
+.nf .nf-personality-presets > button small { font-size: 12px !important; }
+.nf .nf-api-add-form label > small { font-size: 12px !important; }
+
+@media (max-width: 767px) {
+  .nf.nf-app-shell {
+    top: var(--nf-visual-top, 0px) !important;
+    height: var(--nf-visual-height, 100dvh) !important;
+  }
+  .nf.nf-app-shell > .nf-sidebar { height: var(--nf-visual-height, 100dvh) !important; }
+  .nf-main { grid-template-rows: 58px minmax(0, 1fr) auto !important; }
+  body.nf-immersive .nf-main { grid-template-rows: 0 minmax(0, 1fr) auto !important; }
+  body.nf-immersive .nf.nf-app-shell .nf-topbar { display: none !important; }
+  body.nf-immersive .nf.nf-app-shell > .nf-sidebar {
+    padding-top: 15px;
+  }
+  .nf.nf-app-shell .nf-topbar h1 { font-size: 13px !important; }
+  .nf.nf-app-shell .nf-header-model-stack .nf-select-trigger { font-size: 11px !important; }
+}

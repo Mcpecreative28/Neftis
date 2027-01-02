@@ -29,5 +29,12 @@ export const config = {
     "/projects/:path*",
     "/activity/:path*",
     "/artifacts/:path*",
+    "/connectors/:path*",
+    "/skills/:path*",
+    "/plugins/:path*",
+    "/memory/:path*",
+    "/models/:path*",
+    "/providers/:path*",
+    "/personality/:path*",
   ],
 };

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
+import { publicFont } from "./(public)/public-font";
 import "./globals.css";
 import "./auth-controls.css";
 import "./design-system.css";
@@ -11,10 +12,19 @@ import { NavigationMemory } from "@/components/navigation/NavigationMemory";
 import { ToastProvider } from "@/components/ui";
 import AppRuntime from "@/components/pwa/AppRuntime";
 
+const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://neftis.vercel.app").replace(/\/+$/, "");
+
 export const metadata: Metadata = {
-  title: "Neftis — AI Workspace",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Neftis — AI Workspace",
+    template: "%s · Neftis",
+  },
   description: "A personal AI workspace for chat, models, projects, skills and connected tools.",
   applicationName: "Neftis",
+  openGraph: { type: "website", siteName: "Neftis", url: siteUrl },
+  twitter: { card: "summary_large_image" },
+  robots: { index: true, follow: true },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Neftis", statusBarStyle: "black-translucent" },
   icons: {
@@ -30,22 +40,22 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f5f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0a14" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f9f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#06181b" },
   ],
 };
 
 // Applies the saved theme before first paint so the page never flashes the wrong palette.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const instrumentSerif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument", display: "swap" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
 
 const themeBootScript = `(function(){try{var d=document.documentElement,s=localStorage,t=s.getItem('neftis:theme:v1'),p=s.getItem('neftis:palette:v1');if(t!=='system'&&t!=='dark')t='light';if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.dataset.theme=t;d.dataset.palette=/^(neftis|graphite|ember|aurora|midnight)$/.test(p||'')?p:'neftis';}catch(e){}})()`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${publicFont.variable} ${jetbrainsMono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>

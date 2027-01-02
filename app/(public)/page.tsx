@@ -5,9 +5,18 @@ import { publicFont } from "./public-font";
 import "./public.css";
 
 export const metadata: Metadata = {
-  title: copy.en.landing.metaTitle,
+  title: { absolute: copy.en.landing.metaTitle },
   description: copy.en.landing.standfirst,
+  alternates: { canonical: "/" },
   openGraph: {
+    type: "website",
+    siteName: "Neftis",
+    url: "/",
+    title: copy.en.landing.metaTitle,
+    description: copy.en.landing.standfirst,
+  },
+  twitter: {
+    card: "summary_large_image",
     title: copy.en.landing.metaTitle,
     description: copy.en.landing.standfirst,
   },

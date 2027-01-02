@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Icon, Logo } from '@/components/chat/icons';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import AnnouncementStrip from '@/components/announcements/AnnouncementStrip';
 import FullscreenToggle from '@/components/ui/FullscreenToggle';
+import { CommandPalette, useCommandPaletteHotkey } from '@/components/shell/command-palette';
+import { useGlobalSearchCommands } from '@/components/shell/use-global-search-commands';
 import './workspace-shell.css';
 import '@/components/dashboard/workspace-pages.css';
 
@@ -35,7 +37,7 @@ const groups = [
     ['/models', 'Model Library', 'globe'],
     ['/personality', 'Personality', 'personality'],
     ['/connectors', 'Connectors', 'plug'],
-    ['/skills', 'Skills', 'graduation-cap'],
+    ['/skills', 'Skills', 'spark'],
     ['/plugins', 'Plugins', 'puzzle'],
     ['/memory', 'Memory', 'brain'],
   ] },
@@ -51,6 +53,9 @@ const idLabels: Record<string, string> = {
   'Memory network': 'Jaringan memori', Memory: 'Memori', Profile: 'Profil', Settings: 'Pengaturan',
   'Personal workspace': 'Ruang kerja pribadi', 'Open navigation': 'Buka navigasi',
   ADMIN: 'ADMIN', 'Admin panel': 'Panel admin',
+  'Search workspace': 'Cari di ruang kerja',
+  'Search chats, connectors, skills…': 'Cari chat, konektor, skill…',
+  'Close navigation': 'Tutup navigasi',
 };
 
 function label(locale: 'id' | 'en', value: string) {
@@ -61,6 +66,10 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
   const { locale } = useLocale();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const openCommand = useCallback(() => setCommandOpen(true), []);
+  useCommandPaletteHotkey(openCommand);
+  const commands = useGlobalSearchCommands(commandOpen);
   const initial = user.name.trim().slice(0, 1).toUpperCase() || 'N';
   useEffect(() => {
     let alive = true;
@@ -84,6 +93,11 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
           <Logo className="ws-brand-mark" />
           <span>Neftis</span>
         </Link>
+        <button type="button" className="ws-search-trigger" onClick={openCommand} aria-label={label(locale, 'Search workspace')} title={label(locale, 'Search workspace')}>
+          <Icon name="search" />
+          <span>{label(locale, 'Search chats, connectors, skills…')}</span>
+          <kbd>⌘K</kbd>
+        </button>
         <div className="ws-appbar-actions">
           <span className="ws-user-name">{user.name}</span>
           <FullscreenToggle lang={locale} className="ws-icon-button" />
@@ -130,6 +144,12 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
           <div className="ws-page-body">{children}</div>
         </main>
       </div>
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        items={commands}
+        placeholder={locale === 'id' ? 'Cari chat, konektor, skill, plugin, halaman…' : 'Search chats, connectors, skills, plugins, pages…'}
+      />
     </div>
   );
 }

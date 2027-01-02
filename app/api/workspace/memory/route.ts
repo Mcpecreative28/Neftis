@@ -4,6 +4,7 @@ import { db } from '@/lib/database';
 import { workspaceMemories } from '@/lib/database/schema';
 import { getAuthenticatedUser } from '@/lib/auth/require-user';
 import { isSameOriginMutation } from '@/lib/security/request-origin';
+import { consumeRateLimit } from '@/lib/security/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -76,6 +77,8 @@ export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   if (!isSameOriginMutation(request)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+  const rate = await consumeRateLimit(user.id, 'memory-save', 240, 3600);
+  if (!rate.allowed) return NextResponse.json({ error: 'Too many memory changes. Try again later.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
 
   try {
     const raw = await request.text();
@@ -132,6 +135,8 @@ export async function DELETE(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   if (!isSameOriginMutation(request)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+  const rate = await consumeRateLimit(user.id, 'memory-delete', 120, 3600);
+  if (!rate.allowed) return NextResponse.json({ error: 'Too many memory changes. Try again later.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
 
   const id = new URL(request.url).searchParams.get('id');
   if (!id || id.length > 128) {

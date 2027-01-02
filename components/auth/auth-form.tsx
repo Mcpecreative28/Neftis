@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { nextFromLocation } from "@/lib/auth/next-path";
@@ -11,10 +11,27 @@ import { Logo } from "@/components/chat/icons";
 
 const authId: Record<string, string> = {
   'Create your space.':'Buat ruang kerjamu.','Welcome back.':'Selamat datang kembali.','One account for your conversations and AI workspace.':'Satu akun untuk percakapan dan ruang kerja AI Neftis.','Sign in to continue to your private Neftis workspace.':'Masuk untuk melanjutkan ke ruang kerja Neftis milikmu.','OR WITH EMAIL':'ATAU DENGAN EMAIL','Display name':'Nama tampilan','Email address':'Alamat email','Password':'Kata sandi','Please wait…':'Tunggu sebentar…','Create account':'Buat akun','Sign in':'Masuk','Check your email':'Periksa email kamu','Enter the 6-digit verification code sent to ':'Masukkan kode verifikasi 6 digit yang dikirim ke ','Email verification code':'Kode verifikasi email','Verifying…':'Memverifikasi…','Verify email':'Verifikasi email','Resend code':'Kirim ulang kode','Already have an account?':'Sudah punya akun?','New to Neftis?':'Baru di Neftis?','Create an account':'Buat akun','PRIVATE BY DEFAULT':'PRIVAT SEJAK AWAL','NEFTIS / ACCOUNT':'NEFTIS / AKUN','Neftis home':'Beranda Neftis','System language':'Bahasa sistem','Follow device':'Ikuti perangkat','Indonesia':'Indonesia','English':'Inggris','Language':'Bahasa','A workspace for your AI work.':'Ruang kerja untuk semua aktivitas AI-mu.','Your models. Your tools. Your conversations.':'Modelmu. Koneksimu. Percakapanmu.','CHAT':'OBROLAN','MODELS':'MODEL','CONNECTORS':'KONEKTOR','AI workspace':'Ruang kerja AI','Model Library':'Pustaka model','Connected services':'Layanan terhubung','PERSONAL AI WORKSPACE':'RUANG KERJA AI PRIBADI','Conversations and ongoing work':'Percakapan dan pekerjaan yang berlanjut','YOUR WORKSPACE, YOUR SETUP':'RUANG KERJAMU, PENGATURANMU',
+  'Email or password is incorrect. Try again, or use Google/GitHub if that is how you signed up.':'Email atau kata sandi salah. Coba lagi, atau gunakan Google/GitHub jika kamu mendaftar lewat sana.',
+  'If this email can be used, check your inbox for a verification code. Otherwise, sign in or reset your password.':'Jika email ini bisa digunakan, cek kotak masuk untuk kode verifikasi. Jika sudah terdaftar, silakan masuk atau atur ulang kata sandi.',
+  'Too many attempts. Wait a moment and try again.':'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+  'Unable to connect right now. Please try again.':'Tidak bisa terhubung saat ini. Coba lagi sebentar lagi.',
+  'Verification failed. Check the code and try again.':'Verifikasi gagal. Periksa kode lalu coba lagi.',
+  'Could not resend the verification code.':'Tidak bisa mengirim ulang kode verifikasi.',
+  'If this email is registered, a new code is on its way.':'Jika email ini terdaftar, kode baru sedang dikirim.',
+  'Resend in':'Kirim ulang dalam',
+  'Sign-in could not be started. Please try again.':'Proses masuk tidak bisa dimulai. Coba lagi.',
 };
 function authText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return authId[value] ?? value;
   return Object.entries(authId).find(([, indonesian]) => indonesian === value)?.[0] ?? value;
+}
+
+function authFailureText(locale: 'id' | 'en', mode: 'login' | 'register', raw: string): string {
+  if (/too many|rate limit|429/i.test(raw)) return authText(locale, 'Too many attempts. Wait a moment and try again.');
+  if (mode === 'register') {
+    return authText(locale, 'If this email can be used, check your inbox for a verification code. Otherwise, sign in or reset your password.');
+  }
+  return authText(locale, 'Email or password is incorrect. Try again, or use Google/GitHub if that is how you signed up.');
 }
 
 type AuthFormProps = {
@@ -31,8 +48,15 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [pending, setPending] = useState(false);
   const [verificationCode, setVerificationCode] = useState("");
   const [awaitingVerification, setAwaitingVerification] = useState(false);
+  const [resendWait, setResendWait] = useState(0);
 
   const isRegister = mode === "register";
+
+  useEffect(() => {
+    if (resendWait <= 0) return;
+    const timer = window.setTimeout(() => setResendWait((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendWait]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,12 +69,12 @@ export default function AuthForm({ mode }: AuthFormProps) {
         : await authClient.signIn.email({ email: email.trim(), password });
 
       if (result.error) {
-        const message = result.error.message || "Authentication failed. Please try again.";
+        const message = result.error.message || "";
         if (!isRegister && /email.*verif|verif.*email/i.test(message)) {
           setAwaitingVerification(true);
           setError("Enter the verification code sent to your email.");
         } else {
-          setError(message);
+          setError(authFailureText(locale, mode, message));
         }
         return;
       }
@@ -61,8 +85,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
       }
       router.replace(nextFromLocation());
       router.refresh();
-    } catch {
-      setError("Unable to connect right now. Please try again.");
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : "";
+      setError(raw ? authFailureText(locale, mode, raw) : authText(locale, 'Unable to connect right now. Please try again.'));
     } finally {
       setPending(false);
     }
@@ -72,19 +97,43 @@ export default function AuthForm({ mode }: AuthFormProps) {
     setError(""); setPending(true);
     try {
       const result = await authClient.emailOtp.verifyEmail({ email: email.trim(), otp: verificationCode.trim() });
-      if (result.error) { setError(result.error.message || "Verification failed. Check the code and try again."); return; }
+      if (result.error) {
+        const raw = result.error.message || "";
+        setError(/too many|rate limit|429/i.test(raw)
+          ? authText(locale, 'Too many attempts. Wait a moment and try again.')
+          : authText(locale, 'Verification failed. Check the code and try again.'));
+        return;
+      }
       router.replace(nextFromLocation()); router.refresh();
-    } catch { setError("Verification failed. Check the code and try again."); }
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : "";
+      setError(/too many|rate limit|429/i.test(raw)
+        ? authText(locale, 'Too many attempts. Wait a moment and try again.')
+        : authText(locale, 'Verification failed. Check the code and try again.'));
+    }
     finally { setPending(false); }
   }
 
   async function resendVerification() {
+    if (pending || resendWait > 0) return;
     setError(""); setPending(true);
     try {
       const result = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "email-verification" });
-      if (result.error) setError(result.error.message || "Could not resend the verification code.");
-    } catch { setError("Could not resend the verification code."); }
-    finally { setPending(false); }
+      if (result.error) {
+        const raw = result.error.message || "";
+        setError(/too many|rate limit|429/i.test(raw)
+          ? authText(locale, 'Too many attempts. Wait a moment and try again.')
+          : authText(locale, 'Could not resend the verification code.'));
+      } else {
+        setError(authText(locale, 'If this email is registered, a new code is on its way.'));
+      }
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : "";
+      setError(/too many|rate limit|429/i.test(raw)
+        ? authText(locale, 'Too many attempts. Wait a moment and try again.')
+        : authText(locale, 'Could not resend the verification code.'));
+    }
+    finally { setPending(false); setResendWait((value) => Math.max(value, 30)); }
   }
   async function signInWithSocial(provider: "google" | "github") {
     setError("");
@@ -92,11 +141,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
     try {
       const result = await authClient.signIn.social({ provider, callbackURL: nextFromLocation() });
       if (result.error) {
-        setError(result.error.message || provider + " sign-in could not be started.");
+        setError(provider + " " + authText(locale, 'Sign-in could not be started. Please try again.'));
         setPending(false);
       }
     } catch {
-      setError(provider + " sign-in could not be started. Please try again.");
+      setError(provider + " " + authText(locale, 'Sign-in could not be started. Please try again.'));
       setPending(false);
     }
   }
@@ -193,7 +242,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           <p>{authText(locale, 'Enter the 6-digit verification code sent to ')}{email.trim()}.</p>
           <input aria-label={authText(locale, 'Email verification code')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
           <button className="auth-submit" type="button" disabled={pending || verificationCode.length !== 6} onClick={() => void verifyEmail()}>{pending ? authText(locale, 'Verifying…') : authText(locale, 'Verify email')}<span aria-hidden="true">↗</span></button>
-          <button className="auth-resend" type="button" disabled={pending} onClick={() => void resendVerification()} >{authText(locale, 'Resend code')}</button>
+          <button className="auth-resend" type="button" disabled={pending || resendWait > 0} onClick={() => void resendVerification()} >{resendWait > 0 ? authText(locale, 'Resend in') + ' ' + resendWait + 's' : authText(locale, 'Resend code')}</button>
         </section>
       ) : (
         <p className="auth-switch">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Icon, Logo } from './icons';
 import { Dropdown, field, primary, type Opt } from './ui';
 import type { Key, T } from './i18n';
@@ -81,6 +82,9 @@ export default function ChatSidebar({
         </div>
         <button onClick={onNewChat} className={primary + ' nf-new-chat justify-center'}><Icon name='plus' className='size-[18px]' />{t('newChat')}</button>
         <nav className='nf-page-nav nf-sidebar-nav flex flex-col gap-1 py-1' aria-label='Workspace pages'>
+          <Link href='/dashboard' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+            <Icon name='dashboard' className='size-[18px]' />{isId ? 'Ringkasan' : 'Overview'}
+          </Link>
           <button onClick={() => onOpenView('chat')} aria-current={view === 'chat' ? 'page' : undefined} className={'nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === 'chat' ? 'is-active' : '')}>
             <Icon name='chat' className='size-[18px]' />{isId ? 'Obrolan' : 'Chat'}
           </button>
@@ -88,12 +92,12 @@ export default function ChatSidebar({
             <Icon name='briefcase' className='size-[18px]' />Work
             <span className='nf-work-badge'>MODE</span>
           </button>
-          <a href='/projects' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+          <Link href='/projects' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='folder' className='size-[18px]' />{isId ? 'Proyek' : 'Projects'}
-          </a>
-          <a href='/artifacts' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+          </Link>
+          <Link href='/artifacts' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='layers' className='size-[18px]' />{isId ? 'Pustaka' : 'Library'}
-          </a>
+          </Link>
           <div className='nf-nav-caption'>{isId ? 'RUANG KERJA AI' : 'AI WORKSPACE'}</div>
           {nav.filter((item) => item.id !== view).map((item) => (
             <button key={item.id} onClick={() => onOpenView(item.id)} className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition'>
@@ -101,15 +105,15 @@ export default function ChatSidebar({
               {item.id === 'models' ? (isId ? 'API key & model' : 'API keys & models') : t(item.key)}
             </button>
           ))}
-          <a href='/memory' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+          <Link href='/memory' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='brain' className='size-[18px]' />{isId ? 'Memori' : 'Memory'}
-          </a>
-          <a href='/settings' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+          </Link>
+          <Link href='/settings' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='settings' className='size-[18px]' />{isId ? 'Pengaturan' : 'Settings'}
-          </a>
-          <a href='/profile' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+          </Link>
+          <Link href='/profile' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='user' className='size-[18px]' />{isId ? 'Profil' : 'Profile'}
-          </a>
+          </Link>
         </nav>
         {projects.length > 0 && <div className='px-1'><Dropdown value={activeProjectId} options={projectOptions} onChange={onProjectChange} label={isId ? 'Proyek aktif' : 'Active project'} icon='folder' searchLabel={isId ? 'Cari proyek…' : 'Search projects…'} fullWidth /></div>}
         <div className='nf-history-heading nf-history-head flex items-center justify-between px-2 pt-1'>

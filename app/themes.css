@@ -1,63 +1,60 @@
-/* Neftis theme palettes — "Prism Aurora" series.
-   Each palette only redefines design tokens (styles/tokens.css); every page,
-   the chat workspace and the auth screens follow with no extra rules.
-   Selected via <html data-palette="..." data-theme="light|dark">.
-   "neftis" is the default Prism palette and needs no block. */
+/* Neftis theme styles — quiet editorial variants on the shared paper system.
+   Every variant keeps flat surfaces and calm contrast; only colour changes. */
 
-/* ---------- Graphite: neutral graphite with an emerald prism ---------- */
+/* ---------- Graphite: neutral paper with a deep teal accent ---------- */
 :root[data-palette="graphite"][data-theme="light"] {
-  --bg: #f6f6f7; --surface: #ffffff; --surface-2: #efeff3; --line: #e3e3ea;
-  --text: #16161b; --text-secondary: #474753; --muted: #64646f; --dim: #94949e;
-  --accent: #0f7a63; --accent-ink: #ffffff; --violet: #6d5bd0; --cyan: #14889c; --danger: #c4413f;
-  --prism-violet: #34d399; --prism-cyan: #22d3ee; --prism-amber: #a3e635;
+  --bg: #f6f7f7; --surface: #ffffff; --surface-2: #eceff0; --line: #dce2e3;
+  --text: #142124; --text-secondary: #34484d; --muted: #556a6e; --dim: #7d9195;
+  --accent: #1c5a63; --accent-ink: #ffffff; --violet: #1c5a63; --cyan: #3a7d86; --danger: #b33b34;
+  --prism-violet: #1c5a63; --prism-cyan: #3a7d86; --prism-amber: #9a6b24;
 }
 :root[data-palette="graphite"][data-theme="dark"] {
-  --bg: #0c0d0e; --surface: #16181a; --surface-2: #1f2225; --line: #2c3034;
-  --text: #eef0f2; --text-secondary: #b8c0c5; --muted: #8b959c; --dim: #646d73;
-  --accent: #34d399; --accent-ink: #04150f; --violet: #b4a4ff; --cyan: #67e8f9; --danger: #ff8585;
-  --prism-violet: #10b981; --prism-cyan: #22d3ee; --prism-amber: #a3e635;
+  --bg: #101718; --surface: #172022; --surface-2: #1f2c2f; --line: #2b3b3e;
+  --text: #eef3f3; --text-secondary: #bccdce; --muted: #93a8aa; --dim: #6b8184;
+  --accent: #84ccc8; --accent-ink: #06201f; --violet: #84ccc8; --cyan: #7ab7bc; --danger: #ff8f86;
+  --prism-violet: #84ccc8; --prism-cyan: #7ab7bc; --prism-amber: #dfb36a;
 }
 
-/* ---------- Ember: warm paper with a terracotta → amber prism ---------- */
+/* ---------- Ember: warm paper with a rust accent ---------- */
 :root[data-palette="ember"][data-theme="light"] {
-  --bg: #f8f2ea; --surface: #fffdf9; --surface-2: #f1e8db; --line: #e6d9c6;
-  --text: #261e17; --text-secondary: #57493d; --muted: #7a6a59; --dim: #a1927f;
-  --accent: #c0562c; --accent-ink: #ffffff; --violet: #8a5ab8; --cyan: #2f8a7d; --danger: #b23b3b;
-  --prism-violet: #e11d48; --prism-cyan: #f59e0b; --prism-amber: #fb923c;
+  --bg: #f8f4ee; --surface: #fffdf9; --surface-2: #f0e8dc; --line: #e4d8c7;
+  --text: #2a2118; --text-secondary: #544436; --muted: #73604e; --dim: #9b8874;
+  --accent: #9a4423; --accent-ink: #ffffff; --violet: #9a4423; --cyan: #3c7770; --danger: #b23b32;
+  --prism-violet: #9a4423; --prism-cyan: #3c7770; --prism-amber: #bd8326;
 }
 :root[data-palette="ember"][data-theme="dark"] {
-  --bg: #120e0b; --surface: #1d1713; --surface-2: #27201a; --line: #3a2f25;
-  --text: #f5ece0; --text-secondary: #c9b7a3; --muted: #a3907c; --dim: #786757;
-  --accent: #f08a5d; --accent-ink: #1f0f07; --violet: #d0b4f5; --cyan: #86d8c8; --danger: #ff8f86;
-  --prism-violet: #fb7185; --prism-cyan: #fbbf24; --prism-amber: #f97316;
+  --bg: #17110d; --surface: #211913; --surface-2: #2c221a; --line: #3d3025;
+  --text: #f4ece2; --text-secondary: #cdbba8; --muted: #a59482; --dim: #7c6c5c;
+  --accent: #e79a74; --accent-ink: #241008; --violet: #e79a74; --cyan: #8bc8bd; --danger: #ff9389;
+  --prism-violet: #e79a74; --prism-cyan: #8bc8bd; --prism-amber: #e4bd74;
 }
 
-/* ---------- Aurora: cool white with a blue → cyan glow ---------- */
+/* ---------- Aurora: cool paper with a slate-teal accent ---------- */
 :root[data-palette="aurora"][data-theme="light"] {
-  --bg: #f3f6fc; --surface: #ffffff; --surface-2: #e9eefa; --line: #dbe2f2;
-  --text: #141a2e; --text-secondary: #3f4863; --muted: #5f6984; --dim: #8e97b0;
-  --accent: #3f5cf0; --accent-ink: #ffffff; --violet: #7c52e0; --cyan: #0b8fb0; --danger: #c13c52;
-  --prism-violet: #6366f1; --prism-cyan: #06b6d4; --prism-amber: #38bdf8;
+  --bg: #f4f7f9; --surface: #ffffff; --surface-2: #e9eff4; --line: #d9e2e9;
+  --text: #12242d; --text-secondary: #334c58; --muted: #526d79; --dim: #7c949e;
+  --accent: #1f5773; --accent-ink: #ffffff; --violet: #1f5773; --cyan: #3e7d8c; --danger: #b23a48;
+  --prism-violet: #1f5773; --prism-cyan: #3e7d8c; --prism-amber: #9e7529;
 }
 :root[data-palette="aurora"][data-theme="dark"] {
-  --bg: #070b18; --surface: #101728; --surface-2: #182138; --line: #27324f;
-  --text: #e9eefc; --text-secondary: #aeb9d6; --muted: #8b97b8; --dim: #66718f;
-  --accent: #7fb0ff; --accent-ink: #061024; --violet: #c3a6ff; --cyan: #67e8f9; --danger: #ff8fa3;
-  --prism-violet: #6366f1; --prism-cyan: #22d3ee; --prism-amber: #60a5fa;
+  --bg: #0c171e; --surface: #12222b; --surface-2: #192e39; --line: #25404d;
+  --text: #eaf2f7; --text-secondary: #b6cbd6; --muted: #8fa8b5; --dim: #68818d;
+  --accent: #86c5df; --accent-ink: #06202b; --violet: #86c5df; --cyan: #7fb9c4; --danger: #ff919e;
+  --prism-violet: #86c5df; --prism-cyan: #7fb9c4; --prism-amber: #dfb66e;
 }
 
 /* ---------- Midnight: deep teal-black, high focus ---------- */
 :root[data-palette="midnight"][data-theme="light"] {
-  --bg: #f1f6f5; --surface: #ffffff; --surface-2: #e5eeed; --line: #d3e1df;
-  --text: #0f1f1d; --text-secondary: #3e5a57; --muted: #52706d; --dim: #7d9593;
-  --accent: #0b807b; --accent-ink: #ffffff; --violet: #6a5bb0; --cyan: #177f8f; --danger: #b94646;
-  --prism-violet: #14b8a6; --prism-cyan: #38bdf8; --prism-amber: #a3e635;
+  --bg: #f1f6f5; --surface: #ffffff; --surface-2: #e4eeec; --line: #d2e0dd;
+  --text: #0c2321; --text-secondary: #31524e; --muted: #4d6d69; --dim: #78918e;
+  --accent: #0a5c58; --accent-ink: #ffffff; --violet: #0a5c58; --cyan: #2a7b82; --danger: #b13e39;
+  --prism-violet: #0a5c58; --prism-cyan: #2a7b82; --prism-amber: #96701f;
 }
 :root[data-palette="midnight"][data-theme="dark"] {
-  --bg: #040d0d; --surface: #0d1818; --surface-2: #152323; --line: #223636;
-  --text: #e2f4f1; --text-secondary: #a5c4c0; --muted: #86a8a4; --dim: #5f807c;
-  --accent: #2dd4bf; --accent-ink: #02201e; --violet: #b8a9ff; --cyan: #7ae0f2; --danger: #ff8d8d;
-  --prism-violet: #2dd4bf; --prism-cyan: #38bdf8; --prism-amber: #bef264;
+  --bg: #031112; --surface: #082022; --surface-2: #0e2d30; --line: #1a4447;
+  --text: #e1f3f0; --text-secondary: #a9cfca; --muted: #84afab; --dim: #5d8784;
+  --accent: #75d3c7; --accent-ink: #032220; --violet: #75d3c7; --cyan: #6bb8c0; --danger: #ff8f88;
+  --prism-violet: #75d3c7; --prism-cyan: #6bb8c0; --prism-amber: #d9b66c;
 }
 
 /* ---------- Smooth switch between styles (colour properties only) ---------- */
@@ -75,8 +72,8 @@ html.theme-switching, html.theme-switching * {
 }
 .ns-palette-grid > button:hover { border-color: var(--accent-border, var(--line)); transform: translateY(-2px); }
 .ns-palette-grid > button.is-active { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
-.ns-palette-grid > button strong { font-size: 12px; font-weight: 650; }
-.ns-palette-grid > button small { font-size: 10px; line-height: 1.35; color: var(--muted); }
+.ns-palette-grid > button strong { font-size: 13px; font-weight: 650; }
+.ns-palette-grid > button small { font-size: 12px; line-height: 1.4; color: var(--muted); }
 .ns-palette-swatches { display: flex; align-items: center; flex: 0 0 auto; padding: 2px; }
 .ns-palette-swatches i { display: block; width: 22px; height: 22px; margin-left: -5px; border: 2px solid var(--surface); border-radius: 50%; background: var(--pl-light); }
 .ns-palette-swatches i:first-child { margin-left: 0; background: var(--pl-dark); }
