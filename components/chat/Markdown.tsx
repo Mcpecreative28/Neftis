@@ -6,6 +6,15 @@ import FileCard from './artifact';
 
 const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
 
+function safeExternalHref(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function inline(text: string, k: string): ReactNode[] {
   const out: ReactNode[] = [];
   const re = new RegExp(INLINE.source, 'g');
@@ -19,7 +28,11 @@ function inline(text: string, k: string): ReactNode[] {
     else if (m[2]) out.push(<strong key={key}>{m[2].slice(2, -2)}</strong>);
     else if (m[3]) out.push(<del key={key}>{m[3].slice(2, -2)}</del>);
     else if (m[4]) out.push(<em key={key}>{m[4].slice(1, -1)}</em>);
-    else out.push(<a key={key} href={m[5].slice(m[5].indexOf('](') + 2, -1)} target='_blank' rel='noopener noreferrer'>{m[5].slice(1, m[5].indexOf(']('))}</a>);
+    else {
+      const label = m[5].slice(1, m[5].indexOf(']('));
+      const href = safeExternalHref(m[5].slice(m[5].indexOf('](') + 2, -1));
+      out.push(href ? <a key={key} href={href} target='_blank' rel='noopener noreferrer'>{label}</a> : <span key={key}>{label}</span>);
+    }
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
