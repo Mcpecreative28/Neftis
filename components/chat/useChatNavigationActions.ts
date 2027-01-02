@@ -6,6 +6,17 @@ import type { Chat } from './types';
 import type { View } from './ChatSidebar';
 import type { Toast } from './ui';
 
+const CHAT_APP_VIEW_ROUTES = new Set(['/providers', '/personality', '/plugins']);
+
+export function syncChatUrl(chatId?: string | null) {
+  if (typeof window === 'undefined') return;
+  const path = window.location.pathname;
+  const isViewRoute = path === '/connectors' || path.startsWith('/connectors/') || CHAT_APP_VIEW_ROUTES.has(path);
+  if (!isViewRoute) return;
+  const query = chatId ? `?chat=${encodeURIComponent(chatId)}` : '';
+  window.history.replaceState(null, '', `/${query}`);
+}
+
 type Dependencies = {
   chats: Chat[];
   activeId: string | null;
@@ -31,11 +42,13 @@ export function useChatNavigationActions(deps: Dependencies) {
     setMenu(false);
     setEditing(null);
     setPausedJobId(null);
+    syncChatUrl(null);
   };
 
   const openView = (view: View) => {
     setView(view);
     setMenu(false);
+    if (view === 'chat') syncChatUrl(activeId);
   };
 
   const deleteChat = (id: string) => {

@@ -28,7 +28,7 @@ import { useChatUiState } from './useChatUiState';
 import { useChatVoice } from './useChatVoice';
 import { useChatAttachments } from './useChatAttachments';
 import { useChatConversationActions } from './useChatConversationActions';
-import { useChatNavigationActions } from './useChatNavigationActions';
+import { syncChatUrl, useChatNavigationActions } from './useChatNavigationActions';
 import { useChatStopAction } from './useChatStopAction';
 import { useChatMessageActions } from './useChatMessageActions';
 import { importSkillRepo as importSkillRepository } from './chat-skill-import';
@@ -427,6 +427,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           setView('chat');
           setMenu(false);
           setEditing(null);
+          syncChatUrl(id);
         }}
         onDeleteChat={deleteChat}
       />
