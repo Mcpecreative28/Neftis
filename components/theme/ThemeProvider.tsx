@@ -9,11 +9,11 @@ export type PaletteName = 'neftis' | 'graphite' | 'ember' | 'aurora' | 'midnight
 
 /** Theme styles. Colours live in app/themes.css; these values only drive the previews in Settings. */
 export const PALETTE_OPTIONS: { id: PaletteName; label: string; hint: { en: string; id: string }; light: string; dark: string; accent: string }[] = [
-  { id: 'neftis', label: 'Neftis', hint: { en: 'Warm olive. Calm and technical.', id: 'Zaitun hangat. Tenang dan teknis.' }, light: '#f4f5f1', dark: '#111511', accent: '#d4f36a' },
-  { id: 'graphite', label: 'Graphite', hint: { en: 'Neutral grey with a green accent.', id: 'Abu netral dengan aksen hijau.' }, light: '#f7f7f8', dark: '#171717', accent: '#10a37f' },
-  { id: 'ember', label: 'Ember', hint: { en: 'Warm paper and terracotta.', id: 'Kertas hangat dan terakota.' }, light: '#f5f0e8', dark: '#1f1b17', accent: '#c4623f' },
-  { id: 'aurora', label: 'Aurora', hint: { en: 'Cool white with a blue glow.', id: 'Putih sejuk dengan cahaya biru.' }, light: '#f4f6fb', dark: '#0f1220', accent: '#4a6cf7' },
-  { id: 'midnight', label: 'Midnight', hint: { en: 'Deep teal-black, focused.', id: 'Hitam kehijauan pekat, fokus.' }, light: '#f2f6f6', dark: '#0b1212', accent: '#33d1c8' },
+  { id: 'neftis', label: 'Neftis', hint: { en: 'Paper and deep teal. The Neftis default.', id: 'Kertas dan teal pekat. Bawaan Neftis.' }, light: '#f7f9f8', dark: '#06181b', accent: '#06525c' },
+  { id: 'graphite', label: 'Graphite', hint: { en: 'Neutral paper with a deep teal accent.', id: 'Kertas netral dengan aksen teal pekat.' }, light: '#f6f7f7', dark: '#101718', accent: '#1c5a63' },
+  { id: 'ember', label: 'Ember', hint: { en: 'Warm paper and rust.', id: 'Kertas hangat dan rust.' }, light: '#f8f4ee', dark: '#17110d', accent: '#9a4423' },
+  { id: 'aurora', label: 'Aurora', hint: { en: 'Cool paper with a slate-teal accent.', id: 'Kertas sejuk dengan aksen slate-teal.' }, light: '#f4f7f9', dark: '#0c171e', accent: '#1f5773' },
+  { id: 'midnight', label: 'Midnight', hint: { en: 'Deep teal-black, focused.', id: 'Hitam kehijauan pekat, fokus.' }, light: '#f1f6f5', dark: '#031112', accent: '#75d3c7' },
 ];
 
 export const ACCENT_OPTIONS: { id: AccentName; label: string; dark: string; light: string }[] = [
@@ -93,7 +93,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'light|auto|' + DEFAULT_PALETTE);
   const [theme, storedAccent, palette] = snapshot.split('|') as [ThemeMode, AccentChoice, PaletteName];
   // 'auto' means: use the accent that belongs to the chosen theme style.
-  const accent: AccentChoice = storedAccent === 'auto' && palette === 'neftis' ? 'lime' : storedAccent;
+  const accent: AccentChoice = storedAccent;
 
   useEffect(() => {
     const root = document.documentElement;

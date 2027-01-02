@@ -17,6 +17,7 @@ import EmptyState from './EmptyState';
 import ConversationMessages from './ConversationMessages';
 import ChatOverlays from './ChatOverlays';
 import { CommandPalette, useCommandPaletteHotkey, type CommandItem } from '@/components/shell/command-palette';
+import { useGlobalSearchCommands } from '@/components/shell/use-global-search-commands';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
 import { syncCloudMemory } from '@/lib/workspace/memory-sync';
@@ -72,23 +73,6 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, runStartedAt, setRunStartedAt, taRef, abortRef } = useChatUiState(initialView, busy);
   const { ready, skills, setSkills, prefs, setPrefs, level, setLevel, chats, setChats, projects, setProjects, activeProjectId, setActiveProjectId, activeId, setActiveId } = useChatPersistence(busy);
   const { attachments: atts, setAttachments: setAtts, attachmentError: attErr, reading, addFiles, removeAttachment, clearAttachments } = useChatAttachments(t);
-
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    const syncViewport = () => {
-      document.documentElement.style.setProperty('--nf-visual-height', `${Math.round(viewport?.height ?? window.innerHeight)}px`);
-    };
-    syncViewport();
-    viewport?.addEventListener('resize', syncViewport);
-    viewport?.addEventListener('scroll', syncViewport);
-    window.addEventListener('resize', syncViewport);
-    return () => {
-      viewport?.removeEventListener('resize', syncViewport);
-      viewport?.removeEventListener('scroll', syncViewport);
-      window.removeEventListener('resize', syncViewport);
-      document.documentElement.style.removeProperty('--nf-visual-height');
-    };
-  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -331,6 +315,21 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   useCommandPaletteHotkey(() => setCommandOpen(true));
 
+  const openChatFromSearch = useCallback((id: string) => {
+    setPausedJobId(null);
+    setActiveId(id);
+    setView('chat');
+    setMenu(false);
+    setEditing(null);
+    syncChatUrl(id);
+  }, [setPausedJobId, setActiveId, setView, setMenu, setEditing]);
+  const openProjectFromSearch = useCallback((id: string) => {
+    setActiveProjectId(id);
+    openView('chat');
+  }, [setActiveProjectId, openView]);
+  const globalCommands = useGlobalSearchCommands(commandOpen, { onOpenChat: openChatFromSearch, onOpenProject: openProjectFromSearch })
+    .filter((item) => item.id !== 'action-new-chat');
+
   const { copy, saveMarkdown: saveMd } = useChatMessageActions(toast, t);
 
   const thinkOpts: Opt[] = [
@@ -377,26 +376,16 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
 
   const projectOpts: Opt[] = [{ value: '', label: 'All conversations' }, ...projects.map((project) => ({ value: project.id, label: project.name, hint: project.description || 'Project workspace' }))];
   const activeProject = projects.find((project) => project.id === activeProjectId);
-  const shown = chats.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
+  const shown = chats.filter((c) => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return true;
+    return (c.title + ' ' + c.messages.map((message) => message.content || '').join(' ')).toLowerCase().includes(needle);
+  });
   const commandItems: CommandItem[] = [
     { id: 'new-chat', label: lang.toLowerCase().startsWith('id') ? 'Chat baru' : 'New chat', hint: 'N', group: lang.toLowerCase().startsWith('id') ? 'Aksi' : 'Actions', keywords: 'new chat obrolan', action: newChat },
     { id: 'toggle-theme', label: lang.toLowerCase().startsWith('id') ? (isLightTheme ? 'Ganti ke tema gelap' : 'Ganti ke tema terang') : (isLightTheme ? 'Switch to dark theme' : 'Switch to light theme'), hint: isLightTheme ? '◐' : '◑', group: lang.toLowerCase().startsWith('id') ? 'Aksi' : 'Actions', keywords: 'theme tema terang gelap', action: () => setTheme(isLightTheme ? 'dark' : 'light') },
     ...Object.entries(AI_PREFIXES).map(([id, item]) => ({ id: 'mode-' + id, label: item.label, hint: '/' + id, group: lang.toLowerCase().startsWith('id') ? 'Mode' : 'Modes', keywords: 'mode prefix ' + id, action: () => { openView('chat'); setSelectedPrefix(id); } })),
-    ...([
-      ['models', lang.toLowerCase().startsWith('id') ? 'API key & model' : 'API keys & models', 'key model byok'],
-      ['skills', 'Skills', 'skill'],
-      ['plugins', 'Plugins', 'plugin alat'],
-      ['personality', 'Personality', 'persona gaya suara'],
-      ['connectors', 'Connectors', 'mcp konektor'],
-    ] as const).map(([id, label, keywords]) => ({ id: 'view-' + id, label, hint: 'NEFTIS', group: lang.toLowerCase().startsWith('id') ? 'Ruang kerja AI' : 'AI workspace', keywords, action: () => openView(id as View) })),
-    ...([
-      ['/dashboard', 'Dashboard', 'beranda overview'],
-      ['/projects', 'Projects', lang.toLowerCase().startsWith('id') ? 'proyek' : 'projects'],
-      ['/artifacts', 'Library', 'artifacts pustaka'],
-      ['/memory', 'Memory', 'memori'],
-      ['/profile', lang.toLowerCase().startsWith('id') ? 'Profil' : 'Profile', 'profil akun account'],
-      ['/settings', 'Settings', 'pengaturan'],
-    ] as const).map(([href, label, keywords]) => ({ id: 'page-' + href.slice(1), label, hint: href, group: lang.toLowerCase().startsWith('id') ? 'Halaman' : 'Pages', keywords, action: () => router.push(href) })),
+    ...globalCommands,
   ];
   const elapsed = now - runStartedAt;
 
@@ -538,7 +527,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
         {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} toast={toast} />}
 
-        <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} placeholder={lang.toLowerCase().startsWith('id') ? 'Cari perintah, chat, halaman…' : 'Search commands, chats, pages…'} />
+        <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} placeholder={lang.toLowerCase().startsWith('id') ? 'Cari chat, konektor, skill, plugin, halaman…' : 'Search chats, connectors, skills, plugins, pages…'} />
         <ChatOverlays
           detailMessage={detailMessage}
           quickSettingsOpen={quickSettingsOpen}

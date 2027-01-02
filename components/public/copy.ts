@@ -100,7 +100,7 @@ export const copy: Record<PublicLocale, PublicCopy> = {
       giant: 'NEFTIS',
     },
     landing: {
-      metaTitle: 'Neftis — AI on your phone',
+      metaTitle: 'Neftis — AI workspace on your phone',
       headline: ['AI on your', 'phone.'],
       standfirst: 'A browser workspace for chat, documents, images, audio, and video. Bring your own API key, or use the free route when the server has one configured.',
       cta: 'Open workspace',
@@ -197,7 +197,7 @@ export const copy: Record<PublicLocale, PublicCopy> = {
       closeButton: 'Open workspace',
     },
     about: {
-      metaTitle: 'About Neftis',
+      metaTitle: 'About Neftis — A private AI workspace for your phone',
       headline: 'About Neftis',
       standfirst: 'Neftis is a browser-based AI workspace built around one constraint: the device you already own.',
       sections: [
@@ -239,7 +239,7 @@ export const copy: Record<PublicLocale, PublicCopy> = {
       galleryCaption: 'Interface fragments use sample data.',
     },
     faqPage: {
-      metaTitle: 'Neftis FAQ',
+      metaTitle: 'Neftis FAQ — AI chat, models, connectors and privacy',
       headline: 'Questions and answers.',
       standfirst: 'How accounts, keys, generation, and data work on Neftis. Answers stay open so you can scan them.',
       galleryHeading: 'The workspace in four fragments',
@@ -320,7 +320,7 @@ export const copy: Record<PublicLocale, PublicCopy> = {
       giant: 'NEFTIS',
     },
     landing: {
-      metaTitle: 'Neftis — AI di ponselmu',
+      metaTitle: 'Neftis — Ruang kerja AI di ponselmu',
       headline: ['AI di', 'ponselmu.'],
       standfirst: 'Ruang kerja di browser untuk chat, dokumen, gambar, audio, dan video. Pakai API key milikmu, atau rute gratis kalau server menyediakannya.',
       cta: 'Buka workspace',
@@ -417,7 +417,7 @@ export const copy: Record<PublicLocale, PublicCopy> = {
       closeButton: 'Buka workspace',
     },
     about: {
-      metaTitle: 'Tentang Neftis',
+      metaTitle: 'Tentang Neftis — Ruang kerja AI pribadi di ponsel',
       headline: 'Tentang Neftis',
       standfirst: 'Neftis adalah ruang kerja AI berbasis browser yang dibangun dengan satu batasan: perangkat yang sudah kamu miliki.',
       sections: [
@@ -459,7 +459,7 @@ export const copy: Record<PublicLocale, PublicCopy> = {
       galleryCaption: 'Cuplikan antarmuka memakai data contoh.',
     },
     faqPage: {
-      metaTitle: 'FAQ Neftis',
+      metaTitle: 'FAQ Neftis — Chat AI, model, konektor, dan privasi',
       headline: 'Pertanyaan dan jawaban.',
       standfirst: 'Cara akun, key, pembuatan file, dan data bekerja di Neftis. Semua jawaban terbuka biar gampang dipindai.',
       galleryHeading: 'Ruang kerja dalam empat cuplikan',

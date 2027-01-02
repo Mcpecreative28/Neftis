@@ -1,5 +1,5 @@
-import SkillsManager from '@/components/workspace/SkillsManager';
+import ChatApp from '@/components/chat/ChatApp';
 
 export default function SkillsPage() {
-  return <SkillsManager />;
+  return <ChatApp initialView='skills' />;
 }

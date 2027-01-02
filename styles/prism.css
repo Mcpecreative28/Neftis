@@ -734,3 +734,202 @@ body :is(.nw-shell, .ns-shell) :is(input, textarea, select):focus {
   .prism-ambient { animation: none; }
   .ws-root *, .auth-page * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------------------------------------------------------------------------
+ * Editorial Paper pass — shared with the public site.
+ * Flat paper surfaces, deep-teal ink, readable sizes, no glass or ambient mesh.
+ * ------------------------------------------------------------------------- */
+.prism-ambient { display: none !important; }
+* { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+.ws-root,
+.auth-page { background: var(--bg) !important; }
+
+.ws-root {
+  --ws-top-h: 62px;
+  height: var(--nf-visual-height, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+}
+.ws-root .ws-appbar {
+  height: var(--ws-top-h) !important;
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.ws-root .ws-brand {
+  font-family: var(--font-display) !important;
+  font-size: 21px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.03em !important;
+}
+.ws-root .ws-icon-button {
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+.ws-root .ws-icon-button:hover { transform: none; background: var(--surface-2); }
+.ws-root .ws-avatar {
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: none;
+  font-weight: 650;
+}
+.ws-root .ws-frame {
+  height: calc(var(--nf-visual-height, 100dvh) - var(--ws-top-h));
+  min-height: 0 !important;
+  overflow: hidden;
+  align-items: stretch;
+}
+.ws-root .ws-sidebar {
+  position: relative;
+  top: auto;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface) !important;
+  border-right: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.ws-root .ws-main {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg) !important;
+  padding: clamp(24px, 3.2vw, 48px) clamp(20px, 4vw, 56px) 64px !important;
+}
+.ws-root .ws-page-body { max-width: 1320px; margin: 0 auto; }
+.ws-root .ws-page-header {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.ws-root .ws-page-header::after { display: none; }
+.ws-root .ws-eyebrow {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+.ws-root .ws-page-title h1 {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 3.8vw, 50px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+.ws-root .ws-page-title h1 em {
+  background: none;
+  color: var(--accent);
+  -webkit-text-fill-color: currentColor;
+}
+.ws-root .ws-page-description {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.ws-root .ws-nav-group > p { font-size: 10.5px; letter-spacing: 0.12em; }
+.ws-root .ws-nav-item {
+  min-height: 40px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+.ws-root .ws-nav-item:hover { background: var(--surface-2); }
+.ws-root .ws-nav-item.is-active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 600;
+}
+.ws-root .ws-nav-item.is-active::before { display: none; }
+.ws-root .ws-account-copy strong { font-size: 13px; }
+.ws-root .ws-account-copy small { font-size: 11.5px; color: var(--muted); }
+.ws-root .ws-sidebar-foot { font-size: 11.5px; }
+.ws-root .ws-root .ws-bento-panel,
+.ws-root .ws-bento-panel {
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+.ws-root .ws-bento-panel:hover { transform: none !important; box-shadow: none !important; }
+.ws-root .ws-bento-card {
+  border-radius: 11px !important;
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+.ws-root .nw-primary,
+.ws-root .nw-secondary { border-radius: 9px; box-shadow: none; transform: none; font-size: 13.5px !important; }
+.ws-root .nw-primary { background: var(--accent) !important; color: var(--accent-ink) !important; }
+.ws-root .nw-row { border-radius: 11px !important; background: var(--surface) !important; }
+.ws-root .nw-panel-head h2 { font-family: var(--font-display); font-size: 20px !important; font-weight: 600 !important; letter-spacing: -0.02em; }
+.ws-root .nw-panel-head p { font-size: 12.5px !important; }
+.ws-root .nw-row-copy strong { font-size: 14px !important; }
+.ws-root .nw-row-copy small { font-size: 12px !important; }
+.ws-root .nw-row time, .ws-root .nw-project-foot time { font-size: 12px !important; }
+.ws-root .nw-empty p { font-size: 13px !important; }
+.ws-root .nw-empty > a, .ws-root .nw-text-button { font-size: 12.5px !important; }
+.ws-root .nm-search { background: var(--surface) !important; border-radius: 10px !important; }
+.ws-root .nm-model-row strong { font-size: 13.5px !important; }
+.ws-root .nm-model-row small, .ws-root .nm-provider-head small { font-size: 12px !important; }
+.ws-root .nm-state, .ws-root .nm-active-label, .ws-root .nm-use-label,
+.ws-root .nm-cap-state, .ws-root .nm-cap-badge, .ws-root .nm-cap-confidence { font-size: 10.5px !important; }
+.ws-root .nm-cap-title strong { font-size: 13px !important; }
+.ws-root .nm-cap-title small, .ws-root .nm-cap-note, .ws-root .nm-cap-use { font-size: 11.5px !important; }
+.ws-root .nm-cap-group-head p { font-size: 12px !important; }
+.ws-root .nm-selected strong { font-size: 13px !important; }
+.ws-root .nm-selected small { font-size: 11.5px !important; }
+.ws-root .nm-cognee-copy p { font-size: 12.5px !important; }
+.ws-root .nm-cognee-copy small { font-size: 11.5px !important; }
+.ws-root :is(.nmem-detail p) { font-size: 12.5px !important; }
+.ws-root :is(.nmem-detail small, .nmem-kind, .nmem-node) { font-size: 11.5px !important; }
+.ws-root .nf-wm-desc { font-size: 13px !important; }
+.ws-root .nf-wm-meta, .ws-root .nf-wm-chip { font-size: 11.5px !important; }
+.ws-root .nf-wm-form, .ws-root .nf-wm-card, .ws-root .nf-wm-empty {
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+.ws-root :is(.ch-card, .ch-cognee-hero, .ch-instance, .ch-tool, .ch-empty) {
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+}
+.ws-root .ch-card:hover { transform: none; box-shadow: none; }
+.ws-root .ch-monogram { background: var(--accent-soft) !important; color: var(--accent) !important; }
+.ui-textarea { background: var(--surface); border-radius: 10px; }
+.auth-card {
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--line) !important;
+}
+.auth-intro { background: var(--surface-2) !important; }
+.auth-intro-copy h2 { font-family: var(--font-display) !important; font-weight: 600 !important; letter-spacing: -0.035em !important; }
+.auth-intro-copy p { font-size: 14px !important; }
+.auth-intro-kicker { font-size: 11px !important; letter-spacing: 0.12em !important; }
+.auth-intro-foot { font-size: 10.5px !important; letter-spacing: 0.06em !important; }
+
+/* Mobile: the shell height follows the visible viewport, never the covered one. */
+@media (max-width: 700px) {
+  .ws-root { --ws-top-h: 56px; }
+  .ws-root .ws-main { padding: 20px 16px 56px !important; }
+  .ws-root .ws-frame { height: calc(var(--nf-visual-height, 100dvh) - var(--ws-top-h)) !important; }
+  .ws-root .ws-sidebar {
+    position: fixed;
+    top: var(--ws-top-h);
+    bottom: auto;
+    left: 0;
+    height: calc(var(--nf-visual-height, 100dvh) - var(--ws-top-h));
+    min-height: 0;
+    border-radius: 0 14px 14px 0;
+  }
+  .ws-root .ws-mobile-scrim { inset: var(--ws-top-h) 0 0; background: rgba(4, 20, 22, 0.34); }
+  body.nf-immersive .ws-root .ws-appbar { display: none !important; }
+  body.nf-immersive .ws-root .ws-frame { height: var(--nf-visual-height, 100dvh) !important; }
+  body.nf-immersive .ws-root .ws-sidebar { top: 0; height: var(--nf-visual-height, 100dvh); }
+  body.nf-immersive .ws-root .ws-mobile-scrim { inset: 0; }
+}

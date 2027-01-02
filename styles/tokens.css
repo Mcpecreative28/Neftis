@@ -1,38 +1,31 @@
 /*
- * Neftis design tokens — "Prism Aurora" system.
- *
- * Role names are stable contract with every component; values below define the
- * default light palette. Dark palette lives in the same file so the theme
- * switcher only needs to flip `html[data-theme]`.
- *
- * Named surface language:
- *  - Prism accent: violet → cyan → amber spectrum used for focus, send, brand.
- *  - Glassmorphism: translucent panels with backdrop-filter blur + saturation.
- *  - Specular edge: 1px gradient hairline that catches "light" on top-left.
- *  - Aurora mesh: layered radial color fields drifting behind the workspace.
+ * Neftis design tokens — "Editorial Paper" system.
+ * Shared by the public site, auth screens, workspace pages, and chat so the
+ * product reads as one sheet of paper: warm paper, deep teal ink, hairline
+ * borders, and flat surfaces. Heavy glass, aurora meshes, and grain are gone.
  */
 
 :root {
   --page-max: 100%;
   --content-max: 48rem;
-  --sidebar-width: 272px;
+  --sidebar-width: 264px;
   --composer-max: 52rem;
 
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
   --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
 
-  --radius-sm: 8px;
-  --radius-control: 12px;
-  --radius-md: 12px;
-  --radius-card: 18px;
-  --radius-lg: 16px;
-  --radius-panel: 24px;
-  --radius-feature: 28px;
+  --radius-sm: 6px;
+  --radius-control: 10px;
+  --radius-md: 10px;
+  --radius-card: 12px;
+  --radius-lg: 12px;
+  --radius-panel: 16px;
+  --radius-feature: 18px;
   --radius-pill: 999px;
 
   --font-sans: var(--font-inter, "Inter"), "Segoe UI Variable", ui-sans-serif, system-ui, -apple-system, "BlinkMacSystemFont", sans-serif;
   --font-ui: var(--font-inter, "Inter"), "Segoe UI Variable", ui-sans-serif, system-ui, -apple-system, "BlinkMacSystemFont", sans-serif;
-  --font-display: var(--font-instrument, "Instrument Serif"), "Iowan Old Style", Georgia, ui-serif, serif;
+  --font-display: var(--font-public, "Bricolage Grotesque"), var(--font-inter, "Inter"), "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-jetbrains, "JetBrains Mono"), "SFMono-Regular", Consolas, ui-monospace, monospace;
 
   --text-xs: 12px;
@@ -50,111 +43,107 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --easing: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 150ms;
-  --duration-normal: 220ms;
-  --duration-slow: 320ms;
+  --duration-fast: 140ms;
+  --duration-normal: 200ms;
+  --duration-slow: 280ms;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --z-dropdown: 60;
 
-  /* Prism spectrum (shared across palettes, tinted per palette below). */
-  --prism-violet: #8b5cf6;
-  --prism-cyan: #22d3ee;
-  --prism-rose: #fb7185;
-  --prism-amber: #fbbf24;
-  --gradient-prism: linear-gradient(120deg, var(--prism-violet) 0%, var(--prism-cyan) 52%, var(--prism-amber) 100%);
-  --gradient-prism-soft: linear-gradient(135deg, color-mix(in srgb, var(--prism-violet) 18%, transparent), color-mix(in srgb, var(--prism-cyan) 12%, transparent) 55%, color-mix(in srgb, var(--prism-amber) 10%, transparent));
-  /* Action gradient: calmer two-stop ramp for primary buttons (soft, not rainbow). */
-  --gradient-action: linear-gradient(135deg, color-mix(in srgb, var(--prism-violet) 92%, #fff 8%) 0%, color-mix(in srgb, var(--prism-violet) 55%, var(--prism-cyan)) 100%);
-  --gradient-aurora:
-    radial-gradient(42% 60% at 12% 8%, color-mix(in srgb, var(--prism-violet) 42%, transparent), transparent 70%),
-    radial-gradient(38% 52% at 86% 12%, color-mix(in srgb, var(--prism-cyan) 34%, transparent), transparent 72%),
-    radial-gradient(40% 55% at 62% 96%, color-mix(in srgb, var(--prism-amber) 22%, transparent), transparent 70%);
+  /* Legacy gradient names are kept as tokens, but map to quiet flat accents. */
+  --prism-violet: #06525c;
+  --prism-cyan: #2f737d;
+  --prism-rose: #b64a45;
+  --prism-amber: #a66a15;
+  --gradient-prism: linear-gradient(180deg, var(--accent), var(--accent));
+  --gradient-prism-soft: var(--accent-soft);
+  --gradient-action: linear-gradient(180deg, var(--accent), var(--accent));
+  --gradient-aurora: none;
 
-  --surface-raised: color-mix(in srgb, var(--surface) 88%, var(--surface-2));
+  --surface-raised: var(--surface);
   --surface-hover: var(--surface-2);
-  --border-strong: color-mix(in srgb, var(--text) 20%, var(--line));
-  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  --line-soft: color-mix(in srgb, var(--line) 58%, transparent);
-  --line-hairline: color-mix(in srgb, var(--line) 42%, transparent);
-  --surface-tint: color-mix(in srgb, var(--surface) 74%, transparent);
-  --accent-muted: color-mix(in srgb, var(--accent) 18%, transparent);
+  --border-strong: color-mix(in srgb, var(--text) 22%, var(--line));
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --line-soft: color-mix(in srgb, var(--line) 72%, transparent);
+  --line-hairline: color-mix(in srgb, var(--line) 56%, transparent);
+  --surface-tint: var(--surface);
+  --accent-muted: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-border: color-mix(in srgb, var(--accent) 34%, var(--line));
-  --focus: color-mix(in srgb, var(--accent) 42%, transparent);
+  --focus: color-mix(in srgb, var(--accent) 38%, transparent);
   --focus-ring: var(--focus);
-  --gradient-hero: linear-gradient(150deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 58%);
+  --gradient-hero: none;
   --gradient-composer: linear-gradient(180deg, transparent, var(--bg) 30%);
 
-  /* Glassmorphism tokens */
-  --glass-bg: color-mix(in srgb, var(--surface) 66%, transparent);
-  --glass-bg-strong: color-mix(in srgb, var(--surface) 86%, transparent);
-  --glass-border: color-mix(in srgb, var(--text) 9%, transparent);
-  --glass-highlight: color-mix(in srgb, #ffffff 55%, transparent);
-  /* Kept small on purpose: cheaper backdrop-filter, same soft look over a static mesh. */
-  --glass-blur: 12px;
-  --glass-saturate: 140%;
-  /* Soft edge fade used on scroll areas (chat history, conversation stream). */
-  --edge-fade: 22px;
+  /* Flat surfaces: the glass tokens stay for component compatibility. */
+  --glass-bg: var(--surface);
+  --glass-bg-strong: var(--surface);
+  --glass-border: var(--line);
+  --glass-highlight: transparent;
+  --glass-blur: 0px;
+  --glass-saturate: 100%;
+  --edge-fade: 18px;
 }
 
 :root:not([data-theme]),
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f7f5f1;
+  --bg: #f7f9f8;
   --surface: #ffffff;
-  --surface-2: #f0edf9;
-  --line: #e5e0ef;
-  --text: #17141f;
-  --text-secondary: #49435a;
-  --muted: #6b647d;
-  --dim: #9b95a9;
-  --accent: #6d4df2;
-  --accent-ink: #ffffff;
-  --violet: #7c5cff;
-  --cyan: #0e9aa0;
-  --danger: #dc4c5b;
-  --amber: #c2740a;
-  --shadow: 0 1px 2px rgba(23, 20, 31, 0.03), 0 18px 48px -24px rgba(23, 20, 31, 0.18);
-  --shadow-soft: 0 1px 2px rgba(23, 20, 31, 0.03), 0 12px 32px -20px rgba(23, 20, 31, 0.16);
-  --shadow-sm: 0 1px 2px rgba(23, 20, 31, 0.06);
-  --shadow-md: 0 10px 30px -12px rgba(23, 20, 31, 0.18);
-  --shadow-lg: 0 28px 70px -24px rgba(23, 20, 31, 0.3);
+  --surface-2: #ebf0ee;
+  --line: #dbe5e2;
+  --text: #0b2a2d;
+  --text-secondary: #1f4e54;
+  --muted: #466a6f;
+  --dim: #6f8d90;
+  --accent: #06525c;
+  --accent-ink: #f7f9f8;
+  --violet: #06525c;
+  --cyan: #2f737d;
+  --danger: #b3352f;
+  --amber: #966015;
+  --shadow: 0 1px 2px rgba(11, 42, 45, 0.04);
+  --shadow-soft: 0 1px 2px rgba(11, 42, 45, 0.04);
+  --shadow-sm: 0 1px 2px rgba(11, 42, 45, 0.05);
+  --shadow-md: 0 8px 24px -18px rgba(11, 42, 45, 0.22);
+  --shadow-lg: 0 18px 48px -28px rgba(11, 42, 45, 0.28);
   --elevated: #ffffff;
-  --glass-bg: color-mix(in srgb, var(--surface) 68%, transparent);
-  --glass-bg-strong: color-mix(in srgb, var(--surface) 86%, transparent);
-  --glass-highlight: rgba(255, 255, 255, 0.75);
-  --aurora-opacity: 0.42;
-  --grid-ink: rgba(23, 20, 31, 0.06);
-  --grain-opacity: 0.035;
+  --glass-bg: #ffffff;
+  --glass-bg-strong: #ffffff;
+  --glass-highlight: transparent;
+  --aurora-opacity: 0;
+  --grid-ink: rgba(11, 42, 45, 0.05);
+  --grain-opacity: 0;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #08070f;
-  --surface: #12101c;
-  --surface-2: #1a1728;
-  --line: #2a2540;
-  --text: #f3f0ff;
-  --text-secondary: #c4bcdc;
-  --muted: #9a92b5;
-  --dim: #6f6888;
-  --accent: #a78bfa;
-  --accent-ink: #140f2b;
-  --violet: #a78bfa;
-  --cyan: #5eead4;
-  --danger: #ff7a85;
-  --amber: #fbbf24;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 24px 60px -28px rgba(0, 0, 0, 0.6);
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 36px -24px rgba(0, 0, 0, 0.5);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 14px 40px -14px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 36px 90px -28px rgba(0, 0, 0, 0.8);
-  --elevated: #181528;
-  --glass-bg: color-mix(in srgb, var(--surface) 58%, transparent);
-  --glass-bg-strong: color-mix(in srgb, var(--surface) 82%, transparent);
-  --glass-highlight: rgba(255, 255, 255, 0.09);
-  --aurora-opacity: 0.55;
-  --grid-ink: rgba(255, 255, 255, 0.055);
-  --grain-opacity: 0.045;
+  --bg: #06181b;
+  --surface: #0b2428;
+  --surface-2: #103136;
+  --line: #1d4147;
+  --text: #eaf3f1;
+  --text-secondary: #b8d3d0;
+  --muted: #91b3b1;
+  --dim: #668b8c;
+  --accent: #80d4cd;
+  --accent-ink: #04201f;
+  --violet: #80d4cd;
+  --cyan: #78bcc4;
+  --danger: #ff8d82;
+  --amber: #e4b76a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 26px -18px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 22px 54px -28px rgba(0, 0, 0, 0.65);
+  --elevated: #0d2b30;
+  --glass-bg: #0b2428;
+  --glass-bg-strong: #0b2428;
+  --glass-highlight: transparent;
+  --aurora-opacity: 0;
+  --grid-ink: rgba(234, 243, 241, 0.05);
+  --grain-opacity: 0;
+  --prism-violet: #80d4cd;
+  --prism-cyan: #78bcc4;
 }

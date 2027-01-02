@@ -3,6 +3,7 @@ import { getRun } from 'workflow/api';
 import { auth } from '../../../../lib/auth/server';
 import { cancelJobForUser, getJobForUser } from '../../../../lib/jobs/store';
 import { isSameOriginMutation } from '../../../../lib/security/request-origin';
+import { consumeRateLimit } from '../../../../lib/security/rate-limit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 15;
@@ -42,6 +43,8 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   if (!isSameOriginMutation(request)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+  const rate = await consumeRateLimit(userId, 'job-delete', 120, 3600);
+  if (!rate.allowed) return NextResponse.json({ error: 'Too many job changes. Try again later.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
 
   const { id } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
