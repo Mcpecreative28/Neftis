@@ -13,6 +13,8 @@ export async function getAdminUser(): Promise<AdminUser | null> {
   if (!user) return null;
   const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
   if (!email || !adminEmailAllowlist().includes(email)) return null;
+  // Admin access requires a verified email address on the account.
+  if (user.emailVerified !== true) return null;
   return { id: user.id, email, name: typeof user.name === 'string' ? user.name : null };
 }
 

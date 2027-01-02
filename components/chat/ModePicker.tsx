@@ -67,7 +67,6 @@ export function ModePicker({ lang, selectedPrefix, onSelect, onOpenCommand }: {
   useEffect(() => {
     if (!open) return;
     sync();
-    const id = requestAnimationFrame(() => searchRef.current?.focus());
     const onDown = (event: PointerEvent) => {
       const node = event.target as Node;
       if (!menuRef.current?.contains(node) && !triggerRef.current?.contains(node)) close();
@@ -84,7 +83,6 @@ export function ModePicker({ lang, selectedPrefix, onSelect, onOpenCommand }: {
     window.addEventListener('scroll', onScroll, true);
     window.visualViewport?.addEventListener('resize', sync);
     return () => {
-      cancelAnimationFrame(id);
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', sync);

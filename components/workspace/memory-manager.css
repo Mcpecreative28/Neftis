@@ -29,7 +29,7 @@
   color: var(--accent);
 }
 .mem-overview-copy strong { display: block; color: var(--text); font-size: 13px; font-weight: 650; letter-spacing: -.01em; }
-.mem-overview-copy p { margin: 3px 0 0; max-width: 560px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.mem-overview-copy p { margin: 3px 0 0; max-width: 560px; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .mem-metrics { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; flex: none; }
 .mem-metrics > div {
   display: flex;
@@ -42,7 +42,7 @@
   background: color-mix(in srgb, var(--bg) 28%, var(--surface));
 }
 .mem-metrics strong { color: var(--text); font-family: var(--font-display, var(--font-sans)); font-size: 19px; font-weight: 600; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.mem-metrics span { margin-top: 2px; color: var(--muted); font-size: 9.5px; }
+.mem-metrics span { margin-top: 2px; color: var(--muted); font-size: 12px; }
 
 .mem-alert {
   display: flex;
@@ -69,7 +69,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface) 65%, transparent);
   color: var(--text);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -93,12 +93,12 @@
 .mem-editor-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 10px; background: color-mix(in srgb, var(--accent) 13%, var(--surface-2)); color: var(--accent); }
 .mem-editor-head > div { flex: 1; min-width: 0; }
 .mem-editor-head h2 { margin: 0; color: var(--text); font-size: 14px; font-weight: 650; letter-spacing: -.02em; }
-.mem-editor-head p { margin: 2px 0 0; color: var(--muted); font-size: 10.5px; }
+.mem-editor-head p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
 .mem-editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .mem-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .mem-field-wide { grid-column: 1 / -1; }
-.mem-field > span { color: var(--text-secondary, var(--muted)); font-size: 11px; font-weight: 600; }
-.mem-field > small { align-self: flex-end; color: var(--dim, var(--muted)); font-size: 9.5px; font-variant-numeric: tabular-nums; }
+.mem-field > span { color: var(--text-secondary, var(--muted)); font-size: 12px; font-weight: 600; }
+.mem-field > small { align-self: flex-end; color: var(--dim, var(--muted)); font-size: 12px; font-variant-numeric: tabular-nums; }
 .mem-field > small.is-over { color: #ef6b6b; }
 .mem-textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
 .mem-tag-preview { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
@@ -108,9 +108,9 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   color: var(--text-secondary, var(--muted));
-  font-size: 10px;
+  font-size: 12px;
 }
-.mem-tag-preview em { align-self: center; color: var(--muted); font-size: 10px; font-style: normal; }
+.mem-tag-preview em { align-self: center; color: var(--muted); font-size: 12px; font-style: normal; }
 .mem-toggle-row {
   grid-column: 1 / -1;
   display: flex;
@@ -123,7 +123,7 @@
   cursor: pointer;
 }
 .mem-toggle-row strong { display: block; color: var(--text); font-size: 11.5px; font-weight: 600; }
-.mem-toggle-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.mem-toggle-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .mem-editor-error { margin: 0; color: #ef6b6b; font-size: 11.5px; line-height: 1.5; }
 .mem-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -189,12 +189,12 @@
   border-radius: 10px;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: background var(--duration-fast, .14s) ease, color var(--duration-fast, .14s) ease;
 }
-.mem-segments button span { color: var(--dim, var(--muted)); font-size: 9.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mem-segments button span { color: var(--dim, var(--muted)); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mem-segments button:hover { color: var(--text); }
 .mem-segments button.is-active {
   border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
@@ -211,7 +211,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   cursor: pointer;
   transition: background var(--duration-fast, .14s) ease, color var(--duration-fast, .14s) ease, border-color var(--duration-fast, .14s) ease;
 }
@@ -251,7 +251,7 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .mem-state > span { width: 5px; height: 5px; border-radius: 50%; background: var(--dim, var(--muted)); }
@@ -259,7 +259,7 @@
 .mem-state.is-active > span { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
 .mem-card-content { margin: 7px 0 0; color: var(--text-secondary, var(--muted)); font-size: 12px; line-height: 1.68; white-space: pre-wrap; overflow-wrap: anywhere; }
 .mem-card-content.is-clamped { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.mem-more { margin-top: 4px; padding: 2px 0; border: 0; background: transparent; color: var(--accent); font-size: 10.5px; font-weight: 600; cursor: pointer; }
+.mem-more { margin-top: 4px; padding: 2px 0; border: 0; background: transparent; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
 .mem-more:hover { text-decoration: underline; }
 .mem-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; }
 .mem-chip {
@@ -268,12 +268,12 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg) 24%, var(--surface));
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: 12px;
   cursor: pointer;
   transition: border-color var(--duration-fast, .14s) ease, color var(--duration-fast, .14s) ease;
 }
 .mem-chip:hover, .mem-chip.is-active { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); color: var(--text); }
-.mem-updated { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--dim, var(--muted)); font-size: 9.5px; white-space: nowrap; }
+.mem-updated { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--dim, var(--muted)); font-size: 12px; white-space: nowrap; }
 .mem-card-side { display: flex; align-items: center; gap: 8px; flex: none; padding-top: 1px; }
 .mem-switch-wrap { position: relative; display: flex; align-items: center; }
 .mem-inline-busy {
@@ -313,8 +313,8 @@
   animation: memEditorIn .18s var(--ease-out, ease);
 }
 .mem-confirm p { margin: 0; }
-.mem-confirm strong { display: block; color: var(--text); font-size: 11px; font-weight: 650; }
-.mem-confirm small { display: block; margin-top: 2px; color: var(--muted); font-size: 9.5px; line-height: 1.4; }
+.mem-confirm strong { display: block; color: var(--text); font-size: 12px; font-weight: 650; }
+.mem-confirm small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.4; }
 .mem-confirm > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .mem-text-btn {
   min-height: 30px;
@@ -323,7 +323,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }

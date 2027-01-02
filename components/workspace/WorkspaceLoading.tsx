@@ -9,7 +9,7 @@ export function SkeletonBlock({ className = '', style }: { className?: string; s
 /** Full-viewport branded placeholder shown while the auth session resolves. */
 export default function WorkspaceLoading({ label = 'Memuat Neftis…' }: { label?: string }) {
   return (
-    <main className="nf-skel-page" aria-busy="true" aria-label={label}>
+    <main id="main" tabIndex={-1} className="nf-skel-page" aria-busy="true" aria-label={label}>
       <div className="nf-skel-ambient" aria-hidden="true" />
       <header className="nf-skel-appbar">
         <span className="nf-skel-brand"><Logo className="size-6" /><span>Neftis</span></span>

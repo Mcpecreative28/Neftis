@@ -186,7 +186,7 @@ async function startJobAttempt(jobId: string) {
 async function inspectJobPlan(jobId: string) {
   'use step';
   const stored = await readJobPayload(jobId);
-  const payload = decryptJobPayload(stored.ciphertext, stored.iv);
+  const payload = decryptJobPayload(stored.ciphertext, stored.iv, stored.userId);
   const { routes, opts, extended } = prepare(payload);
   if (!routes.length) throw new Error('No usable AI connection is available.');
   return {
@@ -224,7 +224,7 @@ async function executeRouteAttempt(
   'use step';
   const startedAt = Date.now();
   const stored = await readJobPayload(jobId);
-  const payload = decryptJobPayload(stored.ciphertext, stored.iv);
+  const payload = decryptJobPayload(stored.ciphertext, stored.iv, stored.userId);
   const { routes, opts, extended } = prepare(payload);
   const route = routes[routeIndex];
   if (!route) return { ok: false, started: false, status: 0, message: 'AI connection is no longer available.' };

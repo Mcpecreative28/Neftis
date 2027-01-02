@@ -5,7 +5,7 @@ import { resolveMcpConnectionsForChat } from '../../../lib/mcp/vault';
 import { listUserAiConnections, resolveAiConnectionsForChat } from '../../../lib/ai/credential-vault';
 import { getFreeLlmRoute } from '../../../lib/ai/free-route';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
-import { consumeRateLimit } from '../../../lib/security/rate-limit';
+import { consumeIpRateLimit, consumeRateLimit } from '../../../lib/security/rate-limit';
 import { LEVELS, RouteError, type Emit, type F, type Level, type Msg, type Route, type Tool } from '../../../lib/ai/engine';
 import { runRoute, type McpIn, type Opts } from '../../../lib/ai/runner';
 import { getBuiltinPluginTools } from '../../../lib/ai/plugins';
@@ -37,8 +37,14 @@ export async function POST(req: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return fail('Authentication required', 401);
   if (!isSameOriginMutation(req)) return fail('Cross-origin request rejected.', 403);
-  const rate = await consumeRateLimit(user.id, 'chat', 20, 60);
-  if (!rate.allowed) return NextResponse.json({ error: 'Too many chat requests. Try again shortly.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
+  try {
+    const rate = await consumeRateLimit(user.id, 'chat', 20, 60);
+    if (!rate.allowed) return NextResponse.json({ error: 'Too many chat requests. Try again shortly.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' } });
+    const ipRate = await consumeIpRateLimit(req.headers, 'chat', 45, 60);
+    if (ipRate && !ipRate.allowed) return NextResponse.json({ error: 'Too many chat requests from this network. Try again shortly.' }, { status: 429, headers: { 'Retry-After': String(ipRate.retryAfter), 'Cache-Control': 'no-store' } });
+  } catch {
+    return NextResponse.json({ error: 'Chat is temporarily unavailable. Try again shortly.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
 
   const raw = await req.text();
   if (new TextEncoder().encode(raw).byteLength > 5_500_000) return fail('Request body is too large.', 413);
@@ -79,6 +85,13 @@ export async function POST(req: Request) {
             { status: 429, headers: { 'Retry-After': String(freeLimit.retryAfter), 'Cache-Control': 'no-store' } },
           );
         }
+        const ipFreeLimit = await consumeIpRateLimit(req.headers, 'free-ai-24h', 80, 86400);
+        if (ipFreeLimit && !ipFreeLimit.allowed) {
+          return NextResponse.json(
+            { error: 'Kuota AI gratis untuk jaringan ini sudah habis. Coba lagi nanti atau hubungkan API key milikmu.' },
+            { status: 429, headers: { 'Retry-After': String(ipFreeLimit.retryAfter), 'Cache-Control': 'no-store' } },
+          );
+        }
         routes = [freeRoute];
         usingFreePool = true;
       }
@@ -110,6 +123,21 @@ export async function POST(req: Request) {
     if ((o.role === 'user' || o.role === 'assistant') && typeof o.content === 'string' && o.content) {
       messages.push({ role: o.role, content: o.content.slice(0, usingFreePool ? 60000 : 400000), files });
     }
+  }
+  if (usingFreePool) {
+    // The shared free pool gets a bounded conversation: last 40 messages and 120k
+    // characters total, allocated from newest to oldest.
+    const limited: Msg[] = [];
+    let budget = 120_000;
+    for (let index = messages.length - 1; index >= 0 && limited.length < 40; index -= 1) {
+      const message = messages[index];
+      const content = message.content.slice(0, Math.min(60_000, budget));
+      if (!content && message.files.length === 0) continue;
+      limited.push({ ...message, content });
+      budget -= content.length;
+    }
+    limited.reverse();
+    messages.splice(0, messages.length, ...limited);
   }
   if (messages.length === 0 || messages[messages.length - 1].role !== 'user') return fail('No message to send');
   if (fileChars > 4_400_000) return fail('Attachments are too large for one request', 413);

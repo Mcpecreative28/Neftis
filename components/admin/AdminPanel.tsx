@@ -77,6 +77,7 @@ export default function AdminPanel({ email }: { email: string }) {
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const [filter, setFilter] = useState<'all' | Status>('all');
+  const filterValues = ['all', 'published', 'draft', 'archived'] as const;
   const [confirmDelete, setConfirmDelete] = useState('');
 
   const load = useCallback(async () => {
@@ -252,8 +253,24 @@ export default function AdminPanel({ email }: { email: string }) {
             <button type='button' className='ad-ghost-btn' onClick={() => void load()} disabled={loading}><Icon name='refresh' />{t.refresh}</button>
           </div>
           <div className='ad-filters' role='tablist' aria-label={t.status}>
-            {(['all', 'published', 'draft', 'archived'] as const).map((value) => (
-              <button key={value} type='button' role='tab' aria-selected={filter === value} className={filter === value ? 'is-active' : ''} onClick={() => setFilter(value)}>
+            {filterValues.map((value, index) => (
+              <button
+                key={value}
+                type='button'
+                role='tab'
+                aria-selected={filter === value}
+                tabIndex={filter === value ? 0 : -1}
+                className={filter === value ? 'is-active' : ''}
+                onClick={() => setFilter(value)}
+                onKeyDown={(event) => {
+                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? filterValues.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + filterValues.length) % filterValues.length;
+                  const next = filterValues[nextIndex];
+                  setFilter(next);
+                  requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`.ad-filters [role="tab"]:nth-child(${nextIndex + 1})`)?.focus());
+                }}
+              >
                 {value === 'all' ? t.all : statusLabel(value)} <span>{counts[value]}</span>
               </button>
             ))}

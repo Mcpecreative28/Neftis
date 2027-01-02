@@ -11,13 +11,11 @@ import WorkspaceGallery from './WorkspaceGallery';
 export default function AboutPage() {
   const { locale } = useLocale();
   const t = copy[locale].about;
-  const skip = locale === 'id' ? 'Lewati ke konten' : 'Skip to content';
 
   return (
     <div className="nf-site nf-page">
-      <a className="nf-skip" href="#main">{skip}</a>
       <PublicHeader />
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <section className="nf-page-hero">
           <div className="nf-container nf-page-hero-grid">
             <div className="nf-page-hero-main">

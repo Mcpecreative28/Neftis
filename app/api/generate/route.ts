@@ -4,7 +4,7 @@ import { listUserAiConnections, resolveAiConnectionForGeneration, type StoredMod
 import { classifyModel, RouteError, type ModelCapability, type ModelKind } from '../../../lib/ai/engine';
 import { createVideo, generateImage, generateSpeech, pollVideo, runStudioText, SAFE_MODEL, StudioError } from '../../../lib/ai/generate';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
-import { consumeRateLimit } from '../../../lib/security/rate-limit';
+import { consumeIpRateLimit, consumeRateLimit } from '../../../lib/security/rate-limit';
 import type { SpeechFormat } from '../../../lib/studio/formats';
 
 export const runtime = 'nodejs';
@@ -59,11 +59,22 @@ export async function POST(req: Request) {
   if (!allowedModes.includes(mode)) return fail('Mode generate tidak dikenal.');
 
   const scope = mode === 'video-status' ? 'studio-video' : 'studio';
-  const rate = await consumeRateLimit(user.id, scope, mode === 'video-status' ? 180 : 30, 3600);
-  if (!rate.allowed) {
-    return NextResponse.json({ ok: false, error: 'Terlalu banyak permintaan Studio. Coba lagi nanti.' }, {
-      status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' },
-    });
+  const windowLimit = mode === 'video-status' ? 180 : 30;
+  try {
+    const rate = await consumeRateLimit(user.id, scope, windowLimit, 3600);
+    if (!rate.allowed) {
+      return NextResponse.json({ ok: false, error: 'Terlalu banyak permintaan Studio. Coba lagi nanti.' }, {
+        status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' },
+      });
+    }
+    const ipRate = await consumeIpRateLimit(req.headers, scope, mode === 'video-status' ? 360 : 60, 3600);
+    if (ipRate && !ipRate.allowed) {
+      return NextResponse.json({ ok: false, error: 'Terlalu banyak permintaan Studio dari jaringan ini. Coba lagi nanti.' }, {
+        status: 429, headers: { 'Retry-After': String(ipRate.retryAfter), 'Cache-Control': 'no-store' },
+      });
+    }
+  } catch {
+    return fail('Layanan Studio sedang tidak siap. Coba lagi nanti.', 503);
   }
 
   const connectionId = clip(body.connectionId, 80);
@@ -98,6 +109,24 @@ export async function POST(req: Request) {
     return fail('Kredensial provider tidak bisa dibuka. Periksa pengaturan API key atau hubungi ulang koneksi.', 500);
   }
   if (!connection) return fail('Koneksi provider tidak ditemukan atau sedang nonaktif.', 404);
+
+  // Only models actually stored on this connection may be called. This prevents a
+  // connection (for example a gifted key with one verified model) from being used
+  // to invoke arbitrary models on the provider.
+  const storedModel = connection.models.find((model) => model.id === modelId);
+  if (!storedModel || storedModel.ok === false) {
+    return fail('Model tidak tersedia pada koneksi provider ini.', 400);
+  }
+  const detectedModel = modelCapabilities(storedModel);
+  const supportsMode = mode === 'document' || mode === 'music'
+    ? detectedModel.kind === 'chat' && detectedModel.capabilities.includes('text')
+    : mode === 'image'
+      ? detectedModel.kind === 'image-generation' || detectedModel.capabilities.includes('image-generation')
+      : mode === 'speech'
+        ? detectedModel.capabilities.includes('audio-output')
+        : detectedModel.kind === 'video-generation' || detectedModel.capabilities.includes('video-generation');
+  if (!supportsMode) return fail('Model ini tidak mendukung jenis hasil yang diminta.', 400);
+
   const route = { id: connection.id, label: connection.label, baseUrl: connection.baseUrl, key: connection.key, model: modelId };
 
   const started = Date.now();

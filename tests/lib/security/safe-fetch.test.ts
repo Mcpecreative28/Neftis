@@ -17,6 +17,20 @@ describe('isPublicIp', () => {
     expect(isPublicIp('::1')).toBe(false);
     expect(isPublicIp('fd00::1')).toBe(false);
     expect(isPublicIp('fe80::1')).toBe(false);
+    expect(isPublicIp('192.0.2.1')).toBe(false);
+    expect(isPublicIp('198.51.100.7')).toBe(false);
+    expect(isPublicIp('203.0.113.9')).toBe(false);
+  });
+
+  it('rejects IPv6 transition, mapped, documentation and multicast forms', () => {
+    expect(isPublicIp('::')).toBe(false);
+    expect(isPublicIp('::ffff:127.0.0.1')).toBe(false);
+    expect(isPublicIp('::ffff:8.8.8.8')).toBe(false);
+    expect(isPublicIp('64:ff9b::808:808')).toBe(false);
+    expect(isPublicIp('2001:db8::1')).toBe(false);
+    expect(isPublicIp('2002:c000:0201::1')).toBe(false);
+    expect(isPublicIp('ff02::1')).toBe(false);
+    expect(isPublicIp('2001:4860:4860::8888')).toBe(true);
   });
 });
 

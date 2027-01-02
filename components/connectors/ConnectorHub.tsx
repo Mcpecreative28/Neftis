@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useState, type Dispatch, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type SetStateAction } from 'react';
 import { CONNECTOR_CATALOG, getConnector, type ConnectorEntry } from '@/lib/connectors/catalog';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { McpServer } from '@/components/chat/types';
@@ -422,7 +422,14 @@ export default function ConnectorHub({ selectedId, servers, setServers, loading 
 
   const selectedServers = selected ? linked(selected.id) : [];
   const selectedLinked = selectedServers.length;
-  const keylessConnected = selected?.auth === 'none' && selectedLinked > 0;
+  const keylessConnected = selected?.auth === 'none' && !selected.oauth && selectedLinked > 0;
+  const onTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 'ready' : event.key === 'End' ? 'directory' : tab === 'ready' ? 'directory' : 'ready';
+    setTab(next);
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`.ch-tabs [role="tab"][data-tab="${next}"]`)?.focus());
+  };
   const detailConnectLabel = selected
     ? (selectedLinked > 0
       ? (selected.oauth ? L('Hubungkan akun lain', 'Connect another account') : L('Tambah token lain', 'Add another token'))
@@ -579,12 +586,12 @@ export default function ConnectorHub({ selectedId, servers, setServers, loading 
         <>
           <div className='ch-hero-row'>
             <div className='ch-tabs' role='tablist' aria-label={L('Kategori konektor', 'Connector sections')}>
-              <button type='button' role='tab' aria-selected={tab === 'ready'} className={'ch-tab' + (tab === 'ready' ? ' is-active' : '')} onClick={() => setTab('ready')}>
+              <button type='button' role='tab' data-tab='ready' tabIndex={tab === 'ready' ? 0 : -1} aria-selected={tab === 'ready'} className={'ch-tab' + (tab === 'ready' ? ' is-active' : '')} onClick={() => setTab('ready')} onKeyDown={onTabKeyDown}>
                 <Icon name='spark' className='size-4' />
                 {L('Siap dipakai', 'Ready to use')}
                 <b>{readyItems.length}</b>
               </button>
-              <button type='button' role='tab' aria-selected={tab === 'directory'} className={'ch-tab' + (tab === 'directory' ? ' is-active' : '')} onClick={() => setTab('directory')}>
+              <button type='button' role='tab' data-tab='directory' tabIndex={tab === 'directory' ? 0 : -1} aria-selected={tab === 'directory'} className={'ch-tab' + (tab === 'directory' ? ' is-active' : '')} onClick={() => setTab('directory')} onKeyDown={onTabKeyDown}>
                 <Icon name='compass' className='size-4' />
                 {L('Direktori layanan', 'Service directory')}
                 <b>{directoryItems.length}</b>

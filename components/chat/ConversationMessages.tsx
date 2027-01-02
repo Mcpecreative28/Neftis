@@ -145,7 +145,7 @@ export default function ConversationMessages({
         );
       })}
       {busy && last?.role === 'user' && (
-        <div className='nf-working-status nf-working-card' role='status' aria-live='polite'><span className='nf-working-indicator' aria-hidden='true'><i /><i /><i /></span><span>{t('working')}</span><span className='nf-working-elapsed'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(Math.max(0, elapsed) / 1000)} {t('secondsShort')}</span></div>
+        <div className='nf-working-status nf-working-card' role='status' aria-live='polite'><span className='nf-working-indicator' aria-hidden='true'><i /><i /><i /></span><span>{t('working')}</span><span className='nf-working-elapsed' aria-hidden='true'>{new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(Math.max(0, elapsed) / 1000)} {t('secondsShort')}</span></div>
       )}
     </div>
   );

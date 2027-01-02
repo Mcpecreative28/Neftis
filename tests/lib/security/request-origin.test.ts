@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSameOriginMutation } from '../../../lib/security/request-origin';
+import { isSameOriginMutation, isSameOriginNavigation } from '../../../lib/security/request-origin';
 
 const request = (url: string, headers: Record<string, string> = {}) => new Request(url, { method: 'POST', headers });
 
@@ -32,5 +32,19 @@ describe('isSameOriginMutation', () => {
   it('uses the referer when Origin is absent and keeps headerless server calls usable', () => {
     expect(isSameOriginMutation(request('https://neftis.vercel.app/api/chat', { referer: 'https://neftis.vercel.app/ai' }))).toBe(true);
     expect(isSameOriginMutation(request('https://neftis.vercel.app/api/chat'))).toBe(true);
+  });
+});
+
+describe('isSameOriginNavigation', () => {
+  const get = (headers: Record<string, string> = {}) => new Request('https://neftis.vercel.app/api/mcp/oauth/start', { headers });
+  it('accepts same-origin GET navigation', () => {
+    expect(isSameOriginNavigation(get({ 'sec-fetch-site': 'same-origin' }))).toBe(true);
+    expect(isSameOriginNavigation(get({ referer: 'https://neftis.vercel.app/connectors' }))).toBe(true);
+  });
+  it('rejects cross-site, same-site and headerless GET requests', () => {
+    expect(isSameOriginNavigation(get({ 'sec-fetch-site': 'cross-site' }))).toBe(false);
+    expect(isSameOriginNavigation(get({ 'sec-fetch-site': 'same-site' }))).toBe(false);
+    expect(isSameOriginNavigation(get({ referer: 'https://evil.example/' }))).toBe(false);
+    expect(isSameOriginNavigation(get())).toBe(false);
   });
 });

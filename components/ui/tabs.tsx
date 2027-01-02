@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
+import { createContext, useContext, useState, type ReactNode, type ButtonHTMLAttributes, type KeyboardEvent } from 'react';
 
 type TabsCtx = { value: string; setValue: (v: string) => void };
 const Ctx = createContext<TabsCtx | null>(null);
@@ -35,6 +35,21 @@ export function TabsList({ children, className = '' }: { children: ReactNode; cl
   return (
     <div
       role="tablist"
+      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not([disabled])'));
+        if (tabs.length === 0) return;
+        const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+        let next = current;
+        if (event.key === 'ArrowRight') next = (current + 1 + tabs.length) % tabs.length;
+        if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+        if (event.key === 'Home') next = 0;
+        if (event.key === 'End') next = tabs.length - 1;
+        if (next < 0) next = 0;
+        event.preventDefault();
+        tabs[next].focus();
+        tabs[next].click();
+      }}
       className={[
         'inline-flex gap-1 p-1 rounded-[var(--radius-lg)] bg-[var(--bg)] border border-[var(--line)]',
         className,
@@ -59,6 +74,7 @@ export function TabsTrigger({
       type="button"
       role="tab"
       aria-selected={active}
+      tabIndex={active ? 0 : -1}
       onClick={() => ctx.setValue(value)}
       className={[
         'px-3 h-8 text-[var(--text-sm)] font-medium rounded-[var(--radius-md)] transition-colors',

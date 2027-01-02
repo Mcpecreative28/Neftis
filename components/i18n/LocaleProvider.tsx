@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type AppLocale = 'id' | 'en';
 export type LocalePreference = 'system' | AppLocale;
@@ -16,45 +16,77 @@ const LocaleContext = createContext<LocaleContextValue>({
   preference: 'system',
   setPreference: () => {},
 });
-const listeners = new Set<() => void>();
 
 function systemLocale(): AppLocale {
-  return typeof navigator !== 'undefined' && (navigator.languages?.[0] ?? navigator.language).toLowerCase().startsWith('id') ? 'id' : 'en';
+  if (typeof navigator === 'undefined') return 'en';
+  const language = (navigator.languages?.[0] ?? navigator.language ?? '').toLowerCase();
+  return language.startsWith('id') ? 'id' : 'en';
 }
 
-function getLocaleSnapshot(): string {
-  const saved = localStorage.getItem('nf-locale') ?? localStorage.getItem('nf-public-language');
-  const preference: LocalePreference = saved === 'id' || saved === 'en' ? saved : 'system';
-  const locale = preference === 'system' ? systemLocale() : preference;
-  return preference + '|' + locale;
+function readSavedPreference(): LocalePreference {
+  try {
+    const saved = localStorage.getItem('nf-locale') ?? localStorage.getItem('nf-public-language');
+    return saved === 'id' || saved === 'en' ? saved : 'system';
+  } catch {
+    return 'system';
+  }
 }
 
-function subscribe(callback: () => void) {
-  listeners.add(callback);
-  window.addEventListener('storage', callback);
-  window.addEventListener('languagechange', callback);
-  return () => {
-    listeners.delete(callback);
-    window.removeEventListener('storage', callback);
-    window.removeEventListener('languagechange', callback);
-  };
+function persistPreference(value: LocalePreference) {
+  try {
+    localStorage.setItem('nf-locale', value);
+  } catch {
+    /* private mode or disabled storage */
+  }
+  try {
+    localStorage.setItem('nf-public-language', value);
+  } catch {
+    /* optional legacy key */
+  }
+  if (value === 'id' || value === 'en') {
+    document.cookie = `nf-locale=${value}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  } else {
+    document.cookie = 'nf-locale=; Path=/; Max-Age=0; SameSite=Lax';
+  }
 }
 
-function notifyLocaleChange() {
-  listeners.forEach((callback) => callback());
-}
+export function LocaleProvider({
+  children,
+  initialLocale = 'en',
+  initialPreference = 'system',
+}: {
+  children: ReactNode;
+  initialLocale?: AppLocale;
+  initialPreference?: LocalePreference;
+}) {
+  const [preference, setPreferenceState] = useState<LocalePreference>(initialPreference);
+  const [locale, setLocale] = useState<AppLocale>(initialLocale);
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  const snapshot = useSyncExternalStore(subscribe, getLocaleSnapshot, () => 'system|en');
-  const [preference, locale] = snapshot.split('|') as [LocalePreference, AppLocale];
+  useEffect(() => {
+    const apply = () => {
+      const nextPreference = readSavedPreference();
+      const nextLocale = nextPreference === 'system' ? systemLocale() : nextPreference;
+      setPreferenceState(nextPreference);
+      setLocale(nextLocale);
+    };
+    apply();
+    window.addEventListener('storage', apply);
+    window.addEventListener('languagechange', apply);
+    return () => {
+      window.removeEventListener('storage', apply);
+      window.removeEventListener('languagechange', apply);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
   const setPreference = useCallback((value: LocalePreference) => {
-    localStorage.setItem('nf-locale', value);
-    notifyLocaleChange();
+    persistPreference(value);
+    const nextLocale = value === 'system' ? systemLocale() : value;
+    setPreferenceState(value);
+    setLocale(nextLocale);
   }, []);
 
   const value = useMemo(() => ({ locale, preference, setPreference }), [locale, preference, setPreference]);

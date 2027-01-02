@@ -447,7 +447,7 @@
 .nf .nf-gen-meta-model { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; color: var(--text, var(--fg, #f5f5f7)); }
 .nf .nf-gen-meta-model svg { flex: 0 0 auto; color: var(--accent, var(--acc)); }
 .nf .nf-gen-meta-model strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; font-weight: 650; }
-.nf .nf-gen-meta-model small { color: var(--muted, #9a9aae); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+.nf .nf-gen-meta-model small { color: var(--muted, #9a9aae); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
 .nf .nf-gen-meta-more {
   display: inline-grid;
   place-items: center;
@@ -509,7 +509,7 @@
   .nf .nf-gen-running-row, .nf .nf-gen-running-model, .nf .nf-gen-error, .nf .nf-gen-expired,
   .nf .nf-gen-music-loading, .nf .nf-gen-inline-error, .nf .nf-gen-note { margin-left: 12px; margin-right: 12px; }
   .nf .nf-gen-document { padding: 10px 12px 0; }
-  .nf .nf-gen-doc-preview { max-height: 170px; font-size: 11px; }
+  .nf .nf-gen-doc-preview { max-height: 170px; font-size: 12px; }
   .nf .nf-gen-image-frame, .nf .nf-gen-video-frame, .nf .nf-gen-audio { margin: 10px 12px 0; border-radius: 14px; }
   .nf .nf-gen-image { max-height: 360px; }
   .nf .nf-gen-actions { padding: 12px 12px 10px; gap: 7px; }

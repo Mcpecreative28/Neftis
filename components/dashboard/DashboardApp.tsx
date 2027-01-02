@@ -75,6 +75,12 @@ const dashboardId: Record<string, string> = {
   'Stored in this browser':'Tersimpan di perangkat ini',
   'Across saved conversations':'Dari semua percakapan tersimpan',
   'Provider-reported usage':'Penggunaan dari laporan provider',
+  'Loading API keys':'Memuat API key',
+  'Checking the account vault for verified AI connections.':'Memeriksa penyimpanan akun untuk koneksi AI terverifikasi.',
+  'Saved on this device':'Tersimpan di perangkat ini',
+  'Enabled in this workspace':'Aktif di ruang kerja ini',
+  'Change thinking level':'Ubah tingkat penalaran',
+  'Adaptive':'Adaptif',
   'With an available selected model':'Dengan model pilihan yang tersedia',
   'Recent conversations':'Percakapan terbaru',
   'Pick up where you left off.':'Lanjutkan dari aktivitas terakhir.',
@@ -121,6 +127,7 @@ export default function DashboardApp() {
   const [prefs, setPrefs] = useState<LocalPrefs>({});
   const [thinking, setThinking] = useState('auto');
   const [loaded, setLoaded] = useState(false);
+  const [vaultLoaded, setVaultLoaded] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -158,6 +165,8 @@ export default function DashboardApp() {
       setConnectionLoadError(false);
     }).catch(() => {
       if (active) setConnectionLoadError(true);
+    }).finally(() => {
+      if (active) setVaultLoaded(true);
     });
     return () => { active = false; };
   }, [isPending, userId]);
@@ -201,15 +210,23 @@ export default function DashboardApp() {
 
 
           <BentoPanel span={12} className='nd-status-card nd-provider-banner'>
-            <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connectionLoadError ? dashboardText(locale, 'API keys unavailable') : connected ? dashboardText(locale, 'AI provider ready') : dashboardText(locale, 'Connect an AI provider')}</strong><small>{connectionLoadError ? dashboardText(locale, 'The account vault could not be loaded. Browser data was left untouched.') : connected ? dashboardText(locale, 'A verified model is available in your workspace.') : dashboardText(locale, 'Add an API key to start using your preferred models.')}</small></div></div>
-            <Link href='/providers'>{connectionLoadError ? dashboardText(locale, 'Check API keys') : connected ? dashboardText(locale, 'Manage providers') : dashboardText(locale, 'Connect provider')} <Icon name='chevron' /></Link>
+            {!vaultLoaded ? (
+              <>
+                <div className='nd-status-main' role='status'><span className='nd-status-icon is-loading'><span className='nd-mini-spinner' aria-hidden='true' /></span><div><strong>{dashboardText(locale, 'Loading API keys')}</strong><small>{dashboardText(locale, 'Checking the account vault for verified AI connections.')}</small></div></div>
+              </>
+            ) : (
+              <>
+                <div className='nd-status-main'><span className={'nd-status-icon ' + (connected ? 'is-ready' : '')}><Icon name={connected ? 'check' : 'plug'} /></span><div><strong>{connectionLoadError ? dashboardText(locale, 'API keys unavailable') : connected ? dashboardText(locale, 'AI provider ready') : dashboardText(locale, 'Connect an AI provider')}</strong><small>{connectionLoadError ? dashboardText(locale, 'The account vault could not be loaded. Browser data was left untouched.') : connected ? dashboardText(locale, 'A verified model is available in your workspace.') : dashboardText(locale, 'Add an API key to start using your preferred models.')}</small></div></div>
+                <Link href='/providers'>{connectionLoadError ? dashboardText(locale, 'Check API keys') : connected ? dashboardText(locale, 'Manage providers') : dashboardText(locale, 'Connect provider')} <Icon name='chevron' /></Link>
+              </>
+            )}
           </BentoPanel>
 
           <BentoGrid className='nd-metrics'>
             <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Conversations')}</span><strong>{loaded ? metrics.conversations : '—'}</strong><small>{dashboardText(locale, 'Saved on this device')}</small></BentoPanel>
             <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Messages')}</span><strong>{loaded ? metrics.messages : '—'}</strong><small>{dashboardText(locale, 'Across saved conversations')}</small></BentoPanel>
             <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Active skills')}</span><strong>{loaded ? metrics.skills : '—'}</strong><small>{dashboardText(locale, 'Enabled in this workspace')}</small></BentoPanel>
-            <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Verified providers')}</span><strong>{loaded && !connectionLoadError ? metrics.models : '—'}</strong><small>{dashboardText(locale, 'With an available selected model')}</small></BentoPanel>
+            <BentoPanel span={3} className='nd-metric'><span>{dashboardText(locale, 'Verified providers')}</span><strong>{loaded && vaultLoaded && !connectionLoadError ? metrics.models : '—'}</strong><small>{dashboardText(locale, 'With an available selected model')}</small></BentoPanel>
           </BentoGrid>
 
           <UsageAnalytics />
@@ -224,12 +241,12 @@ export default function DashboardApp() {
             </BentoPanel>
 
             <BentoPanel span={6} className='nd-panel nd-assistant-panel'>
-              <div className='nd-panel-head'><div><h2>{dashboardText(locale, 'Assistant setup')}</h2><p>{dashboardText(locale, 'Your current configuration.')}</p></div><Link href='/settings'>Settings <Icon name='chevron' /></Link></div>
+              <div className='nd-panel-head'><div><h2>{dashboardText(locale, 'Assistant setup')}</h2><p>{dashboardText(locale, 'Your current configuration.')}</p></div><Link href='/settings'>{dashboardText(locale, 'Settings')} <Icon name='chevron' /></Link></div>
               <div className='nd-setup-summary'>
-                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>{dashboardText(locale, 'Personality')}</strong><small>{prefs.preset || 'Balanced'} response style</small></span><Link href='/personality' aria-label={dashboardText(locale, 'Configure personality')}><Icon name='chevron' /></Link></div>
-                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>{dashboardText(locale, 'Thinking')}</strong><small>{thinkingLabel} reasoning mode</small></span><Link href='/ai' aria-label='Change thinking level'><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>{dashboardText(locale, 'Personality')}</strong><small>{prefs.preset || dashboardText(locale, 'Balanced')} {dashboardText(locale, 'response style')}</small></span><Link href='/personality' aria-label={dashboardText(locale, 'Configure personality')}><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='personality' /></span><span><strong>{dashboardText(locale, 'Thinking')}</strong><small>{dashboardText(locale, thinkingLabel)} {dashboardText(locale, 'reasoning mode')}</small></span><Link href='/ai' aria-label={dashboardText(locale, 'Change thinking level')}><Icon name='chevron' /></Link></div>
                 <div><span className='nd-setup-icon'><Icon name='spark' /></span><span><strong>{dashboardText(locale, 'Active skills')}</strong><small>{loaded ? metrics.skills : '—'} enabled</small></span><Link href='/skills' aria-label={dashboardText(locale, 'Manage skills')}><Icon name='chevron' /></Link></div>
-                <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>{dashboardText(locale, 'Available tools')}</strong><small>{loaded && !connectionLoadError ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label={dashboardText(locale, 'Manage plugins')}><Icon name='chevron' /></Link></div>
+                <div><span className='nd-setup-icon'><Icon name='puzzle' /></span><span><strong>{dashboardText(locale, 'Available tools')}</strong><small>{loaded && vaultLoaded && !connectionLoadError ? metrics.tools : '—'} enabled</small></span><Link href='/plugins' aria-label={dashboardText(locale, 'Manage plugins')}><Icon name='chevron' /></Link></div>
               </div>
             </BentoPanel>
           </BentoGrid>

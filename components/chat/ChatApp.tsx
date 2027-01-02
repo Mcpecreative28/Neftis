@@ -42,6 +42,8 @@ import { useSmartScroll } from './useSmartScroll';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import type { Conn, Level, McpServer, Msg } from './types';
+import '@/styles/effects.css';
+import '@/app/soft-pages.css';
 import './chat.css';
 import './extras.css';
 import './chat-layout.css';
@@ -424,7 +426,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
         onDeleteChat={deleteChat}
       />
 
-      <main className='nf-main relative z-10 flex min-w-0 flex-1 flex-col'>
+      <main id='main' tabIndex={-1} className='nf-main relative z-10 flex min-w-0 flex-1 flex-col'>
         <ChatHeader
           title={view === 'chat' ? (activeProject ? activeProject.name + ' · ' : '') + (chat?.title ?? '') : view === 'models' ? 'API keys' : t(NAV.find((n) => n.id === view)?.key ?? 'models')}
           menuLabel={t('menu')}

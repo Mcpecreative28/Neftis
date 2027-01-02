@@ -24,7 +24,7 @@ export async function beginJobAttempt(jobId: string) {
 }
 
 export async function cancelJobForUser(jobId: string, userId: string) {
-  await database()`UPDATE neftis_jobs.ai_jobs SET status = 'canceled', completed_at = now(), updated_at = now() WHERE id = ${jobId}::uuid AND user_id = ${userId}::uuid AND status IN ('queued', 'running')`;
+  await database()`UPDATE neftis_jobs.ai_jobs SET status = 'canceled', completed_at = now(), updated_at = now(), payload_ciphertext = '', payload_iv = '' WHERE id = ${jobId}::uuid AND user_id = ${userId}::uuid AND status IN ('queued', 'running')`;
 }
 
 export async function readJobPayload(jobId: string) {
@@ -60,15 +60,15 @@ export async function appendJobBatch(jobId: string, attempt: number, batch: JobB
 }
 
 export async function completeJob(jobId: string, attempt: number, stats: unknown) {
-  await database()`UPDATE neftis_jobs.ai_jobs SET status = 'completed', stats = ${JSON.stringify(stats)}::jsonb, completed_at = now(), updated_at = now() WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status = 'running'`;
+  await database()`UPDATE neftis_jobs.ai_jobs SET status = 'completed', stats = ${JSON.stringify(stats)}::jsonb, completed_at = now(), updated_at = now(), payload_ciphertext = '', payload_iv = '' WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status = 'running'`;
 }
 
 export async function failJob(jobId: string, attempt: number, message: string) {
-  await database()`UPDATE neftis_jobs.ai_jobs SET status = 'failed', error = ${message.slice(0, 1000)}, completed_at = now(), updated_at = now() WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status = 'running'`;
+  await database()`UPDATE neftis_jobs.ai_jobs SET status = 'failed', error = ${message.slice(0, 1000)}, completed_at = now(), updated_at = now(), payload_ciphertext = '', payload_iv = '' WHERE id = ${jobId}::uuid AND attempt = ${attempt} AND status = 'running'`;
 }
 
 export async function markJobStartFailed(jobId: string, message: string) {
-  await database()`UPDATE neftis_jobs.ai_jobs SET status = 'failed', error = ${message.slice(0, 1000)}, completed_at = now(), updated_at = now() WHERE id = ${jobId}::uuid AND status = 'queued'`;
+  await database()`UPDATE neftis_jobs.ai_jobs SET status = 'failed', error = ${message.slice(0, 1000)}, completed_at = now(), updated_at = now(), payload_ciphertext = '', payload_iv = '' WHERE id = ${jobId}::uuid AND status = 'queued'`;
 }
 
 export async function getJobForUser(jobId: string, userId: string) {

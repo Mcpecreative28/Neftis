@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { db } from '../database';
 import { apiRateLimits } from '../database/schema';
+import { authClientIp, hashIdentifier } from './auth-guard';
 
 export async function consumeRateLimit(userId: string, scope: string, limit: number, windowSeconds: number) {
   const key = userId + ':' + scope;
@@ -18,4 +19,11 @@ export async function consumeRateLimit(userId: string, scope: string, limit: num
   }).returning({ count: apiRateLimits.count, resetAt: apiRateLimits.resetAt });
   const retryAfter = Math.max(1, Math.ceil((row.resetAt.getTime() - now) / 1000));
   return { allowed: row.count <= limit, retryAfter, remaining: Math.max(0, limit - row.count) };
+}
+
+/** Adds a hashed per-IP bucket so one account (or many accounts) cannot exhaust shared resources. */
+export async function consumeIpRateLimit(headers: Headers, scope: string, limit: number, windowSeconds: number) {
+  const ip = authClientIp(headers);
+  if (ip === 'unknown') return null;
+  return consumeRateLimit('api-ip:' + hashIdentifier('api:' + ip), scope, limit, windowSeconds);
 }

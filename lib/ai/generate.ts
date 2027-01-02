@@ -421,12 +421,22 @@ function videoJobId(json: Record<string, unknown>): string {
 }
 
 function operationUrl(base: string, name: string): string {
+  if (name.length > 500 || name.includes('\\') || /[\u0000-\u001f]/.test(name)) {
+    throw new StudioError('ID operasi video tidak valid.', 400);
+  }
   if (/^https:\/\//i.test(name)) {
     const target = new URL(name);
-    if (target.origin !== new URL(base).origin) throw new StudioError('Provider mengembalikan URL operasi yang tidak aman.', 502);
+    const baseUrl = new URL(base);
+    if (target.origin !== baseUrl.origin || target.username || target.password) {
+      throw new StudioError('Provider mengembalikan URL operasi yang tidak aman.', 502);
+    }
     return target.toString();
   }
-  return base.replace(/\/+$/, '') + '/' + name.replace(/^\/+/, '');
+  const segments = name.replace(/^\/+/, '').split('/');
+  if (segments.length === 0 || segments.some((segment) => !segment || segment === '.' || segment === '..')) {
+    throw new StudioError('ID operasi video tidak valid.', 400);
+  }
+  return base.replace(/\/+$/, '') + '/' + segments.map((segment) => encodeURIComponent(segment)).join('/');
 }
 
 function cleanVideoStatus(value: unknown): string {

@@ -35,7 +35,6 @@ export default function PublicFooter({ variant = 'page' }: { variant?: 'landing'
             </div>
           </div>
         </div>
-        <div className="nf-footer-wordmark" aria-hidden="true">{t.giant}</div>
         <div className="nf-footer-legal">
           <span>© 2027 Neftis</span>
           <span>{t.legal}</span>

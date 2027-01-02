@@ -22,10 +22,21 @@ export function Dialog({
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key !== 'Tab') return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const focusable = Array.from(panel.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+        .filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (focusable.length === 0) { e.preventDefault(); panel.focus(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', onKey);
-    panelRef.current?.focus();
+    const firstFocusable = panelRef.current?.querySelector<HTMLElement>('input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled]),a[href]');
+    (firstFocusable ?? panelRef.current)?.focus();
     return () => {
       document.removeEventListener('keydown', onKey);
       prev?.focus();
@@ -53,7 +64,7 @@ export function Dialog({
         tabIndex={-1}
         className={[
           'fx-dialog-panel relative w-full max-w-md max-h-[min(90dvh,640px)] overflow-auto',
-          'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)]',
+          'bg-[var(--elevated,var(--surface))] text-[var(--text)] border border-[var(--line)]',
           'rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] p-[var(--space-5)]',
           className,
         ].join(' ')}

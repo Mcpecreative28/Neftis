@@ -1,47 +1,5 @@
 /* Soft polish for auth, dashboard, settings, workspace pages */
 
-/* Auth */
-.auth-shell,
-.auth-page {
-  min-height: 100dvh;
-  background:
-    var(--gradient-hero, linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%)),
-    var(--bg);
-}
-.auth-card {
-  border-radius: var(--radius-panel, 20px) !important;
-  box-shadow: var(--shadow) !important;
-  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent) !important;
-  backdrop-filter: blur(8px);
-}
-.auth-card h1 {
-  letter-spacing: var(--tracking-tight, -0.02em) !important;
-}
-.auth-card input,
-.auth-card button[type="submit"],
-.auth-card .auth-submit {
-  min-height: 44px;
-  border-radius: var(--radius-control, 12px) !important;
-}
-.auth-card button[type="submit"],
-.auth-card .auth-submit {
-  background: var(--accent) !important;
-  color: var(--accent-ink) !important;
-  font-weight: 650;
-  border: 0 !important;
-  transition: filter var(--duration-fast) var(--easing), transform var(--duration-fast) var(--easing);
-}
-.auth-card button[type="submit"]:hover { filter: brightness(1.05); }
-.auth-card button[type="submit"]:active { transform: scale(0.98); }
-.auth-module {
-  border-radius: var(--radius-card, 16px) !important;
-  transition: border-color var(--duration-fast) var(--easing), transform var(--duration-fast) var(--easing);
-}
-.auth-module:hover {
-  border-color: var(--accent-border) !important;
-  transform: translateY(-1px);
-}
-
 /* Dashboard / workspace */
 .nw-shell,
 .ns-shell,
@@ -121,3 +79,6 @@
   background: var(--accent-soft) !important;
   color: var(--text) !important;
 }
+
+/* Editorial uppercase eyebrows were removed from page headers; keep headings clean. */
+.nf-section-eyebrow,.ws-eyebrow { display: none !important; }
