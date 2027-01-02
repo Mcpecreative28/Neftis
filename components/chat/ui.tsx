@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './icons';
 import { BentoGrid, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
@@ -19,6 +19,7 @@ export function Dropdown({
   value: string; options: Opt[]; onChange: (v: string) => void; label: string; icon?: string; up?: boolean; align?: 'left' | 'right'; searchLabel?: string; variant?: 'default' | 'reasoning'; fullWidth?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -26,7 +27,22 @@ export function Dropdown({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean; maxHeight: number } | null>(null);
   const [themeVars, setThemeVars] = useState<CSSProperties>({});
-  const close = () => { setOpen(false); setQuery(''); };
+  const closeTimer = useRef<number | null>(null);
+  const close = useCallback(() => {
+    if (closing) return;
+    setClosing(true);
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+      setQuery('');
+      closeTimer.current = null;
+    }, 150);
+  }, [closing]);
+
+  useEffect(() => () => {
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -45,9 +61,9 @@ export function Dropdown({
     };
     const onDown = (e: PointerEvent) => {
       const n = e.target as Node;
-      if (!menuRef.current?.contains(n) && !triggerRef.current?.contains(n)) { setOpen(false); setQuery(''); }
+      if (!menuRef.current?.contains(n) && !triggerRef.current?.contains(n)) close();
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); setQuery(''); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     const onScroll = (e: Event) => {
       const target = e.target;
       if (target instanceof Node && menuRef.current?.contains(target)) return;
@@ -65,7 +81,7 @@ export function Dropdown({
       window.removeEventListener('scroll', onScroll, true);
       window.visualViewport?.removeEventListener('resize', sync);
     };
-  }, [open, fullWidth, align, up]);
+  }, [open, fullWidth, align, up, close]);
 
   const cur = options.find((o) => o.value === value);
   const searchable = options.length >= 8;
@@ -85,15 +101,16 @@ export function Dropdown({
   return (
     <div ref={ref} className='relative min-w-0'>
       <button
-        type='button' aria-haspopup='listbox' aria-expanded={open} aria-label={label}
+        type='button' aria-haspopup='listbox' aria-expanded={open && !closing} aria-label={label}
         ref={triggerRef}
         onClick={() => {
-          if (open) { close(); return; }
+          if (open) { if (!closing) close(); return; }
           const r = triggerRef.current?.getBoundingClientRect();
           if (!r) return;
           const themeRoot = triggerRef.current?.closest('.nf');
           const vars = themeRoot ? Object.fromEntries(['--bg','--panel','--panel2','--line','--fg','--mute','--acc','--acc2','--acc3','--accfg'].map((key) => [key, getComputedStyle(themeRoot).getPropertyValue(key).trim()])) : {};
           setThemeVars(vars as CSSProperties);
+          setClosing(false);
           const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
           const width = Math.min(fullWidth ? r.width : 320, window.innerWidth - 24);
           const left = Math.max(12, Math.min(window.innerWidth - width - 12, align === 'right' ? r.right - width : r.left));
@@ -105,15 +122,17 @@ export function Dropdown({
           setPos({ left, top: placeUp ? r.top - 8 : r.bottom + 8, width, up: placeUp, maxHeight });
           setOpen(true);
         }}
-        className={'nf-select-trigger flex max-w-full items-center gap-2.5 rounded-full border border-[color-mix(in_srgb,var(--line)_65%,transparent)] bg-[color-mix(in_srgb,var(--panel2)_55%,transparent)] px-3.5 text-left text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc-border)] hover:bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)] ' + (variant === 'reasoning' ? 'h-10 min-w-[128px] sm:min-w-[150px]' : 'h-10') + (fullWidth ? ' w-full' : '')}
+        className={'nf-select-trigger ' + (open && !closing ? 'is-open ' : '') + 'flex max-w-full items-center gap-2.5 rounded-full border border-[color-mix(in_srgb,var(--line)_65%,transparent)] bg-[color-mix(in_srgb,var(--panel2)_55%,transparent)] px-3.5 text-left text-[13px] text-[var(--fg)]! transition hover:border-[var(--acc-border)] hover:bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)] ' + (variant === 'reasoning' ? 'h-10 min-w-[128px] sm:min-w-[150px]' : 'h-10') + (fullWidth ? ' w-full' : '')}
       >
         {icon && <Icon name={icon} className='size-4 shrink-0 text-[var(--acc)]' />}
         <span className='min-w-0 flex-1 truncate'>{cur?.label ?? '-'}</span>
         {variant === 'reasoning' && <span className='nf-select-indicator' aria-hidden='true' />}
-        <Icon name='chevron' className={'size-4 shrink-0 opacity-60 transition ' + (open ? 'rotate-180' : '')} />
+        <Icon name='chevron' className={'nf-select-chevron size-4 shrink-0 opacity-60 ' + (open && !closing ? 'rotate-180' : '')} />
       </button>
       {open && pos && host && createPortal(
-        <div ref={menuRef} style={{ ...themeVars, position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight, transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 99999 } as CSSProperties} className='nf-select-menu rounded-[20px] border border-[color-mix(in_srgb,var(--line)_70%,transparent)] bg-[var(--panel)] p-1.5 text-[var(--fg)] shadow-[0_24px_60px_-24px_rgba(8,6,20,0.5)]'>
+        <div ref={menuRef} style={{ ...themeVars, position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight, transform: pos.up ? 'translateY(-100%)' : undefined, zIndex: 99999 } as CSSProperties} className={'nf-select-menu ' + (pos.up ? 'is-up ' : '') + (align === 'right' ? 'is-align-right ' : '') + (closing ? 'is-closing' : '') + ' rounded-[20px] border border-[color-mix(in_srgb,var(--line)_70%,transparent)] bg-[var(--panel)] p-1.5 text-[var(--fg)] shadow-[0_24px_60px_-24px_rgba(8,6,20,0.5)]'}
+          data-state={closing ? 'closing' : 'open'}
+        >
           {variant === 'reasoning' && <div className='px-3 pb-2 pt-2'><div className='text-[10px] font-semibold uppercase tracking-[.13em] text-[var(--mute)]'>{label}</div><div className='mt-1 text-xs leading-relaxed text-[var(--mute)]'>{cur?.hint ?? ''}</div></div>}
           {searchable && (
             <div className='mx-1 mb-1.5 flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-[color-mix(in_srgb,var(--panel2)_70%,transparent)] px-3'>
@@ -134,7 +153,7 @@ export function Dropdown({
           )}
           <div role='listbox' style={{ maxHeight: Math.max(56, pos.maxHeight - (variant === 'reasoning' ? 58 : 16) - (searchable ? 46 : 0)), overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
             {shownOptions.length === 0 && <div className='px-3 py-4 text-center text-[12px] text-[var(--mute)]'>Tidak ada hasil</div>}
-            {shownOptions.map((o) => <button key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled} onClick={() => { onChange(o.value); close(); }} className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-[13px] px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[color-mix(in_srgb,var(--acc)_10%,transparent)]' : '')}><span className='min-w-0'><span className='block truncate'>{o.label}</span>{o.hint && <span className='block truncate pt-0.5 text-[11px] text-[var(--mute)]'>{o.hint}</span>}</span>{o.mark === 'lock' ? <Icon name='lock' className='size-4 shrink-0 text-[var(--mute)]' /> : o.value === value || o.mark === 'ok' ? <Icon name='check' className='size-4 shrink-0 text-[var(--acc2)]' /> : null}</button>)}
+            {shownOptions.map((o, index) => <button key={o.value} type='button' role='option' aria-selected={o.value === value} disabled={o.disabled} style={{ '--nf-opt': Math.min(index, 12) } as CSSProperties} onClick={() => { onChange(o.value); close(); }} className={'nf-select-option flex w-full items-center justify-between gap-3 rounded-[13px] px-3 py-2.5 text-left text-[13px] text-[var(--fg)]! transition hover:bg-[color-mix(in_srgb,var(--panel2)_80%,transparent)] disabled:opacity-45 disabled:hover:bg-transparent ' + (o.value === value ? 'bg-[color-mix(in_srgb,var(--acc)_10%,transparent)]' : '')}><span className='min-w-0'><span className='block truncate'>{o.label}</span>{o.hint && <span className='block truncate pt-0.5 text-[11px] text-[var(--mute)]'>{o.hint}</span>}</span>{o.mark === 'lock' ? <Icon name='lock' className='size-4 shrink-0 text-[var(--mute)]' /> : o.value === value || o.mark === 'ok' ? <Icon name='check' className='size-4 shrink-0 text-[var(--acc2)]' /> : null}</button>)}
           </div>
         </div>, host
       )}

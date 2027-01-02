@@ -753,9 +753,12 @@ body :is(.nw-shell, .ns-shell) :is(input, textarea, select):focus {
 }
 .ws-root .ws-appbar {
   height: var(--ws-top-h) !important;
+  min-height: 0;
+  overflow: hidden;
   background: var(--surface) !important;
   border-bottom: 1px solid var(--line) !important;
   box-shadow: none !important;
+  transition: height .3s cubic-bezier(.22, 1, .36, 1), opacity .2s ease, transform .3s cubic-bezier(.22, 1, .36, 1), border-color .2s ease, visibility 0s linear 0s;
 }
 .ws-root .ws-brand {
   font-family: var(--font-display) !important;
@@ -917,19 +920,27 @@ body :is(.nw-shell, .ns-shell) :is(input, textarea, select):focus {
 @media (max-width: 700px) {
   .ws-root { --ws-top-h: 56px; }
   .ws-root .ws-main { padding: 20px 16px 56px !important; }
-  .ws-root .ws-frame { height: calc(var(--nf-visual-height, 100dvh) - var(--ws-top-h)) !important; }
+  .ws-root .ws-frame { height: auto !important; flex: 1 1 auto !important; min-height: 0; }
   .ws-root .ws-sidebar {
     position: fixed;
-    top: var(--ws-top-h);
+    top: calc(var(--nf-visual-top, 0px) + var(--ws-top-h));
     bottom: auto;
     left: 0;
     height: calc(var(--nf-visual-height, 100dvh) - var(--ws-top-h));
     min-height: 0;
     border-radius: 0 14px 14px 0;
+    transition: top .3s cubic-bezier(.22, 1, .36, 1), height .3s cubic-bezier(.22, 1, .36, 1), transform .24s cubic-bezier(.22, 1, .36, 1);
   }
-  .ws-root .ws-mobile-scrim { inset: var(--ws-top-h) 0 0; background: rgba(4, 20, 22, 0.34); }
-  body.nf-immersive .ws-root .ws-appbar { display: none !important; }
-  body.nf-immersive .ws-root .ws-frame { height: var(--nf-visual-height, 100dvh) !important; }
-  body.nf-immersive .ws-root .ws-sidebar { top: 0; height: var(--nf-visual-height, 100dvh); }
-  body.nf-immersive .ws-root .ws-mobile-scrim { inset: 0; }
+  .ws-root .ws-mobile-scrim { inset: calc(var(--nf-visual-top, 0px) + var(--ws-top-h)) 0 0; background: rgba(4, 20, 22, 0.34); transition: inset .3s cubic-bezier(.22, 1, .36, 1); }
+  body.nf-immersive .ws-root .ws-appbar {
+    height: 0 !important;
+    opacity: 0;
+    transform: translate3d(0, -100%, 0);
+    visibility: hidden;
+    pointer-events: none;
+    border-bottom-color: transparent !important;
+    transition: height .3s cubic-bezier(.22, 1, .36, 1), opacity .18s ease, transform .3s cubic-bezier(.22, 1, .36, 1), border-color .2s ease, visibility 0s linear .3s;
+  }
+  body.nf-immersive .ws-root .ws-sidebar { top: var(--nf-visual-top, 0px); height: var(--nf-visual-height, 100dvh); }
+  body.nf-immersive .ws-root .ws-mobile-scrim { inset: var(--nf-visual-top, 0px) 0 0; }
 }

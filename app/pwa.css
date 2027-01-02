@@ -38,3 +38,34 @@
 @media (prefers-reduced-motion: reduce) {
   .nf .nf-topbar > .nf-fullscreen-toggle { transition: none; }
 }
+
+
+/* Fullscreen toggle: layered icon morph and pressed state. */
+.nf-fullscreen-toggle {
+  position: relative;
+  overflow: hidden;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+.nf-fullscreen-toggle:active { transform: scale(.92); }
+.nf-fullscreen-toggle[aria-pressed="true"] {
+  border-color: var(--accent-border, var(--line)) !important;
+  background: color-mix(in srgb, var(--accent) 12%, transparent) !important;
+  color: var(--accent) !important;
+}
+.nf-fs-icons { position: relative; display: grid; width: 16px; height: 16px; place-items: center; }
+.nf-fs-icon {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition: transform .34s cubic-bezier(.34, 1.56, .64, 1), opacity .18s ease;
+}
+.nf-fs-icon svg,
+.nf .nf-topbar > .nf-fullscreen-toggle .nf-fs-icon svg,
+.ws-icon-button.nf-fullscreen-toggle .nf-fs-icon svg { display: block; width: 16px; height: 16px; flex: none; }
+.nf-fs-icon-min { opacity: 0; transform: scale(.45) rotate(-40deg); }
+.nf-fullscreen-toggle[aria-pressed="true"] .nf-fs-icon-max { opacity: 0; transform: scale(.45) rotate(40deg); }
+.nf-fullscreen-toggle[aria-pressed="true"] .nf-fs-icon-min { opacity: 1; transform: none; }
+html.nf-fullscreen, html.nf-fullscreen body { overscroll-behavior: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nf-fullscreen-toggle, .nf-fs-icon { transition: none; }
+}

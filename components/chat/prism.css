@@ -2716,9 +2716,24 @@
     height: var(--nf-visual-height, 100dvh) !important;
   }
   .nf.nf-app-shell > .nf-sidebar { height: var(--nf-visual-height, 100dvh) !important; }
-  .nf-main { grid-template-rows: 58px minmax(0, 1fr) auto !important; }
+  .nf-main {
+    grid-template-rows: 58px minmax(0, 1fr) auto !important;
+    transition: grid-template-rows .3s cubic-bezier(.22, 1, .36, 1);
+  }
+  .nf.nf-app-shell .nf-topbar {
+    min-height: 0;
+    transition: transform .3s cubic-bezier(.22, 1, .36, 1), opacity .2s ease, border-color .2s ease, visibility 0s linear 0s;
+  }
   body.nf-immersive .nf-main { grid-template-rows: 0 minmax(0, 1fr) auto !important; }
-  body.nf-immersive .nf.nf-app-shell .nf-topbar { display: none !important; }
+  body.nf-immersive .nf.nf-app-shell .nf-topbar {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    overflow: hidden;
+    border-bottom-color: transparent !important;
+    transition: transform .3s cubic-bezier(.22, 1, .36, 1), opacity .18s ease, border-color .2s ease, visibility 0s linear .3s;
+  }
   body.nf-immersive .nf.nf-app-shell > .nf-sidebar {
     padding-top: 15px;
   }
