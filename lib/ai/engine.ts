@@ -2,7 +2,7 @@ import { safeFetch } from '../security/safe-fetch';
 import { sanitizeApiKey } from './api-key';
 import { compatibleBaseCandidates, hostOf, portOf, type Kind } from './meta';
 
-export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max';
+export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max' | 'extended';
 export type F = { kind: 'image' | 'pdf' | 'text'; name: string; mime: string; data: string };
 export type Msg = { role: 'user' | 'assistant'; content: string; files: F[] };
 export type Tool = { name: string; description: string; schema: Record<string, unknown> };
@@ -21,9 +21,10 @@ export class RouteError extends Error {
   }
 }
 
-export const LEVELS: readonly string[] = ['auto', 'off', 'low', 'medium', 'high', 'max'];
-const ANTH: Record<Level, number> = { auto: 0, off: 0, low: 1024, medium: 4096, high: 10000, max: 24000 };
-const GEM: Record<Level, number> = { auto: -1, off: 0, low: 1024, medium: 4096, high: 12288, max: 24576 };
+export const LEVELS: readonly string[] = ['auto', 'off', 'low', 'medium', 'high', 'max', 'extended'];
+export const EXTENDED_TIME_BUDGET_SECONDS = 3600;
+const ANTH: Record<Level, number> = { auto: 0, off: 0, low: 1024, medium: 4096, high: 10000, max: 24000, extended: 24000 };
+const GEM: Record<Level, number> = { auto: -1, off: 0, low: 1024, medium: 4096, high: 12288, max: 24576, extended: 24576 };
 const NUDGE: Record<Level, string> = {
   auto: 'Choose reasoning depth based on the complexity of the task. Keep the final response focused.',
   off: '',
@@ -31,6 +32,7 @@ const NUDGE: Record<Level, string> = {
   medium: 'Think the problem through step by step before you answer.',
   high: 'Reason carefully, check your work and consider edge cases before you answer.',
   max: 'Reason as deeply as you can: explore alternatives, verify each step and double-check the final answer before you reply.',
+  extended: 'This is an extended reasoning session with a ceiling of up to one hour across staged model calls. Work through the task carefully, verify each step, and double-check the final answer before you reply.',
 };
 const trim = (s: string) => s.replace(/\/+$/, '');
 function apiUrl(base: string, path: string, query: Record<string, string> = {}): string {
@@ -133,7 +135,7 @@ export function buildRequest(kind: Kind, r: Route, o: { system: string; history:
       stream: true,
       ...(known ? { stream_options: { include_usage: true } } : {}),
       ...(o.maxOut ? (official ? { max_completion_tokens: o.maxOut } : { max_tokens: o.maxOut }) : {}),
-      ...(native && o.level !== 'off' && o.level !== 'auto' ? { reasoning_effort: o.level === 'max' ? 'high' : o.level } : {}),
+      ...(native && o.level !== 'off' && o.level !== 'auto' ? { reasoning_effort: o.level === 'max' || o.level === 'extended' ? 'high' : o.level } : {}),
       ...(o.tools.length ? { tools: o.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema } })) } : {}),
       messages: [...(sys ? [{ role: 'system', content: sys }] : []), ...o.history],
     }),

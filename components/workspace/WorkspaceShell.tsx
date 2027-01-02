@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Icon, Logo } from '@/components/chat/icons';
 import { useLocale } from '@/components/i18n/LocaleProvider';
+import AnnouncementStrip from '@/components/announcements/AnnouncementStrip';
+import FullscreenToggle from '@/components/ui/FullscreenToggle';
 import './workspace-shell.css';
 import '@/components/dashboard/workspace-pages.css';
 
@@ -48,6 +50,7 @@ const idLabels: Record<string, string> = {
   Connectors: 'Konektor', Skills: 'Skills', Plugins: 'Plugin',
   'Memory network': 'Jaringan memori', Memory: 'Memori', Profile: 'Profil', Settings: 'Pengaturan',
   'Personal workspace': 'Ruang kerja pribadi', 'Open navigation': 'Buka navigasi',
+  ADMIN: 'ADMIN', 'Admin panel': 'Panel admin',
 };
 
 function label(locale: 'id' | 'en', value: string) {
@@ -57,8 +60,19 @@ function label(locale: 'id' | 'en', value: string) {
 export default function WorkspaceShell({ active, user, eyebrow, title, description, actions, hideHeader = false, className = '', children }: WorkspaceShellProps) {
   const { locale } = useLocale();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const initial = user.name.trim().slice(0, 1).toUpperCase() || 'N';
-  const navGroups = groups
+  useEffect(() => {
+    let alive = true;
+    void fetch('/api/admin/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then((response) => { if (alive && response.ok) setIsAdmin(true); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const allGroups: readonly { label: string; items: readonly (readonly [string, string, string])[] }[] = isAdmin
+    ? [...groups, { label: 'ADMIN', items: [['/admin', 'Admin panel', 'sliders']] as const }]
+    : groups;
+  const navGroups = allGroups
     .map((group) => ({ ...group, items: group.items.filter(([href]) => href !== active) }))
     .filter((group) => group.items.length > 0);
 
@@ -72,6 +86,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
         </Link>
         <div className="ws-appbar-actions">
           <span className="ws-user-name">{user.name}</span>
+          <FullscreenToggle lang={locale} className="ws-icon-button" />
           {active !== '/settings' && <Link href="/settings" className="ws-icon-button" aria-label={label(locale, 'Settings')} title={label(locale, 'Settings')}><Icon name="settings" /></Link>}
           <button type="button" className="ws-icon-button ws-mobile-trigger" aria-label={label(locale, 'Open navigation')} aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}><Icon name={mobileOpen ? 'x' : 'menu'} /></button>
           {active === '/profile'
@@ -110,6 +125,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
         </aside>
 
         <main className="ws-main">
+          <AnnouncementStrip variant="workspace" />
           {!hideHeader && <WorkspacePageHeader eyebrow={eyebrow || 'WORKSPACE'} title={title} description={description} actions={actions} />}
           <div className="ws-page-body">{children}</div>
         </main>

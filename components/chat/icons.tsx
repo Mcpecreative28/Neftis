@@ -4,7 +4,7 @@ import {
   IconChevronDown, IconChevronRight, IconChevronLeft, IconChevronUp, IconDotsVertical, IconClock, IconCode, IconCompass, IconCopy, IconDownload,
   IconExternalLink, IconEye, IconEyeOff, IconFileText, IconFolder, IconHeart,
   IconKey, IconLayoutDashboard, IconList, IconLock, IconLogin2, IconMenu2,
-  IconMessageCircle, IconMicrophone, IconMoodSmile, IconPalette, IconPaperclip,
+  IconMessageCircle, IconMicrophone, IconMoodSmile, IconPalette, IconPaperclip, IconMaximize, IconMinimize, IconBell, IconBellRinging, IconSpeakerphone, IconGift,
   IconPencil, IconPhoto, IconPlug, IconPlus, IconPuzzle, IconRefresh, IconSchool,
   IconSearch, IconServer, IconSettings, IconSparkles, IconSquare, IconSun, IconMoon,
   IconStack2, IconTerminal2, IconTextSize, IconTrash, IconUpload, IconUser,
@@ -87,6 +87,13 @@ const icons: Record<string, ComponentType<IconProps>> = {
   globe: IconWorld,
   projects: IconFolder,
   edit: IconPencil,
+  maximize: IconMaximize,
+  minimize: IconMinimize,
+  bell: IconBell,
+  'bell-ringing': IconBellRinging,
+  speakerphone: IconSpeakerphone,
+  megaphone: IconSpeakerphone,
+  gift: IconGift,
 };
 
 export function Icon({ name, className = 'size-5', stroke = 1.6 }: { name: string; className?: string; stroke?: number }) {

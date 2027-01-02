@@ -1,10 +1,15 @@
 import { assertSafeUrl } from '../lib/security/safe-fetch';
 import { runRoute, type Opts, type McpIn } from '../lib/ai/runner';
-import { LEVELS, RouteError, type F, type Level, type Msg, type Route, type Tool } from '../lib/ai/engine';
-import { appendJobBatch, beginJobAttempt, completeJob, failJob, readJobPayload } from '../lib/jobs/store';
+import { EXTENDED_TIME_BUDGET_SECONDS, LEVELS, RouteError, type F, type Level, type Msg, type Route, type Tool } from '../lib/ai/engine';
+import { appendJobBatch, beginJobAttempt, completeJob, failJob, getJobOwnerAndTiming, readJobPayload } from '../lib/jobs/store';
 import { decryptJobPayload } from '../lib/jobs/crypto';
 import { getBuiltinPluginTools } from '../lib/ai/plugins';
 import { estimateTokensFromText } from '../lib/ai/usage';
+import { recordUsageEvent } from '../lib/ai/usage-events';
+
+const STEP_WINDOW_MS = 275_000;
+const COMPLETE_MARKER = '<<<NEFTIS_COMPLETE>>>';
+const CONTINUE_PROMPT = 'Continue the same answer from the exact point where it stopped. Do not repeat text that was already written and do not add a preamble. When the whole answer is complete, write ' + COMPLETE_MARKER + ' on its own line.';
 
 function clip(value: unknown, max: number) {
   return typeof value === 'string' ? value.slice(0, max) : '';
@@ -81,6 +86,7 @@ function prepare(payload: Record<string, unknown>) {
   const maxOut = Math.max(0, Math.min(200000, Math.floor(Number(payload.maxOut) || 0)));
   return {
     routes,
+    extended: level === 'extended',
     opts: { messages, system: clip(payload.system, 200000), level, maxOut, mcp, tools, toolMap, builtinMap } satisfies Opts,
   };
 }
@@ -97,20 +103,38 @@ export async function processChatJob(jobId: string) {
     await recordJobPreparation(jobId, attempt, plan.toolCount);
 
     let reason = '';
+    let continuation = 0;
+    let accumulated: JobStats | null = null;
+    let stopRoutes = false;
     const blockedConnections = new Set<string>();
-    for (let index = 0; index < plan.routeCount; index++) {
+    for (let index = 0; index < plan.routeCount && !stopRoutes; index++) {
       const connectionId = plan.routeIds[index] ?? '';
       if (connectionId && blockedConnections.has(connectionId)) continue;
-      const result = await executeRouteAttempt(jobId, attempt, index, reason);
-      if (result.ok) {
-        await finishJob(jobId, attempt, result.stats);
-        console.log('[Neftis jobs] Completed chat job', jobId);
-        return;
-      }
+      while (true) {
+        const result = await executeRouteAttempt(jobId, attempt, index, reason, plan.deadlineAt, continuation);
+        if (result.ok) {
+          const finalStats = accumulated ? mergeJobStats(accumulated, result.stats) : result.stats;
+          await finishJob(jobId, attempt, finalStats);
+          console.log('[Neftis jobs] Completed chat job', jobId);
+          return;
+        }
+        if (result.continue) {
+          accumulated = accumulated ? mergeJobStats(accumulated, result.stats) : result.stats;
+          continuation += 1;
+          if (continuation > 24) {
+            const message = 'Mode 1 jam mencapai batas jumlah tahap sebelum jawaban selesai.';
+            await stopJobWithError(jobId, attempt, message);
+            return;
+          }
+          continue;
+        }
 
-      reason = result.message;
-      if (connectionId && [401, 402].includes(result.status)) blockedConnections.add(connectionId);
-      if (result.started) break;
+        reason = result.message;
+        if (connectionId && [401, 402].includes(result.status)) blockedConnections.add(connectionId);
+        if (result.started || continuation > 0) stopRoutes = true;
+        break;
+      }
+      continuation = 0;
     }
 
     const message = reason || 'No usable AI connection is available.';
@@ -121,6 +145,35 @@ export async function processChatJob(jobId: string) {
     await stopJobWithError(jobId, attempt, message);
     console.error('[Neftis jobs] Chat job error', jobId, message);
   }
+}
+
+type JobStats = {
+  ms: number;
+  via: string;
+  inTok: number;
+  outTok: number;
+  source: 'provider' | 'estimated';
+  provider: string;
+  model: string;
+  connectionId: string;
+  connectionName: string;
+  connectionHost: string;
+};
+
+function mergeJobStats(a: JobStats, b: JobStats): JobStats {
+  return {
+    ...b,
+    ms: a.ms + b.ms,
+    inTok: a.inTok + b.inTok,
+    outTok: a.outTok + b.outTok,
+    via: b.via || a.via,
+    provider: b.provider || a.provider,
+    model: b.model || a.model,
+    connectionId: b.connectionId || a.connectionId,
+    connectionName: b.connectionName || a.connectionName,
+    connectionHost: b.connectionHost || a.connectionHost,
+    source: a.source === 'estimated' || b.source === 'estimated' ? 'estimated' : 'provider',
+  };
 }
 
 async function startJobAttempt(jobId: string) {
@@ -134,9 +187,15 @@ async function inspectJobPlan(jobId: string) {
   'use step';
   const stored = await readJobPayload(jobId);
   const payload = decryptJobPayload(stored.ciphertext, stored.iv);
-  const { routes, opts } = prepare(payload);
+  const { routes, opts, extended } = prepare(payload);
   if (!routes.length) throw new Error('No usable AI connection is available.');
-  return { routeCount: routes.length, routeIds: routes.map((route) => route.id), toolCount: opts.tools.length };
+  return {
+    routeCount: routes.length,
+    routeIds: routes.map((route) => route.id),
+    toolCount: opts.tools.length,
+    extended,
+    deadlineAt: extended ? Date.now() + EXTENDED_TIME_BUDGET_SECONDS * 1000 : 0,
+  };
 }
 
 async function recordJobPreparation(jobId: string, attempt: number, toolCount: number) {
@@ -150,24 +209,87 @@ async function recordJobPreparation(jobId: string, attempt: number, toolCount: n
 (recordJobPreparation as typeof recordJobPreparation & { maxRetries: number }).maxRetries = 0;
 
 type RouteAttemptResult =
-  | { ok: true; stats: { ms: number; via: string; inTok: number; outTok: number; source: 'provider' | 'estimated' } }
-  | { ok: false; started: boolean; status: number; message: string };
+  | { ok: true; stats: JobStats }
+  | { ok: false; continue: true; stats: JobStats }
+  | { ok: false; continue?: false; started: boolean; status: number; message: string };
 
-async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: number, previousError: string): Promise<RouteAttemptResult> {
+async function executeRouteAttempt(
+  jobId: string,
+  attempt: number,
+  routeIndex: number,
+  previousError: string,
+  deadlineAt: number,
+  continuation: number,
+): Promise<RouteAttemptResult> {
   'use step';
   const startedAt = Date.now();
   const stored = await readJobPayload(jobId);
   const payload = decryptJobPayload(stored.ciphertext, stored.iv);
-  const { routes, opts } = prepare(payload);
+  const { routes, opts, extended } = prepare(payload);
   const route = routes[routeIndex];
   if (!route) return { ok: false, started: false, status: 0, message: 'AI connection is no longer available.' };
+  const remaining = extended ? deadlineAt - Date.now() : STEP_WINDOW_MS;
+  if (extended && remaining <= 2000) {
+    return {
+      ok: false,
+      started: false,
+      status: 0,
+      message: 'Batas waktu 1 jam untuk mode ini sudah tercapai sebelum jawaban selesai.',
+    };
+  }
+  const softContinue = extended && remaining > STEP_WINDOW_MS + 1000;
+  const stepWindow = extended ? Math.min(STEP_WINDOW_MS, remaining) : STEP_WINDOW_MS;
+
+  if (continuation > 0) {
+    const previousText = stored.responseText.trim();
+    if (previousText) {
+      opts.messages = [
+        ...opts.messages,
+        { role: 'assistant', content: previousText.slice(-60000), files: [] },
+        { role: 'user', content: CONTINUE_PROMPT, files: [] },
+      ];
+    } else {
+      const last = opts.messages[opts.messages.length - 1];
+      if (last) {
+        opts.messages = [
+          ...opts.messages.slice(0, -1),
+          {
+            ...last,
+            content: last.content + '\n\n[Extended session] The previous segment reached its time window before producing a visible answer. Continue working on this request now. When the whole answer is complete, write ' + COMPLETE_MARKER + ' on its own line.',
+          },
+        ];
+      }
+    }
+  }
 
   let pendingEvents: Record<string, unknown>[] = [];
   let pendingText = '';
   let allOutputText = '';
-
   let pendingThinking = '';
+  let heldText = '';
   let flushChain = Promise.resolve();
+
+  const markerFilter = (final: boolean): string => {
+    heldText = heldText.split(COMPLETE_MARKER).join('');
+    let out = heldText;
+    heldText = '';
+    if (!final) {
+      let keep = 0;
+      for (let k = Math.min(COMPLETE_MARKER.length - 1, out.length); k > 0; k--) {
+        if (COMPLETE_MARKER.startsWith(out.slice(-k))) {
+          keep = k;
+          break;
+        }
+      }
+      if (keep) {
+        heldText = out.slice(-keep);
+        out = out.slice(0, -keep);
+      }
+    } else if (out && COMPLETE_MARKER.startsWith(out)) {
+      out = '';
+    }
+    return out;
+  };
 
   const flush = () => {
     if (!pendingEvents.length && !pendingText && !pendingThinking) return;
@@ -179,15 +301,33 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
   };
 
   const emit = (event: Record<string, unknown>) => {
-    if (event.t === 'text') { pendingText += clip(event.d, 4000); allOutputText += clip(event.d, 4000); }
-    else if (event.t === 'think') pendingThinking += clip(event.d, 4000);
-    else pendingEvents.push(event);
+    if (event.t === 'text') {
+      heldText += clip(event.d, 4000);
+      const clean = markerFilter(false);
+      if (clean) {
+        pendingText += clean;
+        allOutputText += clean;
+      }
+    } else if (event.t === 'think') {
+      pendingThinking += clip(event.d, 4000);
+    } else {
+      pendingEvents.push(event);
+    }
     if (pendingEvents.length >= 10 || pendingText.length >= 1600 || pendingThinking.length >= 1600) flush();
+  };
+
+  const flushTextTail = () => {
+    const tail = markerFilter(true);
+    if (tail) {
+      pendingText += tail;
+      allOutputText += tail;
+    }
   };
 
   const heartbeat = setInterval(flush, 1000);
   const controller = new AbortController();
-  const deadline = setTimeout(() => controller.abort(), 275000);
+  const deadline = setTimeout(() => controller.abort(), stepWindow);
+  const inputText = () => [opts.system, ...opts.messages.map((message) => message.content)].filter(Boolean).join('\n');
   try {
     emit({
       t: 'route',
@@ -196,28 +336,60 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
       model: route.model,
       fallback: routeIndex > 0,
       why: previousError,
+      continued: continuation > 0,
     });
 
     try {
       const usage = await runRoute(route, opts, emit, controller.signal);
+      flushTextTail();
       const ms = Date.now() - startedAt;
-      const inputText = [opts.system, ...opts.messages.map((message) => message.content)].filter(Boolean).join('\n');
-      const inTok = usage.inTok > 0 ? usage.inTok : estimateTokensFromText(inputText);
+      const inTok = usage.inTok > 0 ? usage.inTok : estimateTokensFromText(inputText());
       const outTok = usage.outTok > 0 ? usage.outTok : estimateTokensFromText(allOutputText);
       const source = usage.inTok > 0 && usage.outTok > 0 ? 'provider' : 'estimated';
-      emit({ t: 'done', ms, via: route.label + ' / ' + route.model, in: inTok, out: outTok, source });
+      const stats: JobStats = {
+        ms,
+        via: route.label + ' / ' + route.model,
+        inTok,
+        outTok,
+        source,
+        provider: route.label,
+        model: route.model,
+        connectionId: route.id,
+        connectionName: route.label,
+        connectionHost: route.baseUrl,
+      };
+      emit({ t: 'done', ms, via: stats.via, in: inTok, out: outTok, source });
       flush();
       await flushChain;
-      return {
-        ok: true,
-        stats: { ms, via: route.label + ' / ' + route.model, inTok, outTok, source },
-      };
+      return { ok: true, stats };
     } catch (error) {
+      flushTextTail();
       const failure = error instanceof RouteError
         ? error
         : new RouteError(error instanceof Error ? error.message : 'Request failed', 0, false);
+      if (controller.signal.aborted && softContinue) {
+        const ms = Date.now() - startedAt;
+        const stats: JobStats = {
+          ms,
+          via: route.label + ' / ' + route.model,
+          inTok: estimateTokensFromText(inputText()),
+          outTok: estimateTokensFromText(allOutputText),
+          source: 'estimated',
+          provider: route.label,
+          model: route.model,
+          connectionId: route.id,
+          connectionName: route.label,
+          connectionHost: route.baseUrl,
+        };
+        emit({ t: 'activity', kind: 'continue', round: continuation + 1, ms });
+        flush();
+        await flushChain;
+        return { ok: false, continue: true, stats };
+      }
       const message = controller.signal.aborted
-        ? 'The AI provider exceeded the per-connection execution window. The task can continue through another configured connection.'
+        ? extended
+          ? 'Batas waktu 1 jam untuk mode ini sudah tercapai sebelum jawaban selesai.'
+          : 'The AI provider exceeded the per-connection execution window. The task can continue through another configured connection.'
         : failure.message;
       emit({ t: 'fail', id: route.id, status: failure.status, m: message });
       flush();
@@ -235,9 +407,27 @@ async function executeRouteAttempt(jobId: string, attempt: number, routeIndex: n
 // completion acknowledgement, fail closed rather than replaying those side effects.
 (executeRouteAttempt as typeof executeRouteAttempt & { maxRetries: number }).maxRetries = 0;
 
-async function finishJob(jobId: string, attempt: number, stats: unknown) {
+async function finishJob(jobId: string, attempt: number, stats: JobStats) {
   'use step';
-  await completeJob(jobId, attempt, stats);
+  const owner = await getJobOwnerAndTiming(jobId);
+  const finalStats: JobStats = owner
+    ? { ...stats, ms: Math.max(stats.ms, Date.now() - owner.createdAt.getTime()) }
+    : stats;
+  await completeJob(jobId, attempt, finalStats);
+  if (owner) {
+    await recordUsageEvent({
+      userId: owner.userId,
+      requestId: jobId,
+      provider: finalStats.provider,
+      model: finalStats.model,
+      inputTokens: finalStats.inTok,
+      outputTokens: finalStats.outTok,
+      source: finalStats.source,
+      connectionId: finalStats.connectionId,
+      connectionName: finalStats.connectionName,
+      connectionHost: finalStats.connectionHost,
+    });
+  }
 }
 
 async function stopJobWithError(jobId: string, attempt: number, message: string) {

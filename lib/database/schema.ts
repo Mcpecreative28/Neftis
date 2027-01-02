@@ -142,6 +142,94 @@ export const workspaceMemories = pgTable(
 
 export type AiConnection = typeof aiConnections.$inferSelect;
 
+export const usageEvents = pgTable(
+  "usage_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    userId: uuid("user_id").notNull(),
+    requestId: text("request_id").notNull(),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").default(0).notNull(),
+    outputTokens: integer("output_tokens").default(0).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+    usageSource: text("usage_source").default("reported").notNull(),
+    connectionId: text("connection_id"),
+    connectionName: text("connection_name"),
+    connectionHost: text("connection_host"),
+  },
+  (table) => [
+    unique("usage_events_request_id_key").on(table.requestId),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [authUser.id],
+      name: "usage_events_user_id_neon_auth_user_id_fkey",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    excerpt: text("excerpt").notNull(),
+    body: text("body").notNull(),
+    status: text("status").default("draft").notNull(),
+    pinned: boolean("pinned").default(false).notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),
+    authorUserId: uuid("author_user_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }),
+    giftLabel: text("gift_label"),
+    giftBaseUrl: text("gift_base_url"),
+    giftModel: text("gift_model"),
+    giftCiphertext: text("gift_ciphertext"),
+    giftIv: text("gift_iv"),
+    giftTag: text("gift_tag"),
+    giftKeyVersion: text("gift_key_version"),
+    giftClaimLimit: integer("gift_claim_limit"),
+  },
+  (table) => [
+    unique("announcements_slug_key").on(table.slug),
+    foreignKey({
+      columns: [table.authorUserId],
+      foreignColumns: [authUser.id],
+      name: "announcements_author_user_id_fkey",
+    }).onDelete("restrict"),
+  ],
+);
+
+export const announcementClaims = pgTable(
+  "announcement_claims",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    announcementId: uuid("announcement_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    connectionId: uuid("connection_id"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique("announcement_claims_announcement_id_user_id_key").on(table.announcementId, table.userId),
+    foreignKey({
+      columns: [table.announcementId],
+      foreignColumns: [announcements.id],
+      name: "announcement_claims_announcement_id_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [authUser.id],
+      name: "announcement_claims_user_id_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.connectionId],
+      foreignColumns: [aiConnections.id],
+      name: "announcement_claims_connection_id_fkey",
+    }).onDelete("set null"),
+  ],
+);
 
 export const apiRateLimits = pgTable("api_rate_limits", {
   key: text("key").primaryKey(),

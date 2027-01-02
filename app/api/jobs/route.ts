@@ -88,6 +88,9 @@ export async function POST(request: Request) {
       if (savedConnections.length > 0) return NextResponse.json({ error: 'API key tersimpan, tetapi belum ada koneksi dan model aktif yang terverifikasi. Periksa pengaturan API key milikmu.' }, { status: 400 });
       const freeRoute = getFreeLlmRoute();
       if (!freeRoute) return NextResponse.json({ error: 'Hubungkan API key milikmu atau layanan AI gratis belum tersedia.' }, { status: 400 });
+      if (payload.thinking === 'extended') {
+        return NextResponse.json({ error: 'Mode 1 jam membutuhkan koneksi API key sendiri; layanan AI gratis dibatasi per permintaan.' }, { status: 400 });
+      }
       const freeLimit = await consumeRateLimit(userId, 'free-ai-24h', 20, 86400);
       if (!freeLimit.allowed) {
         return NextResponse.json({ error: 'Kuota AI gratis 24 jam sudah habis. Coba lagi setelah masa tunggu berakhir atau hubungkan API key milikmu.' }, { status: 429, headers: { 'Retry-After': String(freeLimit.retryAfter), 'Cache-Control': 'no-store' } });
