@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ToastStack, type Opt, type Toast } from './ui';
 import { Icon } from './icons';
@@ -18,6 +18,8 @@ import ChatOverlays from './ChatOverlays';
 import { CommandPalette, useCommandPaletteHotkey, type CommandItem } from '@/components/shell/command-palette';
 import { authClient } from '@/lib/auth/client';
 import { localMemorySystemBlock } from '@/lib/workspace/chat-system';
+import { syncCloudMemory } from '@/lib/workspace/memory-sync';
+import { sortConnectionsByOrder } from '@/lib/ai/provider-order';
 import { runChat } from './chat-runner';
 import { useChatPersistence } from './useChatPersistence';
 import { buildSystemContext } from './chat-system-context';
@@ -26,7 +28,7 @@ import { useChatUiState } from './useChatUiState';
 import { useChatVoice } from './useChatVoice';
 import { useChatAttachments } from './useChatAttachments';
 import { useChatConversationActions } from './useChatConversationActions';
-import { useChatNavigationActions } from './useChatNavigationActions';
+import { syncChatUrl, useChatNavigationActions } from './useChatNavigationActions';
 import { useChatStopAction } from './useChatStopAction';
 import { useChatMessageActions } from './useChatMessageActions';
 import { importSkillRepo as importSkillRepository } from './chat-skill-import';
@@ -60,8 +62,11 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
   const t = makeT(lang);
   const [conns, setConns] = useState<Conn[]>([]);
   const [connLoadError, setConnLoadError] = useState('');
+  const [connLoading, setConnLoading] = useState(true);
   const [routerMode, setRouterMode] = useState<RouterMode>('auto');
   const [mcps, setMcps] = useState<McpServer[]>([]);
+  const [mcpLoadError, setMcpLoadError] = useState('');
+  const [mcpLoading, setMcpLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const { view, setView, menu, setMenu, commandOpen, setCommandOpen, quickSettingsOpen, setQuickSettingsOpen, composerFocused, setComposerFocused, online, detailMessage, setDetailMessage, input, setInput, selectedPrefix, setSelectedPrefix, pausedJobId, setPausedJobId, now, setNow, search, setSearch, toasts, setToasts, editing, setEditing, runStartedAt, setRunStartedAt, taRef, abortRef } = useChatUiState(initialView, busy);
   const { ready, skills, setSkills, prefs, setPrefs, level, setLevel, chats, setChats, projects, setProjects, activeProjectId, setActiveProjectId, activeId, setActiveId } = useChatPersistence(busy);
@@ -99,30 +104,59 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     return () => window.clearTimeout(timer);
   }, [locale, deviceLocale]);
 
+  const loadMcps = useCallback(async (signal?: AbortSignal) => {
+    if (!signedIn) return;
+    setMcpLoading(true);
+    setMcpLoadError('');
+    try {
+      const response = await fetch('/api/mcp', { credentials: 'same-origin', cache: 'no-store', signal });
+      if (!response.ok) throw new Error('Could not load saved connectors.');
+      const data = await response.json() as { connections?: McpServer[] };
+      setMcps(Array.isArray(data.connections) ? data.connections : []);
+    } catch {
+      if (signal?.aborted) return;
+      setMcpLoadError('Saved connectors could not be loaded.');
+    } finally {
+      if (!signal?.aborted) setMcpLoading(false);
+    }
+  }, [signedIn]);
+
+  const loadConns = useCallback(async (signal?: AbortSignal) => {
+    if (!signedIn) return;
+    setConnLoading(true);
+    setConnLoadError('');
+    try {
+      const response = await fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store', signal });
+      if (!response.ok) throw new Error('Could not load saved AI connections.');
+      const data = await response.json() as { connections?: Conn[] };
+      setConns(Array.isArray(data.connections) ? sortConnectionsByOrder(data.connections) : []);
+    } catch {
+      if (signal?.aborted) return;
+      setConnLoadError('Saved API keys could not be loaded. Existing browser data has been left untouched.');
+    } finally {
+      if (!signal?.aborted) setConnLoading(false);
+    }
+  }, [signedIn]);
+
   useEffect(() => {
-    if (!ready || authPending || !signedIn) return;
-    let active = true;
-    void fetch('/api/mcp', { credentials: 'same-origin', cache: 'no-store' })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('Could not load saved connectors.');
-        return response.json() as Promise<{ connections?: McpServer[] }>;
-      })
-      .then((data) => { if (active) setMcps(Array.isArray(data.connections) ? data.connections : []); })
-      .catch(() => { if (active) setMcps([]); });
-    return () => { active = false; };
-  }, [ready, signedIn, authPending]);
+    if (!ready || authPending) return;
+    if (!signedIn) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void loadMcps(controller.signal);
+      void loadConns(controller.signal);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [ready, signedIn, authPending, loadMcps, loadConns]);
 
   useEffect(() => {
     if (!ready || authPending || !signedIn) return;
-    let active = true;
-    void fetch('/api/verify', { credentials: 'same-origin', cache: 'no-store' })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('Could not load saved AI connections.');
-        return response.json() as Promise<{ connections?: Conn[] }>;
-      })
-      .then((data) => { if (active) { setConns(Array.isArray(data.connections) ? data.connections : []); setConnLoadError(''); } })
-      .catch(() => { if (active) setConnLoadError('Saved API keys could not be loaded. Existing browser data has been left untouched.'); });
-    return () => { active = false; };
+    // Pull the cloud memory list into local storage before the next chat turn
+    // so memories saved on another device are injected into the system prompt.
+    void syncCloudMemory().catch(() => { /* offline: keep last synced local copy */ });
   }, [ready, signedIn, authPending]);
 
 
@@ -358,6 +392,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
       ['/projects', 'Projects', lang.toLowerCase().startsWith('id') ? 'proyek' : 'projects'],
       ['/artifacts', 'Library', 'artifacts pustaka'],
       ['/memory', 'Memory', 'memori'],
+      ['/profile', lang.toLowerCase().startsWith('id') ? 'Profil' : 'Profile', 'profil akun account'],
       ['/settings', 'Settings', 'pengaturan'],
     ] as const).map(([href, label, keywords]) => ({ id: 'page-' + href.slice(1), label, hint: href, group: lang.toLowerCase().startsWith('id') ? 'Halaman' : 'Pages', keywords, action: () => router.push(href) })),
   ];
@@ -392,6 +427,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           setView('chat');
           setMenu(false);
           setEditing(null);
+          syncChatUrl(id);
         }}
         onDeleteChat={deleteChat}
       />
@@ -493,8 +529,8 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           </>
         )}
 
-        {view === 'models' && <ModelsPanel t={t} conns={conns} setConns={setConns} prefs={prefs} setPrefs={setPrefs} toast={toast} loadError={connLoadError} />}
-        {view === 'connectors' && <ConnectorHub selectedId={initialConnector} servers={mcps} setServers={setMcps} />}
+        {view === 'models' && <ModelsPanel t={t} conns={conns} setConns={setConns} prefs={prefs} setPrefs={setPrefs} toast={toast} loadError={connLoadError} loading={connLoading && signedIn && !authPending} onRetry={() => void loadConns()} />}
+        {view === 'connectors' && <ConnectorHub selectedId={initialConnector} servers={mcps} setServers={setMcps} loading={mcpLoading && signedIn && !authPending} loadError={mcpLoadError} onRetry={() => void loadMcps()} />}
         {view === 'skills' && <SkillsPanel t={t} skills={skills} setSkills={setSkills} ask={ask} toast={toast} onImportRepo={importSkillRepo} />}
         {view === 'personality' && <PersonalityPanel t={t} prefs={prefs} setPrefs={setPrefs} />}
         {view === 'plugins' && <PluginsPanel mcps={mcps} setMcps={setMcps} prefs={prefs} setPrefs={setPrefs} toast={toast} />}

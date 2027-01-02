@@ -1,21 +1,35 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
+import { useEffect, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from 'react';
 import { CONNECTOR_CATALOG, getConnector, type ConnectorEntry } from '@/lib/connectors/catalog';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { McpServer } from '@/components/chat/types';
 import { Icon, Spinner } from '@/components/chat/icons';
 import { WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
+import { SkeletonBlock } from '@/components/workspace/WorkspaceLoading';
 import './connectors.css';
 
 type SavedServer = McpServer;
-type Props = { selectedId?: string; servers: SavedServer[]; setServers: Dispatch<SetStateAction<SavedServer[]>> };
+type Props = { selectedId?: string; servers: SavedServer[]; setServers: Dispatch<SetStateAction<SavedServer[]>>; loading?: boolean; loadError?: string; onRetry?: () => void };
 type SheetState = { item?: ConnectorEntry; custom?: boolean } | null;
 type Notice = { text: string; tone: 'ok' | 'error' };
 
 const host = (url: string) => { try { return new URL(url).host; } catch { return url; } };
 const monogram = (name: string) => name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'AI';
+const normalizeUrl = (raw: string) => {
+  try {
+    const url = new URL(raw.trim());
+    url.hash = '';
+    url.protocol = url.protocol.toLowerCase();
+    url.hostname = url.hostname.toLowerCase();
+    if ((url.protocol === 'https:' && url.port === '443') || (url.protocol === 'http:' && url.port === '80')) url.port = '';
+    url.pathname = url.pathname.replace(/\/+$/, '') || '/';
+    return url.toString();
+  } catch {
+    return raw.trim().replace(/\/+$/, '').toLowerCase();
+  }
+};
 
 const CATEGORY_ID: Record<string, string> = {
   Design: 'Desain',
@@ -58,7 +72,7 @@ const READY_ITEMS = CONNECTOR_CATALOG.filter((item) => item.status === 'ready');
 const DIRECTORY_ITEMS = CONNECTOR_CATALOG.filter((item) => item.status === 'directory');
 const DIRECTORY_CATEGORIES = ['All', ...Array.from(new Set(DIRECTORY_ITEMS.map((item) => item.category))).sort()];
 
-export default function ConnectorHub({ selectedId, servers, setServers }: Props) {
+export default function ConnectorHub({ selectedId, servers, setServers, loading = false, loadError = '', onRetry }: Props) {
   const { locale } = useLocale();
   const isId = locale === 'id';
   const L = (idText: string, enText: string) => (isId ? idText : enText);
@@ -135,13 +149,15 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
   const matchesQuery = (item: ConnectorEntry) => !needle
     || item.name.toLowerCase().includes(needle)
     || item.description.toLowerCase().includes(needle)
-    || item.category.toLowerCase().includes(needle);
+    || item.category.toLowerCase().includes(needle)
+    || categoryLabel(item.category).toLowerCase().includes(needle);
   const filteredReady = readyItems.filter(matchesQuery);
   const filteredDirectory = directoryItems.filter((item) => (category === 'All' || item.category === category) && matchesQuery(item));
 
   const linked = (id: string) => {
     const entry = getConnector(id);
-    return servers.filter((server) => server.catalogId === id || (entry?.url && server.url === entry.url));
+    const expected = entry?.url ? normalizeUrl(entry.url) : '';
+    return servers.filter((server) => server.catalogId === id || (expected && normalizeUrl(server.url) === expected));
   };
 
   const beginOAuth = (item: ConnectorEntry) => {
@@ -176,6 +192,10 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
       return;
     }
     if (item.auth === 'none') {
+      if (linked(item.id).length > 0) {
+        setNotice({ text: L('Konektor ini sudah terhubung ke akunmu. Kelola koneksi yang ada di daftar bawah.', 'This connector is already linked to your account. Manage the existing connection in the list below.'), tone: 'ok' });
+        return;
+      }
       void connect({ name: item.name, url: item.url ?? '', token: '', auth: 'none' }, item.id);
       return;
     }
@@ -185,6 +205,12 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
   const connect = async (override?: typeof form, catalogId?: string) => {
     const current = override ?? form;
     const targetCatalog = catalogId ?? formCatalogId;
+    const targetEntry = targetCatalog ? getConnector(targetCatalog) : undefined;
+    if (targetEntry?.auth === 'none' && linked(targetEntry.id).length > 0) {
+      setSheet(null);
+      setNotice({ text: L('Konektor ini sudah terhubung ke akunmu.', 'This connector is already linked to your account.'), tone: 'ok' });
+      return;
+    }
     if (!current.url.trim()) {
       setNotice({ text: L('URL server MCP belum diisi.', 'The MCP server URL is missing.'), tone: 'error' });
       return;
@@ -395,8 +421,48 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
   };
 
   const selectedServers = selected ? linked(selected.id) : [];
+  const selectedLinked = selectedServers.length;
+  const keylessConnected = selected?.auth === 'none' && selectedLinked > 0;
+  const detailConnectLabel = selected
+    ? (selectedLinked > 0
+      ? (selected.oauth ? L('Hubungkan akun lain', 'Connect another account') : L('Tambah token lain', 'Add another token'))
+      : primaryLabel(selected))
+    : '';
   const formItem = sheet?.item;
   const connecting = busy === 'connect';
+
+  const renderSavedServers = (list: SavedServer[], empty: ReactNode) => {
+    if (loading && servers.length === 0) {
+      return (
+        <div className='ch-server-skeleton-list' aria-busy='true'>
+          {[0, 1].map((index) => (
+            <div className='ch-server ch-server-skeleton' key={'server-skeleton-' + index}>
+              <div className='ch-server-head'>
+                <SkeletonBlock className='ch-skel-mark' />
+                <div className='ch-server-copy'>
+                  <SkeletonBlock className='ch-skel-title' />
+                  <SkeletonBlock className='ch-skel-line' />
+                </div>
+                <SkeletonBlock className='ch-skel-pill' />
+              </div>
+              <SkeletonBlock className='ch-skel-actions' />
+            </div>
+          ))}
+          <span className='sr-only' role='status'>{L('Memuat koneksi akun…', 'Loading account connections…')}</span>
+        </div>
+      );
+    }
+    if (loadError && servers.length === 0) {
+      return (
+        <div className='ch-empty ch-empty-error' role='status'>
+          <Icon name='x' className='size-5' />
+          <span>{L('Koneksi akun belum dapat dimuat. Coba lagi dari tombol di atas.', 'Account connections could not be loaded. Try again using the button above.')}</span>
+        </div>
+      );
+    }
+    if (list.length === 0) return empty;
+    return list.map(renderServer);
+  };
 
   return (
     <section className='ch-page'>
@@ -408,6 +474,21 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
           : L('Pilih aplikasi siap pakai, izinkan akses, lalu alatnya langsung bisa dipakai di chat. Tanpa preset resmi tetap bisa memakai endpoint sendiri.', 'Pick a ready app, grant access, and its tools become available in chat. Services without an official preset can still use your own endpoint.')}
         actions={selected ? <Link href='/connectors' className='ch-back'><Icon name='chevron-left' className='size-4' />{L('Semua konektor', 'All connectors')}</Link> : undefined}
       />
+
+      {loadError && (
+        <div className='ch-load-error' role='alert'>
+          <Icon name='x' className='size-4' />
+          <div>
+            <strong>{L('Koneksi akun gagal dimuat', 'Account connections failed to load')}</strong>
+            <span>{loadError}</span>
+          </div>
+          {onRetry && (
+            <button type='button' className='ch-btn' disabled={loading} onClick={onRetry}>
+              {loading ? <><Spinner className='size-4' />{L('Memuat…', 'Loading…')}</> : <><Icon name='refresh' className='size-4' />{L('Coba lagi', 'Retry')}</>}
+            </button>
+          )}
+        </div>
+      )}
 
       {selected ? (
         <div className='ch-detail-layout'>
@@ -440,11 +521,15 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
                   {selected.note && <p>{selected.note}</p>}
                 </div>
                 <div className='ch-detail-actions'>
-                  <button type='button' className='ch-btn is-primary' disabled={Boolean(busy)} onClick={() => startConnect(selected)}>
-                    {busy === 'connect' && selected.auth === 'none'
-                      ? <><Spinner className='size-4' />{L('Menghubungkan…', 'Connecting…')}</>
-                      : <><Icon name={primaryIcon(selected)} className='size-4' />{primaryLabel(selected)}</>}
-                  </button>
+                  {keylessConnected ? (
+                    <span className='ch-btn is-connected' role='status'><Icon name='check' className='size-4' />{L('Sudah terhubung', 'Connected')}</span>
+                  ) : (
+                    <button type='button' className='ch-btn is-primary' disabled={Boolean(busy) || loading} onClick={() => startConnect(selected)}>
+                      {busy === 'connect'
+                        ? <><Spinner className='size-4' />{L('Menghubungkan…', 'Connecting…')}</>
+                        : <><Icon name={primaryIcon(selected)} className='size-4' />{detailConnectLabel}</>}
+                    </button>
+                  )}
                   {selected.docs && <a className='ch-btn' href={selected.docs} target='_blank' rel='noreferrer'><Icon name='book' className='size-4' />{L('Panduan', 'Setup guide')}</a>}
                   {selected.website && <a className='ch-btn' href={selected.website} target='_blank' rel='noreferrer'><Icon name='globe' className='size-4' />{L('Situs resmi', 'Website')}</a>}
                 </div>
@@ -482,11 +567,12 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
                 <small>{L('KONEKSI AKUN', 'ACCOUNT CONNECTIONS')}</small>
                 <h3>{L('Koneksi aktif', 'Connected instances')}</h3>
               </div>
-              <span>{selectedServers.length} {L('tersimpan', 'saved')}</span>
+              <span>{loadError && selectedServers.length === 0 ? L('Tidak diketahui', 'Unavailable') : `${selectedServers.length} ${L('tersimpan', 'saved')}`}</span>
             </div>
-            {selectedServers.length === 0 ? (
-              <div className='ch-empty'>{L('Belum ada koneksi aktif untuk ', 'No account connection exists for ')}{selected.name}{L(' saat ini.', ' yet.')}</div>
-            ) : selectedServers.map(renderServer)}
+            {renderSavedServers(
+              selectedServers,
+              <div className='ch-empty'>{L('Belum ada koneksi aktif untuk ', 'No account connection exists for ')}{selected.name}{L(' saat ini.', ' yet.')}</div>,
+            )}
           </div>
         </div>
       ) : (
@@ -504,11 +590,15 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
                 <b>{directoryItems.length}</b>
               </button>
             </div>
-            <div className='ch-connected-summary'>
+            <div className={'ch-connected-summary' + (loading && servers.length === 0 ? ' is-loading' : loadError && servers.length === 0 ? ' is-error' : '')}>
               <span className='ch-connected-dot' aria-hidden='true' />
-              {servers.length > 0
-                ? L(`${servers.length} koneksi aktif · ${servers.reduce((total, server) => total + server.tools.length, 0)} alat`, `${servers.length} connected · ${servers.reduce((total, server) => total + server.tools.length, 0)} tools`)
-                : L('Belum ada koneksi', 'Nothing connected yet')}
+              {loading && servers.length === 0
+                ? L('Memuat koneksi…', 'Loading connections…')
+                : loadError && servers.length === 0
+                  ? L('Koneksi gagal dimuat', 'Connections failed to load')
+                  : servers.length > 0
+                    ? L(`${servers.length} koneksi aktif · ${servers.reduce((total, server) => total + server.tools.length, 0)} alat`, `${servers.length} connected · ${servers.reduce((total, server) => total + server.tools.length, 0)} tools`)
+                    : L('Belum ada koneksi', 'Nothing connected yet')}
             </div>
           </div>
 
@@ -563,9 +653,15 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
                         <span className='ch-pill'>{item.oauth ? 'OAuth' : item.auth === 'none' ? L('Tanpa kunci', 'No key') : L('Token', 'Token')}</span>
                       </div>
                       <div className='ch-app-actions'>
-                        <button type='button' className='ch-btn is-primary' disabled={Boolean(busy)} onClick={() => startConnect(item)}>
-                          {isConnecting ? <><Spinner className='size-4' />{L('Menghubungkan…', 'Connecting…')}</> : <><Icon name={primaryIcon(item)} className='size-4' />{primaryLabel(item)}</>}
-                        </button>
+                        {count > 0 ? (
+                          <Link href={'/connectors/' + item.id} className='ch-btn is-connected'>
+                            <Icon name='check' className='size-4' />{L('Kelola koneksi', 'Manage connection')}
+                          </Link>
+                        ) : (
+                          <button type='button' className='ch-btn is-primary' disabled={Boolean(busy) || (loading && servers.length === 0)} onClick={() => startConnect(item)}>
+                            {isConnecting ? <><Spinner className='size-4' />{L('Menghubungkan…', 'Connecting…')}</> : <><Icon name={primaryIcon(item)} className='size-4' />{primaryLabel(item)}</>}
+                          </button>
+                        )}
                         <Link href={'/connectors/' + item.id} className='ch-icon-link' aria-label={L('Detail ' + item.name, item.name + ' details')} title={L('Lihat detail', 'View details')}>
                           <Icon name='chevron-right' className='size-4' />
                         </Link>
@@ -611,14 +707,15 @@ export default function ConnectorHub({ selectedId, servers, setServers }: Props)
                 <small>{L('RUANG KERJAMU', 'YOUR WORKSPACE')}</small>
                 <h3>{L('Koneksi aktif', 'Connected instances')}</h3>
               </div>
-              <span>{servers.length} {L('tersimpan di akun', 'saved to your account')}</span>
+              <span>{loadError && servers.length === 0 ? L('Tidak diketahui', 'Unavailable') : `${servers.length} ${L('tersimpan di akun', 'saved to your account')}`}</span>
             </div>
-            {servers.length === 0 ? (
+            {renderSavedServers(
+              servers,
               <div className='ch-empty'>
                 <Icon name='plug' className='size-5' />
                 <span>{L('Belum ada server MCP yang terhubung. Pilih aplikasi di atas untuk mulai.', 'No connected MCP servers yet. Pick an app above to get started.')}</span>
-              </div>
-            ) : servers.map(renderServer)}
+              </div>,
+            )}
           </div>
         </>
       )}

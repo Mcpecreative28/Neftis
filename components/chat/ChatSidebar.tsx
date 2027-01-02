@@ -95,14 +95,20 @@ export default function ChatSidebar({
             <Icon name='layers' className='size-[18px]' />{isId ? 'Pustaka' : 'Library'}
           </a>
           <div className='nf-nav-caption'>{isId ? 'RUANG KERJA AI' : 'AI WORKSPACE'}</div>
-          {nav.map((item) => (
-            <button key={item.id} onClick={() => onOpenView(item.id)} aria-current={view === item.id ? 'page' : undefined} className={'nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ' + (view === item.id ? 'is-active' : '')}>
+          {nav.filter((item) => item.id !== view).map((item) => (
+            <button key={item.id} onClick={() => onOpenView(item.id)} className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition'>
               <Icon name={item.icon} className='size-[18px]' />
               {item.id === 'models' ? (isId ? 'API key & model' : 'API keys & models') : t(item.key)}
             </button>
           ))}
+          <a href='/memory' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+            <Icon name='brain' className='size-[18px]' />{isId ? 'Memori' : 'Memory'}
+          </a>
           <a href='/settings' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='settings' className='size-[18px]' />{isId ? 'Pengaturan' : 'Settings'}
+          </a>
+          <a href='/profile' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
+            <Icon name='user' className='size-[18px]' />{isId ? 'Profil' : 'Profile'}
           </a>
         </nav>
         {projects.length > 0 && <div className='px-1'><Dropdown value={activeProjectId} options={projectOptions} onChange={onProjectChange} label={isId ? 'Proyek aktif' : 'Active project'} icon='folder' searchLabel={isId ? 'Cari proyek…' : 'Search projects…'} fullWidth /></div>}

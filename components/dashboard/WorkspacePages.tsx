@@ -6,6 +6,7 @@ import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
 import { extOf, makeFile } from '@/components/chat/artifacts';
 import WorkspaceShell, { BentoGrid, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
+import WorkspaceLoading from '@/components/workspace/WorkspaceLoading';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
 
@@ -56,7 +57,7 @@ function WorkspaceFrame({ title, eyebrow, children }: { title: string; eyebrow: 
   }, [isPending, session]);
 
   if (isPending || !session?.user) {
-    return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
+    return <WorkspaceLoading />;
   }
 
   const name = session.user.name || session.user.email?.split('@')[0] || 'Workspace';

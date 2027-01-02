@@ -17,8 +17,15 @@ export async function PATCH(req: Request, context: Context) {
   if (new TextEncoder().encode(raw).byteLength > 8_192) return NextResponse.json({ error: 'Request is too large.' }, { status: 413 });
   const body = (() => { try { return JSON.parse(raw) as Record<string, unknown>; } catch { return null; } })();
   if (!body) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  let label: string | undefined;
+  if ('label' in body) {
+    if (typeof body.label !== 'string' || !body.label.trim()) {
+      return NextResponse.json({ error: 'Connection name cannot be empty.' }, { status: 400 });
+    }
+    label = body.label.trim().replace(/\s+/g, ' ').slice(0, 80);
+  }
   const connection = await updateUserAiConnection(user.id, id, {
-    ...(typeof body.label === 'string' ? { label: body.label } : {}),
+    ...(label !== undefined ? { label } : {}),
     ...(typeof body.model === 'string' ? { model: body.model } : {}),
     ...(typeof body.enabled === 'boolean' ? { enabled: body.enabled } : {}),
   });

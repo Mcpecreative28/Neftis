@@ -1,4 +1,5 @@
 import { safeFetch } from '../security/safe-fetch';
+import { sanitizeApiKey } from './api-key';
 import { compatibleBaseCandidates, hostOf, portOf, type Kind } from './meta';
 
 export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max';
@@ -42,7 +43,7 @@ function apiUrl(base: string, path: string, query: Record<string, string> = {}):
 
 export function authHeaders(kind: Kind, key: string): Record<string, string> {
   // Accept either a raw API key or a pasted "Bearer <key>" value.
-  const token = key.trim().replace(/^Bearer\s+/i, '');
+  const token = sanitizeApiKey(key);
   if (kind === 'anthropic') return { 'x-api-key': token, 'anthropic-version': '2023-06-01' };
   if (kind === 'gemini') return { 'x-goog-api-key': token };
   return { Authorization: 'Bearer ' + token };

@@ -205,3 +205,35 @@
   .ch-app-card,.ch-dir-card,.ch-btn,.ch-tab{transition:none}
   .ch-sheet-backdrop,.ch-sheet,.ch-notice{animation:none}
 }
+
+/* Connector loading, error, and already-connected states. */
+.ch-load-error{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin:0 0 14px;padding:11px 13px;border:1px solid color-mix(in srgb,var(--acc3,#ef6b6b) 32%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--acc3,#ef6b6b) 6%,var(--panel));color:var(--fg)}
+.ch-load-error>svg{flex:none;color:var(--acc3,#ef6b6b)}
+.ch-load-error>div{display:flex;flex-direction:column;gap:1px;flex:1;min-width:180px}
+.ch-load-error strong{font-size:12px;font-weight:650}
+.ch-load-error span{color:var(--mute);font-size:11px;line-height:1.45}
+.ch-load-error .ch-btn{min-height:36px;padding:6px 12px;font-size:11.5px;flex:none}
+.ch-btn.is-connected{border-color:color-mix(in srgb,var(--acc) 34%,var(--line));background:color-mix(in srgb,var(--acc) 9%,var(--panel));color:var(--fg)}
+.ch-btn.is-connected:hover{border-color:color-mix(in srgb,var(--acc) 48%,var(--line));background:color-mix(in srgb,var(--acc) 13%,var(--panel))}
+.ch-empty-error{border-style:solid;border-color:color-mix(in srgb,var(--acc3,#ef6b6b) 26%,var(--line))}
+.ch-empty-error>svg{color:var(--acc3,#ef6b6b)}
+.ch-connected-summary.is-loading .ch-connected-dot{background:transparent;border:1.5px solid color-mix(in srgb,var(--acc) 30%,transparent);border-top-color:var(--acc);animation:chPulseSpin .8s linear infinite}
+.ch-connected-summary.is-error .ch-connected-dot{background:var(--acc3,#ef6b6b)}
+@keyframes chPulseSpin{to{transform:rotate(360deg)}}
+.ch-server-skeleton{pointer-events:none}
+.ch-server-skeleton+.ch-server-skeleton{margin-top:10px}
+.ch-server-skeleton .ch-server-copy{gap:6px}
+.ch-skel-mark{width:38px;height:38px;flex:none;border-radius:10px}
+.ch-skel-title{display:block;width:42%;height:14px;border-radius:6px}
+.ch-skel-line{display:block;width:68%;height:10px;border-radius:5px}
+.ch-skel-pill{width:64px;height:24px;border-radius:99px}
+.ch-skel-actions{display:block;width:184px;max-width:100%;height:36px;margin-top:12px;border-radius:10px}
+@media (max-width:520px){
+  .ch-load-error{align-items:flex-start}
+  .ch-load-error .ch-btn{width:100%}
+  .ch-skel-title{width:58%}
+  .ch-skel-line{width:86%}
+}
+@media (prefers-reduced-motion:reduce){
+  .ch-connected-summary.is-loading .ch-connected-dot{animation-duration:2s}
+}

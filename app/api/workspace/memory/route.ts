@@ -3,6 +3,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/database';
 import { workspaceMemories } from '@/lib/database/schema';
 import { getAuthenticatedUser } from '@/lib/auth/require-user';
+import { isSameOriginMutation } from '@/lib/security/request-origin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -74,10 +75,11 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
 
   try {
     const raw = await request.text();
-    if (raw.length > 2_000_000) {
+    if (new TextEncoder().encode(raw).byteLength > 2_000_000) {
       return NextResponse.json({ error: 'Memory payload is too large.' }, { status: 413 });
     }
 
@@ -129,6 +131,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
 
   const id = new URL(request.url).searchParams.get('id');
   if (!id || id.length > 128) {

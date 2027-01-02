@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { authHeaders, buildHistory, buildRequest, classifyModel, classifyModelRecord, type Msg, type Route } from '@/lib/ai/engine';
+import { sanitizeApiKey } from '@/lib/ai/api-key';
 
 const route = (baseUrl: string, model = 'test-model'): Route => ({ id: 'r1', label: 'r1', baseUrl, key: 'sk-test', model });
 const opts = { system: 'sys', history: [] as unknown[], tools: [], level: 'off' as const, maxOut: 100 };
@@ -10,6 +11,12 @@ describe('authHeaders', () => {
     expect(authHeaders('anthropic', 'Bearer sk-x')).toEqual({ 'x-api-key': 'sk-x', 'anthropic-version': '2023-06-01' });
     expect(authHeaders('gemini', 'sk-x')).toEqual({ 'x-goog-api-key': 'sk-x' });
     expect(authHeaders('openai', 'sk-x')).toEqual({ Authorization: 'Bearer sk-x' });
+  });
+
+  it('normalizes pasted bearer prefixes and stray whitespace', () => {
+    expect(sanitizeApiKey('  Bearer Bearer sk-abc 123\n')).toBe('sk-abc123');
+    expect(sanitizeApiKey('\tBearer\tsk-abc\r\n')).toBe('sk-abc');
+    expect(authHeaders('openai', ' Bearer sk-abc123\n')).toEqual({ Authorization: 'Bearer sk-abc123' });
   });
 });
 

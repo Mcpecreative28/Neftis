@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { Icon } from '@/components/chat/icons';
 import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/components/workspace/WorkspaceShell';
+import WorkspaceLoading from '@/components/workspace/WorkspaceLoading';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import './workspace-pages.css';
 
@@ -91,7 +92,7 @@ export default function MemoryNetworkPage() {
   const active = graph.points.find((point) => point.id === selected);
   const counts = { chat: nodes.filter((node) => node.kind === 'chat').length, project: nodes.filter((node) => node.kind === 'project').length, skill: nodes.filter((node) => node.kind === 'skill').length, model: nodes.filter((node) => node.kind === 'model').length };
 
-  if (isPending || !session?.user) return <main className='nw-loading'><span className='nw-loader' />Neftis</main>;
+  if (isPending || !session?.user) return <WorkspaceLoading />;
 
   return (
     <WorkspaceShell className='nw-shell' active='/memory' user={{ name: session.user.name || session.user.email || 'Workspace', email: session.user.email }} hideHeader>
