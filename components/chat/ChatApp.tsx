@@ -488,7 +488,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
                   />
                 )}
               </div>
-              {scrollAway && (
+              {scrollAway && messages.length > 0 && (
                 <button type='button' className='nf-jump-latest' onClick={scrollToBottom} aria-label={lang.toLowerCase().startsWith('id') ? 'Ke pesan terbaru' : 'Jump to latest message'}>
                   <Icon name='chevron' className='size-4' />
                   <span>{lang.toLowerCase().startsWith('id') ? 'Pesan terbaru' : 'Latest'}</span>
