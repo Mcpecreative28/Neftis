@@ -22,7 +22,7 @@ File ini catatan kerja agar aman kalau sesi/konteks terputus. Isinya: yang sudah
 | Landing publik editorial, About, FAQ, dan pengerasan keamanan | `feat/landing-about-faq-security` | [#157](https://github.com/Mcpecreative28/Neftis/pull/157) | MERGED |
 | Unifikasi Editorial Paper, viewport mobile, pencarian global, plugins/skills/connectors, pengerasan keamanan | `feat/editorial-unification-security-audit` | [#158](https://github.com/Mcpecreative28/Neftis/pull/158) | MERGED (`107ae3f`) |
 | Gerak halus, mode imersif stabil, morph mic-ke-kirim, select kustom | `feat/motion-viewport-polish` | [#159](https://github.com/Mcpecreative28/Neftis/pull/159) | MERGED (`9e1b576`) |
-| Perbaikan Audit #2: landing/aplikasi serasi, hapus auto-hide, liquid mic-ke-kirim, select tanpa keyboard, keamanan P0/P1 | `feat/audit2-ui-security-fixes` | — | DALAM PENGERJAAN |
+| Perbaikan Audit #2: landing/aplikasi serasi, hapus auto-hide, liquid mic-ke-kirim, select tanpa keyboard, keamanan P0/P1 | `feat/audit2-ui-security-fixes` | [#160](https://github.com/Mcpecreative28/Neftis/pull/160) | OPEN — menunggu review/merge |
 
 Branch kerja aktif: `feat/audit2-ui-security-fixes` (dibuat dari `origin/main` setelah merge PR #159, commit `9e1b576`).
 
