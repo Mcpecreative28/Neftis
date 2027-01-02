@@ -67,9 +67,9 @@ function getSnapshot() {
     const savedTheme = localStorage.getItem(THEME_KEY);
     const savedAccent = localStorage.getItem(ACCENT_KEY);
     const savedPalette = localStorage.getItem(PALETTE_KEY);
-    return (isTheme(savedTheme) ? savedTheme : 'light') + '|' + (isAccent(savedAccent) ? savedAccent : 'auto') + '|' + (isPalette(savedPalette) ? savedPalette : DEFAULT_PALETTE);
+    return (isTheme(savedTheme) ? savedTheme : 'system') + '|' + (isAccent(savedAccent) ? savedAccent : 'auto') + '|' + (isPalette(savedPalette) ? savedPalette : DEFAULT_PALETTE);
   } catch {
-    return 'light|auto|' + DEFAULT_PALETTE;
+    return 'system|auto|' + DEFAULT_PALETTE;
   }
 }
 
@@ -96,7 +96,7 @@ function notify() {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'light|auto|' + DEFAULT_PALETTE);
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'system|auto|' + DEFAULT_PALETTE);
   const [theme, storedAccent, palette] = snapshot.split('|') as [ThemeMode, AccentChoice, PaletteName];
   // 'auto' means: use the accent that belongs to the chosen theme style.
   const accent: AccentChoice = storedAccent;

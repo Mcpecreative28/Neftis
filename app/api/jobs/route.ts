@@ -8,9 +8,33 @@ import { listUserAiConnections, resolveAiConnectionsForChat } from '../../../lib
 import { getFreeLlmRoute } from '../../../lib/ai/free-route';
 import { resolveMcpConnectionsForChat } from '../../../lib/mcp/vault';
 import { parseMcpSelections } from '../../../lib/mcp/chat-selection';
-import { consumeRateLimit } from '../../../lib/security/rate-limit';
+import { consumeIpRateLimit, consumeRateLimit } from '../../../lib/security/rate-limit';
 import { isSameOriginMutation } from '../../../lib/security/request-origin';
 import type { Route } from '../../../lib/ai/engine';
+
+const FREE_MESSAGE_MAX_COUNT = 40;
+const FREE_MESSAGE_CHAR_BUDGET = 120_000;
+const FREE_MESSAGE_MAX_CHARS = 60_000;
+
+function trimFreeMessages(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return [];
+  const kept: Record<string, unknown>[] = [];
+  let used = 0;
+  for (let index = value.length - 1; index >= 0 && kept.length < FREE_MESSAGE_MAX_COUNT; index -= 1) {
+    const raw = value[index];
+    if (!raw || typeof raw !== 'object') continue;
+    const record = raw as Record<string, unknown>;
+    if (record.role !== 'user' && record.role !== 'assistant' && record.role !== 'system') continue;
+    const remaining = Math.max(0, FREE_MESSAGE_CHAR_BUDGET - used);
+    const content = typeof record.content === 'string' ? record.content.slice(0, Math.min(FREE_MESSAGE_MAX_CHARS, remaining)) : '';
+    const files = Array.isArray(record.files) ? record.files.slice(0, 16) : [];
+    if (!content && files.length === 0) continue;
+    if (used + content.length > FREE_MESSAGE_CHAR_BUDGET && kept.length > 0) break;
+    kept.push({ ...record, content });
+    used += content.length;
+  }
+  return kept.reverse();
+}
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -20,9 +44,17 @@ export async function POST(request: Request) {
   const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   if (!isSameOriginMutation(request)) return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
-  const requestLimit = await consumeRateLimit(userId, 'work-jobs', 10, 60);
-  if (!requestLimit.allowed) {
-    return NextResponse.json({ error: 'Terlalu banyak tugas Work. Coba lagi sebentar.' }, { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter), 'Cache-Control': 'no-store' } });
+  try {
+    const requestLimit = await consumeRateLimit(userId, 'work-jobs', 10, 60);
+    if (!requestLimit.allowed) {
+      return NextResponse.json({ error: 'Terlalu banyak tugas Work. Coba lagi sebentar.' }, { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter), 'Cache-Control': 'no-store' } });
+    }
+    const ipLimit = await consumeIpRateLimit(request.headers, 'work-jobs', 30, 60);
+    if (ipLimit && !ipLimit.allowed) {
+      return NextResponse.json({ error: 'Terlalu banyak tugas Work dari jaringan ini. Coba lagi sebentar.' }, { status: 429, headers: { 'Retry-After': String(ipLimit.retryAfter), 'Cache-Control': 'no-store' } });
+    }
+  } catch {
+    return NextResponse.json({ error: 'Layanan tugas sedang tidak siap. Coba lagi nanti.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 
   const missing = [
@@ -95,9 +127,15 @@ export async function POST(request: Request) {
       if (!freeLimit.allowed) {
         return NextResponse.json({ error: 'Kuota AI gratis 24 jam sudah habis. Coba lagi setelah masa tunggu berakhir atau hubungkan API key milikmu.' }, { status: 429, headers: { 'Retry-After': String(freeLimit.retryAfter), 'Cache-Control': 'no-store' } });
       }
+      const ipFreeLimit = await consumeIpRateLimit(request.headers, 'free-ai-24h', 80, 86400);
+      if (ipFreeLimit && !ipFreeLimit.allowed) {
+        return NextResponse.json({ error: 'Kuota AI gratis untuk jaringan ini sudah habis. Coba lagi nanti atau hubungkan API key milikmu.' }, { status: 429, headers: { 'Retry-After': String(ipFreeLimit.retryAfter), 'Cache-Control': 'no-store' } });
+      }
+      const trimmed = trimFreeMessages(payload.messages);
+      if (trimmed.length === 0) return NextResponse.json({ error: 'Pesan tidak valid untuk layanan AI gratis.' }, { status: 400 });
       routes = [freeRoute];
       payload.maxOut = Math.min(4096, Math.max(512, Math.floor(Number(payload.maxOut) || 4096)));
-      payload.messages = payload.messages.slice(-40);
+      payload.messages = trimmed;
       payload.routes = routes;
     } catch {
       return NextResponse.json({ error: 'Layanan AI gratis sedang tidak siap. Coba lagi nanti atau hubungkan API key milikmu.' }, { status: 503 });
@@ -108,7 +146,7 @@ export async function POST(request: Request) {
 
   let jobId = '';
   try {
-    const encrypted = encryptJobPayload(payload);
+    const encrypted = encryptJobPayload(payload, userId);
     jobId = await createJob(userId, encrypted);
     const run = await start(processChatJob, [jobId]);
     if (run?.runId) await setWorkflowRun(jobId, run.runId);

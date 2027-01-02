@@ -126,7 +126,9 @@ export async function createUserMcpConnection(input: {
   const [record] = await db.insert(mcpConnections).values({
     id, userId: input.userId, name: input.name || discovered.name || new URL(input.url).hostname,
     url: input.url, auth: input.auth, catalogId: input.catalogId ?? null, ...secret, keyVersion: KEY_VERSION,
-    tools: discovered.tools, enabledTools: discovered.tools.map((tool) => tool.name), enabled: true,
+    // New connections start paused with no approved tools. The user must explicitly
+    // enable the server and choose which tools the assistant may call.
+    tools: discovered.tools, enabledTools: [], enabled: false,
   }).returning();
   return toSafeConnection(record);
 }
@@ -180,8 +182,9 @@ export async function refreshUserMcpConnection(userId: string, id: string) {
   const token = await accessTokenFor(record);
   const discovered = await mcpConnect(record.url, token, record.auth as McpAuth);
   const names = new Set(discovered.tools.map((tool) => tool.name));
+  // Refresh only drops tools that disappeared. Newly discovered tools stay off
+  // until the user approves them explicitly.
   const enabledTools = record.enabledTools.filter((name) => names.has(name));
-  for (const tool of discovered.tools) if (!record.enabledTools.includes(tool.name)) enabledTools.push(tool.name);
   const [updated] = await db.update(mcpConnections).set({
     tools: discovered.tools, enabledTools, updatedAt: new Date(),
   }).where(and(eq(mcpConnections.id, id), eq(mcpConnections.userId, userId))).returning();

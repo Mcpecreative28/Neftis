@@ -91,11 +91,6 @@ export function Dropdown({
     return options.filter((o) => `${o.label} ${o.hint ?? ''} ${o.value}`.toLowerCase().includes(q));
   }, [options, query, searchable]);
 
-  useEffect(() => {
-    if (!open || !searchable) return;
-    const id = requestAnimationFrame(() => searchRef.current?.focus());
-    return () => cancelAnimationFrame(id);
-  }, [open, searchable]);
   // Portal to the viewport and copy the active workspace theme tokens onto the menu.
   const host = typeof document !== 'undefined' ? document.body : null;
   return (

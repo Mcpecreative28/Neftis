@@ -6,7 +6,7 @@ import Link from "next/link";
 import { nextFromLocation } from "@/lib/auth/next-path";
 import { authClient } from "@/lib/auth/client";
 import { useLocale } from "@/components/i18n/LocaleProvider";
-import { Logo } from "@/components/chat/icons";
+import { BrandMark } from "@/components/public/BrandMark";
 
 
 const authId: Record<string, string> = {
@@ -20,6 +20,7 @@ const authId: Record<string, string> = {
   'If this email is registered, a new code is on its way.':'Jika email ini terdaftar, kode baru sedang dikirim.',
   'Resend in':'Kirim ulang dalam',
   'Sign-in could not be started. Please try again.':'Proses masuk tidak bisa dimulai. Coba lagi.',
+  'or with email':'atau dengan email','Continue with Google':'Lanjut dengan Google','Continue with GitHub':'Lanjut dengan GitHub','A private workspace for chat, files, and connected tools.':'Ruang kerja pribadi untuk chat, file, dan alat yang terhubung.','Back to home':'Kembali ke beranda',
 };
 function authText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return authId[value] ?? value;
@@ -151,112 +152,98 @@ export default function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <main className="auth-page">
-      <div className="prism-ambient fx-aurora-mesh fx-grain" aria-hidden="true" />
-      <div className="auth-layout">
-        <section className="auth-intro" aria-label="Neftis workspace">
+    <main id="main" tabIndex={-1} className="auth-page">
+      <div className="auth-shell">
+        <header className="auth-topbar">
           <Link className="auth-brand" href="/" aria-label={authText(locale, 'Neftis home')}>
-            <span className="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 25V7l18 18V7" stroke="currentColor" strokeWidth="4" strokeLinecap="square" strokeLinejoin="miter"/><path d="M21 7h4v4" stroke="var(--accent)" strokeWidth="3"/></svg></span>
-            <span>NEFTIS</span>
+            <BrandMark className="auth-brand-mark" />
+            <span>Neftis</span>
           </Link>
-          <div className="auth-intro-copy">
-            <span className="auth-intro-kicker">{authText(locale, 'PERSONAL AI WORKSPACE')}</span>
-            <h2>{authText(locale, 'A workspace for your AI work.')}</h2>
-            <p>{authText(locale, 'Your models. Your tools. Your conversations.')}</p>
-          </div>
-          <div className="auth-module-grid" aria-label="Workspace areas">
-            <div className="auth-module auth-module-primary"><span>01 / {authText(locale, 'CHAT')}</span><strong>{authText(locale, 'AI workspace')}</strong><small>{authText(locale, 'Conversations and ongoing work')}</small></div>
-            <div className="auth-module"><span>02 / {authText(locale, 'MODELS')}</span><strong>{authText(locale, 'Model Library')}</strong></div>
-            <div className="auth-module"><span>03 / {authText(locale, 'CONNECTORS')}</span><strong>{authText(locale, 'Connected services')}</strong></div>
-          </div>
-          <div className="auth-intro-foot"><span>NEFTIS / V2</span><span>{authText(locale, 'YOUR WORKSPACE, YOUR SETUP')}</span></div>
-        </section>
-
-      <section className="auth-card" aria-labelledby="auth-title">
-        <div className="auth-card-top">
-          <span className="section-kicker">{authText(locale, 'NEFTIS / ACCOUNT')}</span>
-        </div>
-        <div className="auth-symbol" aria-hidden="true"><Logo /></div>
-        <h1 id="auth-title">{authText(locale, isRegister ? 'Create your space.' : 'Welcome back.')}</h1>
-        <p className="auth-lead">
-          {isRegister
-            ? authText(locale, 'One account for your conversations and AI workspace.')
-            : authText(locale, 'Sign in to continue to your private Neftis workspace.')}
-        </p>
-
-        <div className="auth-social-grid">
-          <button className="auth-social-button" type="button" onClick={() => void signInWithSocial("google")} disabled={pending}>
-            <span className="auth-google-mark" aria-hidden="true">G</span>Google<span className="auth-button-arrow" aria-hidden="true">↗</span>
-          </button>
-          <button className="auth-social-button" type="button" onClick={() => void signInWithSocial("github")} disabled={pending}>
-            <svg className="auth-github-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.68-3.75-1.32-3.75-1.32-.5-1.3-1.24-1.65-1.24-1.65-1.02-.7.08-.69.08-.69 1.12.08 1.7 1.15 1.7 1.15 1 .1.75 2.07 3.05 1.45.1-.73.4-1.23.7-1.52-2.47-.28-5.07-1.24-5.07-5.5 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.27-2.6 5.21-5.08 5.49.4.35.76 1.02.76 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>GitHub<span className="auth-button-arrow" aria-hidden="true">↗</span>
-          </button>
-        </div>
-
-        <div className="auth-divider"><span>{authText(locale, 'OR WITH EMAIL')}</span></div>
-
-        <form className="auth-fields" onSubmit={submit}>
-          {isRegister && !awaitingVerification && (
-            <label>
-              <span>{authText(locale, 'Display name')}</span>
-              <input
-                autoComplete="name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={80}
-                required
-              />
-            </label>
-          )}
-          <label>
-            <span>{authText(locale, 'Email address')}</span>
-            <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required readOnly={awaitingVerification} />
+          <label className="auth-language">
+            <span>{authText(locale, 'Language')}</span>
+            <select value={preference} onChange={(event) => setPreference(event.target.value as 'system' | 'id' | 'en')}>
+              <option value="system">{authText(locale, 'Follow device')}</option>
+              <option value="id">Indonesia</option>
+              <option value="en">English</option>
+            </select>
           </label>
-          {!awaitingVerification && (
-            <label>
-              <span>{authText(locale, 'Password')}</span>
-              <input
-                type="password"
-                autoComplete={isRegister ? "new-password" : "current-password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                minLength={8}
-                required
-              />
-            </label>
-          )}
+        </header>
 
-          {error && <p className="auth-error" role="alert">{error}</p>}
+        <section className="auth-card" aria-labelledby="auth-title">
+          <span className="auth-symbol" aria-hidden="true"><BrandMark /></span>
+          <h1 id="auth-title">{authText(locale, isRegister ? 'Create your space.' : 'Welcome back.')}</h1>
+          <p className="auth-lead">
+            {isRegister
+              ? authText(locale, 'A private workspace for chat, files, and connected tools.')
+              : authText(locale, 'Sign in to continue to your private Neftis workspace.')}
+          </p>
 
-          {!awaitingVerification && (
-            <button className="auth-submit" type="submit" disabled={pending}>
-              {pending ? authText(locale, 'Please wait…') : authText(locale, isRegister ? 'Create account' : 'Sign in')}
-              <span aria-hidden="true">↗</span>
+          <div className="auth-social-grid">
+            <button className="auth-social-button" type="button" onClick={() => void signInWithSocial("google")} disabled={pending} aria-label={authText(locale, 'Continue with Google')}>
+              <span className="auth-google-mark" aria-hidden="true">G</span>Google
             </button>
+            <button className="auth-social-button" type="button" onClick={() => void signInWithSocial("github")} disabled={pending} aria-label={authText(locale, 'Continue with GitHub')}>
+              <svg className="auth-github-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.68-3.75-1.32-3.75-1.32-.5-1.3-1.24-1.65-1.24-1.65-1.02-.7.08-.69.08-.69 1.12.08 1.7 1.15 1.7 1.15 1 .1.75 2.07 3.05 1.45.1-.73.4-1.23.7-1.52-2.47-.28-5.07-1.24-5.07-5.5 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.27-2.6 5.21-5.08 5.49.4.35.76 1.02.76 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>GitHub
+            </button>
+          </div>
+
+          <div className="auth-divider"><span>{authText(locale, 'or with email')}</span></div>
+
+          <form className="auth-fields" onSubmit={submit}>
+            {isRegister && !awaitingVerification && (
+              <label>
+                <span>{authText(locale, 'Display name')}</span>
+                <input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
+              </label>
+            )}
+            <label>
+              <span>{authText(locale, 'Email address')}</span>
+              <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required readOnly={awaitingVerification} />
+            </label>
+            {!awaitingVerification && (
+              <label>
+                <span>{authText(locale, 'Password')}</span>
+                <input
+                  type="password"
+                  autoComplete={isRegister ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={8}
+                  required
+                />
+              </label>
+            )}
+
+            {error && <p className="auth-error" role="alert">{error}</p>}
+
+            {!awaitingVerification && (
+              <button className="auth-submit" type="submit" disabled={pending}>
+                {pending ? authText(locale, 'Please wait…') : authText(locale, isRegister ? 'Create account' : 'Sign in')}
+              </button>
+            )}
+          </form>
+
+          {awaitingVerification ? (
+            <section className="auth-verification" aria-live="polite">
+              <strong>{authText(locale, 'Check your email')}</strong>
+              <p>{authText(locale, 'Enter the 6-digit verification code sent to ')}{email.trim()}.</p>
+              <input aria-label={authText(locale, 'Email verification code')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+              <button className="auth-submit" type="button" disabled={pending || verificationCode.length !== 6} onClick={() => void verifyEmail()}>{pending ? authText(locale, 'Verifying…') : authText(locale, 'Verify email')}</button>
+              <button className="auth-resend" type="button" disabled={pending || resendWait > 0} onClick={() => void resendVerification()}>{resendWait > 0 ? authText(locale, 'Resend in') + ' ' + resendWait + 's' : authText(locale, 'Resend code')}</button>
+            </section>
+          ) : (
+            <p className="auth-switch">
+              {authText(locale, isRegister ? 'Already have an account?' : 'New to Neftis?')}{" "}
+              <Link href={isRegister ? "/login" : "/register"}>{authText(locale, isRegister ? 'Sign in' : 'Create an account')}</Link>
+            </p>
           )}
-        </form>
-
-        {awaitingVerification ? (
-        <section className="auth-verification" aria-live="polite">
-          <strong>{authText(locale, 'Check your email')}</strong>
-          <p>{authText(locale, 'Enter the 6-digit verification code sent to ')}{email.trim()}.</p>
-          <input aria-label={authText(locale, 'Email verification code')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
-          <button className="auth-submit" type="button" disabled={pending || verificationCode.length !== 6} onClick={() => void verifyEmail()}>{pending ? authText(locale, 'Verifying…') : authText(locale, 'Verify email')}<span aria-hidden="true">↗</span></button>
-          <button className="auth-resend" type="button" disabled={pending || resendWait > 0} onClick={() => void resendVerification()} >{resendWait > 0 ? authText(locale, 'Resend in') + ' ' + resendWait + 's' : authText(locale, 'Resend code')}</button>
         </section>
-      ) : (
-        <p className="auth-switch">
-          {authText(locale, isRegister ? 'Already have an account?' : 'New to Neftis?')}{" "}
-          <Link href={isRegister ? "/login" : "/register"}>{authText(locale, isRegister ? 'Sign in' : 'Create an account')}</Link>
-        </p>
-      )}      </section>
-      </div>
 
-      <div className='auth-language'><label>{authText(locale, 'Language')}<select value={preference} onChange={(event) => setPreference(event.target.value as 'system' | 'id' | 'en')}><option value='system'>{authText(locale, 'Follow device')}</option><option value='id'>Indonesia</option><option value='en'>English</option></select></label></div>
-      <footer className="auth-footer">
-        <span>{authText(locale, 'PRIVATE BY DEFAULT')}</span>
-        <span>NEFTIS / AI WORKSPACE</span>
-      </footer>
+        <footer className="auth-footer">
+          <Link href="/">{authText(locale, 'Back to home')}</Link>
+          <span>© 2027 Neftis</span>
+        </footer>
+      </div>
     </main>
   );
 }

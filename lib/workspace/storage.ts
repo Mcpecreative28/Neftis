@@ -25,8 +25,21 @@ export function uid(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function isMemoryItem(value: unknown): value is MemoryItem {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === 'string'
+    && typeof item.title === 'string'
+    && typeof item.content === 'string'
+    && typeof item.enabled === 'boolean'
+    && Array.isArray(item.tags) && item.tags.every((tag) => typeof tag === 'string')
+    && typeof item.createdAt === 'number' && Number.isFinite(item.createdAt)
+    && typeof item.updatedAt === 'number' && Number.isFinite(item.updatedAt);
+}
+
 export function listMemory(): MemoryItem[] {
-  return read<MemoryItem[]>(STORAGE_KEYS.memory, []);
+  const raw = read<unknown>(STORAGE_KEYS.memory, []);
+  return Array.isArray(raw) ? raw.filter(isMemoryItem) : [];
 }
 
 export function saveMemory(items: MemoryItem[]) {

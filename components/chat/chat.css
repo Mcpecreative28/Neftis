@@ -111,7 +111,7 @@
   .nf main>header{padding:8px 10px;gap:7px}
   .nf main>header h1{display:none}
   .nf-header-actions{max-width:calc(100% - 48px);gap:7px}
-  .nf-account-link{height:36px;padding-inline:9px;font-size:11px}
+  .nf-account-link{height:36px;padding-inline:9px;font-size: 12px}
   .nf-model-control{max-width:min(46vw,190px);flex:1 1 120px}
   .nf-model-control .nf-select-trigger{height:36px;font-size:12px;gap:6px;padding-inline:8px}
   .nf .nf-safe-b{padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
@@ -150,7 +150,7 @@
   .nf main>header{gap:8px;padding-inline:10px}
   .nf-header-actions{flex:1 1 auto;width:auto;max-width:none;gap:7px}
   .nf-model-control{flex:1 1 110px;max-width:none}
-  .nf-account-link{height:36px;padding-inline:10px;font-size:11px}
+  .nf-account-link{height:36px;padding-inline:10px;font-size: 12px}
   .nf .nf-safe-b{padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
   .nf .nf-safe-b>div{padding:11px;border-radius:18px}
   .nf-composer-controls{grid-template-columns:40px 40px minmax(0,1fr) 40px;gap:7px}
@@ -181,7 +181,7 @@
 .nf-composer-controls>.flex-1{min-width:8px}
 @media(max-width:420px){
  .nf-composer-selects{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
- .nf-composer-selects .nf-select-trigger{gap:6px;padding-inline:8px;font-size:11px}
+ .nf-composer-selects .nf-select-trigger{gap:6px;padding-inline:8px;font-size: 12px}
  .nf-model-connect{gap:6px;font-size:12px}
 }
 
@@ -234,7 +234,7 @@
 .nf .nf-nav-item:hover{background:var(--panel2)!important;color:var(--fg)!important}
 .nf .nf-nav-item.is-active{background:color-mix(in srgb,var(--acc) 11%,var(--panel2))!important;color:var(--fg)!important}
 .nf .nf-nav-item.is-active svg{color:var(--acc)}
-.nf .nf-nav-caption{padding:12px 12px 5px;color:var(--mute);font-size:9px;font-weight:700;letter-spacing:.14em}
+.nf .nf-nav-caption{padding:12px 12px 5px;color:var(--mute);font-size: 12px;font-weight:700;letter-spacing:.14em}
 .nf .nf-history-heading{padding-top:7px}
 .nf .nf-history-list>div{min-height:40px}
 .nf .nf-history-list>div button:first-child{min-height:40px}
@@ -248,8 +248,8 @@
 /* Work mode and shared workspace polish */
 .nf .nf-work-nav{background:color-mix(in srgb,var(--acc) 6%,transparent);border:1px solid color-mix(in srgb,var(--acc) 18%,var(--line))}
 .nf .nf-work-nav svg{color:var(--acc)}
-.nf .nf-work-badge{margin-left:auto;padding:2px 6px;border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:5px;color:var(--acc);font-size:8px;font-weight:700;letter-spacing:.08em}
-.nf .nf-ai-prefix-tag{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:4px 8px;border:1px solid color-mix(in srgb,var(--acc) 28%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--acc) 8%,var(--panel));color:var(--acc);font-size:10px;font-weight:650}
+.nf .nf-work-badge{margin-left:auto;padding:2px 6px;border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:5px;color:var(--acc);font-size: 12px;font-weight:700;letter-spacing:.08em}
+.nf .nf-ai-prefix-tag{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:4px 8px;border:1px solid color-mix(in srgb,var(--acc) 28%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--acc) 8%,var(--panel));color:var(--acc);font-size: 12px;font-weight:650}
 .nf .nf-ai-prefix-tag svg{width:12px;height:12px}
 .nf .nf-bubble{line-height:1.72}
 .nf .nf-bubble :is(h1,h2,h3){letter-spacing:-.025em;line-height:1.25}
@@ -339,7 +339,7 @@
 .nf .nf-think-mark.is-failed{color:var(--acc3)}
 .nf .nf-think-heading{display:grid;min-width:0;flex:1;gap:1px}
 .nf .nf-think-heading strong{overflow:hidden;color:var(--fg);font-size:12px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
-.nf .nf-think-heading small{color:var(--mute);font-size:10px;line-height:1.4}
+.nf .nf-think-heading small{color:var(--mute);font-size: 12px;line-height:1.4}
 .nf .nf-think-live{display:grid;width:9px;height:9px;flex:none;place-items:center;border:0;border-radius:50%;background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .nf .nf-think-live:before{width:5px;height:5px;border-radius:50%;background:var(--acc);content:"";animation:nf-think-pulse 1.6s ease-in-out infinite}
 .nf .nf-think-chevron{display:block;width:15px;height:15px;flex:none;color:var(--mute);transition:transform .18s ease}
@@ -351,9 +351,9 @@
 .nf .nf-think-step.is-done .nf-think-step-mark{border-color:color-mix(in srgb,var(--acc2) 30%,var(--line));color:var(--acc2)}
 .nf .nf-think-step.is-err .nf-think-step-mark{border-color:color-mix(in srgb,var(--acc3) 30%,var(--line));color:var(--acc3)}
 .nf .nf-think-step-copy{display:grid;min-width:0;gap:2px;padding-top:1px}
-.nf .nf-think-step-copy strong{color:var(--fg);font-size:11px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
-.nf .nf-think-step-copy small{color:var(--mute);font-size:10px;line-height:1.45;overflow-wrap:anywhere}
-.nf .nf-think-step time{padding-top:3px;color:var(--mute);font-size:9px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nf .nf-think-step-copy strong{color:var(--fg);font-size: 12px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.nf .nf-think-step-copy small{color:var(--mute);font-size: 12px;line-height:1.45;overflow-wrap:anywhere}
+.nf .nf-think-step time{padding-top:3px;color:var(--mute);font-size: 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .nf .nf-think-connector{position:absolute;z-index:0;top:29px;bottom:-10px;left:9px;width:1px;background:var(--line)}
 .nf .nf-think-activity{display:flex;height:13px;align-items:center;gap:2px}
 .nf .nf-think-activity i{display:block;width:3px;height:6px;border-radius:3px;background:currentColor;animation:nf-think-bars .9s ease-in-out infinite}
@@ -366,7 +366,7 @@
 .nf .nf-settings-link svg{display:block;width:18px;height:18px;flex:0 0 18px;align-self:center;margin:0}
 @media(max-width:520px){
  .nf .nf-think-toggle{min-height:46px;padding:8px 10px;gap:8px}
- .nf .nf-think-heading strong{font-size:11px}
+ .nf .nf-think-heading strong{font-size: 12px}
  .nf .nf-think-timeline{padding-inline:12px}
  .nf .nf-think-step{grid-template-columns:20px minmax(0,1fr);gap:8px}
  .nf .nf-think-step time{grid-column:2;padding-top:0}
@@ -380,7 +380,7 @@
 /* Editorial welcome state: a clear starting point, not a grid of generic feature tiles. */
 .nf .nf-welcome{width:min(100%,48rem);padding:clamp(24px,7vh,72px) 10px 28px;gap:28px}
 .nf .nf-welcome-copy{display:grid;justify-items:start;gap:11px;max-width:38rem}
-.nf .nf-welcome-kicker{display:flex;align-items:center;gap:9px;color:var(--mute);font-size:9px;font-weight:750;letter-spacing:.16em}
+.nf .nf-welcome-kicker{display:flex;align-items:center;gap:9px;color:var(--mute);font-size: 12px;font-weight:750;letter-spacing:.16em}
 .nf .nf-welcome-kicker svg{display:block;flex:none}
 .nf .nf-welcome-title{margin:0;color:var(--fg);font-size:clamp(30px,5vw,44px);font-weight:650;letter-spacing:-.055em;line-height:1.06;text-wrap:balance}
 .nf .nf-welcome-copy>p{max-width:30rem;margin:0;color:var(--mute);font-size:13px;line-height:1.65}
@@ -388,12 +388,12 @@
 .nf .nf-suggestion-card{display:grid;grid-template-columns:28px 34px minmax(0,1fr) 18px;align-items:center;gap:12px;min-height:68px;padding:11px 5px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--fg);text-align:left;transition:background .16s ease,padding .16s ease}
 .nf .nf-suggestion-card:hover{padding-inline:10px;background:color-mix(in srgb,var(--panel2) 62%,transparent);transform:none}
 .nf .nf-suggestion-card:active{transform:none}
-.nf .nf-suggestion-index{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}
+.nf .nf-suggestion-index{color:var(--dim);font-size: 12px;font-variant-numeric:tabular-nums}
 .nf .nf-suggestion-icon{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--mute)}
 .nf .nf-suggestion-icon svg{display:block}
 .nf .nf-suggestion-copy{display:grid;min-width:0;gap:3px}
 .nf .nf-suggestion-copy strong{color:var(--fg);font-size:12px;font-weight:650}
-.nf .nf-suggestion-copy small{overflow:hidden;color:var(--mute);font-size:10px;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+.nf .nf-suggestion-copy small{overflow:hidden;color:var(--mute);font-size: 12px;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
 .nf .nf-suggestion-arrow{width:15px;height:15px;color:var(--dim);transition:color .16s ease,transform .16s ease}
 .nf .nf-suggestion-card:hover .nf-suggestion-arrow{color:var(--acc);transform:translateX(2px)}
 .nf .nf-welcome-mark:after{display:none;animation:none}
@@ -405,7 +405,7 @@
 @media(max-width:767px){
  .nf .nf-welcome{padding:clamp(24px,7vh,52px) 4px 20px;gap:22px}
  .nf .nf-suggestion-card{grid-template-columns:22px 30px minmax(0,1fr) 16px;gap:9px;min-height:64px}
- .nf .nf-suggestion-copy small{max-width:100%;font-size:9px}
+ .nf .nf-suggestion-copy small{max-width:100%;font-size: 12px}
 }
 @media(prefers-reduced-motion:reduce){
  .nf .nf-suggestion-card,.nf .nf-suggestion-arrow{transition:none}
@@ -445,7 +445,7 @@
 }
 .nf .nf-welcome-kicker{
   color:var(--mute);
-  font-size:10px;
+  font-size: 12px;
   letter-spacing:.12em;
 }
 .nf .nf-welcome-title{
@@ -491,14 +491,14 @@
   background:var(--panel2);
   color:var(--acc);
 }
-.nf .nf-suggestion-index{font-size:11px}
+.nf .nf-suggestion-index{font-size: 12px}
 .nf .nf-suggestion-copy{gap:5px}
 .nf .nf-suggestion-copy strong{font-size:14px}
 .nf .nf-suggestion-copy small{
   white-space:normal;
   overflow:visible;
   text-overflow:clip;
-  font-size:11px;
+  font-size: 12px;
   line-height:1.5;
 }
 .nf .nf-suggestion-arrow{width:17px;height:17px}
@@ -534,7 +534,7 @@
 .nf .nf-think-progress span.is-run{background:var(--acc);animation:nf-think-pulse 1.4s ease-in-out infinite}
 .nf .nf-think-timeline{padding:5px 14px 11px 16px!important;background:var(--surface)!important}
 .nf .nf-think-step{gap:10px!important;padding:11px 0!important}
-.nf .nf-think-step-copy strong{font-size:11px!important;letter-spacing:-.005em}
+.nf .nf-think-step-copy strong{font-size: 12px!important;letter-spacing:-.005em}
 .nf .nf-think-step-copy small{max-width:100%;color:var(--mute)!important;overflow-wrap:anywhere}
 .nf .nf-think-step[data-kind="route"] .nf-think-step-mark{border-radius:50%}
 .nf .nf-think-step[data-kind="write"] .nf-think-step-mark{border-radius:6px}
@@ -546,13 +546,13 @@
 /* Voice dictation: a clear, restrained recording state that remains readable. */
 .nf .nf-mic-button{position:relative;isolation:isolate;overflow:visible}
 .nf .nf-mic-button.is-listening{border-color:color-mix(in srgb,var(--acc3) 65%,var(--line))!important;background:color-mix(in srgb,var(--acc3) 9%,var(--panel2))!important;color:var(--acc3)!important}
-.nf .nf-mic-button.is-listening:before{position:absolute;z-index:0;inset:-5px;border:1px solid color-mix(in srgb,var(--acc3) 42%,transparent);border-radius:50%;content:"";animation:nf-mic-ring 1.45s ease-out infinite}
-.nf .nf-mic-button.is-listening svg{position:relative;z-index:1;animation:nf-mic-beat 1.05s ease-in-out infinite}
+
+.nf .nf-mic-button.is-listening svg{position:relative;z-index:1}
 @keyframes nf-mic-ring{0%{transform:scale(.82);opacity:.8}100%{transform:scale(1.28);opacity:0}}
 @keyframes nf-mic-beat{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 .nf .nf-think-step[data-kind="model"] .nf-think-step-mark{border-radius:50%}
 .nf .nf-think-step[data-kind="model"].is-run .nf-think-step-mark{background:color-mix(in srgb,var(--acc) 10%,var(--panel))}
-@media(prefers-reduced-motion:reduce){.nf .nf-mic-button.is-listening:before,.nf .nf-mic-button.is-listening svg{animation:none}}
+@media(prefers-reduced-motion:reduce){}
 
 
 /* Mode controls live in the composer footer via ModePicker. */
@@ -563,3 +563,7 @@
 .nf .nf-offline-banner,.nf .nf-fallback-banner{display:flex;align-items:center;gap:8px;min-height:34px;padding-block:7px;color:var(--muted)}
 .nf .nf-offline-banner{border:1px solid var(--danger);border-radius:9px;background:color-mix(in srgb,var(--danger) 7%,var(--surface))}
 .nf .nf-fallback-banner{border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
+
+/* Unified brand kicker and readable sidebar labels. */
+.nf .nf-welcome-brand{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;font-weight:600;letter-spacing:0}
+.nf .nf-welcome-brand svg{width:20px;height:20px;color:var(--accent);flex:none}

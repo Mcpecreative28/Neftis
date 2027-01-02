@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Icon, Logo } from '@/components/chat/icons';
+import { Icon } from '@/components/chat/icons';
+import { BrandMark } from '@/components/public/BrandMark';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import AnnouncementStrip from '@/components/announcements/AnnouncementStrip';
 import FullscreenToggle from '@/components/ui/FullscreenToggle';
 import { CommandPalette, useCommandPaletteHotkey } from '@/components/shell/command-palette';
 import { useGlobalSearchCommands } from '@/components/shell/use-global-search-commands';
+import '@/styles/prism.css';
+import '@/styles/effects.css';
+import '@/app/soft-pages.css';
 import './workspace-shell.css';
 import '@/components/dashboard/workspace-pages.css';
 
@@ -25,14 +29,14 @@ type WorkspaceShellProps = {
 };
 
 const groups = [
-  { label: 'WORKSPACE', items: [
+  { label: 'Workspace', items: [
     ['/dashboard', 'Overview', 'dashboard'],
     ['/ai', 'AI workspace', 'spark'],
     ['/activity', 'Activity', 'clock'],
     ['/projects', 'Projects', 'folder'],
     ['/artifacts', 'Artifacts', 'layers'],
   ] },
-  { label: 'AI CONFIGURATION', items: [
+  { label: 'AI configuration', items: [
     ['/providers', 'API keys', 'key'],
     ['/models', 'Model Library', 'globe'],
     ['/personality', 'Personality', 'personality'],
@@ -41,22 +45,32 @@ const groups = [
     ['/plugins', 'Plugins', 'puzzle'],
     ['/memory', 'Memory', 'brain'],
   ] },
-  { label: 'PREFERENCES', items: [ ['/profile', 'Profile', 'user'], ['/settings', 'Settings', 'settings'] ] },
+  { label: 'Preferences', items: [ ['/profile', 'Profile', 'user'], ['/settings', 'Settings', 'settings'] ] },
 ] as const;
 
 const idLabels: Record<string, string> = {
-  WORKSPACE: 'RUANG KERJA', 'AI CONFIGURATION': 'KONFIGURASI AI', PREFERENCES: 'PREFERENSI',
+  Workspace: 'Ruang kerja', 'AI configuration': 'Konfigurasi AI', Preferences: 'Preferensi',
   Overview: 'Ringkasan', 'AI workspace': 'Ruang kerja AI', Activity: 'Aktivitas',
   Projects: 'Proyek', Artifacts: 'Artefak', 'API keys': 'API key',
   'Model Library': 'Pustaka model', Personality: 'Kepribadian',
   Connectors: 'Konektor', Skills: 'Skills', Plugins: 'Plugin',
   'Memory network': 'Jaringan memori', Memory: 'Memori', Profile: 'Profil', Settings: 'Pengaturan',
   'Personal workspace': 'Ruang kerja pribadi', 'Open navigation': 'Buka navigasi',
-  ADMIN: 'ADMIN', 'Admin panel': 'Panel admin',
+  Admin: 'Admin', 'Admin panel': 'Panel admin',
   'Search workspace': 'Cari di ruang kerja',
   'Search chats, connectors, skills…': 'Cari chat, konektor, skill…',
   'Close navigation': 'Tutup navigasi',
 };
+
+let adminMePromise: Promise<boolean> | null = null;
+function loadAdminMe() {
+  if (!adminMePromise) {
+    adminMePromise = fetch('/api/admin/me', { credentials: 'same-origin' })
+      .then((response) => response.ok)
+      .catch(() => false);
+  }
+  return adminMePromise;
+}
 
 function label(locale: 'id' | 'en', value: string) {
   return locale === 'id' ? (idLabels[value] ?? value) : value;
@@ -73,24 +87,19 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
   const initial = user.name.trim().slice(0, 1).toUpperCase() || 'N';
   useEffect(() => {
     let alive = true;
-    void fetch('/api/admin/me', { credentials: 'same-origin', cache: 'no-store' })
-      .then((response) => { if (alive && response.ok) setIsAdmin(true); })
-      .catch(() => {});
+    void loadAdminMe().then((allowed) => { if (alive && allowed) setIsAdmin(true); });
     return () => { alive = false; };
   }, []);
   const allGroups: readonly { label: string; items: readonly (readonly [string, string, string])[] }[] = isAdmin
-    ? [...groups, { label: 'ADMIN', items: [['/admin', 'Admin panel', 'sliders']] as const }]
+    ? [...groups, { label: 'Admin', items: [['/admin', 'Admin panel', 'sliders']] as const }]
     : groups;
-  const navGroups = allGroups
-    .map((group) => ({ ...group, items: group.items.filter(([href]) => href !== active) }))
-    .filter((group) => group.items.length > 0);
+  const navGroups = allGroups;
 
   return (
     <div className={"ws-root " + className}>
-      <div className="prism-ambient fx-aurora-mesh fx-grain" aria-hidden="true" />
       <header className="ws-appbar">
         <Link href="/ai" className="ws-brand" aria-label="Neftis AI workspace">
-          <Logo className="ws-brand-mark" />
+          <BrandMark className="ws-brand-mark" />
           <span>Neftis</span>
         </Link>
         <button type="button" className="ws-search-trigger" onClick={openCommand} aria-label={label(locale, 'Search workspace')} title={label(locale, 'Search workspace')}>
@@ -128,9 +137,15 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
               <p>{label(locale, group.label)}</p>
               <nav aria-label={label(locale, group.label)}>
                 {group.items.map(([href, name, icon]) => (
-                  <Link key={href} href={href} className={'ws-nav-item' + (active === href ? ' is-active' : '')} aria-current={active === href ? 'page' : undefined} onClick={() => setMobileOpen(false)}>
-                    <Icon name={icon} /><span>{label(locale, name)}</span>
-                  </Link>
+                  active === href ? (
+                    <span key={href} className="ws-nav-item is-active" aria-current="page">
+                      <Icon name={icon} /><span>{label(locale, name)}</span>
+                    </span>
+                  ) : (
+                    <Link key={href} href={href} className="ws-nav-item" onClick={() => setMobileOpen(false)}>
+                      <Icon name={icon} /><span>{label(locale, name)}</span>
+                    </Link>
+                  )
                 ))}
               </nav>
             </div>
@@ -138,7 +153,7 @@ export default function WorkspaceShell({ active, user, eyebrow, title, descripti
           <div className="ws-sidebar-foot"><span className="ws-status-dot" /><span>{label(locale, 'Personal workspace')}</span>{active !== '/settings' && <Link href="/settings" aria-label={label(locale, 'Settings')}><Icon name="settings" /></Link>}</div>
         </aside>
 
-        <main className="ws-main">
+        <main id="main" tabIndex={-1} className="ws-main">
           <AnnouncementStrip variant="workspace" />
           {!hideHeader && <WorkspacePageHeader eyebrow={eyebrow || 'WORKSPACE'} title={title} description={description} actions={actions} />}
           <div className="ws-page-body">{children}</div>
@@ -167,7 +182,6 @@ export function WorkspacePageHeader({ eyebrow, title, description, actions }: { 
   return (
     <header className="ws-page-header">
       <div className="ws-page-title">
-        <p className="ws-eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
         {description && <p className="ws-page-description">{description}</p>}
       </div>

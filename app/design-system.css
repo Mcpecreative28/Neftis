@@ -16,3 +16,13 @@ body { background: var(--bg); color: var(--text); font-family: var(--font-ui); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Keyboard skip link */
+.nf-skip-link {
+  position: fixed; top: 10px; left: 12px; z-index: 2000;
+  padding: 9px 14px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink);
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  transform: translateY(-180%); transition: transform .18s var(--ease-out);
+}
+.nf-skip-link:focus-visible { transform: translateY(0); outline: 2px solid var(--accent-ink); outline-offset: 2px; }

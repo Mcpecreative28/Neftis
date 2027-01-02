@@ -1,7 +1,8 @@
 'use client';
 
 import type { PointerEvent } from 'react';
-import { Logo, Icon } from './icons';
+import { Icon } from './icons';
+import { BrandMark } from '@/components/public/BrandMark';
 import type { Key, T } from './i18n';
 
 type Idea = { icon: string; t: Key; p: Key; d: Key };
@@ -23,7 +24,7 @@ export default function EmptyState({ t, ideas, onChoose }: {
   return (
     <div className='nf-welcome'>
       <div className='nf-welcome-copy'>
-        <div className='nf-welcome-kicker'><Logo className='size-5' />NEFTIS / AI WORKSPACE</div>
+        <div className='nf-welcome-brand'><BrandMark className='size-5' /><span>Neftis</span></div>
         <h2 className='nf-welcome-title'>{t('ask')}</h2>
         <p>{t('welcomeHint')}</p>
       </div>

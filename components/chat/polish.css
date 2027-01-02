@@ -55,56 +55,72 @@
   to { opacity: 1; translate: 0 0; }
 }
 
-/* ---------- Composer mic -> send morph ---------- */
+/* ---------- Composer mic -> send liquid fill ---------- */
 .nf.nf-app-shell .nf-morph-action {
   position: relative;
   isolation: isolate;
-  overflow: visible;
-  background: color-mix(in srgb, var(--surface) 70%, transparent) !important;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 74%, transparent) !important;
   color: var(--text) !important;
   border-color: var(--line) !important;
   box-shadow: none !important;
-  transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), border-color .2s ease, color .2s ease, box-shadow .24s ease !important;
+  transform: none !important;
+  transition: border-color .24s ease, color .26s ease, background-color .26s ease, box-shadow .26s ease !important;
 }
-.nf.nf-app-shell .nf-morph-action::after {
+.nf.nf-app-shell .nf-morph-action:hover {
+  transform: none !important;
+  border-color: var(--accent-border, var(--accent)) !important;
+}
+.nf.nf-app-shell .nf-morph-action:active { transform: scale(.97) !important; }
+.nf.nf-app-shell .nf-morph-action:disabled { cursor: not-allowed; opacity: .45; }
+.nf.nf-app-shell .nf-morph-action.is-listening {
+  border-color: color-mix(in srgb, var(--acc3) 65%, var(--line)) !important;
+  background: color-mix(in srgb, var(--acc3) 8%, var(--panel2)) !important;
+  color: var(--acc3) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc3) 16%, transparent) !important;
+}
+.nf-morph-liquid {
   position: absolute;
   inset: 0;
   z-index: 0;
-  border-radius: 50%;
-  background: var(--gradient-action, linear-gradient(135deg, var(--acc, var(--accent)), var(--acc2, var(--cyan))));
-  opacity: 0;
-  content: "";
+  overflow: hidden;
   pointer-events: none;
-  transform: scale(.78);
-  transition: opacity .22s ease, transform .3s cubic-bezier(.34, 1.56, .64, 1);
 }
-.nf.nf-app-shell .nf-morph-action.is-listening {
-  border-color: color-mix(in srgb, var(--acc3) 65%, var(--line)) !important;
-  background: color-mix(in srgb, var(--acc3) 9%, var(--panel2)) !important;
-  color: var(--acc3) !important;
-}
-.nf.nf-app-shell .nf-morph-action > .nf-morph-icons { position: relative; z-index: 1; }
-.nf.nf-app-shell .nf-morph-action:hover { transform: translateY(-1px); }
-.nf.nf-app-shell .nf-morph-action:active { transform: scale(.94); }
-.nf.nf-app-shell .nf-morph-action:disabled { cursor: not-allowed; opacity: .4; }
-.nf.nf-app-shell .nf-morph-action.is-send {
-  border-color: transparent !important;
-  color: #fff !important;
-  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--acc, var(--accent)) 72%, transparent), inset 0 1px 0 rgba(255, 255, 255, .32) !important;
-  animation: nf-morph-send-pop .36s cubic-bezier(.34, 1.56, .64, 1);
-}
-.nf.nf-app-shell .nf-morph-action.is-send:hover { border-color: transparent !important; color: #fff !important; }
-.nf.nf-app-shell .nf-morph-action.is-send::after { opacity: 1; transform: scale(1); }
-.nf-morph-ring {
+.nf-morph-liquid i {
   position: absolute;
-  inset: -5px;
-  z-index: 2;
-  display: none;
-  border: 1px solid var(--acc, var(--accent));
-  border-radius: 50%;
-  pointer-events: none;
+  bottom: 0;
+  left: -35%;
+  width: 170%;
+  aspect-ratio: 1;
+  border-radius: 43% 57% 52% 48% / 46% 44% 56% 54%;
+  background: var(--accent);
+  transform: translate3d(0, 98%, 0) rotate(0deg) scale(.92);
+  transition: transform .56s cubic-bezier(.22, 1, .36, 1), background-color .3s ease;
+  will-change: transform;
 }
-.nf-morph-action.is-send .nf-morph-ring { display: block; animation: nf-morph-send-ring .46s ease-out both; }
+.nf-morph-liquid i + i {
+  left: -40%;
+  width: 180%;
+  background: color-mix(in srgb, var(--accent) 72%, var(--cyan));
+  transform: translate3d(0, 104%, 0) rotate(140deg) scale(.94);
+  transition-duration: .64s;
+  transition-delay: .02s;
+  opacity: .82;
+}
+.nf-morph-action.is-send .nf-morph-liquid i {
+  transform: translate3d(0, 5%, 0) rotate(150deg) scale(1.34);
+}
+.nf-morph-action.is-send .nf-morph-liquid i + i {
+  transform: translate3d(0, 12%, 0) rotate(300deg) scale(1.4);
+}
+.nf-morph-action.is-send:hover .nf-morph-liquid i { transform: translate3d(0, 10%, 0) rotate(158deg); }
+.nf-morph-action.is-send {
+  border-color: transparent !important;
+  color: var(--accent-ink) !important;
+  box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--accent) 70%, transparent) !important;
+}
+.nf-morph-action.is-send:hover { border-color: transparent !important; color: var(--accent-ink) !important; }
+.nf-morph-action > .nf-morph-icons { position: relative; z-index: 1; }
 .nf-morph-icons {
   position: relative;
   display: grid;
@@ -118,43 +134,45 @@
   display: grid;
   grid-area: 1 / 1;
   place-items: center;
-  will-change: transform, opacity;
+  transition: opacity .24s ease, transform .4s cubic-bezier(.22, 1, .36, 1);
 }
-.nf-morph-mic {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) rotate(0) scale(1);
-  transition: opacity .15s ease, transform .3s cubic-bezier(.22, 1, .36, 1);
-}
-.nf-morph-send {
-  opacity: 0;
-  transform: translate3d(-7px, 10px, 0) rotate(-38deg) scale(.5);
-  transition: opacity .14s ease, transform .28s cubic-bezier(.22, 1, .36, 1);
-}
-.nf-morph-action.is-send .nf-morph-mic {
-  opacity: 0;
-  transform: translate3d(6px, -11px, 0) rotate(30deg) scale(.5);
-}
+.nf-morph-mic { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+.nf-morph-send { opacity: 0; transform: translate3d(0, 7px, 0) scale(.92); }
+.nf-morph-action.is-send .nf-morph-mic { opacity: 0; transform: translate3d(0, -6px, 0) scale(.92); }
 .nf-morph-action.is-send .nf-morph-send {
   opacity: 1;
-  transform: translate3d(0, 0, 0) rotate(0) scale(1);
-  transition: opacity .16s ease .03s, transform .42s cubic-bezier(.34, 1.56, .64, 1) .03s;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-delay: .09s;
 }
-@keyframes nf-morph-send-pop {
-  0% { transform: scale(.9); }
-  55% { transform: scale(1.06); }
-  100% { transform: scale(1); }
+.nf.nf-app-shell .nf-morph-action.is-listening .nf-morph-mic { animation: nf-mic-beat 1.3s ease-in-out infinite; }
+@keyframes nf-mic-beat {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.08; }
 }
-@keyframes nf-morph-send-ring {
-  from { opacity: .45; transform: scale(.78); }
-  to { opacity: 0; transform: scale(1.2); }
-}
-
 
 @media (prefers-reduced-motion: reduce) {
   .nf-select-trigger, .nf-select-chevron, .nf-select-menu, .nf-select-menu .nf-select-option,
-  .nf-morph-action, .nf-morph-action::after, .nf-morph-icon {
+  .nf-morph-action, .nf-morph-liquid i, .nf-morph-icon {
     transition: none !important;
     animation: none !important;
   }
-  .nf-morph-action.is-send .nf-morph-ring { display: none; }
+  .nf.nf-app-shell .nf-morph-action.is-listening .nf-morph-mic { animation: none !important; }
+}
+
+/* Readable sidebar and controls, matching the workspace typography. */
+.nf .nf-sidebar-nav .nf-nav-caption,
+.nf.nf-app-shell .nf-sidebar-nav .nf-nav-caption { padding: 10px 10px 3px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.nf .nf-work-badge,
+.nf.nf-app-shell .nf-sidebar-nav .nf-work-badge { display: none; }
+.nf .nf-sidebar-nav .nf-nav-item,
+.nf .nf-history-heading { font-size: 13px; }
+
+/* Plugins hero: keep the title readable on narrow screens. */
+.nf .nf-plugin-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.nf .nf-plugin-hero > div:nth-child(2) { flex: 1 1 220px; min-width: 0; }
+.nf .nf-plugin-hero p { max-width: none; font-size: 13px; line-height: 1.55; }
+@media (max-width: 640px) {
+  .nf .nf-plugin-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; padding: 16px; }
+  .nf .nf-plugin-hero > div:nth-child(2) { flex: none; }
+  .nf .nf-plugin-add-link { grid-column: 1 / -1; justify-content: center; width: 100%; }
 }

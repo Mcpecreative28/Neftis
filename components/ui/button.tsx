@@ -17,7 +17,7 @@ const base = 'inline-flex select-none items-center justify-center gap-2 rounded-
 const variantClass: Record<ButtonVariant, string> = {
   primary: 'ui-primary-action hover:brightness-105',
   ghost: 'border border-[color-mix(in_srgb,var(--line)_70%,transparent)] bg-transparent text-[var(--text)] hover:border-[var(--accent-border)] hover:bg-[color-mix(in_srgb,var(--surface-2)_75%,transparent)]',
-  danger: 'border border-danger bg-transparent text-danger hover:bg-danger/10',
+  danger: 'border border-[var(--danger)] bg-transparent text-[var(--danger)] hover:bg-[color-mix(in_srgb,var(--danger)_10%,transparent)]',
 };
 
 const sizeClass: Record<ButtonSize, string> = {

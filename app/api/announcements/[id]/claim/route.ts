@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { neon } from '@neondatabase/serverless';
 import { getAuthenticatedUser } from '../../../../../lib/auth/require-user';
 import { isSameOriginMutation } from '../../../../../lib/security/request-origin';
 import { consumeRateLimit } from '../../../../../lib/security/rate-limit';
@@ -92,23 +93,65 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return bad(message, 400);
     }
 
+    const claimLimit = row.giftClaimLimit && row.giftClaimLimit > 0 ? row.giftClaimLimit : 0;
+    const claimId = randomUUID();
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) throw new Error('DATABASE_URL is required');
+    const sql = neon(databaseUrl);
+    const alreadyClaimedResponse = async () => {
+      const [raced] = await db
+        .select({ connectionId: schema.announcementClaims.connectionId })
+        .from(schema.announcementClaims)
+        .where(drizzle.and(drizzle.eq(schema.announcementClaims.announcementId, id), drizzle.eq(schema.announcementClaims.userId, user.id)))
+        .limit(1);
+      return NextResponse.json({ ok: true, alreadyClaimed: true, connectionId: raced?.connectionId ?? null, message: 'API key dari pengumuman ini sudah pernah kamu ambil.' }, { headers });
+    };
     try {
-      await db.insert(schema.announcementClaims).values({
-        id: randomUUID(),
-        announcementId: id,
-        userId: user.id,
-        connectionId: connection.id,
-      });
-    } catch (error) {
-      const code = (error as { code?: string } | null)?.code;
-      if (code === '23505') {
+      // Serialize claims for this announcement inside one transaction, then insert
+      // only if this user has no claim and the quota still has room.
+      const results = await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(hashtext(${id}))`,
+        sql`INSERT INTO public.announcement_claims (id, announcement_id, user_id, connection_id)
+            SELECT ${claimId}::uuid, ${id}::uuid, ${user.id}::uuid, ${connection.id}::uuid
+            WHERE NOT EXISTS (
+              SELECT 1 FROM public.announcement_claims
+              WHERE announcement_id = ${id}::uuid AND user_id = ${user.id}::uuid
+            )
+            AND (
+              ${claimLimit}::int <= 0 OR
+              (SELECT count(*) FROM public.announcement_claims WHERE announcement_id = ${id}::uuid) < ${claimLimit}::int
+            )
+            ON CONFLICT (announcement_id, user_id) DO NOTHING
+            RETURNING id`,
+      ]);
+      const insertedRows = Array.isArray(results?.[1]) ? results[1] : [];
+      if (insertedRows.length === 0) {
         await deleteUserAiConnection(user.id, connection.id).catch(() => {});
         const [raced] = await db
           .select({ connectionId: schema.announcementClaims.connectionId })
           .from(schema.announcementClaims)
           .where(drizzle.and(drizzle.eq(schema.announcementClaims.announcementId, id), drizzle.eq(schema.announcementClaims.userId, user.id)))
           .limit(1);
-        return NextResponse.json({ ok: true, alreadyClaimed: true, connectionId: raced?.connectionId ?? null, message: 'API key dari pengumuman ini sudah pernah kamu ambil.' }, { headers });
+        if (raced) return alreadyClaimedResponse();
+        return bad('Kuota API key untuk pengumuman ini sudah habis.', 409);
+      }
+    } catch (error) {
+      // If the transaction actually committed before the connection failed, keep the
+      // new connection so the user does not lose the key without a claim row.
+      const [claimed] = await db
+        .select({ connectionId: schema.announcementClaims.connectionId })
+        .from(schema.announcementClaims)
+        .where(drizzle.and(drizzle.eq(schema.announcementClaims.announcementId, id), drizzle.eq(schema.announcementClaims.userId, user.id)))
+        .limit(1)
+        .catch(() => [] as Array<{ connectionId: string | null }>);
+      if (claimed?.connectionId === connection.id) {
+        return NextResponse.json({
+          ok: true,
+          alreadyClaimed: false,
+          connectionId: connection.id,
+          connection: { id: connection.id, label: connection.label, model: connection.model, baseUrl: connection.baseUrl },
+          message: 'API key berhasil disimpan ke koneksi AI kamu dalam bentuk terenkripsi. Key tidak ditampilkan di browser.',
+        }, { headers });
       }
       await deleteUserAiConnection(user.id, connection.id).catch(() => {});
       throw error;

@@ -132,7 +132,6 @@ export function FreeProviderChips({ onPick, locale = 'id' }: Props) {
             <label className="nf-provider-catalog-search">
               <Icon name="search" className="size-4" />
               <input
-                autoFocus
                 type="search"
                 value={query}
                 placeholder={L.search}

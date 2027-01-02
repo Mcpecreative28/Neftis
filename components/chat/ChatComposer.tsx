@@ -150,13 +150,13 @@ export default function ChatComposer({
                 onClick={showSend ? onSubmit : onToggleMic}
                 disabled={showSend && reading}
                 aria-pressed={showSend ? undefined : listening}
-                className={'nf-composer-action nf-mic-button nf-morph-action grid size-11 place-items-center rounded-full border ' + (showSend ? 'is-send' : '') + (listening ? ' is-listening border-[var(--acc3)] text-[var(--acc3)]!' : ' border-[var(--line)] text-[var(--fg)]!')}
+                className={'nf-composer-action nf-mic-button nf-morph-action grid size-11 place-items-center rounded-full border ' + (showSend ? 'is-send ' : '') + (listening ? 'is-listening border-[var(--acc3)] text-[var(--acc3)]!' : 'border-[var(--line)] text-[var(--fg)]!')}
               >
+                <span className='nf-morph-liquid' aria-hidden='true'><i /><i /></span>
                 <span className='nf-morph-icons' aria-hidden='true'>
                   <span className='nf-morph-icon nf-morph-mic'><Icon name='mic' className='size-5' /></span>
                   <span className='nf-morph-icon nf-morph-send'><Icon name='send' className='size-5' stroke={2.2} /></span>
                 </span>
-                <span className='nf-morph-ring' aria-hidden='true' />
               </button>
             );
           })()}

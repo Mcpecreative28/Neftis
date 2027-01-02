@@ -124,19 +124,19 @@ export function CommandPalette({
           aria-controls="command-palette-list"
           aria-activedescendant={flat[activeIndex] ? `cmd-${flat[activeIndex].id}` : undefined}
         />
-        <kbd className="hidden sm:inline-flex h-6 shrink-0 items-center rounded-full border border-[var(--line)] bg-[var(--panel2)] px-2 font-mono text-[10px] text-[var(--muted)]">esc</kbd>
+        <kbd className="hidden sm:inline-flex h-6 shrink-0 items-center rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2 font-mono text-[12px] text-[var(--muted)]">esc</kbd>
       </div>
       <div ref={listRef} id="command-palette-list" role="listbox" className="max-h-[min(52dvh,380px)] overflow-auto overscroll-contain p-2">
         {flat.length === 0 && (
           <div className="flex flex-col items-center gap-1 px-4 py-8 text-center">
             <span className="text-[13px] font-medium text-[var(--text)]">Tidak ada hasil</span>
-            <span className="text-[11.5px] text-[var(--muted)]">Coba kata lain seperti chat, model, atau pengaturan.</span>
+            <span className="text-[12.5px] text-[var(--muted)]">Coba kata lain seperti chat, model, atau pengaturan.</span>
           </div>
         )}
         {groups.map((group) => (
           <div key={group.name || 'root'} className="pb-1">
             {group.name && (
-              <div className="px-3 pb-1.5 pt-2.5 font-mono text-[9.5px] font-medium uppercase tracking-[.13em] text-[var(--dim)]">
+              <div className="px-3 pb-1.5 pt-2.5 text-[12px] font-semibold text-[var(--muted)]">
                 {group.name}
               </div>
             )}
@@ -154,25 +154,25 @@ export function CommandPalette({
                   'flex w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2.5 text-left transition-colors',
                   'text-[13px]',
                   index === activeIndex
-                    ? 'bg-[color-mix(in_srgb,var(--acc)_11%,transparent)] text-[var(--text)]'
-                    : 'text-[var(--text-secondary)] hover:bg-[color-mix(in_srgb,var(--panel2)_75%,transparent)]',
+                    ? 'bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] text-[var(--text)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[color-mix(in_srgb,var(--surface-2)_80%,transparent)]',
                 ].join(' ')}
               >
                 <span className="min-w-0 truncate font-medium text-[var(--text)]">{item.label}</span>
                 {item.hint && (
-                  <span className="shrink-0 font-mono text-[10px] text-[var(--muted)]">{item.hint}</span>
+                  <span className="shrink-0 font-mono text-[12px] text-[var(--muted)]">{item.hint}</span>
                 )}
               </button>
             ))}
           </div>
         ))}
         {hiddenIdle > 0 && flat.length > 0 && (
-          <div className="px-3 pb-1 pt-2 text-[11px] text-[var(--muted)]">
+          <div className="px-3 pb-1 pt-2 text-[12px] text-[var(--muted)]">
             Ketik untuk mencari {hiddenIdle} chat, konektor, plugin, skill, memori, dan item lainnya.
           </div>
         )}
       </div>
-      <div className="flex items-center gap-4 border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)] px-4 py-2.5 text-[10.5px] text-[var(--muted)]">
+      <div className="flex items-center gap-4 border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)] px-4 py-2.5 text-[12px] text-[var(--muted)]">
         <span className="inline-flex items-center gap-1.5"><kbd className="font-mono">↑↓</kbd> navigasi</span>
         <span className="inline-flex items-center gap-1.5"><kbd className="font-mono">↵</kbd> pilih</span>
         <span className="ml-auto hidden sm:inline-flex items-center gap-1.5"><kbd className="font-mono">⌘K</kbd> buka</span>

@@ -25,7 +25,7 @@
 
   --font-sans: var(--font-inter, "Inter"), "Segoe UI Variable", ui-sans-serif, system-ui, -apple-system, "BlinkMacSystemFont", sans-serif;
   --font-ui: var(--font-inter, "Inter"), "Segoe UI Variable", ui-sans-serif, system-ui, -apple-system, "BlinkMacSystemFont", sans-serif;
-  --font-display: var(--font-public, "Bricolage Grotesque"), var(--font-inter, "Inter"), "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-inter, "Inter"), "Segoe UI Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains, "JetBrains Mono"), "SFMono-Regular", Consolas, ui-monospace, monospace;
 
   --text-xs: 12px;

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import FaqPage from "@/components/public/FaqPage";
 import { copy } from "@/components/public/copy";
-import { publicFont } from "../public-font";
 import "../public.css";
 
 export const metadata: Metadata = {
@@ -24,8 +23,6 @@ export const metadata: Metadata = {
 
 export default function FaqRoute() {
   return (
-    <div className={publicFont.variable}>
       <FaqPage />
-    </div>
   );
 }

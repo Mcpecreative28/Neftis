@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Icon, Logo } from './icons';
+import { Icon } from './icons';
+import { BrandMark } from '@/components/public/BrandMark';
 import { Dropdown, field, primary, type Opt } from './ui';
 import type { Key, T } from './i18n';
 import type { Chat } from './types';
@@ -77,7 +78,7 @@ export default function ChatSidebar({
     <>
       <aside className={'nf-sidebar nf-sidebar-drawer nf-glass relative z-20 flex w-[272px] shrink-0 flex-col gap-3 border-r border-[var(--line)] p-3 ' + (menu ? 'is-open' : '')}>
         <div className='nf-sidebar-brand flex items-center justify-between gap-2.5 px-2 pt-1'>
-          <div className='flex min-w-0 items-center gap-2.5'><Logo className='size-8' /><span className='nf-gradtext text-lg font-semibold tracking-tight'>Neftis</span></div>
+          <div className='flex min-w-0 items-center gap-2.5'><BrandMark className='size-6 text-[var(--accent)]' /><span className='text-[15.5px] font-semibold tracking-[-0.015em]'>Neftis</span></div>
           <button type='button' aria-label={isId ? 'Tutup navigasi' : 'Close navigation'} onClick={onCloseMenu} className='nf-sidebar-close grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)] text-[var(--mute)] hover:bg-[var(--panel2)]'><Icon name='x' className='size-4' /></button>
         </div>
         <button onClick={onNewChat} className={primary + ' nf-new-chat justify-center'}><Icon name='plus' className='size-[18px]' />{t('newChat')}</button>
@@ -98,12 +99,19 @@ export default function ChatSidebar({
           <Link href='/artifacts' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='layers' className='size-[18px]' />{isId ? 'Pustaka' : 'Library'}
           </Link>
-          <div className='nf-nav-caption'>{isId ? 'RUANG KERJA AI' : 'AI WORKSPACE'}</div>
-          {nav.filter((item) => item.id !== view).map((item) => (
-            <button key={item.id} onClick={() => onOpenView(item.id)} className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition'>
-              <Icon name={item.icon} className='size-[18px]' />
-              {item.id === 'models' ? (isId ? 'API key & model' : 'API keys & models') : t(item.key)}
-            </button>
+          <div className='nf-nav-caption'>{isId ? 'Alat AI' : 'AI tools'}</div>
+          {nav.map((item) => (
+            item.id === view ? (
+              <span key={item.id} aria-current='page' className='nf-nav-item is-active flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm'>
+                <Icon name={item.icon} className='size-[18px]' />
+                {item.id === 'models' ? (isId ? 'API key & model' : 'API keys & models') : t(item.key)}
+              </span>
+            ) : (
+              <button key={item.id} onClick={() => onOpenView(item.id)} className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition'>
+                <Icon name={item.icon} className='size-[18px]' />
+                {item.id === 'models' ? (isId ? 'API key & model' : 'API keys & models') : t(item.key)}
+              </button>
+            )
           ))}
           <Link href='/memory' className='nf-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm'>
             <Icon name='brain' className='size-[18px]' />{isId ? 'Memori' : 'Memory'}
@@ -117,8 +125,8 @@ export default function ChatSidebar({
         </nav>
         {projects.length > 0 && <div className='px-1'><Dropdown value={activeProjectId} options={projectOptions} onChange={onProjectChange} label={isId ? 'Proyek aktif' : 'Active project'} icon='folder' searchLabel={isId ? 'Cari proyek…' : 'Search projects…'} fullWidth /></div>}
         <div className='nf-history-heading nf-history-head flex items-center justify-between px-2 pt-1'>
-          <span className='text-[10px] font-semibold uppercase tracking-[.14em] text-[var(--mute)]'>{isId ? 'Riwayat chat' : 'Chat history'}</span>
-          <span className='text-[10px] tabular-nums text-[var(--mute)]'>{shown.length}</span>
+          <span className='text-xs font-semibold text-[var(--mute)]'>{isId ? 'Riwayat chat' : 'Chat history'}</span>
+          <span className='text-xs tabular-nums text-[var(--mute)]'>{shown.length}</span>
         </div>
         <div className='relative px-1'>
           <Icon name='search' className='pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[var(--mute)]' />

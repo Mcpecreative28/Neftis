@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth/require-user';
 import { assertSafeUrl, safeFetch } from '@/lib/security/safe-fetch';
 import { consumeRateLimit } from '@/lib/security/rate-limit';
+import { isSameOriginNavigation } from '@/lib/security/request-origin';
 
 export const runtime = 'nodejs';
 const COOKIE = 'nf_mcp_oauth';
@@ -48,6 +49,9 @@ function signedState(payload: Json) {
 
 export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
+  if (!isSameOriginNavigation(request)) {
+    return NextResponse.json({ error: 'Cross-site authorization requests are rejected.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
   const user = await getAuthenticatedUser();
   const catalogId = new URL(request.url).searchParams.get('catalogId')?.slice(0, 80) ?? '';
   const back = '/connectors' + (catalogId && /^[a-z0-9-]+$/i.test(catalogId) ? '/' + catalogId : '');
