@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { requireUser } from '@/lib/auth/require-user';
+import { getAuthenticatedUser } from '@/lib/auth/require-user';
+import { consumeRateLimit } from '@/lib/security/rate-limit';
+import { isSameOriginMutation } from '@/lib/security/request-origin';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -27,10 +29,21 @@ function parseRepo(input: unknown) {
 }
 
 export async function POST(request: Request) {
-  const unauthorized = await requireUser();
-  if (unauthorized) return unauthorized;
+  const user = await getAuthenticatedUser();
+  if (!user) return json('Authentication required', 401);
+  if (!isSameOriginMutation(request)) return json('Permintaan lintas origin ditolak.', 403);
 
-  const body = await request.json().catch(() => null) as { url?: unknown } | null;
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > 8_000) return json('Permintaan terlalu besar.', 413);
+  let body: { url?: unknown } | null = null;
+  try { body = JSON.parse(raw) as { url?: unknown }; } catch { return json('Permintaan tidak valid.'); }
+
+  const rate = await consumeRateLimit(user.id, 'skills-import', 6, 3600);
+  if (!rate.allowed) {
+    return NextResponse.json({ ok: false, error: 'Terlalu banyak impor skill. Coba lagi nanti.' }, {
+      status: 429, headers: { 'Retry-After': String(rate.retryAfter), 'Cache-Control': 'no-store' },
+    });
+  }
   let parsed: ReturnType<typeof parseRepo>;
   try { parsed = parseRepo(body?.url); } catch (error) {
     return json(error instanceof Error ? error.message : 'URL tidak valid.');

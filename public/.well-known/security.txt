@@ -1,0 +1,4 @@
+Contact: mailto:ryoga9753@gmail.com
+Expires: 2028-06-01T00:00:00.000Z
+Preferred-Languages: id, en
+Canonical: https://neftis.vercel.app/.well-known/security.txt
