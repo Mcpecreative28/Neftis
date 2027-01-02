@@ -2,6 +2,7 @@
 
 import { Dropdown, primary, type Opt } from './ui';
 import { Icon } from './icons';
+import FullscreenToggle from '@/components/ui/FullscreenToggle';
 import type { Level } from './types';
 
 type Props = {
@@ -92,6 +93,7 @@ export default function ChatHeader({
             </button>
           )}
         </div>
+        <FullscreenToggle lang={lang} className='nf-theme-toggle nf-fullscreen-toggle' />
         <button type='button' aria-label={moreLabel} title={moreLabel} onClick={moreOpen} className='nf-mobile-more grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line-soft)] bg-[color-mix(in_srgb,var(--panel2)_60%,transparent)] text-[var(--text)]'><Icon name='dots' /></button>
       </div>
     </header>

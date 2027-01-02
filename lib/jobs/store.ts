@@ -28,9 +28,25 @@ export async function cancelJobForUser(jobId: string, userId: string) {
 }
 
 export async function readJobPayload(jobId: string) {
-  const rows = await database()`SELECT payload_ciphertext, payload_iv, attempt FROM neftis_jobs.ai_jobs WHERE id = ${jobId}::uuid LIMIT 1`;
+  const rows = await database()`SELECT user_id, payload_ciphertext, payload_iv, attempt, response_text, thinking_text FROM neftis_jobs.ai_jobs WHERE id = ${jobId}::uuid LIMIT 1`;
   if (!rows[0]) throw new Error('Job not found.');
-  return { ciphertext: String(rows[0].payload_ciphertext), iv: String(rows[0].payload_iv), attempt: Number(rows[0].attempt) };
+  return {
+    userId: String(rows[0].user_id),
+    ciphertext: String(rows[0].payload_ciphertext),
+    iv: String(rows[0].payload_iv),
+    attempt: Number(rows[0].attempt),
+    responseText: String(rows[0].response_text ?? ''),
+    thinkingText: String(rows[0].thinking_text ?? ''),
+  };
+}
+
+export async function getJobOwnerAndTiming(jobId: string) {
+  const rows = await database()`SELECT user_id, created_at FROM neftis_jobs.ai_jobs WHERE id = ${jobId}::uuid LIMIT 1`;
+  if (!rows[0]) return null;
+  return {
+    userId: String(rows[0].user_id),
+    createdAt: new Date(rows[0].created_at as string | Date),
+  };
 }
 
 export async function appendJobBatch(jobId: string, attempt: number, batch: JobBatch) {

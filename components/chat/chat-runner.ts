@@ -117,6 +117,10 @@ export async function runChat(
             close();
             push({ kind: 'model', text: t('sModelRound', { n: Number(e.round) || 1 }), detail: t('sModelRequest') });
             writing = false;
+          } else if (e.kind === 'continue') {
+            close();
+            push({ kind: 'continue', text: t('sContinue'), detail: t('sContinueDetail', { n: Number(e.round) || 1 }) });
+            writing = false;
           }
           break;
         }

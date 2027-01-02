@@ -2549,3 +2549,92 @@
 @media (prefers-reduced-motion: reduce) {
   .nf .nf-api-confirm { animation: none; }
 }
+
+/* ---------------------------------------------------------------------------
+ * 10b. Calm reasoning state — quiet orbit mark, tabular timer, no shimmer
+ * ------------------------------------------------------------------------- */
+.nf .nf-think-heading-live {
+  color: var(--fg) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor;
+  animation: none !important;
+}
+.nf .nf-think-panel[data-state="live"] {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--panel) 96%, var(--bg));
+}
+.nf .nf-think-mark.is-live {
+  border-color: color-mix(in srgb, var(--acc) 28%, var(--line));
+  background: transparent;
+  color: var(--acc);
+}
+.nf .nf-think-mark.is-live::after { display: none; content: none; animation: none; }
+.nf .nf-think-orbit {
+  position: relative;
+  display: block;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid color-mix(in srgb, var(--acc) 30%, var(--line));
+  border-radius: 50%;
+}
+.nf .nf-think-orbit > i {
+  position: absolute;
+  top: -2.5px;
+  left: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  margin-left: -2.25px;
+  border-radius: 50%;
+  background: var(--acc);
+  transform-origin: 2.25px 9.75px;
+  animation: nf-think-orbit 2.8s linear infinite;
+}
+.nf .nf-think-elapsed {
+  flex: none;
+  color: var(--mute);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 3px 6px;
+  border: 1px solid var(--line-hairline, var(--line));
+  border-radius: 6px;
+  background: var(--surface);
+}
+.nf .nf-think-reasoning-head { justify-content: space-between; }
+.nf .nf-think-reasoning-time {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 9.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nf .nf-think-progress span.is-run {
+  background: color-mix(in srgb, var(--acc) 58%, var(--line));
+  animation: none !important;
+}
+.nf .nf-think-panel[data-state="done"] .nf-think-progress span {
+  background: color-mix(in srgb, var(--mute) 34%, transparent);
+}
+.nf .nf-think-step-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: none !important;
+  animation: none !important;
+}
+.nf .nf-think-live:before { animation: none !important; opacity: .9; }
+@keyframes nf-think-orbit {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf .nf-think-orbit > i { animation: none !important; }
+  .nf .nf-think-heading-live,
+  .nf .nf-think-mark.is-live::after,
+  .nf .nf-think-progress span.is-run,
+  .nf .nf-think-step-pulse,
+  .nf .nf-think-live:before { animation: none !important; }
+}

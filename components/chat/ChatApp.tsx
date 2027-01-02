@@ -10,6 +10,7 @@ import { AI_PREFIXES } from './ai-prefixes';
 import { ModelsPanel, PersonalityPanel, PluginsPanel, SkillsPanel } from './panels';
 import ConnectorHub from '@/components/connectors/ConnectorHub';
 import ChatHeader from './ChatHeader';
+import AnnouncementStrip from '@/components/announcements/AnnouncementStrip';
 import ChatSidebar, { type View } from './ChatSidebar';
 import ChatComposer from './ChatComposer';
 import EmptyState from './EmptyState';
@@ -339,6 +340,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
     { value: 'medium', label: t('tMed'), hint: t('hMed') },
     { value: 'high', label: t('tHigh'), hint: t('hHigh') },
     { value: 'max', label: t('tMax'), hint: t('hMax') },
+    { value: 'extended', label: t('tExtended'), hint: t('hExtended') },
   ];
 
   const primaryConn = conns.find((c) => c.on && !c.empty && c.models.some((m) => m.id === c.model && m.ok === true));
@@ -457,6 +459,7 @@ export default function ChatApp({ embedded = false, locale = 'auto', initialView
           onThemeToggle={() => setTheme(isLightTheme ? 'dark' : 'light')}
           onOpenCommand={() => setCommandOpen(true)}
         />
+        <AnnouncementStrip variant='chat' />
 
         {view === 'chat' && (
           <>

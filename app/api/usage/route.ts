@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '../../../lib/auth/require-user';
-import { getUsageForUser } from '../../../lib/jobs/store';
+import { getUnifiedUsage } from '../../../lib/usage/query';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
   try {
-    const usage = await getUsageForUser(user.id, since);
+    const usage = await getUnifiedUsage(user.id, since);
     return NextResponse.json({ usage, days, now: new Date().toISOString() }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[Neftis usage] Read failed', error instanceof Error ? error.message : 'unknown');

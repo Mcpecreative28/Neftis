@@ -8,6 +8,7 @@ import WorkspaceShell, { BentoGrid, BentoPanel, WorkspacePageHeader } from '@/co
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { ACCENT_OPTIONS, useTheme, type ThemeMode } from '@/components/theme/ThemeProvider';
 import PalettePicker from '@/components/theme/PalettePicker';
+import NotificationSettings from '@/components/notifications/NotificationSettings';
 import WorkspaceLoading from '@/components/workspace/WorkspaceLoading';
 import './settings-page.css';
 
@@ -15,7 +16,7 @@ import './settings-page.css';
 const settingsId: Record<string, string> = {
   'Personality':'Kepribadian','Gaya respons, konteks pengguna, dan instruksi khusus.':'Response style, user context and custom instructions.','Connectors':'Konektor','Hubungkan server MCP dan kelola tools eksternal.':'Connect MCP servers and manage external tools.','Skills':'Skills','Buat dan aktifkan instruksi modular untuk AI.':'Create and enable reusable AI instructions.','Plugins':'Plugin','Atur perilaku bawaan asisten Neftis.':'Configure Neftis assistant tools.','API keys':'API key','Hubungkan provider dan verifikasi akses.':'Connect providers and verify access.','Model Library':'Pustaka model','Pilih model aktif dan lihat model terverifikasi.':'Choose the active model and view verified models.','Memory':'Memori','Fakta dan preferensi yang dipakai di chat.':'Facts and preferences used in chat.',
   'ACCOUNT':'AKUN','Overview':'Ringkasan','Activity':'Aktivitas','Projects':'Proyek','Artifacts':'Artefak','AI workspace':'Ruang kerja AI','Settings':'Pengaturan','WORKSPACE / ACCOUNT':'RUANG KERJA / AKUN','Pengaturan asisten dan koneksi dalam satu tempat.':'Assistant and connection settings in one place.','Assistant setup':'Pengaturan asisten','Setiap bagian memiliki pengaturan dan statusnya sendiri.':'Each area has its own settings and status.','Preferensi Personality dan perilaku asisten tetap tersimpan melalui pengaturan AI Workspace pada perangkat ini.':'Personality preferences and assistant behavior are saved through AI Workspace settings on this device.',
-  'Language':'Bahasa','Appearance':'Tampilan','Theme':'Tema','Accent color':'Warna aksen','System':'Sistem','Light':'Terang','Dark':'Gelap','System language':'Bahasa sistem','Follow this device automatically':'Ikuti bahasa perangkat secara otomatis','English':'Inggris','Indonesia':'Indonesia','Language preference':'Preferensi bahasa','Your interface language follows your device unless you choose a language here.':'Bahasa antarmuka mengikuti perangkat kecuali kamu memilih bahasa di sini.',
+  'Language':'Bahasa','Appearance':'Tampilan','Notifications':'Notifikasi','Announcement notifications':'Notifikasi pengumuman','Browser notifications for Neftis announcements while the app is open.':'Notifikasi browser untuk pengumuman Neftis selama aplikasi terbuka.','Theme':'Tema','Accent color':'Warna aksen','System':'Sistem','Light':'Terang','Dark':'Gelap','System language':'Bahasa sistem','Follow this device automatically':'Ikuti bahasa perangkat secara otomatis','English':'Inggris','Indonesia':'Indonesia','Language preference':'Preferensi bahasa','Your interface language follows your device unless you choose a language here.':'Bahasa antarmuka mengikuti perangkat kecuali kamu memilih bahasa di sini.',
 };
 function settingsText(locale: 'id' | 'en', value: string) {
   if (locale === 'id') return settingsId[value] ?? value;
@@ -81,6 +82,10 @@ export default function SettingsPage() {
             </div>
           </BentoPanel>
           <BentoPanel span={5} className='ns-section ns-language'><div className='ns-section-heading'><div><h2>{settingsText(locale, 'Language preference')}</h2><p>{settingsText(locale, 'Your interface language follows your device unless you choose a language here.')}</p></div></div><label>{settingsText(locale, 'Language')}<select value={preference} onChange={(event) => setPreference(event.target.value as 'system' | 'id' | 'en')}><option value='system'>{settingsText(locale, 'Follow this device automatically')}</option><option value='id'>Indonesia</option><option value='en'>English</option></select></label></BentoPanel>
+          <BentoPanel span={12} className='ns-section ns-notifications'>
+            <div className='ns-section-heading'><div><h2>{settingsText(locale, 'Announcement notifications')}</h2><p>{settingsText(locale, 'Browser notifications for Neftis announcements while the app is open.')}</p></div></div>
+            <NotificationSettings />
+          </BentoPanel>
           </BentoGrid>
           <p className='ns-footnote'>{settingsText(locale, 'Preferensi Personality dan perilaku asisten tetap tersimpan melalui pengaturan AI Workspace pada perangkat ini.')}</p>
         </section>

@@ -6,7 +6,17 @@ import type { T } from './i18n';
 import type { Step } from './types';
 
 function ActivityMark() {
-  return <span className='nf-think-activity' aria-hidden='true'><i /><i /><i /></span>;
+  return <span className='nf-think-orbit' aria-hidden='true'><i /></span>;
+}
+
+export function formatDuration(ms: number): string {
+  const seconds = Math.max(0, ms) / 1000;
+  if (seconds < 60) return seconds.toFixed(1) + ' s';
+  const total = Math.floor(seconds);
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  if (minutes < 60) return minutes + 'm ' + String(rest).padStart(2, '0') + 's';
+  return Math.floor(minutes / 60) + 'h ' + String(minutes % 60).padStart(2, '0') + 'm';
 }
 
 export function Think({ steps, think, live, elapsed, t }: { steps: Step[]; think: string; live: boolean; elapsed: number; t: T }) {
@@ -23,9 +33,16 @@ export function Think({ steps, think, live, elapsed, t }: { steps: Step[]; think
   const completed = steps.filter((step) => step.state === 'done').length;
   const errors = steps.filter((step) => step.state === 'err').length;
   const total = live ? elapsed : steps.reduce((max, step) => Math.max(max, step.at + (step.ms ?? 0)), 0);
-  const seconds = (Math.max(0, total) / 1000).toFixed(1);
-  const heading = live ? current?.text ?? t('working') : failed ? t('failed') : t('finished', { s: seconds });
+  const duration = formatDuration(total);
+  const heading = live ? current?.text ?? t('working') : failed ? t('failed') : t('finished', { s: duration });
   const state = live ? 'live' : failed ? 'failed' : 'done';
+  const subline = live
+    ? reasoning
+      ? t('thought', { s: duration })
+      : steps.length
+        ? `${completed}/${steps.length} ${t('completed')}`
+        : t('working')
+    : `${completed} ${t('completed')}${errors ? ' · ' + t('sFailedCount', { n: errors }) : ''}`;
 
   return (
     <section className='nf-think-panel' data-state={state} aria-label={t('working')}>
@@ -35,9 +52,9 @@ export function Think({ steps, think, live, elapsed, t }: { steps: Step[]; think
         </span>
         <span className='nf-think-heading'>
           <strong className={live ? 'nf-think-heading-live' : ''}>{heading}</strong>
-          <small>{live && reasoning ? t('thought', { s: seconds }) : `${completed} ${t('completed')}${errors ? ' · ' + t('sFailedCount', { n: errors }) : ''} · ${seconds}s`}</small>
+          <small>{subline}</small>
         </span>
-        {live && <span className='nf-think-live' aria-label={t('working')} />}
+        {live && <span className='nf-think-elapsed' aria-hidden='true'>{formatDuration(elapsed)}</span>}
         <Icon name='chevron' className={'nf-think-chevron ' + (isOpen ? 'is-open' : '')} />
       </button>
       <div className='nf-think-progress' aria-hidden='true'>
@@ -47,8 +64,8 @@ export function Think({ steps, think, live, elapsed, t }: { steps: Step[]; think
       {isOpen && reasoning && (
         <div className='nf-think-reasoning'>
           <div className='nf-think-reasoning-head'>
-            <span className='nf-think-reasoning-label'>{t('thought', { s: seconds })}</span>
-            {live && <span className='nf-think-stream' aria-hidden='true'><i /><i /><i /></span>}
+            <span className='nf-think-reasoning-label'>{t('thought', { s: duration })}</span>
+            {live && <span className='nf-think-reasoning-time'>{formatDuration(elapsed)}</span>}
           </div>
           <div ref={reasoningRef} className='nf-think-reasoning-body' tabIndex={0}>{reasoning}</div>
         </div>
@@ -62,7 +79,7 @@ export function Think({ steps, think, live, elapsed, t }: { steps: Step[]; think
             <strong>{step.text}</strong>
             {step.detail && <small>{step.detail}</small>}
           </span>
-          {step.ms !== undefined && step.ms > 0 && <time>{step.ms < 1000 ? step.ms + ' ms' : (step.ms / 1000).toFixed(1) + ' s'}</time>}
+          {step.ms !== undefined && step.ms > 0 && <time>{step.ms < 1000 ? step.ms + ' ms' : formatDuration(step.ms)}</time>}
           {index < steps.length - 1 && <span className='nf-think-connector' />}
         </li>
       ))}</ol>}

@@ -1,7 +1,7 @@
 import type { Att } from './files';
 import type { GenerationResult } from './generation';
 
-export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max';
+export type Level = 'auto' | 'off' | 'low' | 'medium' | 'high' | 'max' | 'extended';
 
 export type Step = {
   id: string;
